@@ -200,22 +200,6 @@ export default function NewCommutePage() {
       }
     } catch {
       // A malformed or unavailable draft should never block creating a trip.
-      // Deep links from the home page (destination chips, drive CTA) win over the draft.
-      const params = new URLSearchParams(window.location.search);
-      const destParam = params.get('dest');
-      const paramCorridor = destParam
-        ? CORRIDORS.find((corridor) => corridor.label === destParam)
-        : undefined;
-      if (paramCorridor) {
-        setDestination(paramCorridor.label);
-        setSelectedCorridor(paramCorridor.label);
-        setDestinationPoint(
-          `POINT(${paramCorridor.lng} ${paramCorridor.lat})`,
-        );
-      }
-      if (params.get('mode') === 'drive') {
-        setMode('driver_carpool');
-      }
     } finally {
       try {
         window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -223,6 +207,21 @@ export default function NewCommutePage() {
         // Session storage can be unavailable in restricted browser contexts.
       }
       setStorageChecked(true);
+    }
+
+    // Deep links from the home page (destination chips, drive CTA) win over the draft.
+    const params = new URLSearchParams(window.location.search);
+    const destParam = params.get('dest');
+    const paramCorridor = destParam
+      ? CORRIDORS.find((corridor) => corridor.label === destParam)
+      : undefined;
+    if (paramCorridor) {
+      setDestination(paramCorridor.label);
+      setSelectedCorridor(paramCorridor.label);
+      setDestinationPoint(`POINT(${paramCorridor.lng} ${paramCorridor.lat})`);
+    }
+    if (params.get('mode') === 'drive') {
+      setMode('driver_carpool');
     }
   }, []);
 
