@@ -14,6 +14,7 @@ import {
   type Vehicle,
   type VerificationSubmission,
 } from "@/lib/backend";
+import { uploadVerificationFile } from "@/lib/upload";
 
 type VehicleRow = Pick<
   Vehicle,
@@ -457,7 +458,7 @@ export default function DriverVehiclesPage() {
             instapay_handle: instapayHandle.trim() || null,
             wallet_phone: walletPhone.trim() || null,
           })
-          .eq("id", userId);
+          .eq("user_id", userId);
 
         if (result.error) throw result.error;
       }
@@ -483,8 +484,6 @@ export default function DriverVehiclesPage() {
     setError(null);
     setFeedback(null);
 
-    // Presigned PUT upload wires in when the S3 integration lands; for now,
-    // only this generated object key and the document metadata are persisted.
     const objectKey = `verifications/${userId}/${submissionType}-${Date.now()}.jpg`;
 
     try {
@@ -515,6 +514,8 @@ export default function DriverVehiclesPage() {
         const db = getDb();
         if (!db) throw new Error("Database unavailable");
 
+        await uploadVerificationFile(file, objectKey);
+
         const insertResult = await db
           .from("verification_submissions")
           .insert(payload)
@@ -526,7 +527,7 @@ export default function DriverVehiclesPage() {
         const profileResult = await db
           .from("user_profiles")
           .update({ driver_status: "pending_review" })
-          .eq("id", userId);
+          .eq("user_id", userId);
 
         if (profileResult.error) throw profileResult.error;
         savedSubmission = insertResult.data as unknown as SubmissionRow;

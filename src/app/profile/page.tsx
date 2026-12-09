@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { uploadVerificationFile } from "@/lib/upload";
 import { getDb } from "@/lib/backend";
 
 type ProfileRow = {
@@ -265,8 +266,7 @@ export default function ProfilePage() {
       const db = getDb();
 
       if (db) {
-        // When the S3 integration lands, request a presigned PUT URL and upload
-        // selectedFile here before inserting the verification_submissions row.
+        await uploadVerificationFile(selectedFile, objectKey);
         const { error: submissionError } = await db
           .from("verification_submissions")
           .insert({
@@ -286,7 +286,7 @@ export default function ProfilePage() {
         const { error: profileError } = await db
           .from("user_profiles")
           .update({ student_status: "pending_review" })
-          .eq("id", userId);
+          .eq("user_id", userId);
 
         if (profileError) throw profileError;
       }

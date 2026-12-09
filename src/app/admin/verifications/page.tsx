@@ -2,6 +2,7 @@
 
 
 import { useCallback, useEffect, useState } from "react";
+import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb } from "@/lib/backend";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 
@@ -439,6 +440,24 @@ export default function AdminVerificationsPage() {
                           >
                             {item.s3_object_key || "—"}
                           </dd>
+                          {item.s3_object_key ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const url = await getVerificationDownloadUrl(
+                                    item.s3_object_key as string,
+                                  );
+                                  window.open(url, "_blank", "noopener");
+                                } catch {
+                                  setActionError("مش قادرين نجيب صورة المستند دلوقتي، جرّب تاني.");
+                                }
+                              }}
+                              className="mt-2 rounded-lg bg-[#3B82F6] px-3 py-1.5 text-xs font-bold text-white"
+                            >
+                              عرض المستند
+                            </button>
+                          ) : null}
                         </div>
                         <div>
                           <dt className="font-bold text-[#6B7280]">
