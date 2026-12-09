@@ -192,7 +192,7 @@ export default function ProfilePage() {
         const { data, error } = await db
           .from("user_profiles")
           .select("*")
-          .eq("id", storedUserId)
+          .eq("user_id", storedUserId)
           .maybeSingle();
 
         if (error) throw error;

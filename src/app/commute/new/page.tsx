@@ -47,14 +47,6 @@ const CORRIDORS: Corridor[] = [
   { label: 'الرحاب ومدينتي', lat: 30.0561, lng: 31.4873 },
 ];
 
-const DIRECTION_OPTIONS: Array<{
-  value: TripDirection;
-  label: string;
-}> = [
-  { value: 'campus_to_home', label: 'من الجامعة للبيت' },
-  { value: 'home_to_campus', label: 'من البيت للجامعة' },
-];
-
 const MODE_OPTIONS: Array<{
   value: ModePreference;
   label: string;
@@ -87,8 +79,9 @@ export default function NewCommutePage() {
   const router = useRouter();
 
   const [mode, setMode] = useState<ModePreference>('either');
-  const [direction, setDirection] =
-    useState<TripDirection>('campus_to_home');
+  // Product rule (Taha, 2026-12-09): every trip starts at the university,
+  // so there is no direction choice anymore.
+  const direction: TripDirection = 'campus_to_home';
   const [destination, setDestination] = useState('');
   const [destinationPoint, setDestinationPoint] = useState<string | null>(null);
   const [selectedCorridor, setSelectedCorridor] = useState<string | null>(null);
@@ -106,7 +99,7 @@ export default function NewCommutePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isGoingToCampus = direction === 'home_to_campus';
+  const isGoingToCampus = false; // trips always start at the university
   const missingOnboarding = storageChecked && (!campusId || !userId);
   const selectedModeDescription =
     MODE_OPTIONS.find((option) => option.value === mode)?.description ?? '';
@@ -128,13 +121,6 @@ export default function NewCommutePage() {
           draft.mode === 'rider_split'
         ) {
           setMode(draft.mode);
-        }
-
-        if (
-          draft.direction === 'campus_to_home' ||
-          draft.direction === 'home_to_campus'
-        ) {
-          setDirection(draft.direction);
         }
 
         if (typeof draft.destination === 'string') {
@@ -448,34 +434,6 @@ export default function NewCommutePage() {
           noValidate
           className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
-          <section>
-            <label className="mb-3 block font-bold">
-              المشوار في أنهي اتجاه؟
-            </label>
-            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
-              {DIRECTION_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setDirection(option.value)}
-                  aria-pressed={direction === option.value}
-                  className={`min-h-14 rounded-xl px-3 py-3 text-sm font-bold transition ${
-                    direction === option.value
-                      ? 'bg-[#3B82F6] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-sm leading-6 text-[#6B7280]">
-              {isGoingToCampus
-                ? 'وجهتك الجامعة، والمنطقة اللي هتختارها هي بداية مشوارك.'
-                : 'بدايتك الجامعة، والمنطقة اللي هتختارها هي وجهتك.'}
-            </p>
-          </section>
-
           <section>
             <label className="mb-3 block font-bold">نفسك في إيه؟</label>
             <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">

@@ -127,8 +127,8 @@ export default function AdminVerificationsPage() {
 
       const { data: profileData, error: profileError } = await db
         .from("user_profiles")
-        .select("id, role_flags")
-        .eq("id", userId)
+        .select("user_id, role_flags")
+        .eq("user_id", userId)
         .limit(1);
 
       if (profileError) throw profileError;
@@ -245,7 +245,7 @@ export default function AdminVerificationsPage() {
         const { error: studentError } = await db
           .from("user_profiles")
           .update({ student_status: "verified" })
-          .eq("id", item.user_id);
+          .eq("user_id", item.user_id);
 
         if (studentError) throw studentError;
       }
@@ -254,7 +254,7 @@ export default function AdminVerificationsPage() {
         const { error: driverError } = await db
           .from("user_profiles")
           .update({ driver_status: "verified" })
-          .eq("id", item.user_id);
+          .eq("user_id", item.user_id);
 
         if (driverError) throw driverError;
       }

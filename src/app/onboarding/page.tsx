@@ -240,7 +240,30 @@ export default function OnboardingPage() {
         return;
       }
 
+      let userId: string | null = null;
+      try {
+        userId = window.localStorage.getItem("fareshare_user_id")?.trim() ?? null;
+      } catch {
+        userId = null;
+      }
+      if (!userId) {
+        try {
+          const sessionResult = (await getAuth()?.getSession()) as {
+            data?: { user?: { id?: string } | null } | null;
+          } | null;
+          userId = sessionResult?.data?.user?.id ?? null;
+        } catch {
+          userId = null;
+        }
+      }
+      if (!userId) {
+        setError("مش لاقيين حسابك. سجّل دخول من الأول وجرّب تاني.");
+        setSaving(false);
+        return;
+      }
+
       const { error: insertError } = await db.from("user_profiles").insert({
+        user_id: userId,
         full_name: cleanName,
         faculty,
         graduation_year: year,

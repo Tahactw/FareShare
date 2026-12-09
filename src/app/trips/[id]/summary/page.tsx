@@ -52,6 +52,7 @@ type SettlementRow = {
 
 type ProfileRow = {
   id: string;
+  user_id?: string;
   full_name?: string | null;
   display_name?: string | null;
   name?: string | null;
@@ -419,9 +420,9 @@ export default function TripSummaryPage() {
         const profilesResult = (await db
           .from("user_profiles")
           .select("*")
-          .in("id", profileIds)) as DbResult<ProfileRow[]>;
+          .in("user_id", profileIds)) as DbResult<ProfileRow[]>;
         for (const profile of requiredData(profilesResult)) {
-          nextProfiles[profile.id] = profile;
+          nextProfiles[profile.user_id ?? profile.id] = profile;
         }
       }
 

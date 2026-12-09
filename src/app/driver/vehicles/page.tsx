@@ -273,7 +273,7 @@ export default function DriverVehiclesPage() {
           db
             .from("user_profiles")
             .select("instapay_handle,wallet_phone,driver_status")
-            .eq("id", localUserId)
+            .eq("user_id", localUserId)
             .maybeSingle(),
         ]);
 
