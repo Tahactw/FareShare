@@ -52,7 +52,7 @@ function AuthForm() {
         router.push(redirectTo ?? "/home");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "حصلت مشكلة، جرّب تاني");
+      setError(friendlyAuthError(err));
     } finally {
       setBusy(false);
     }
@@ -245,6 +245,27 @@ function AuthForm() {
       </p>
     </main>
   );
+}
+
+function friendlyAuthError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : "";
+  const msg = raw.toLowerCase();
+  if (msg.includes("apikey") || msg.includes("sigv4") || msg.includes("invalid_credential")) {
+    return "حصلت مشكلة في اتصال التطبيق بالخادم. جرّب تاني بعد شوية، ولو اتكررت كلّم إدارة المنصة.";
+  }
+  if (msg.includes("invalid email or password") || msg.includes("invalid_email_or_password") || msg.includes("credentials")) {
+    return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني.";
+  }
+  if (msg.includes("already exists") || msg.includes("user_already_exists") || msg.includes("already registered")) {
+    return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب.";
+  }
+  if (msg.includes("password") && (msg.includes("short") || msg.includes("at least") || msg.includes("too weak"))) {
+    return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أطول وجرّب تاني.";
+  }
+  if (msg.includes("fetch") || msg.includes("network") || msg.includes("failed to fetch")) {
+    return "مش قادرين نوصل للخادم دلوقتي. اتأكد من النت وجرّب تاني.";
+  }
+  return "حصلت مشكلة وإحنا بننفذ طلبك. جرّب تاني، ولو اتكررت كلّم إدارة المنصة.";
 }
 
 export default function AuthPage() {

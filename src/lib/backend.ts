@@ -213,23 +213,21 @@ export function getDb(): PostgrestClient | null {
   return null;
 }
 
-import { createAuthClient } from "@aws-amplifygen3/auth-js";
-
 export interface AuthClientShape {
   signIn: { email: (args: { email: string; password: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
   signUp: { email: (args: { email: string; password: string; name: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
   signOut: () => Promise<unknown>;
   getSession: () => Promise<{ data: { session?: { user?: { id?: string } } } | null }>;
 }
-let authClient: AuthClientShape | null = null;
 
+// IMPORTANT: use the BackendClient's built-in auth, NOT the standalone
+// @aws-amplifygen3/auth-js createAuthClient. Only createClient(url, key)
+// attaches the branch publishable key to auth requests; the standalone
+// client sends no apikey and the gateway rejects sign-in/sign-up with
+// "No apikey was sent" (bug found by Taha on his phone, 2026-12-09).
 export function getAuth(): AuthClientShape | null {
-  if (!BACKEND_URL) return null;
-  if (authClient) return authClient;
-  try {
-    authClient = createAuthClient({ baseURL: `${BACKEND_URL}/auth` }) as unknown as AuthClientShape;
-    return authClient;
-  } catch {
-    return null;
-  }
+  const client = getBackendClient() as unknown as {
+    auth?: AuthClientShape;
+  } | null;
+  return client?.auth ?? null;
 }
