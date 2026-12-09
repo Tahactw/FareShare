@@ -490,23 +490,23 @@ WITH CHECK (
 CREATE POLICY vehicles_select_own
 ON public.vehicles
 FOR SELECT
-USING (owner_id = public.current_auth_user_id());
+USING (driver_id = public.current_auth_user_id());
 
 CREATE POLICY vehicles_insert_own
 ON public.vehicles
 FOR INSERT
-WITH CHECK (owner_id = public.current_auth_user_id());
+WITH CHECK (driver_id = public.current_auth_user_id());
 
 CREATE POLICY vehicles_update_own
 ON public.vehicles
 FOR UPDATE
-USING (owner_id = public.current_auth_user_id())
-WITH CHECK (owner_id = public.current_auth_user_id());
+USING (driver_id = public.current_auth_user_id())
+WITH CHECK (driver_id = public.current_auth_user_id());
 
 CREATE POLICY vehicles_delete_own
 ON public.vehicles
 FOR DELETE
-USING (owner_id = public.current_auth_user_id());
+USING (driver_id = public.current_auth_user_id());
 
 CREATE POLICY trips_insert_verified_creator
 ON public.trips
