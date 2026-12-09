@@ -253,31 +253,8 @@ export default function NewCommutePage() {
     let activeUserId = userId;
 
     try {
-      if (backendConfigured) {
-        const auth = getAuth();
-        let sessionUserId: string | null = null;
-
-        if (auth) {
-          try {
-            const sessionResult =
-              (await auth.getSession()) as AuthSessionResult;
-            sessionUserId = sessionResult.data?.user?.id ?? null;
-          } catch {
-            sessionUserId = null;
-          }
-        }
-
-        if (!sessionUserId) {
-          saveFormDraft();
-          router.push('/auth?mode=signin&redirect=/commute/new');
-          return;
-        }
-
-        activeUserId = sessionUserId;
-        setUserId(sessionUserId);
-        window.localStorage.setItem('fareshare_user_id', sessionUserId);
-      }
-
+      // Validate EVERYTHING first — guests must see Arabic validation
+      // errors here, before any draft-save or redirect to /auth.
       if (!selectedCorridor) {
         setError('اختار المنطقة الأول عشان نحدد خط مشوارك.');
         return;
@@ -318,6 +295,31 @@ export default function NewCommutePage() {
         start = new Date(
           Date.now() + departureAfterMinutes * 60 * 1000,
         );
+      }
+
+      if (backendConfigured) {
+        const auth = getAuth();
+        let sessionUserId: string | null = null;
+
+        if (auth) {
+          try {
+            const sessionResult =
+              (await auth.getSession()) as AuthSessionResult;
+            sessionUserId = sessionResult.data?.user?.id ?? null;
+          } catch {
+            sessionUserId = null;
+          }
+        }
+
+        if (!sessionUserId) {
+          saveFormDraft();
+          router.push('/auth?mode=signin&redirect=/commute/new');
+          return;
+        }
+
+        activeUserId = sessionUserId;
+        setUserId(sessionUserId);
+        window.localStorage.setItem('fareshare_user_id', sessionUserId);
       }
 
       if (db && (!campusId || !activeUserId)) {
@@ -428,6 +430,7 @@ export default function NewCommutePage() {
 
         <form
           onSubmit={handleSubmit}
+          noValidate
           className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
           <section>
