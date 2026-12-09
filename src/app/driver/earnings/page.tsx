@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getDb,
+  getSessionUser,
   type Settlement,
   type Trip,
 } from "@/lib/backend";
@@ -185,7 +186,12 @@ export default function DriverEarningsPage() {
     setLoading(true);
     setError(null);
 
-    const localUserId = window.localStorage.getItem("fareshare_user_id");
+    // Round 16: resolve identity from the live session first — RLS
+    // checks every write against the session user, so a stale
+    // localStorage id made reads/writes fail with generic errors.
+    const sessionUser = await getSessionUser();
+    const localUserId =
+      sessionUser?.id ?? window.localStorage.getItem("fareshare_user_id");
     const campusId = window.localStorage.getItem("fareshare_campus_id");
     setIdentity({ userId: localUserId, campusId });
 

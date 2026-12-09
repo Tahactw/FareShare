@@ -8,7 +8,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { uploadVerificationFile } from "@/lib/upload";
-import { getAuth, getDb } from "@/lib/backend";
+import { getDb, getSessionUser } from "@/lib/backend";
 
 type ProfileRow = {
   id: string;
@@ -213,10 +213,9 @@ export default function ProfilePage() {
         if (storedEmail) {
           setSessionEmail(storedEmail);
         } else {
-          const sessionResult = (await getAuth()?.getSession()) as {
-            data?: { user?: { email?: string } | null } | null;
-          } | null;
-          const emailFromSession = sessionResult?.data?.user?.email ?? null;
+          // Round 16: the user lives at data.session.user, not data.user.
+          const sessionUser = await getSessionUser();
+          const emailFromSession = sessionUser?.email ?? null;
           if (emailFromSession && active) setSessionEmail(emailFromSession);
         }
       } catch {
@@ -521,15 +520,33 @@ export default function ProfilePage() {
       setEditError("سنة التخرج مش مظبوطة.");
       return;
     }
+    // Round 16: faculty and phone_e164 are NOT NULL in the DB — the old
+    // code sent null when the fields were cleared, so the update failed
+    // with a generic error. Validate here, and normalize the phone to
+    // +20 + 10 digits (same rule as onboarding).
+    const cleanFaculty = editFaculty.trim();
+    if (!cleanFaculty) {
+      setEditError("الكلية مطلوبة — اختار كليتك قبل الحفظ.");
+      return;
+    }
+    const compactPhone = editPhone.trim().replace(/[\s()-]/g, "");
+    const localPhone = compactPhone.startsWith("+20")
+      ? compactPhone.slice(3)
+      : compactPhone;
+    const normalizedPhone = `+20${localPhone.replace(/^0/, "")}`;
+    if (!/^\+20[0-9]{10}$/.test(normalizedPhone)) {
+      setEditError("اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).");
+      return;
+    }
     setSavingEdit(true);
     setEditError(null);
     try {
       const db = getDb();
       if (!db) throw new Error("preview");
       const updates = {
-        faculty: editFaculty.trim() || null,
+        faculty: cleanFaculty,
         graduation_year: year,
-        phone_e164: editPhone.trim() || null,
+        phone_e164: normalizedPhone,
       };
       const { error } = await db
         .from("user_profiles")

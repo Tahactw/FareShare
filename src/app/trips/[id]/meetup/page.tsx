@@ -450,7 +450,7 @@ export default function MeetupPage() {
       <div className="mx-auto max-w-2xl">
         <div className="mb-5 flex items-center justify-between gap-3">
           <Link
-            href={`/trips/${tripId}`}
+            href={`/trips/${tripId}/lobby`}
             className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
           >
             → الرحلة

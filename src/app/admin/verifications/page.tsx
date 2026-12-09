@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getVerificationDownloadUrl } from "@/lib/upload";
-import { getDb } from "@/lib/backend";
+import { getDb, getSessionUser } from "@/lib/backend";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 
 type AdminProfile = Pick<UserProfile, "role_flags">;
@@ -107,7 +107,13 @@ export default function AdminVerificationsPage() {
 
     try {
       const db = getDb();
-      const userId = window.localStorage.getItem("fareshare_user_id");
+      // Round 16: resolve the admin from the live session first —
+      // localStorage can go stale (account switch / cleared storage),
+      // and reviewed_by must match the real reviewer.
+      const sessionUser = await getSessionUser();
+      const userId =
+        sessionUser?.id ??
+        window.localStorage.getItem("fareshare_user_id");
 
       if (!db) {
         setPreview(true);

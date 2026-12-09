@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getAuth } from "@/lib/backend";
-
-type AuthSessionResult = {
-  data?: { user?: { id?: string | null } | null } | null;
-};
+import { getSessionUser } from "@/lib/backend";
 
 /**
  * Hero call-to-action buttons on the landing page. Signed-in students must
@@ -33,12 +29,11 @@ export default function LandingCtas() {
       }
 
       try {
-        const auth = getAuth();
-        if (auth) {
-          const sessionResult = (await auth.getSession()) as AuthSessionResult;
-          if (active) setSignedIn(Boolean(sessionResult.data?.user?.id));
-          return;
-        }
+        // Round 16: the user lives at data.session.user — the old
+        // data.user read always said "signed out" here.
+        const sessionUser = await getSessionUser();
+        if (active) setSignedIn(Boolean(sessionUser?.id));
+        return;
       } catch {
         // fall through to guest buttons
       }

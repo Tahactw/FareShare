@@ -809,7 +809,7 @@ export default function TripSummaryPage() {
 
         <header>
           <Link
-            href={`/trips/${tripId}`}
+            href={`/trips/${tripId}/lobby`}
             className="text-sm font-bold text-emerald-700 hover:underline"
           >
             → رجوع للمشوار

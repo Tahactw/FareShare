@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   getDb,
+  getSessionUser,
   type UserProfile,
   type Vehicle,
   type VerificationSubmission,
@@ -226,7 +227,12 @@ export default function DriverVehiclesPage() {
     setLoading(true);
     setError(null);
 
-    const localUserId = window.localStorage.getItem("fareshare_user_id");
+    // Round 16: resolve identity from the live session first — RLS
+    // checks every write against the session user, so a stale
+    // localStorage id made vehicle/payout writes fail generically.
+    const sessionUser = await getSessionUser();
+    const localUserId =
+      sessionUser?.id ?? window.localStorage.getItem("fareshare_user_id");
     const campusId = window.localStorage.getItem("fareshare_campus_id");
     setIdentity({ userId: localUserId, campusId });
 

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getAuth, getDb } from '@/lib/backend';
+import { getDb, getSessionUser } from '@/lib/backend';
 import type {
   MeetupPoint,
   Trip,
@@ -286,7 +286,7 @@ function PageHeader() {
   return (
     <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/trips" className="flex items-center gap-3">
+        <Link href="/home" className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-lg font-black text-white shadow-sm">
             ف
           </span>
@@ -299,7 +299,7 @@ function PageHeader() {
         </Link>
 
         <Link
-          href="/trips"
+          href="/trips/mine"
           className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
         >
           <span aria-hidden="true" className="ml-1">→</span>
@@ -378,10 +378,11 @@ export default function TripLobbyPage() {
 
     (async () => {
       try {
-        const session = (await getAuth()?.getSession()) as {
-          data?: { user?: { id?: string } | null } | null;
-        } | null;
-        const uid = session?.data?.user?.id ?? '';
+        // Round 16: the user lives at data.session.user — the old
+        // data.user read always returned '', which hid the block toggles
+        // and broke chat attribution for everyone.
+        const sessionUser = await getSessionUser();
+        const uid = sessionUser?.id ?? '';
         if (!active) return;
         setCurrentUserId(uid);
         if (!uid) return;
@@ -594,10 +595,11 @@ export default function TripLobbyPage() {
 
     const tripRow = asRecord(trip);
     const currentTripId = asText(tripRow.id) || routeId;
-    const creatorId = asText(tripRow.creator_id);
-    const firstParticipantId = asText(asRecord(participants[0]).user_id);
-    const senderId =
-      creatorId || firstParticipantId || (isPreview ? 'preview-user' : '');
+    // Round 16: the sender is the CURRENT user, not the trip creator.
+    // The old code sent creator_id, which RLS rejects for every other
+    // participant (sender_id must equal the signed-in user), so no rider
+    // could ever post in the lobby chat.
+    const senderId = currentUserId || (isPreview ? 'preview-user' : '');
 
     if (!senderId) {
       setChatError('مش قادرين نحدد مين بيبعت الرسالة. حدّث الصفحة وجرب تاني.');
@@ -746,6 +748,11 @@ export default function TripLobbyPage() {
   const meetupName = asText(meetupRow.name) || 'نقطة التجمع لسه بتتحدد';
   const meetupHint = asText(meetupRow.landmark_hint);
   const creatorId = asText(tripRow.creator_id);
+  // Round 16: the trip-owner controls (lock / start boarding) are only
+  // usable by the creator (trips_update_creator RLS). In preview mode
+  // there is no signed-in user, so the section still shows there.
+  const isCreator =
+    isPreview || (currentUserId !== '' && currentUserId === creatorId);
 
   const departureStart = tripRow.departure_window_start;
   const departureDate = validDate(departureStart);
@@ -1135,6 +1142,7 @@ export default function TripLobbyPage() {
               )}
             </section>
 
+            {isCreator && (
             <section className="rounded-3xl border border-slate-200 bg-slate-950 p-5 text-white shadow-sm sm:p-6">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
@@ -1178,6 +1186,7 @@ export default function TripLobbyPage() {
                 </p>
               )}
             </section>
+            )}
           </div>
 
           <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-6">

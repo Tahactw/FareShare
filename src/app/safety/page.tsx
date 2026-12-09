@@ -6,7 +6,7 @@ import { Siren } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { getDb } from "@/lib/backend";
+import { getDb, getSessionUser } from "@/lib/backend";
 
 type ReportCategory =
   | "no_show"
@@ -61,6 +61,15 @@ export default function SafetyPage() {
 
     setPreview(db === null);
     setReporterId(db === null ? storedUserId ?? "preview-user" : storedUserId);
+    // Round 16: prefer the live session user — RLS requires reporter_id
+    // to equal the signed-in user, so a stale localStorage id broke
+    // report submission with a generic error.
+    if (db) {
+      void (async () => {
+        const sessionUser = await getSessionUser();
+        if (sessionUser?.id) setReporterId(sessionUser.id);
+      })();
+    }
     const params = new URLSearchParams(window.location.search);
     // Round 13: /profile links here with ?type=data_request — preselect it.
     const typeParam = params.get("type");

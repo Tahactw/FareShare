@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { getAuth, getDb, isBackendConfigured } from '@/lib/backend';
+import { getDb, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
@@ -27,14 +27,6 @@ type CommuteDraft = {
   seatsNeeded: number;
   genderPolicy: string;
   maxWaitMinutes: number;
-};
-
-type AuthSessionResult = {
-  data?: {
-    user?: {
-      id?: string | null;
-    } | null;
-  } | null;
 };
 
 const DRAFT_STORAGE_KEY = 'fareshare_commute_draft';
@@ -125,11 +117,10 @@ export default function NewCommutePage() {
 
       if (!resolvedUserId) {
         try {
-          const auth = getAuth();
-          const sessionResult = (await auth?.getSession()) as
-            | AuthSessionResult
-            | undefined;
-          resolvedUserId = sessionResult?.data?.user?.id ?? null;
+          // Round 16: getSession() puts the user at data.session.user;
+          // reading data.user always returned null here.
+          const sessionUser = await getSessionUser();
+          resolvedUserId = sessionUser?.id ?? null;
           if (resolvedUserId) {
             window.localStorage.setItem('fareshare_user_id', resolvedUserId);
             setUserId(resolvedUserId);
@@ -386,18 +377,11 @@ export default function NewCommutePage() {
       }
 
       if (backendConfigured) {
-        const auth = getAuth();
-        let sessionUserId: string | null = null;
-
-        if (auth) {
-          try {
-            const sessionResult =
-              (await auth.getSession()) as AuthSessionResult;
-            sessionUserId = sessionResult.data?.user?.id ?? null;
-          } catch {
-            sessionUserId = null;
-          }
-        }
+        // Round 16: the user lives at data.session.user, not data.user —
+        // the old read always returned null, so every signed-in submit
+        // bounced to /auth instead of creating the intent.
+        const sessionUser = await getSessionUser();
+        const sessionUserId = sessionUser?.id ?? null;
 
         if (!sessionUserId) {
           saveFormDraft();

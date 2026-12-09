@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   getAuth,
   getDb,
+  getSessionUser,
   isBackendConfigured,
   type Campus,
   type Gender,
@@ -46,11 +47,18 @@ function readSessionUser(sessionResult: unknown): AuthSessionUser | null {
   }
 
   const result = sessionResult as {
-    data?: { user?: AuthSessionUser | null } | null;
+    data?: {
+      // Round 16: getSession() puts the user at data.session.user, not
+      // data.user (that shape belongs to the sign-in response).
+      session?: { user?: AuthSessionUser | null } | null;
+      user?: AuthSessionUser | null;
+    } | null;
     user?: AuthSessionUser | null;
   };
 
-  return result.data?.user ?? result.user ?? null;
+  return (
+    result.data?.session?.user ?? result.data?.user ?? result.user ?? null
+  );
 }
 
 export default function OnboardingPage() {
@@ -217,7 +225,7 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!/^\+20[0-9]{9,11}$/.test(normalizedPhone)) {
+    if (!/^\+20[0-9]{10}$/.test(normalizedPhone)) {
       setError("اكتب رقم صح يبدأ بـ +20، ومن غير مسافات.");
       return;
     }
@@ -255,13 +263,11 @@ export default function OnboardingPage() {
       }
       if (!userId || !userEmail) {
         try {
-          const sessionResult = (await getAuth()?.getSession()) as {
-            data?: {
-              user?: { id?: string; email?: string } | null;
-            } | null;
-          } | null;
-          userId = userId ?? sessionResult?.data?.user?.id ?? null;
-          userEmail = userEmail ?? sessionResult?.data?.user?.email ?? null;
+          // Round 16: read the session user via the shared helper
+          // (data.session.user, not data.user).
+          const sessionUser = await getSessionUser();
+          userId = userId ?? sessionUser?.id ?? null;
+          userEmail = userEmail ?? sessionUser?.email ?? null;
         } catch {
           // keep whatever local storage gave us
         }

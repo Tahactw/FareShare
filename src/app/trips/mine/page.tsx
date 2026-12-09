@@ -35,6 +35,19 @@ function tripStatusMeta(status?: string | null): StatusMeta {
         label: "مفتوحة",
         className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
       };
+    // Round 16: "matching" is the default status of every new trip and
+    // "boarding" is a real CHECK value — both used to fall through to the
+    // default branch and show the raw English status string.
+    case "matching":
+      return {
+        label: "بنلمّ الركاب",
+        className: `${chipBase} bg-emerald-50 text-[#047857]`,
+      };
+    case "boarding":
+      return {
+        label: "التجمع بدأ",
+        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+      };
     case "locked":
     case "confirmed":
       return {
@@ -455,7 +468,10 @@ export default function MyTripsPage() {
                     <div>
                       <dt className="inline font-bold text-[#111827]">من: </dt>
                       <dd className="inline">
-                        {trip.origin_label ?? "نقطة البداية مش محددة"}
+                        {/* Round 16: trips has no origin_label column, so
+                            this always showed "نقطة البداية مش محددة".
+                            Every trip starts at the university. */}
+                        {trip.origin_label ?? "جامعة هليوبوليس"}
                       </dd>
                     </div>
                     <div>

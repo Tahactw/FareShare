@@ -58,6 +58,18 @@ function tripStatusMeta(status?: string | null): StatusMeta {
         label: "مفتوحة للمشاركين",
         className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
       };
+    // Round 16: "matching" (the default) and "boarding" are real CHECK
+    // values; both fell through to the generic "قيد التجهيز" label.
+    case "matching":
+      return {
+        label: "مفتوحة للمشاركين",
+        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+      };
+    case "boarding":
+      return {
+        label: "التجمع بدأ",
+        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+      };
     case "locked":
     case "confirmed":
       return {
@@ -93,6 +105,10 @@ function activeTimelineIndex(status?: string | null) {
   switch (status) {
     case "locked":
     case "confirmed":
+      return 1;
+    // Round 16: boarding comes after locked — the group is confirmed and
+    // gathering at the meetup point.
+    case "boarding":
       return 1;
     case "in_progress":
     case "started":
@@ -334,12 +350,18 @@ export default function PublicTripTrackingPage() {
               </h2>
 
               <dl className="space-y-4">
-                {trip.origin_label && (
-                  <div>
-                    <dt className="text-sm text-[#6B7280]">الرحلة من</dt>
-                    <dd className="font-bold">{trip.origin_label}</dd>
-                  </div>
-                )}
+                <div>
+                  <dt className="text-sm text-[#6B7280]">الرحلة من</dt>
+                  <dd className="font-bold">
+                    {/* Round 16: trips has no origin_label column, so this
+                        row never rendered for real trips. The meetup point
+                        name (already loaded) is the real origin; every trip
+                        starts at the university. */}
+                    {trip.origin_label ??
+                      getMeetupPointName(trip) ??
+                      "جامعة هليوبوليس"}
+                  </dd>
+                </div>
                 <div>
                   <dt className="text-sm text-[#6B7280]">ميعاد التحرك</dt>
                   <dd className="font-bold">{departureWindow(trip)}</dd>

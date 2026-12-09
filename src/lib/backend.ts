@@ -248,3 +248,39 @@ export function getAuth(): AuthClientShape | null {
   } | null;
   return client?.auth ?? null;
 }
+
+export type SessionUser = {
+  id: string;
+  email?: string | null;
+  name?: string | null;
+};
+
+/**
+ * Round 16: the auth SDK's getSession() returns the user at
+ * `data.session.user` — NOT `data.user` (that shape belongs to the sign-in
+ * response; the SDK docs warn a `data.user` guard "treats every user here
+ * as signed out"). Several pages read `data.user` and therefore always saw
+ * a signed-out user: /commute/new bounced every submit to /auth, the lobby
+ * never knew who was chatting, etc. (proven live with the SDK, R16).
+ * This helper is the single place that reads the session user; it also
+ * accepts the `data.user` shape so callers stay robust either way.
+ */
+export async function getSessionUser(): Promise<SessionUser | null> {
+  try {
+    const auth = getAuth();
+    const result = (await auth?.getSession()) as unknown as {
+      data?: {
+        session?: {
+          user?: { id?: string; email?: string | null; name?: string | null } | null;
+        } | null;
+        user?: { id?: string; email?: string | null; name?: string | null } | null;
+      } | null;
+    } | null;
+    const user =
+      result?.data?.session?.user ?? result?.data?.user ?? null;
+    if (!user?.id) return null;
+    return { id: user.id, email: user.email ?? null, name: user.name ?? null };
+  } catch {
+    return null;
+  }
+}

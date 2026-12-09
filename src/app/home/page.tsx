@@ -470,7 +470,7 @@ export default function HomePage() {
                   </div>
 
                   <Link
-                    href={`/trips/${trip.id}`}
+                    href={`/trips/${trip.id}/lobby`}
                     className="tap mt-4 flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-extrabold text-sky-700 transition hover:bg-sky-100"
                   >
                     شوف تفاصيل الرحلة
