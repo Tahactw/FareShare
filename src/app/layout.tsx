@@ -87,7 +87,16 @@ export default function RootLayout({
             </Suspense>
           </main>
 
-          <BottomNav />
+          <Suspense
+            fallback={
+              <div
+                aria-hidden="true"
+                className="fixed inset-x-0 bottom-0 z-50 mx-auto h-16 w-full max-w-[430px] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+              />
+            }
+          >
+            <BottomNav />
+          </Suspense>
         </div>
         </MotionProvider>
       </body>
