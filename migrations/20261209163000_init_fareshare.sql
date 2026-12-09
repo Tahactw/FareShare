@@ -1,5 +1,5 @@
-CREATE EXTENSION IF NOT EXISTS postgis;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS "postgis" WITH SCHEMA extensions CASCADE;
+CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA extensions CASCADE;
 
 CREATE OR REPLACE FUNCTION public.current_auth_user_id()
 RETURNS TEXT LANGUAGE sql STABLE AS $$
@@ -701,8 +701,8 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO public.campus_meetup_points (
     campus_id,
     name,
-    hint,
-    point
+    landmark_hint,
+    location
 )
 SELECT
     (
@@ -711,8 +711,8 @@ SELECT
         WHERE c.slug = 'heliopolis-university'
     ),
     v.name,
-    v.hint,
-    v.point
+    v.landmark_hint,
+    v.location
 FROM (
     VALUES
         (
@@ -730,4 +730,4 @@ FROM (
             'البوابة الخلفية',
             ST_SetSRID(ST_MakePoint(31.3328, 30.1310), 4326)::geography
         )
-) AS v(name, hint, point);
+) AS v(name, landmark_hint, location);
