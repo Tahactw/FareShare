@@ -498,7 +498,7 @@ export default function NewCommutePage() {
         </div>
 
         {previewMode && (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
             وضع المعاينة شغّال: مفيش اتصال بالسيرفر دلوقتي، فهنكمّل ببيانات
             تجريبية محفوظة على جهازك من غير ما أي حاجة تضيع أو تبوظ.
           </div>
@@ -519,7 +519,7 @@ export default function NewCommutePage() {
         {!missingOnboarding &&
         profile &&
         profile.student_status !== 'verified' ? (
-          <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
             <p>
               {profile.student_status === 'pending_review'
                 ? 'توثيق كارنيهك قيد المراجعة. تقدر تسيب طلبك دلوقتي، والحجز بيكمل أول ما التوثيق يخلص.'

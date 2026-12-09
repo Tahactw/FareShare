@@ -82,3 +82,66 @@ a {
   --fs-surface: #FFFFFF;
 }
 body { background: var(--fs-bg); color: var(--fs-text); }
+
+/*
+ * Motion system (Taha, 2026-12-09: "اي حاجة بتدوسها في الموقع ليها انميشن").
+ * Kept inside @layer base so Tailwind utilities still win where a component
+ * sets its own transition/scale. Only transform + opacity animate (GPU-safe,
+ * per the scroll-experience skill's performance rules), and everything is
+ * disabled for users who prefer reduced motion.
+ */
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+
+    a,
+    button,
+    summary,
+    label,
+    [role="button"],
+    [role="tab"] {
+      transition:
+        transform 160ms ease,
+        background-color 200ms ease,
+        color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 200ms ease,
+        opacity 200ms ease;
+    }
+
+    a:active,
+    button:active:not(:disabled),
+    summary:active,
+    [role="button"]:active,
+    [role="tab"]:active {
+      transform: scale(0.965);
+    }
+
+    input[type="checkbox"],
+    input[type="radio"] {
+      transition: transform 150ms ease;
+    }
+
+    input[type="checkbox"]:active,
+    input[type="radio"]:active {
+      transform: scale(1.2);
+    }
+
+    @keyframes fs-pop-in {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .fs-pop-in {
+      animation: fs-pop-in 320ms ease both;
+    }
+  }
+}

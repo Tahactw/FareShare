@@ -168,7 +168,7 @@ export default function HomePage() {
 
       {role === "driver_verified" ? (
         <section
-          className="mt-5 rounded-3xl bg-[#3B82F6] p-5 text-white shadow-lg shadow-blue-600/20"
+          className="fs-pop-in mt-5 rounded-3xl bg-[#3B82F6] p-5 text-white shadow-lg shadow-blue-600/20"
           aria-labelledby="driver-dash-title"
         >
           <div className="flex items-center justify-between gap-3">
@@ -210,14 +210,14 @@ export default function HomePage() {
           </div>
         </section>
       ) : role === "driver_pending" ? (
-        <section className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
+        <section className="fs-pop-in mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
             أول ما يتوافق عليه هتتفتح لك لوحة السائق هنا على طول.
           </p>
         </section>
       ) : role === "rider" || role === "driver_blocked" ? (
-        <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="fs-pop-in mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-black">عندك عربية؟</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">
             سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق

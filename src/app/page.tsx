@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import SavingsCalculator from "@/components/SavingsCalculator";
 import LandingCtas from "@/components/LandingCtas";
+import Reveal from "@/components/Reveal";
 
 const steps = [
   {
@@ -69,6 +70,7 @@ export default function LandingPage() {
         <LandingCtas />
       </section>
 
+      <Reveal>
       <section className="mt-9" aria-labelledby="how-it-helps">
         <p className="text-sm font-bold text-[#2563EB]">مشوار واحد، فايدة للطرفين</p>
         <h2 id="how-it-helps" className="mt-1 text-2xl font-bold">
@@ -107,7 +109,9 @@ export default function LandingPage() {
           </article>
         </div>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section className="mt-9" aria-labelledby="how-it-works">
         <h2 id="how-it-works" className="text-2xl font-bold">بيشتغل إزاي؟</h2>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -130,7 +134,9 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section className="mt-9" aria-labelledby="savings-title">
         <h2 id="savings-title" className="text-2xl font-bold">هتوفّر كام؟</h2>
         <p className="mt-1 text-sm leading-7 text-slate-600">
@@ -141,7 +147,9 @@ export default function LandingPage() {
           <SavingsCalculator />
         </div>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section className="mt-9 rounded-3xl bg-sky-50 p-6 text-center">
         <ShieldCheck className="mx-auto h-8 w-8 text-[#2563EB]" strokeWidth={1.8} />
         <p className="mt-2 font-bold text-sky-950">مجتمع صغير وآمن من صحابك</p>
@@ -150,7 +158,9 @@ export default function LandingPage() {
           والتكلفة والمقاعد باينة قبل ما تتفق على أي مشوار.
         </p>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section className="mt-9" aria-labelledby="faq-title">
         <h2 id="faq-title" className="text-2xl font-bold">أسئلة شائعة</h2>
         <div className="mt-4 space-y-3">
@@ -165,6 +175,7 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
+      </Reveal>
 
       <Footer />
     </div>
