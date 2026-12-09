@@ -36,6 +36,12 @@ type SubmissionRow = {
   created_at?: string | null;
 };
 
+type BlockedRow = {
+  blocked_id: string;
+  created_at?: string | null;
+  full_name?: string | null;
+};
+
 type StatusMeta = {
   label: string;
   className: string;
@@ -157,6 +163,9 @@ export default function ProfilePage() {
   const [latestSubmission, setLatestSubmission] =
     useState<SubmissionRow | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [blockedUsers, setBlockedUsers] = useState<BlockedRow[]>([]);
+  const [unblockPendingId, setUnblockPendingId] = useState<string | null>(null);
+  const [blockListError, setBlockListError] = useState<string | null>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -244,6 +253,55 @@ export default function ProfilePage() {
         if (!submissionResponse.error && submissionResponse.data?.length) {
           const rows = submissionResponse.data as unknown as SubmissionRow[];
           setLatestSubmission(rows[0] ?? null);
+        }
+
+        // Blocked users (backlog #2): names resolve only for people we shared
+        // a trip with, via the trip_participants embedded profile join —
+        // direct user_profiles reads are own-row-only under RLS.
+        const blocksResponse = await db
+          .from("user_blocks")
+          .select("blocked_id,created_at")
+          .eq("blocker_id", storedUserId)
+          .order("created_at", { ascending: false });
+
+        if (!active) return;
+
+        if (!blocksResponse.error && blocksResponse.data?.length) {
+          const blockRows = blocksResponse.data as unknown as BlockedRow[];
+          const blockedIds = blockRows
+            .map((row) => row.blocked_id)
+            .filter(Boolean);
+          const names: Record<string, string> = {};
+          if (blockedIds.length > 0) {
+            const namesResponse = await db
+              .from("trip_participants")
+              .select("user_id, user_profiles(full_name)")
+              .in("user_id", blockedIds);
+            if (!namesResponse.error) {
+              for (const row of (namesResponse.data ?? []) as Array<{
+                user_id?: string;
+                user_profiles?:
+                  | { full_name?: string | null }
+                  | Array<{ full_name?: string | null }>
+                  | null;
+              }>) {
+                const prof = Array.isArray(row.user_profiles)
+                  ? row.user_profiles[0]
+                  : row.user_profiles;
+                if (row.user_id && prof?.full_name) {
+                  names[row.user_id] = prof.full_name;
+                }
+              }
+            }
+          }
+          if (active) {
+            setBlockedUsers(
+              blockRows.map((row) => ({
+                ...row,
+                full_name: names[row.blocked_id] ?? null,
+              })),
+            );
+          }
         }
       } catch {
         if (active) {
@@ -352,6 +410,26 @@ export default function ProfilePage() {
     window.localStorage.removeItem("fareshare_user_id");
     window.localStorage.removeItem("fareshare_campus_id");
     router.push("/auth");
+  }
+
+  async function handleUnblock(blockedId: string) {
+    const db = getDb();
+    if (!db || !userId || unblockPendingId) return;
+    setUnblockPendingId(blockedId);
+    setBlockListError(null);
+    const { error } = await db
+      .from("user_blocks")
+      .delete()
+      .eq("blocker_id", userId)
+      .eq("blocked_id", blockedId);
+    if (error) {
+      setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
+    } else {
+      setBlockedUsers((current) =>
+        current.filter((row) => row.blocked_id !== blockedId),
+      );
+    }
+    setUnblockPendingId(null);
   }
 
   if (loading) {
@@ -836,6 +914,62 @@ export default function ProfilePage() {
             >
               سياسة الخصوصية
             </Link>
+          </div>
+
+          <div className="mt-4 border-t border-gray-100 pt-4">
+            <h3 className="mb-1 font-extrabold">المستخدمون المحظورون</h3>
+            <p className="mb-3 text-xs leading-5 text-[#6B7280]">
+              المحظور مش هيظهر لك في المطابقات الجاية. تقدر تحظر حد من صفحة
+              لوبي الرحلة.
+            </p>
+            {blockListError && (
+              <p
+                role="alert"
+                className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+              >
+                {blockListError}
+              </p>
+            )}
+            {blockedUsers.length === 0 ? (
+              <p className="text-sm text-[#6B7280]">مفيش حد محظور.</p>
+            ) : (
+              <ul className="space-y-2">
+                {blockedUsers.map((row) => (
+                  <li
+                    key={row.blocked_id}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F6F7F9] px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-800">
+                        {row.full_name ?? "مستخدم محظور"}
+                      </p>
+                      {row.created_at && (
+                        <p className="text-xs text-[#6B7280]">
+                          {new Date(row.created_at).toLocaleDateString(
+                            "ar-EG",
+                            {
+                              day: "numeric",
+                              month: "long",
+                              year: "numeric",
+                            },
+                          )}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={unblockPendingId === row.blocked_id}
+                      onClick={() => void handleUnblock(row.blocked_id)}
+                      className="shrink-0 rounded-full border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 transition disabled:opacity-60"
+                    >
+                      {unblockPendingId === row.blocked_id
+                        ? "لحظة…"
+                        : "إلغاء الحظر"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
 

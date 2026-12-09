@@ -404,25 +404,48 @@ export default function TripSummaryPage() {
         .order("created_at", { ascending: false })) as DbResult<SettlementRow[]>;
       const loadedSettlements = requiredData(settlementsResult);
 
-      const profileIds = Array.from(
-        new Set([
-          loadedTrip.creator_id,
-          ...loadedParticipants.map((participant) => participant.user_id),
-          ...loadedSettlements.flatMap((settlement) => [
-            settlement.payer_id,
-            settlement.payee_id,
-          ]),
-        ]),
-      ).filter(Boolean);
-
+      // Names resolve via the trip_participants embedded profile join.
+      // Direct user_profiles reads are own-row-only under RLS, so they
+      // return nothing for other users and nameOf() fell back to a raw id
+      // prefix. The trip creator is not a participant row on driver_carpool
+      // trips, so nameOf() falls back to «صاحب الرحلة» for them.
       const nextProfiles: Record<string, ProfileRow> = {};
-      if (profileIds.length > 0) {
-        const profilesResult = (await db
-          .from("user_profiles")
-          .select("*")
-          .in("user_id", profileIds)) as DbResult<ProfileRow[]>;
-        for (const profile of requiredData(profilesResult)) {
-          nextProfiles[profile.user_id ?? profile.id] = profile;
+      const namesResult = (await db
+        .from("trip_participants")
+        .select(
+          "user_id, user_profiles(full_name, faculty, instapay_handle, wallet_phone)",
+        )
+        .eq("trip_id", tripId)) as DbResult<
+        Array<{
+          user_id?: string;
+          user_profiles?:
+            | {
+                full_name?: string | null;
+                faculty?: string | null;
+                instapay_handle?: string | null;
+                wallet_phone?: string | null;
+              }
+            | Array<{
+                full_name?: string | null;
+                faculty?: string | null;
+                instapay_handle?: string | null;
+                wallet_phone?: string | null;
+              }>
+            | null;
+        }>
+      >;
+      for (const row of requiredData(namesResult)) {
+        const prof = Array.isArray(row.user_profiles)
+          ? row.user_profiles[0]
+          : row.user_profiles;
+        if (row.user_id && prof) {
+          nextProfiles[row.user_id] = {
+            id: row.user_id,
+            user_id: row.user_id,
+            full_name: prof.full_name ?? null,
+            instapay_handle: prof.instapay_handle ?? null,
+            wallet_phone: prof.wallet_phone ?? null,
+          };
         }
       }
 
@@ -497,6 +520,7 @@ export default function TripSummaryPage() {
 
   function nameOf(userId: string): string {
     if (userId === currentUserId) return "إنت";
+    if (trip && userId === trip.creator_id) return "صاحب الرحلة";
     const profile = profiles[userId];
     return (
       profile?.full_name ||
@@ -1011,7 +1035,8 @@ export default function TripSummaryPage() {
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-bold">
-                          {nameOf(settlement.payer_id)} ← {nameOf(settlement.payee_id)}
+                          {nameOf(settlement.payer_id)} يدفع إلى{" "}
+                          {nameOf(settlement.payee_id)}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
                           {paymentMethodLabel(settlement.payment_method)} •{" "}

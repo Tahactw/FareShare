@@ -230,7 +230,7 @@ export default function PublicTripTrackingPage() {
           !getMeetupPointName(loadedTrip)
         ) {
           const meetupResponse = await db
-            .from("meetup_points")
+            .from("campus_meetup_points")
             .select("name")
             .eq("id", loadedTrip.meetup_point_id)
             .maybeSingle();

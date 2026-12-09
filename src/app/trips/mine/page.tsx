@@ -285,7 +285,7 @@ export default function MyTripsPage() {
             href="/"
             className="mb-2 inline-block text-sm font-bold text-[#3B82F6]"
           >
-            ← الرئيسية
+            → الرئيسية
           </Link>
           <h1 className="text-2xl font-extrabold">رحلاتي</h1>
           <p className="text-[#6B7280]">

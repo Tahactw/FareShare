@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDb } from '@/lib/backend';
+import { getAuth, getDb } from '@/lib/backend';
 import type {
   MeetupPoint,
   Trip,
@@ -346,6 +346,11 @@ export default function TripLobbyPage() {
   const [actionPending, setActionPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const [currentUserId, setCurrentUserId] = useState('');
+  const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
+  const [blockPendingId, setBlockPendingId] = useState<string | null>(null);
+  const [blockError, setBlockError] = useState<string | null>(null);
+
   const fetchingRef = useRef(false);
   const mountedRef = useRef(true);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
@@ -364,6 +369,86 @@ export default function TripLobbyPage() {
     return () => window.clearInterval(timer);
   }, []);
 
+  // Who am I, and who have I already blocked? (Block writes go to user_blocks;
+  // RLS allows insert/delete of my own rows only. Blocked users are excluded
+  // from future matches by find_matching_trips.)
+  useEffect(() => {
+    if (!db) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const session = (await getAuth()?.getSession()) as {
+          data?: { user?: { id?: string } | null } | null;
+        } | null;
+        const uid = session?.data?.user?.id ?? '';
+        if (!active) return;
+        setCurrentUserId(uid);
+        if (!uid) return;
+        const { data, error } = await db
+          .from('user_blocks')
+          .select('blocked_id')
+          .eq('blocker_id', uid);
+        if (!active || error) return;
+        setBlockedIds(
+          new Set(
+            ((data ?? []) as Array<{ blocked_id?: string }>)
+              .map((row) => row.blocked_id ?? '')
+              .filter(Boolean),
+          ),
+        );
+      } catch {
+        // Blocking is best-effort; the list just renders without toggles.
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [db]);
+
+  async function toggleBlock(targetUserId: string) {
+    if (
+      !db ||
+      !currentUserId ||
+      !targetUserId ||
+      targetUserId === currentUserId ||
+      blockPendingId
+    ) {
+      return;
+    }
+
+    setBlockPendingId(targetUserId);
+    setBlockError(null);
+
+    try {
+      if (blockedIds.has(targetUserId)) {
+        const { error } = await db
+          .from('user_blocks')
+          .delete()
+          .eq('blocker_id', currentUserId)
+          .eq('blocked_id', targetUserId);
+        if (error) throw error;
+        setBlockedIds((current) => {
+          const next = new Set(current);
+          next.delete(targetUserId);
+          return next;
+        });
+      } else {
+        const { error } = await db.from('user_blocks').insert({
+          blocker_id: currentUserId,
+          blocked_id: targetUserId,
+        });
+        if (error) throw error;
+        setBlockedIds((current) => new Set(current).add(targetUserId));
+      }
+    } catch {
+      setBlockError('معرفناش نحدّث الحظر دلوقتي. جرّب تاني.');
+    } finally {
+      setBlockPendingId(null);
+    }
+  }
+
   const fetchLobby = useCallback(
     async (showLoading = false) => {
       if (!db || !routeId || fetchingRef.current) return;
@@ -379,7 +464,7 @@ export default function TripLobbyPage() {
               .from('trip_participants')
               .select('*, user_profiles(full_name, faculty, rating_avg)')
               .eq('trip_id', routeId)
-              .order('joined_at', { ascending: true }),
+              .order('user_id', { ascending: true }),
             db
               .from('trip_messages')
               .select('*')
@@ -925,6 +1010,48 @@ export default function TripLobbyPage() {
                 </span>
               </div>
 
+              {creatorId !== '' &&
+                creatorId !== currentUserId &&
+                currentUserId !== '' && (
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-100">
+                    <p className="text-sm font-bold text-slate-700">
+                      صاحب الرحلة (السواق)
+                    </p>
+                    <button
+                      type="button"
+                      disabled={blockPendingId === creatorId}
+                      onClick={() => void toggleBlock(creatorId)}
+                      className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition disabled:opacity-60 ${
+                        blockedIds.has(creatorId)
+                          ? 'border-red-200 bg-red-50 text-red-700'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-red-200 hover:text-red-700'
+                      }`}
+                    >
+                      {blockPendingId === creatorId
+                        ? 'لحظة…'
+                        : blockedIds.has(creatorId)
+                          ? 'إلغاء حظر صاحب الرحلة'
+                          : 'حظر صاحب الرحلة'}
+                    </button>
+                  </div>
+                )}
+
+              {blockError && (
+                <p
+                  role="alert"
+                  className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+                >
+                  {blockError}
+                </p>
+              )}
+
+              {blockedIds.size > 0 && (
+                <p className="mb-4 text-xs leading-5 text-slate-500">
+                  المحظور مش هيظهر لك في المطابقات الجاية، وتقدر تلغي الحظر من
+                  صفحة حسابك.
+                </p>
+              )}
+
               {participants.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
                   لسه مفيش ركاب ظاهرين. أول ما حد يحجز كرسي هتلاقيه هنا.
@@ -979,6 +1106,28 @@ export default function TripLobbyPage() {
                             {formatNumber(seats)} كراسي
                           </span>
                         )}
+
+                        {!isHost &&
+                          userId !== '' &&
+                          userId !== currentUserId &&
+                          currentUserId !== '' && (
+                            <button
+                              type="button"
+                              disabled={blockPendingId === userId}
+                              onClick={() => void toggleBlock(userId)}
+                              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition disabled:opacity-60 ${
+                                blockedIds.has(userId)
+                                  ? 'border-red-200 bg-red-50 text-red-700'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:border-red-200 hover:text-red-700'
+                              }`}
+                            >
+                              {blockPendingId === userId
+                                ? 'لحظة…'
+                                : blockedIds.has(userId)
+                                  ? 'إلغاء الحظر'
+                                  : 'حظر'}
+                            </button>
+                          )}
                       </li>
                     );
                   })}

@@ -780,7 +780,7 @@ export default function NewCommutePage() {
               className="w-full accent-[#3B82F6]"
             />
             <div className="mt-1 flex justify-between text-xs text-slate-500">
-              <span>٥ دقايق</span>
+              <span>٥ دقائق</span>
               <span>٣٠ دقيقة</span>
             </div>
           </section>
