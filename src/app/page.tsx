@@ -28,6 +28,29 @@ const steps = [
   },
 ] as const;
 
+const faqs = [
+  {
+    q: "مين يقدر يستخدم فير شير؟",
+    a: "طلبة جامعة هليوبوليس بس. التسجيل بإيميل الجامعة (@hu.edu.eg)، وإثبات الطالب بيتراجع يدويًا قبل ما الحجز والمطابقة يتفتحوا.",
+  },
+  {
+    q: "بدفع إزاي؟",
+    a: "كاش أو InstaPay مباشرة للسائق بعد المشوار. المنصة لا تستلم أموالًا ولا تاخد عمولة — السعر المعروض مشاركة في تكلفة المشوار الفعلية (وقود وطريق) وبيتقسم على الركّاب.",
+  },
+  {
+    q: "إزاي بيتم توثيق الطالب؟",
+    a: "بعد إنشاء الحساب بترفع إثبات طالبك من صفحة حسابك، والإدارة بتراجعه يدويًا. بعد الموافقة تقدر تحجز وتطابق، وتضيف عربيتك لو هتسوق.",
+  },
+  {
+    q: "بنتقابل فين؟",
+    a: "في نقاط تجمّع محددة حوالين الجامعة وفي المناطق السكنية، وبتتفقوا على التفاصيل الأخيرة في لوبي الرحلة قبل ما تتحركوا.",
+  },
+  {
+    q: "أعمل إيه لو حصلت مشكلة في مشوار؟",
+    a: "من صفحة الأمان تقدر تبعت بلاغ عن أي مشكلة أو تطلب حذف بياناتك، وأرقام الطوارئ موجودة هناك على طول.",
+  },
+] as const;
+
 export default function LandingPage() {
   return (
     <div className="px-5 pb-10 pt-7 md:px-8">
@@ -144,6 +167,21 @@ export default function LandingPage() {
           الحساب بإيميل الجامعة وإثبات طالب بيتراجع يدويًا، ونقطة التجمّع
           والتكلفة والمقاعد باينة قبل ما تتفق على أي مشوار.
         </p>
+      </section>
+
+      <section className="mt-9" aria-labelledby="faq-title">
+        <h2 id="faq-title" className="text-2xl font-bold">أسئلة شائعة</h2>
+        <div className="mt-4 space-y-3">
+          {faqs.map((faq) => (
+            <details
+              key={faq.q}
+              className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+            >
+              <summary className="cursor-pointer font-bold">{faq.q}</summary>
+              <p className="mt-2 text-sm leading-7 text-slate-600">{faq.a}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
       <Footer />

@@ -353,6 +353,8 @@ export default function TripSummaryPage() {
   } | null>(null);
   const [rating, setRating] = useState(0);
   const [ratingMessage, setRatingMessage] = useState<string | null>(null);
+  const [existingRating, setExistingRating] = useState<number | null>(null);
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     if (!tripId) {
@@ -427,6 +429,24 @@ export default function TripSummaryPage() {
       setParticipants(loadedParticipants);
       setSettlements(loadedSettlements);
       setProfiles(nextProfiles);
+
+      if (userId && userId !== loadedTrip.creator_id) {
+        try {
+          const ratingResult = (await db
+            .from("trip_ratings")
+            .select("stars")
+            .eq("trip_id", tripId)
+            .eq("rater_id", userId)) as DbResult<Array<{ stars: number }>>;
+          const existing = ratingResult.data?.[0];
+          if (existing) {
+            setExistingRating(existing.stars);
+            setRating(existing.stars);
+            setRatingMessage(`قيّمت المشوار ده بـ ${existing.stars} من ٥.`);
+          }
+        } catch {
+          // Ratings are best-effort on load; the widget still works without this.
+        }
+      }
     } catch {
       setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
     } finally {
@@ -609,6 +629,45 @@ export default function TripSummaryPage() {
       });
     } finally {
       setActionPending(null);
+    }
+  }
+
+  async function submitRating() {
+    if (
+      !db ||
+      !trip ||
+      !currentUserId ||
+      rating === 0 ||
+      existingRating !== null
+    ) {
+      return;
+    }
+    setRatingSubmitting(true);
+    setRatingMessage(null);
+    try {
+      const result = (await db
+        .from("trip_ratings")
+        .insert({
+          trip_id: trip.id,
+          rater_id: currentUserId,
+          ratee_id: trip.creator_id,
+          stars: rating,
+        })
+        .select("stars")
+        .single()) as DbResult<{ stars: number }>;
+      requiredData(result);
+      setExistingRating(rating);
+      setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
+    } catch (caughtError) {
+      const message =
+        caughtError instanceof Error ? caughtError.message.toLowerCase() : "";
+      setRatingMessage(
+        message.includes("duplicate") || message.includes("unique")
+          ? "انت قيّمت المشوار ده قبل كده."
+          : "مقدرناش نسجّل تقييمك. جرّب تاني.",
+      );
+    } finally {
+      setRatingSubmitting(false);
     }
   }
 
@@ -1003,6 +1062,12 @@ export default function TripSummaryPage() {
         <section className={CARD}>
           <h2 className="text-xl font-black">قيّم المشوار</h2>
           <p className="mt-1 text-sm text-slate-500">التجربة كانت عاملة إيه معاك؟</p>
+          {isPayee ? (
+            <p className="mt-4 text-center text-sm font-bold text-slate-500">
+              دي رحلتك — الركّاب بيقيّموك من نفس الشاشة دي بعد المشوار.
+            </p>
+          ) : (
+            <>
           <div dir="ltr" className="mt-4 flex justify-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
@@ -1010,6 +1075,7 @@ export default function TripSummaryPage() {
                 type="button"
                 aria-label={`${star} من ٥ نجوم`}
                 aria-pressed={rating === star}
+                disabled={existingRating !== null}
                 onClick={() => {
                   setRating(star);
                   setRatingMessage(null);
@@ -1024,23 +1090,29 @@ export default function TripSummaryPage() {
           </div>
           <button
             type="button"
-            disabled={rating === 0}
+            disabled={rating === 0 || existingRating !== null || ratingSubmitting}
             onClick={() => {
-              // Ratings persistence comes later; this submission intentionally uses local state only.
-              setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح في المعاينة.`);
+              if (!db) {
+                setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح في المعاينة.`);
+                return;
+              }
+              void submitRating();
             }}
             className="mx-auto mt-4 block rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
-            سجّل تقييمي
+            {existingRating !== null
+              ? "اتقيّم"
+              : ratingSubmitting
+                ? "بنسجّل…"
+                : "سجّل تقييمي"}
           </button>
           {ratingMessage && (
             <p role="status" className="mt-3 text-center text-sm font-bold text-emerald-700">
               {ratingMessage}
             </p>
           )}
-          <p className="mt-2 text-center text-xs text-slate-400">
-            حفظ التقييم في قاعدة البيانات هيتضاف في الخطوة الجاية.
-          </p>
+            </>
+          )}
         </section>
       </div>
     </main>
