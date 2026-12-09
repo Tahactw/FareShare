@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDb } from "@/lib/backend";
+import { getDb, platformFeeFor } from "@/lib/backend";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -257,8 +257,8 @@ function createPreview(tripId: string): {
         payer_id: "preview-rider-other",
         payee_id: "preview-captain",
         gross_amount_egp: 80,
-        platform_fee_egp: 0,
-        net_payee_amount_egp: 80,
+        platform_fee_egp: 8,
+        net_payee_amount_egp: 72,
         calculation_breakdown: { source: "preview" },
         payment_method: "instapay",
         payer_marked_paid_at: now.toISOString(),
@@ -546,11 +546,12 @@ export default function TripSummaryPage() {
     setFeedback(null);
     const now = new Date().toISOString();
     const gross = myShare;
+    const platformFee = platformFeeFor(gross);
     const calculationBreakdown = {
       ...shareBreakdown(trip, myParticipant, boardedSeats),
       gross_amount_egp: gross,
-      platform_fee_egp: 0,
-      net_payee_amount_egp: gross,
+      platform_fee_egp: platformFee,
+      net_payee_amount_egp: gross - platformFee,
       calculated_at: now,
     };
 
@@ -564,8 +565,8 @@ export default function TripSummaryPage() {
           payer_id: currentUserId,
           payee_id: payeeId,
           gross_amount_egp: gross,
-          platform_fee_egp: 0,
-          net_payee_amount_egp: gross,
+          platform_fee_egp: platformFee,
+          net_payee_amount_egp: gross - platformFee,
           calculation_breakdown: calculationBreakdown,
           payment_method: paymentMethod,
           payer_marked_paid_at: now,
@@ -605,8 +606,8 @@ export default function TripSummaryPage() {
             payer_id: currentUserId,
             payee_id: payeeId,
             gross_amount_egp: gross,
-            platform_fee_egp: 0,
-            net_payee_amount_egp: gross,
+            platform_fee_egp: platformFee,
+            net_payee_amount_egp: gross - platformFee,
             calculation_breakdown: calculationBreakdown,
             payment_method: paymentMethod,
             payer_marked_paid_at: now,

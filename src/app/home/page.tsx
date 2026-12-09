@@ -2,7 +2,7 @@
 
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Car, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 
@@ -48,8 +48,15 @@ function seatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} مقاعد فاضية`;
 }
 
+type HomeProfile = {
+  full_name?: string | null;
+  driver_status?: string | null;
+};
+
 export default function HomePage() {
   const [mode, setMode] = useState<Mode>("ride");
+  const [profile, setProfile] = useState<HomeProfile | null>(null);
+  const [myTrips, setMyTrips] = useState<Trip[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,15 +118,195 @@ export default function HomePage() {
     };
   }, [reloadKey]);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadDriver() {
+      const db = getDb();
+
+      if (!db) {
+        return;
+      }
+
+      let storedUserId: string | null = null;
+
+      try {
+        storedUserId = window.localStorage.getItem("fareshare_user_id");
+      } catch {
+        storedUserId = null;
+      }
+
+      if (!storedUserId) {
+        return;
+      }
+
+      try {
+        const prof = await db
+          .from("user_profiles")
+          .select("full_name,driver_status")
+          .eq("user_id", storedUserId)
+          .maybeSingle();
+
+        if (!active || prof.error || !prof.data) {
+          return;
+        }
+
+        const loaded = prof.data as unknown as HomeProfile;
+        setProfile(loaded);
+
+        if (loaded.driver_status === "verified") {
+          setMode("drive");
+
+          const mine = await db
+            .from("trips")
+            .select(
+              "id,status,departure_window_start,seats_available,price_per_seat_egp,destination_label",
+            )
+            .eq("creator_id", storedUserId)
+            .in("status", ["matching", "locked", "boarding", "in_progress"])
+            .order("departure_window_start", { ascending: true })
+            .limit(5);
+
+          if (active && !mine.error) {
+            setMyTrips(
+              Array.isArray(mine.data) ? (mine.data as unknown as Trip[]) : [],
+            );
+          }
+        }
+      } catch {
+        // Driver extras are best-effort; the student home must still render.
+      }
+    }
+
+    void loadDriver();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="px-5 pb-8 pt-6">
       <section>
-        <p className="text-sm font-bold text-sky-700">أهلاً بيك</p>
+        <p className="text-sm font-bold text-sky-700">
+          أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
+        </p>
         <h1 className="mt-1 text-3xl font-black leading-tight">رايح فين النهارده؟</h1>
         <p className="mt-2 text-sm leading-7 text-slate-600">
           اختار اللي يناسبك، وهنقرّبلك المشاوير اللي على نفس خطك.
         </p>
       </section>
+
+      {profile?.driver_status === "verified" ? (
+        <section
+          className="mt-5 rounded-3xl bg-[#3B82F6] p-5 text-white shadow-lg shadow-blue-600/20"
+          aria-labelledby="driver-dash-title"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="driver-dash-title" className="text-lg font-black">
+              لوحة السائق
+            </h2>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              سائق موثّق
+            </span>
+          </div>
+          <p className="mt-2 text-sm leading-6 text-blue-50">
+            {myTrips.length > 0
+              ? `عندك ${numberFormatter.format(myTrips.length)} رحلة معروضة دلوقتي. تابع الحجوزات من اللوبي.`
+              : "معندكش رحلات معروضة دلوقتي — اعرض أول رحلة وابدأ استقبال ركاب."}
+          </p>
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            <Link
+              href="/commute/new?mode=drive"
+              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-extrabold text-[#2563EB]"
+            >
+              <Plus className="h-4 w-4" />
+              اعرض مشوار
+            </Link>
+            <Link
+              href="/driver/vehicles"
+              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-extrabold text-white"
+            >
+              <Car className="h-4 w-4" />
+              عربياتي
+            </Link>
+            <Link
+              href="/driver/earnings"
+              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-extrabold text-white"
+            >
+              <Wallet className="h-4 w-4" />
+              أرباحي
+            </Link>
+          </div>
+        </section>
+      ) : profile?.driver_status === "pending_review" ? (
+        <section className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
+          <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
+          <p className="mt-1 text-sm leading-6">
+            أول ما يتوافق عليه هتتفتح لك لوحة السائق هنا على طول.
+          </p>
+        </section>
+      ) : profile ? (
+        <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="font-black">عندك عربية؟</h2>
+          <p className="mt-1 text-sm leading-6 text-slate-600">
+            سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
+            مع طلبة زيك.
+          </p>
+          <Link
+            href="/driver/vehicles"
+            className="tap mt-3 inline-flex rounded-2xl bg-[#3B82F6] px-5 py-2.5 text-sm font-bold text-white"
+          >
+            سجّل كسائق
+          </Link>
+        </section>
+      ) : null}
+
+      {profile?.driver_status === "verified" && myTrips.length > 0 ? (
+        <section className="mt-7" aria-labelledby="my-trips-title">
+          <h2 id="my-trips-title" className="text-xl font-black">
+            رحلاتي المعروضة
+          </h2>
+          <div className="mt-4 space-y-3">
+            {myTrips.map((trip) => (
+              <article
+                key={trip.id}
+                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-extrabold leading-6 text-slate-950">
+                      {trip.destination_label ?? "مشوار من الجامعة"}
+                    </h3>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      من نقطة تجمّع الجامعة
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
+                    {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
+                    <span className="block text-[10px] font-semibold">للمقعد</span>
+                  </span>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-3 py-1.5">
+                    {formatDeparture(trip.departure_window_start)}
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
+                    {seatsLabel(trip.seats_available)}
+                  </span>
+                </div>
+                <Link
+                  href={`/trips/${trip.id}/lobby`}
+                  className="tap mt-4 flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-extrabold text-sky-700 transition hover:bg-sky-100"
+                >
+                  افتح لوبي الرحلة
+                </Link>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div
         className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1"

@@ -133,6 +133,16 @@ export interface Settlement {
   created_at?: string;
 }
 
+// Platform commission (Taha, 2026-12-09): the app earns a percentage of
+// what the driver receives. Recorded on every settlement; because payments
+// are manual (cash / InstaPay between students), the fee is settled with
+// the driver outside the app for now.
+export const PLATFORM_FEE_RATE = 0.1;
+
+export function platformFeeFor(gross: number): number {
+  return Math.round(gross * PLATFORM_FEE_RATE * 100) / 100;
+}
+
 export interface Vehicle {
   id: string;
   driver_id: string;

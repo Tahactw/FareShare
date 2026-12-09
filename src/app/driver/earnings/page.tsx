@@ -18,6 +18,8 @@ type SettlementRecord = Pick<
   | "payer_id"
   | "payee_id"
   | "gross_amount_egp"
+  | "platform_fee_egp"
+  | "net_payee_amount_egp"
   | "status"
   | "payee_confirmed_at"
 > & {
@@ -32,6 +34,7 @@ type SettlementView = {
   tripId: string | null;
   payerId: string | null;
   amount: number;
+  fee: number;
   status: string;
   payeeConfirmedAt: string | null;
   createdAt: string | null;
@@ -56,6 +59,7 @@ const MOCK_SETTLEMENTS: SettlementView[] = [
     tripId: "preview-trip-1",
     payerId: "preview-payer-1",
     amount: 85.5,
+    fee: 9.5,
     status: "payer_sent",
     payeeConfirmedAt: null,
     createdAt: "2025-01-03T12:00:00.000Z",
@@ -67,6 +71,7 @@ const MOCK_SETTLEMENTS: SettlementView[] = [
     tripId: "preview-trip-2",
     payerId: "preview-payer-2",
     amount: 60,
+    fee: 6.67,
     status: "pending",
     payeeConfirmedAt: null,
     createdAt: "2025-01-02T15:30:00.000Z",
@@ -78,6 +83,7 @@ const MOCK_SETTLEMENTS: SettlementView[] = [
     tripId: "preview-trip-3",
     payerId: "preview-payer-3",
     amount: 120,
+    fee: 13.33,
     status: "settled",
     payeeConfirmedAt: "2025-01-01T18:00:00.000Z",
     createdAt: "2025-01-01T09:00:00.000Z",
@@ -272,7 +278,8 @@ export default function DriverEarningsPage() {
           id: row.id,
           tripId,
           payerId,
-          amount: numericAmount(row.gross_amount_egp),
+          amount: numericAmount(row.net_payee_amount_egp),
+          fee: numericAmount(row.platform_fee_egp),
           status: String(row.status),
           payeeConfirmedAt: row.payee_confirmed_at ?? null,
           createdAt: row.created_at ?? null,
@@ -303,15 +310,17 @@ export default function DriverEarningsPage() {
       (result, settlement) => {
         if (settlement.status === "settled") {
           result.settled += settlement.amount;
+          result.fees += settlement.fee;
         } else if (
           settlement.status === "pending" ||
           settlement.status === "payer_sent"
         ) {
           result.waiting += settlement.amount;
+          result.fees += settlement.fee;
         }
         return result;
       },
-      { settled: 0, waiting: 0 },
+      { settled: 0, waiting: 0, fees: 0 },
     );
   }, [settlements]);
 
@@ -449,6 +458,15 @@ export default function DriverEarningsPage() {
                 <p className="mt-4 text-sm text-[#6B7280]">المنتظر</p>
                 <p className="mt-2 text-xl font-extrabold text-[#111827]">
                   {formatMoney(totals.waiting)}
+                </p>
+              </div>
+              <div className="col-span-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <p className="text-sm text-[#6B7280]">
+                  رسوم المنصة (١٠٪) من مشاويرك:{" "}
+                  <span className="font-extrabold text-[#111827]">
+                    {formatMoney(totals.fees)}
+                  </span>{" "}
+                  — المبالغ اللي فوق هي صافي مستحقاتك بعد خصم الرسوم.
                 </p>
               </div>
             </section>
