@@ -482,6 +482,13 @@ export default function DriverVehiclesPage() {
     const file = input.files?.[0];
     if (!file || !userId) return;
 
+    // Round 13: same 10MB guard as the student-ID upload (was unchecked here).
+    if (file.size > 10 * 1024 * 1024) {
+      setError("الملف كبير. اختار ملف أقل من ١٠ ميجا.");
+      input.value = "";
+      return;
+    }
+
     setUploadingType(submissionType);
     setError(null);
     setFeedback(null);
@@ -538,7 +545,7 @@ export default function DriverVehiclesPage() {
       setSubmissions((current) => [savedSubmission, ...current]);
       setDriverStatus("pending_review");
       setFeedback(
-        "اتسجّل المستند للمراجعة. الرفع الفعلي للصورة هيتفعّل مع تكامل التخزين.",
+        "اترفع المستند واتسجّل للمراجعة. هنبلغك أول ما الإدارة تراجعه.",
       );
     } catch (caughtError) {
       console.error(caughtError);
@@ -850,7 +857,7 @@ export default function DriverVehiclesPage() {
               </div>
 
               <label className="flex flex-col gap-2 font-bold">
-                InstaPay handle
+                حساب إنستا باي (InstaPay)
                 <input
                   dir="ltr"
                   className={`${inputClassName} text-left`}
@@ -927,16 +934,30 @@ export default function DriverVehiclesPage() {
                       ) : null}
                     </div>
 
+                    {/* Round 13: native file input renders its button in the
+                        browser's UI language; hide it and use an Arabic
+                        label button instead (same pattern as /profile). */}
                     <input
+                      id={`driver-doc-${document.type}`}
                       type="file"
-                      accept="image/*"
+                      accept="image/*,.pdf"
                       capture="environment"
                       disabled={uploadingType !== null}
                       onChange={(event) =>
                         void handleDocumentSelected(document.type, event)
                       }
-                      className="min-h-[48px] w-full rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm text-[#111827] file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-bold file:text-[#3B82F6] disabled:opacity-50"
+                      className="hidden"
                     />
+                    <label
+                      htmlFor={`driver-doc-${document.type}`}
+                      className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:opacity-50"
+                    >
+                      <span className="break-all">
+                        {latest
+                          ? `تم الرفع — اختار ملف جديد للاستبدال`
+                          : "اختار صورة أو ملف PDF"}
+                      </span>
+                    </label>
 
                     {isUploading ? (
                       <p className="font-bold text-[#3B82F6]">

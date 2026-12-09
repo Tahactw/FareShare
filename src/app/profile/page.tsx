@@ -706,21 +706,29 @@ export default function ProfilePage() {
               >
                 صورة بطاقة الجامعة
               </label>
+              {/* Round 13: the native file input renders its button in the
+                  browser's UI language ("Choose file" / "No file chosen"
+                  in English) even with lang="ar" on <html>. Hide it and
+                  use an Arabic label button that shows the chosen file. */}
               <input
                 ref={fileInputRef}
                 id="student-id-photo"
                 type="file"
-                accept="image/*"
+                accept="image/*,.pdf"
                 capture="environment"
                 onChange={handleFileChange}
-                className="min-h-[48px] w-full rounded-xl border border-dashed border-[#3B82F6] bg-white p-4 text-sm file:ml-2 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-bold file:text-[#3B82F6]"
+                className="hidden"
               />
-
-              {selectedFile && (
-                <p className="mt-2 break-all text-sm text-[#6B7280]">
-                  الملف المختار: {selectedFile.name}
-                </p>
-              )}
+              <label
+                htmlFor="student-id-photo"
+                className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white p-4 text-sm font-bold text-[#3B82F6] transition active:scale-[0.98]"
+              >
+                <span className="break-all">
+                  {selectedFile
+                    ? `الملف المختار: ${selectedFile.name}`
+                    : "اختار صورة الكارنيه أو ملف PDF"}
+                </span>
+              </label>
 
               <p className="mt-2 text-sm text-[#6B7280]">
                 ارفع صورة واضحة لكارنيه جامعة هليوبوليس. الصورة بتترفع بشكل
@@ -741,6 +749,11 @@ export default function ProfilePage() {
               >
                 {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
               </button>
+              {!selectedFile && !uploading && (
+                <p className="mt-2 text-sm text-[#6B7280]">
+                  اختار صورة الكارنيه الأول عشان يتفعّل زر الإرسال.
+                </p>
+              )}
             </form>
           )}
 
@@ -806,7 +819,7 @@ export default function ProfilePage() {
           <h2 className="mb-2 text-lg font-extrabold">الخصوصية والحساب</h2>
           <div className="space-y-2">
             <Link
-              href="/safety"
+              href="/safety?type=data_request"
               className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
             >
               طلب حذف أو تصدير بياناتي

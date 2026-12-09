@@ -187,7 +187,14 @@ function getBackendClient(): BackendClient | null {
   }
 
   try {
-    backendClient = createClient(BACKEND_URL, PUBLISHABLE_KEY);
+    // Round 13: keep the session in a first-party cookie on the app's host
+    // (instead of localStorage) so the Next.js route handlers can validate it
+    // server-side via createServerAuth (@aws-amplifygen3/auth-js/server).
+    // One-time effect: sessions stored in localStorage are not picked up, so
+    // signed-in users sign in once again after this deploy.
+    backendClient = createClient(BACKEND_URL, PUBLISHABLE_KEY, {
+      auth: { sessionStore: "cookie" },
+    });
     return backendClient;
   } catch {
     initializationFailed = true;

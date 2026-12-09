@@ -49,6 +49,11 @@ export default function SafetyPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [previewReport, setPreviewReport] = useState<string | null>(null);
   const [tripId, setTripId] = useState<string | null>(null);
+  const [tripSummary, setTripSummary] = useState<{
+    destination_label: string | null;
+    departure_window_start: string | null;
+  } | null>(null);
+  const [severityTouched, setSeverityTouched] = useState(false);
 
   useEffect(() => {
     const db = getDb();
@@ -56,10 +61,35 @@ export default function SafetyPage() {
 
     setPreview(db === null);
     setReporterId(db === null ? storedUserId ?? "preview-user" : storedUserId);
-    const linkedTrip = new URLSearchParams(window.location.search).get(
-      "trip_id",
-    );
-    if (linkedTrip) setTripId(linkedTrip);
+    const params = new URLSearchParams(window.location.search);
+    // Round 13: /profile links here with ?type=data_request — preselect it.
+    const typeParam = params.get("type");
+    if (
+      typeParam &&
+      categoryOptions.some((option) => option.value === typeParam)
+    ) {
+      setCategory(typeParam as ReportCategory);
+    }
+    const linkedTrip = params.get("trip_id");
+    if (linkedTrip) {
+      setTripId(linkedTrip);
+      // Round 13: show which trip the report is linked to (RLS-gated read;
+      // falls back to the generic note when the trip isn't readable).
+      if (db) {
+        void (async () => {
+          try {
+            const { data, error } = await db
+              .from("trips")
+              .select("destination_label,departure_window_start")
+              .eq("id", linkedTrip)
+              .single();
+            if (!error && data) setTripSummary(data);
+          } catch {
+            // RLS hides trips the user can't see; keep the generic note.
+          }
+        })();
+      }
+    }
     setReady(true);
   }, []);
 
@@ -196,7 +226,9 @@ export default function SafetyPage() {
             <div>
               {tripId ? (
                 <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#3B82F6]">
-                  البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك.
+                  {tripSummary
+                    ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
+                    : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}
                 </p>
               ) : null}
               <label htmlFor="report-category" className="mb-2 block font-bold">
@@ -206,9 +238,18 @@ export default function SafetyPage() {
                 id="report-category"
                 value={category}
                 disabled={!preview && reporterId === null}
-                onChange={(event) =>
-                  setCategory(event.target.value as ReportCategory)
-                }
+                onChange={(event) => {
+                  const next = event.target.value as ReportCategory;
+                  setCategory(next);
+                  // Round 13: serious categories default to high severity
+                  // unless the user already picked one explicitly.
+                  if (
+                    !severityTouched &&
+                    (next === "harassment" || next === "unsafe_driving")
+                  ) {
+                    setSeverity("high");
+                  }
+                }}
                 className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
               >
                 {categoryOptions.map((option) => (
@@ -228,9 +269,10 @@ export default function SafetyPage() {
                 id="report-severity"
                 value={severity}
                 disabled={!preview && reporterId === null}
-                onChange={(event) =>
-                  setSeverity(event.target.value as ReportSeverity)
-                }
+                onChange={(event) => {
+                  setSeverityTouched(true);
+                  setSeverity(event.target.value as ReportSeverity);
+                }}
                 className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
               >
                 {severityOptions.map((option) => (

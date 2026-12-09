@@ -32,6 +32,13 @@ function AuthForm() {
       setError("كلمة السر وتأكيدها مش زي بعض، راجعهم وحاول تاني.");
       return;
     }
+    // Round 13: the @hu.edu.eg rule was only copy text — enforce it here so
+    // a non-university email is rejected before it reaches the backend.
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.endsWith("@hu.edu.eg")) {
+      setError("الإيميل لازم ينتهي بـ @hu.edu.eg — سجّل بإيميلك الجامعي.");
+      return;
+    }
     const auth = getAuth();
     if (!auth) {
       localStorage.setItem("fareshare_preview", "1");
@@ -41,18 +48,19 @@ function AuthForm() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { data, error } = await auth.signUp.email({ email, password, name });
+        const { data, error } = await auth.signUp.email({ email: cleanEmail, password, name });
         if (error) throw new Error(error.message ?? "signup failed");
         const userId = (data as { user?: { id?: string } } | null)?.user?.id;
         if (userId) localStorage.setItem("fareshare_user_id", userId);
-        localStorage.setItem("fareshare_user_email", email.trim());
+        localStorage.setItem("fareshare_user_email", cleanEmail);
         router.push(redirectTo ?? "/onboarding");
       } else {
-        const { data, error } = await auth.signIn.email({ email, password });
+        const { data, error } = await auth.signIn.email({ email: cleanEmail, password });
         if (error) throw new Error(error.message ?? "signin failed");
         const userId = (data as { user?: { id?: string } } | null)?.user?.id;
         if (userId) localStorage.setItem("fareshare_user_id", userId);
-        localStorage.setItem("fareshare_user_email", email.trim());
+        localStorage.setItem("fareshare_user_email", cleanEmail);
+        router.push(redirectTo ?? "/home");
         router.push(redirectTo ?? "/home");
       }
     } catch (err) {
