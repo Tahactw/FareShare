@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Car, Home, Compass, Wallet, User } from "lucide-react";
+import HeaderNav from "@/components/HeaderNav";
 import "./globals.css";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
 const navItems = [
   { href: "/home", label: "الرئيسية", Icon: Home },
   { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
-  { href: "/driver/earnings", label: "محفظتي", Icon: Wallet },
+  { href: "/driver/earnings", label: "أرباحي", Icon: Wallet },
   { href: "/profile", label: "حسابي", Icon: User },
 ] as const;
 
@@ -39,7 +40,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={plexArabic.variable}>
       <body>
-        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#F6F7F9] md:max-w-3xl lg:max-w-5xl">
+        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#F6F7F9] md:max-w-4xl lg:max-w-6xl">
           <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
               <Link
@@ -52,17 +53,7 @@ export default function RootLayout({
                 </span>
                 فير شير
               </Link>
-              <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
-                {navItems.map(({ href, label }) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-sky-50 hover:text-sky-700"
-                  >
-                    {label}
-                  </Link>
-                ))}
-              </nav>
+              <HeaderNav />
               <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
                 طلبة هليوبوليس
               </span>

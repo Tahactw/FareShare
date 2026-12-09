@@ -143,7 +143,7 @@ export default function HomePage() {
           onClick={() => setMode("drive")}
           className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
             mode === "drive"
-              ? "bg-white text-emerald-700 shadow-sm"
+              ? "bg-white text-sky-700 shadow-sm"
               : "text-slate-600"
           }`}
         >

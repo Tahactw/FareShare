@@ -351,16 +351,16 @@ export default function ProfilePage() {
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <div className="mb-4 text-5xl">👋</div>
+            
             <h1 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h1>
             <p className="mb-4 text-[#6B7280]">
               محتاجين نعرف حسابك عشان نعرض بياناتك وتوثيقك.
             </p>
             <Link
-              href="/auth"
+              href="/auth?mode=signin&redirect=/profile"
               className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
             >
-              روح لتسجيل الدخول
+              تسجيل الدخول
             </Link>
           </section>
         </div>

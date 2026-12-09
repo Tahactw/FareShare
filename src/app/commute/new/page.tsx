@@ -3,15 +3,40 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { getDb } from '@/lib/backend';
+import { getAuth, getDb, isBackendConfigured } from '@/lib/backend';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
+type TripDirection = 'campus_to_home' | 'home_to_campus';
 
 type Corridor = {
   label: string;
   lat: number;
   lng: number;
 };
+
+type CommuteDraft = {
+  mode: ModePreference;
+  direction: TripDirection;
+  destination: string;
+  destinationPoint: string | null;
+  selectedCorridor: string | null;
+  departureAfterMinutes: number;
+  useCustomDeparture: boolean;
+  customDepartureAt: string;
+  seatsNeeded: number;
+  genderPolicy: string;
+  maxWaitMinutes: number;
+};
+
+type AuthSessionResult = {
+  data?: {
+    user?: {
+      id?: string | null;
+    } | null;
+  } | null;
+};
+
+const DRAFT_STORAGE_KEY = 'fareshare_commute_draft';
 
 const CORRIDORS: Corridor[] = [
   { label: 'مدينة نصر', lat: 30.0566, lng: 31.326 },
@@ -22,10 +47,34 @@ const CORRIDORS: Corridor[] = [
   { label: 'الرحاب ومدينتي', lat: 30.0561, lng: 31.4873 },
 ];
 
-const MODE_OPTIONS: Array<{ value: ModePreference; label: string }> = [
-  { value: 'either', label: 'الاتنين ينفعوا' },
-  { value: 'driver_carpool', label: 'عربية مع سوّاق' },
-  { value: 'rider_split', label: 'تقسيم مشوار' },
+const DIRECTION_OPTIONS: Array<{
+  value: TripDirection;
+  label: string;
+}> = [
+  { value: 'campus_to_home', label: 'من الجامعة للبيت' },
+  { value: 'home_to_campus', label: 'من البيت للجامعة' },
+];
+
+const MODE_OPTIONS: Array<{
+  value: ModePreference;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'either',
+    label: 'الاتنين ينفعوا',
+    description: 'هنطابقك كراكب أو كسائق حسب أنسب مشوار متاح على خطك.',
+  },
+  {
+    value: 'driver_carpool',
+    label: 'أسوق وأكسب (سائق)',
+    description: 'هتعرض الأماكن الفاضية في عربيتك وتقسّم التكلفة مع الركاب.',
+  },
+  {
+    value: 'rider_split',
+    label: 'أركب وأقسّم (راكب)',
+    description: 'هتركب مع سوّاق على خطك وتقسّم معاه تكلفة المشوار.',
+  },
 ];
 
 const DEPARTURE_OPTIONS = [
@@ -38,10 +87,14 @@ export default function NewCommutePage() {
   const router = useRouter();
 
   const [mode, setMode] = useState<ModePreference>('either');
+  const [direction, setDirection] =
+    useState<TripDirection>('campus_to_home');
   const [destination, setDestination] = useState('');
   const [destinationPoint, setDestinationPoint] = useState<string | null>(null);
   const [selectedCorridor, setSelectedCorridor] = useState<string | null>(null);
   const [departureAfterMinutes, setDepartureAfterMinutes] = useState(0);
+  const [useCustomDeparture, setUseCustomDeparture] = useState(false);
+  const [customDepartureAt, setCustomDepartureAt] = useState('');
   const [seatsNeeded, setSeatsNeeded] = useState(1);
   const [genderPolicy, setGenderPolicy] = useState('any');
   const [maxWaitMinutes, setMaxWaitMinutes] = useState(15);
@@ -53,18 +106,111 @@ export default function NewCommutePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isGoingToCampus = direction === 'home_to_campus';
+  const missingOnboarding = storageChecked && (!campusId || !userId);
+  const selectedModeDescription =
+    MODE_OPTIONS.find((option) => option.value === mode)?.description ?? '';
+
   useEffect(() => {
     setCampusId(window.localStorage.getItem('fareshare_campus_id'));
     setUserId(window.localStorage.getItem('fareshare_user_id'));
     setPreviewMode(getDb() === null);
-    setStorageChecked(true);
+
+    try {
+      const rawDraft = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft) as Partial<CommuteDraft>;
+
+        if (
+          draft.mode === 'either' ||
+          draft.mode === 'driver_carpool' ||
+          draft.mode === 'rider_split'
+        ) {
+          setMode(draft.mode);
+        }
+
+        if (
+          draft.direction === 'campus_to_home' ||
+          draft.direction === 'home_to_campus'
+        ) {
+          setDirection(draft.direction);
+        }
+
+        if (typeof draft.destination === 'string') {
+          setDestination(draft.destination);
+        }
+
+        const restoredCorridor = CORRIDORS.find(
+          (corridor) => corridor.label === draft.selectedCorridor,
+        );
+
+        if (restoredCorridor) {
+          setSelectedCorridor(restoredCorridor.label);
+          setDestinationPoint(
+            `POINT(${restoredCorridor.lng} ${restoredCorridor.lat})`,
+          );
+        }
+
+        if (
+          typeof draft.departureAfterMinutes === 'number' &&
+          DEPARTURE_OPTIONS.some(
+            (option) => option.minutes === draft.departureAfterMinutes,
+          )
+        ) {
+          setDepartureAfterMinutes(draft.departureAfterMinutes);
+        }
+
+        if (typeof draft.useCustomDeparture === 'boolean') {
+          setUseCustomDeparture(draft.useCustomDeparture);
+        }
+
+        if (typeof draft.customDepartureAt === 'string') {
+          setCustomDepartureAt(draft.customDepartureAt);
+        }
+
+        if (
+          typeof draft.seatsNeeded === 'number' &&
+          Number.isFinite(draft.seatsNeeded)
+        ) {
+          setSeatsNeeded(
+            Math.min(3, Math.max(1, Math.round(draft.seatsNeeded))),
+          );
+        }
+
+        if (
+          draft.genderPolicy === 'any' ||
+          draft.genderPolicy === 'female_only' ||
+          draft.genderPolicy === 'male_only'
+        ) {
+          setGenderPolicy(draft.genderPolicy);
+        }
+
+        if (
+          typeof draft.maxWaitMinutes === 'number' &&
+          Number.isFinite(draft.maxWaitMinutes)
+        ) {
+          setMaxWaitMinutes(
+            Math.min(
+              30,
+              Math.max(5, Math.round(draft.maxWaitMinutes / 5) * 5),
+            ),
+          );
+        }
+      }
+    } catch {
+      // A malformed or unavailable draft should never block creating a trip.
+    } finally {
+      try {
+        window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // Session storage can be unavailable in restricted browser contexts.
+      }
+      setStorageChecked(true);
+    }
   }, []);
 
-  const missingOnboarding =
-    storageChecked && (!campusId || !userId);
-
   function chooseCorridor(corridor: Corridor) {
-    setDestination(corridor.label);
     setSelectedCorridor(corridor.label);
 
     // Amazon Location geocoding will replace these fixed approximate corridor points later.
@@ -72,38 +218,136 @@ export default function NewCommutePage() {
     setDestinationPoint(`POINT(${corridor.lng} ${corridor.lat})`);
   }
 
+  function saveFormDraft() {
+    const draft: CommuteDraft = {
+      mode,
+      direction,
+      destination,
+      destinationPoint,
+      selectedCorridor,
+      departureAfterMinutes,
+      useCustomDeparture,
+      customDepartureAt,
+      seatsNeeded,
+      genderPolicy,
+      maxWaitMinutes,
+    };
+
+    try {
+      window.sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify(draft),
+      );
+    } catch {
+      // Continue to sign-in even if the browser blocks session storage.
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-
-    const cleanDestination = destination.trim();
-    if (!cleanDestination) {
-      setError('اكتب أو اختار المكان اللي رايح له الأول.');
-      return;
-    }
-
-    const db = getDb();
-
-    if (db && (!campusId || !userId)) {
-      setError('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
-      return;
-    }
-
     setSubmitting(true);
 
+    const db = getDb();
+    const backendConfigured = isBackendConfigured();
+    let activeUserId = userId;
+
     try {
-      const start = new Date(
-        Date.now() + departureAfterMinutes * 60 * 1000,
-      );
+      if (backendConfigured) {
+        const auth = getAuth();
+        let sessionUserId: string | null = null;
+
+        if (auth) {
+          try {
+            const sessionResult =
+              (await auth.getSession()) as AuthSessionResult;
+            sessionUserId = sessionResult.data?.user?.id ?? null;
+          } catch {
+            sessionUserId = null;
+          }
+        }
+
+        if (!sessionUserId) {
+          saveFormDraft();
+          router.push('/auth?mode=signin&redirect=/commute/new');
+          return;
+        }
+
+        activeUserId = sessionUserId;
+        setUserId(sessionUserId);
+        window.localStorage.setItem('fareshare_user_id', sessionUserId);
+      }
+
+      if (!selectedCorridor) {
+        setError('اختار المنطقة الأول عشان نحدد خط مشوارك.');
+        return;
+      }
+
+      const cleanDestination = destination.trim();
+      if (!cleanDestination) {
+        setError(
+          isGoingToCampus
+            ? 'اكتب مكان الركوب بالظبط الأول.'
+            : 'اكتب مكان النزول بالظبط الأول.',
+        );
+        return;
+      }
+
+      let start: Date;
+
+      if (useCustomDeparture) {
+        if (!customDepartureAt) {
+          setError('اختار اليوم والساعة اللي عايز تتحرك فيهم.');
+          return;
+        }
+
+        const customStart = new Date(customDepartureAt);
+
+        if (Number.isNaN(customStart.getTime())) {
+          setError('المعاد اللي اخترته مش صحيح. اختار يوم وساعة تانيين.');
+          return;
+        }
+
+        if (customStart.getTime() <= Date.now()) {
+          setError('اختار معاد جاي، مش معاد فات.');
+          return;
+        }
+
+        start = customStart;
+      } else {
+        start = new Date(
+          Date.now() + departureAfterMinutes * 60 * 1000,
+        );
+      }
+
+      if (db && (!campusId || !activeUserId)) {
+        setError(
+          'محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.',
+        );
+        return;
+      }
+
       const end = new Date(start.getTime() + 30 * 60 * 1000);
       const expiresAt = new Date(end.getTime() + 2 * 60 * 60 * 1000);
 
+      const originLabel = isGoingToCampus ? selectedCorridor : 'الجامعة';
+      const finalDestinationLabel = isGoingToCampus
+        ? 'الجامعة'
+        : selectedCorridor;
+      const exactDetailLabel = isGoingToCampus
+        ? 'مكان الركوب'
+        : 'مكان النزول';
+
+      // The current intent payload has no direction column, so the complete
+      // route is encoded in destination_label without adding any DB fields.
+      const encodedDestinationLabel = `${finalDestinationLabel} (من ${originLabel} — ${exactDetailLabel}: ${cleanDestination})`;
+
       const payload = {
         campus_id: campusId ?? 'preview-campus',
-        user_id: userId ?? 'preview-user',
+        user_id: activeUserId ?? 'preview-user',
         mode_preference: mode,
-        destination_label: cleanDestination,
-        destination_point: destinationPoint,
+        destination_label: encodedDestinationLabel,
+        destination_point: isGoingToCampus ? null : destinationPoint,
         departure_window_start: start.toISOString(),
         departure_window_end: end.toISOString(),
         seats_needed: seatsNeeded,
@@ -150,11 +394,11 @@ export default function NewCommutePage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900"
+      className="min-h-screen bg-[#F6F7F9] px-4 py-6 text-[#111827]"
     >
       <div className="mx-auto max-w-2xl">
         <div className="mb-6">
-          <p className="mb-1 text-sm font-semibold text-emerald-700">
+          <p className="mb-1 text-sm font-semibold text-[#3B82F6]">
             FareShare
           </p>
           <h1 className="text-3xl font-black">مشوار جديد</h1>
@@ -172,9 +416,7 @@ export default function NewCommutePage() {
 
         {missingOnboarding && (
           <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
-            <p>
-              لسه محتاجين نعرف جامعتك وحسابك قبل ما تبدأ مشوار حقيقي.
-            </p>
+            <p>لسه محتاجين نعرف جامعتك وحسابك قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
               className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
@@ -189,6 +431,34 @@ export default function NewCommutePage() {
           className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
           <section>
+            <label className="mb-3 block font-bold">
+              المشوار في أنهي اتجاه؟
+            </label>
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
+              {DIRECTION_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setDirection(option.value)}
+                  aria-pressed={direction === option.value}
+                  className={`min-h-14 rounded-xl px-3 py-3 text-sm font-bold transition ${
+                    direction === option.value
+                      ? 'bg-[#3B82F6] text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-sm leading-6 text-[#6B7280]">
+              {isGoingToCampus
+                ? 'وجهتك الجامعة، والمنطقة اللي هتختارها هي بداية مشوارك.'
+                : 'بدايتك الجامعة، والمنطقة اللي هتختارها هي وجهتك.'}
+            </p>
+          </section>
+
+          <section>
             <label className="mb-3 block font-bold">نفسك في إيه؟</label>
             <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">
               {MODE_OPTIONS.map((option) => (
@@ -199,7 +469,7 @@ export default function NewCommutePage() {
                   aria-pressed={mode === option.value}
                   className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
                     mode === option.value
-                      ? 'bg-emerald-600 text-white shadow-sm'
+                      ? 'bg-[#3B82F6] text-white shadow-sm'
                       : 'text-slate-600 hover:bg-white'
                   }`}
                 >
@@ -207,27 +477,34 @@ export default function NewCommutePage() {
                 </button>
               ))}
             </div>
+            <p className="mt-3 text-sm leading-6 text-[#6B7280]">
+              {selectedModeDescription}
+            </p>
           </section>
 
           <section>
             <label htmlFor="destination" className="mb-2 block font-bold">
-              إنت رايح فين؟
+              {isGoingToCampus
+                ? 'هتركب من فين بالظبط؟'
+                : 'هتنزل فين بالظبط؟'}
             </label>
             <input
               id="destination"
               type="text"
               value={destination}
-              onChange={(event) => {
-                setDestination(event.target.value);
-                setDestinationPoint(null);
-                setSelectedCorridor(null);
-              }}
-              placeholder="مثلاً: التجمع الخامس أو مدينة نصر"
-              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+              onChange={(event) => setDestination(event.target.value)}
+              placeholder={
+                isGoingToCampus
+                  ? 'مثلاً: موقف عباس العقاد أو اسم الشارع'
+                  : 'مثلاً: اسم الشارع أو أقرب علامة مميزة'
+              }
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-[#3B82F6] focus:ring-4 focus:ring-blue-100"
             />
 
             <p className="mb-2 mt-4 text-sm font-semibold text-slate-600">
-              أو اختار منطقة قريبة من وجهتك
+              {isGoingToCampus
+                ? 'اختار منطقة الركوب (مطلوب)'
+                : 'اختار منطقة قريبة من وجهتك (مطلوب)'}
             </p>
             <div className="flex flex-wrap gap-2">
               {CORRIDORS.map((corridor) => (
@@ -238,8 +515,8 @@ export default function NewCommutePage() {
                   aria-pressed={selectedCorridor === corridor.label}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                     selectedCorridor === corridor.label
-                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300'
+                      ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#3B82F6]'
                   }`}
                 >
                   {corridor.label}
@@ -256,23 +533,69 @@ export default function NewCommutePage() {
 
           <section>
             <label className="mb-3 block font-bold">هتتحرك إمتى؟</label>
-            <div className="grid grid-cols-3 gap-2">
-              {DEPARTURE_OPTIONS.map((option) => (
-                <button
-                  key={option.minutes}
-                  type="button"
-                  onClick={() => setDepartureAfterMinutes(option.minutes)}
-                  aria-pressed={departureAfterMinutes === option.minutes}
-                  className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
-                    departureAfterMinutes === option.minutes
-                      ? 'border-emerald-600 bg-emerald-600 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {DEPARTURE_OPTIONS.map((option) => {
+                const isActive =
+                  !useCustomDeparture &&
+                  departureAfterMinutes === option.minutes;
+
+                return (
+                  <button
+                    key={option.minutes}
+                    type="button"
+                    onClick={() => {
+                      setUseCustomDeparture(false);
+                      setDepartureAfterMinutes(option.minutes);
+                    }}
+                    aria-pressed={isActive}
+                    className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
+                      isActive
+                        ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#3B82F6]'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setUseCustomDeparture(true)}
+                aria-pressed={useCustomDeparture}
+                className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
+                  useCustomDeparture
+                    ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-[#3B82F6]'
+                }`}
+              >
+                وقت تاني
+              </button>
             </div>
+
+            {useCustomDeparture && (
+              <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+                <label
+                  htmlFor="custom-departure"
+                  className="mb-2 block text-sm font-bold"
+                >
+                  اختار اليوم ومعاد الحركة
+                </label>
+                <input
+                  id="custom-departure"
+                  type="datetime-local"
+                  dir="ltr"
+                  value={customDepartureAt}
+                  onChange={(event) =>
+                    setCustomDepartureAt(event.target.value)
+                  }
+                  className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-left outline-none transition focus:border-[#3B82F6] focus:ring-4 focus:ring-blue-100"
+                />
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  ينفع تختار معاد محاضرة أو أي معاد جاي يناسب مشوارك.
+                </p>
+              </div>
+            )}
+
             <p className="mt-2 text-xs text-slate-500">
               هندوّر في فترة نص ساعة من المعاد اللي اخترته.
             </p>
@@ -316,7 +639,7 @@ export default function NewCommutePage() {
                 id="gender-policy"
                 value={genderPolicy}
                 onChange={(event) => setGenderPolicy(event.target.value)}
-                className="min-h-[60px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-emerald-500"
+                className="min-h-[60px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-[#3B82F6]"
               >
                 <option value="any">مفيش تفضيل</option>
                 <option value="female_only">ستات بس</option>
@@ -330,7 +653,7 @@ export default function NewCommutePage() {
               <label htmlFor="max-wait" className="font-bold">
                 تستنى قد إيه؟
               </label>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-bold text-emerald-800">
+              <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-800">
                 {maxWaitMinutes} دقيقة
               </span>
             </div>
@@ -344,7 +667,7 @@ export default function NewCommutePage() {
               onChange={(event) =>
                 setMaxWaitMinutes(Number(event.target.value))
               }
-              className="w-full accent-emerald-600"
+              className="w-full accent-[#3B82F6]"
             />
             <div className="mt-1 flex justify-between text-xs text-slate-500">
               <span>٥ دقايق</span>
@@ -364,7 +687,7 @@ export default function NewCommutePage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-2xl bg-emerald-600 px-5 py-4 text-lg font-black text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
+            className="w-full rounded-2xl bg-[#3B82F6] px-5 py-4 text-lg font-black text-white shadow-sm transition hover:bg-[#2563EB] disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? 'ثواني ونحفظ مشوارك…' : 'يلا دوّر على مشوار'}
           </button>

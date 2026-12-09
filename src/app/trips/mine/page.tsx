@@ -1,5 +1,7 @@
 "use client";
 
+import { Car, Route } from "lucide-react";
+
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -278,13 +280,13 @@ export default function MyTripsPage() {
           </div>
         ) : needsAuth ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <div className="mb-4 text-5xl">🚗</div>
+            <Car className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h2>
             <p className="mb-4 text-[#6B7280]">
               عشان نقدر نعرض الرحلات المرتبطة بحسابك.
             </p>
             <Link
-              href="/auth"
+              href="/auth?mode=signin&redirect=/trips/mine"
               className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
             >
               تسجيل الدخول
@@ -303,7 +305,7 @@ export default function MyTripsPage() {
           </section>
         ) : trips.length === 0 ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <div className="mb-4 text-5xl">🛣️</div>
+            <Route className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">
               لسه مفيش رحلات عندك
             </h2>

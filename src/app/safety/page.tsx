@@ -1,5 +1,7 @@
 "use client";
 
+import { Siren } from "lucide-react";
+
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -139,7 +141,7 @@ export default function SafetyPage() {
 
         <section className="mb-4 rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center gap-2">
-            <span className="text-2xl">🚨</span>
+            <Siren className="h-7 w-7 text-[#DC2626]" strokeWidth={2} />
             <div>
               <h2 className="text-lg font-extrabold">خطر دلوقتي؟</h2>
               <p className="text-sm text-[#6B7280]">
@@ -284,11 +286,12 @@ export default function SafetyPage() {
         </form>
 
         <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 font-extrabold">إيه كمان جاي؟</h2>
+          <h2 className="mb-2 font-extrabold">إزاي بنتعامل مع البلاغات؟</h2>
           <p className="text-[#6B7280]">
-            الحظر ومنع التعامل مع مستخدم معيّن هيتوصلوا مع تحديث البروفايلات.
-            دلوقتي البلاغ بيروح للمراجعة، ولو في خطر فوري استخدم أرقام الطوارئ
-            فوق.
+            كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، الحساب
+            المخالف بيتقيّد أو بيقف خالص حسب خطورة المخالفة، والتغيّب المتكرر
+            عن الرحلات من غير إشعار بيأثر على حسابك برضه. ولو في خطر فوري،
+            استخدم أرقام الطوارئ فوق قبل أي حاجة.
           </p>
         </section>
       </div>

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import {
   Car,
-  HandCoins,
+  Users,
   ShieldCheck,
   UserCheck,
   MapPin,
   MessagesSquare,
   ChevronLeft,
 } from "lucide-react";
+import SavingsCalculator from "@/components/SavingsCalculator";
 
 const steps = [
   {
@@ -44,7 +45,7 @@ export default function LandingPage() {
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/auth?mode=signup"
-            className="tap flex items-center justify-center rounded-2xl bg-white px-6 py-3 text-base font-bold text-[#2563EB] transition hover:bg-blue-50"
+            className="tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#1D4ED8] shadow-md transition hover:bg-blue-50"
           >
             اعمل حساب وابدأ
           </Link>
@@ -74,7 +75,7 @@ export default function LandingPage() {
           <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
-                <Car className="h-6 w-6" strokeWidth={2} />
+                <Users className="h-6 w-6" strokeWidth={2} />
               </span>
               <div>
                 <h3 className="text-lg font-bold">اركب وقسّم التكلفة</h3>
@@ -89,7 +90,7 @@ export default function LandingPage() {
           <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                <HandCoins className="h-6 w-6" strokeWidth={2} />
+                <Car className="h-6 w-6" strokeWidth={2} />
               </span>
               <div>
                 <h3 className="text-lg font-bold">سوق واكسب</h3>
@@ -123,6 +124,17 @@ export default function LandingPage() {
               <p className="mt-1.5 text-sm leading-7 text-slate-600">{text}</p>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section className="mt-9" aria-labelledby="savings-title">
+        <h2 id="savings-title" className="text-2xl font-bold">هتوفّر كام؟</h2>
+        <p className="mt-1 text-sm leading-7 text-slate-600">
+          حرّك الأرقام على حسب مشوارك وشوف الفرق بنفسك — المعادلة والافتراضات
+          مكتوبة تحت النتيجة.
+        </p>
+        <div className="mt-4">
+          <SavingsCalculator />
         </div>
       </section>
 

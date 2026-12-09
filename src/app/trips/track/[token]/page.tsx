@@ -1,5 +1,7 @@
 "use client";
 
+import { Link2 } from "lucide-react";
+
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -295,7 +297,7 @@ export default function PublicTripTrackingPage() {
           </div>
         ) : notFound ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <div className="mb-4 text-5xl">🔗</div>
+            <Link2 className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">
               اللينك مش صالح أو الرحلة خلصت
             </h2>

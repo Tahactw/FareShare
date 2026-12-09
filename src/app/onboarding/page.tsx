@@ -1,10 +1,13 @@
 "use client";
 
-
+import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import {
+  getAuth,
   getDb,
+  isBackendConfigured,
   type Campus,
   type Gender,
 } from "@/lib/backend";
@@ -24,15 +27,39 @@ const GENDERS: ReadonlyArray<{ value: Gender; label: string }> = [
   { value: "unspecified", label: "مش حابب أقول" },
 ];
 
+const PREVIEW_CAMPUS = {
+  id: "preview-campus",
+  name: "جامعة هليوبوليس",
+  is_active: true,
+} as Campus;
+
 const inputClass =
   "tap w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder:text-slate-400 focus:border-sky-500";
 
+type AuthSessionUser = {
+  name?: string | null;
+};
+
+function readSessionUser(sessionResult: unknown): AuthSessionUser | null {
+  if (!sessionResult || typeof sessionResult !== "object") {
+    return null;
+  }
+
+  const result = sessionResult as {
+    data?: { user?: AuthSessionUser | null } | null;
+    user?: AuthSessionUser | null;
+  };
+
+  return result.data?.user ?? result.user ?? null;
+}
+
 export default function OnboardingPage() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [faculty, setFaculty] = useState("");
   const [graduationYear, setGraduationYear] = useState("");
-  const [gender, setGender] = useState<Gender>("unspecified");
-  const [phone, setPhone] = useState("+20");
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [phone, setPhone] = useState("");
   const [campus, setCampus] = useState<Campus | null>(null);
   const [campusLoading, setCampusLoading] = useState(true);
   const [campusError, setCampusError] = useState<string | null>(null);
@@ -44,12 +71,65 @@ export default function OnboardingPage() {
   useEffect(() => {
     let active = true;
 
+    async function checkAuth() {
+      if (!isBackendConfigured()) {
+        return;
+      }
+
+      let storedUserId: string | null = null;
+
+      try {
+        storedUserId = window.localStorage
+          .getItem("fareshare_user_id")
+          ?.trim() ?? null;
+      } catch {
+        storedUserId = null;
+      }
+
+      let accountUser: AuthSessionUser | null = null;
+
+      try {
+        const sessionResult = await getAuth()?.getSession();
+        accountUser = readSessionUser(sessionResult);
+      } catch {
+        accountUser = null;
+      }
+
+      if (!active) {
+        return;
+      }
+
+      if (!accountUser && !storedUserId) {
+        router.replace("/auth?mode=signin&redirect=/onboarding");
+        return;
+      }
+
+      const accountName = accountUser?.name?.trim();
+
+      if (accountName) {
+        setFullName((currentName) =>
+          currentName.trim().length > 0 ? currentName : accountName,
+        );
+      }
+    }
+
+    void checkAuth();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  useEffect(() => {
+    let active = true;
+
     async function loadCampus() {
       const db = getDb();
 
       if (!db) {
         if (active) {
           setPreviewMode(true);
+          setCampus(PREVIEW_CAMPUS);
           setCampusLoading(false);
         }
         return;
@@ -102,7 +182,12 @@ export default function OnboardingPage() {
 
     const cleanName = fullName.trim();
     const year = Number(graduationYear);
-    const normalizedPhone = phone.trim().replace(/[\s()-]/g, "");
+    const compactPhone = phone.trim().replace(/[\s()-]/g, "");
+    const localPhone = compactPhone.startsWith("+20")
+      ? compactPhone.slice(3)
+      : compactPhone;
+    const normalizedLocalPhone = localPhone.replace(/^0/, "");
+    const normalizedPhone = `+20${normalizedLocalPhone}`;
 
     if (cleanName.length < 3) {
       setError("اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.");
@@ -114,8 +199,18 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!Number.isInteger(year) || year < 2024 || year > 2040) {
+    if (!Number.isInteger(year)) {
       setError("اكتب سنة تخرج صح، زي 2027.");
+      return;
+    }
+
+    if (year < 2024 || year > 2032) {
+      setError("سنة التخرج لازم تكون بين 2024 و2032.");
+      return;
+    }
+
+    if (!gender) {
+      setError("اختار النوع عشان نكمّل.");
       return;
     }
 
@@ -176,8 +271,8 @@ export default function OnboardingPage() {
     return (
       <div className="flex min-h-[70dvh] items-center px-5 py-8">
         <section className="w-full rounded-[2rem] border border-emerald-100 bg-white p-7 text-center shadow-sm">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-4xl">
-            ✅
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+            <CheckCircle2 className="h-11 w-11" strokeWidth={2.2} aria-hidden="true" />
           </div>
           <h1 className="mt-5 text-3xl font-black">تمام يا {firstName}!</h1>
           <p className="mt-3 text-sm leading-7 text-slate-600">
@@ -199,7 +294,7 @@ export default function OnboardingPage() {
   return (
     <div className="px-5 pb-8 pt-7">
       <div className="mb-6">
-        <span className="text-sm font-bold text-sky-700">آخر خطوة وبس ✨</span>
+        <span className="text-sm font-bold text-sky-700">آخر خطوة وبس</span>
         <h1 className="mt-2 text-3xl font-black">عرّفنا على نفسك</h1>
         <p className="mt-2 text-sm leading-7 text-slate-600">
           المعلومات دي بتساعد طلبة الجامعة يتفقوا على المشوار بسهولة وثقة.
@@ -266,7 +361,7 @@ export default function OnboardingPage() {
               required
               inputMode="numeric"
               min={2024}
-              max={2040}
+              max={2032}
               dir="ltr"
               value={graduationYear}
               onChange={(event) => setGraduationYear(event.target.value)}
@@ -309,6 +404,9 @@ export default function OnboardingPage() {
               </label>
             ))}
           </div>
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            اختيارك بيساعدنا نطبّق تفضيلات الركوب زي رحلات ستات بس أو رجالة بس.
+          </p>
         </fieldset>
 
         <div>
@@ -324,7 +422,7 @@ export default function OnboardingPage() {
             dir="ltr"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
-            placeholder="+201001234567"
+            placeholder="100 123 4567"
             className={`${inputClass} text-left`}
           />
           <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -349,9 +447,7 @@ export default function OnboardingPage() {
 
         <button
           type="submit"
-          disabled={
-            saving || campusLoading || (!previewMode && campus === null)
-          }
+          disabled={saving || campusLoading || campus === null}
           className="tap flex w-full items-center justify-center rounded-2xl bg-sky-500 px-5 py-3.5 font-extrabold text-white shadow-sm transition hover:bg-sky-600 disabled:opacity-60"
         >
           {saving ? "ثواني بنحفظ..." : "احفظ وكمّل"}

@@ -11,6 +11,10 @@ function AuthForm() {
   const [mode, setMode] = useState<"signin" | "signup">(
     searchParams.get("mode") === "signup" ? "signup" : "signin",
   );
+  const redirectTo = (() => {
+    const r = searchParams.get("redirect");
+    return r && r.startsWith("/") && !r.startsWith("//") ? r : null;
+  })();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,13 +43,13 @@ function AuthForm() {
       if (mode === "signup") {
         const { error } = await auth.signUp.email({ email, password, name });
         if (error) throw new Error(error.message ?? "signup failed");
-        router.push("/onboarding");
+        router.push(redirectTo ?? "/onboarding");
       } else {
         const { data, error } = await auth.signIn.email({ email, password });
         if (error) throw new Error(error.message ?? "signin failed");
         const userId = (data as { user?: { id?: string } } | null)?.user?.id;
         if (userId) localStorage.setItem("fareshare_user_id", userId);
-        router.push("/home");
+        router.push(redirectTo ?? "/home");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "حصلت مشكلة، جرّب تاني");
@@ -148,6 +152,10 @@ function AuthForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+          <p className="mt-1.5 text-xs leading-5 text-[#6B7280]">
+            لازم الإيميل ينتهي بـ @hu.edu.eg — ده إثبات إنك طالب في جامعة
+            هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
+          </p>
         </div>
         <div>
           <label htmlFor="auth-password" className={labelCls}>
@@ -211,16 +219,20 @@ function AuthForm() {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm leading-6 text-[#6B7280]">
-        بالتسجيل انت موافق على{" "}
+      {mode === "signup" && (
+        <p className="mt-6 text-center text-sm leading-6 text-[#6B7280]">
+          بالتسجيل انت موافق على{" "}
         <Link href="/terms" className="font-bold text-[#3B82F6]">
           شروط الاستخدام
         </Link>{" "}
         و
-        <Link href="/privacy" className="font-bold text-[#3B82F6]">
-          سياسة الخصوصية
-        </Link>
-        .{" "}
+          <Link href="/privacy" className="font-bold text-[#3B82F6]">
+            سياسة الخصوصية
+          </Link>
+          .
+        </p>
+      )}
+      <p className="mt-4 text-center text-sm">
         <Link href="/" className="font-bold text-[#3B82F6]">
           ارجع للرئيسية
         </Link>

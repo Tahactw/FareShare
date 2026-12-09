@@ -1,5 +1,7 @@
 "use client";
 
+import { MapPinOff } from "lucide-react";
+
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -427,7 +429,7 @@ export default function MeetupPage() {
 
       setActionMessage(
         tripStarted
-          ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت 🚗"
+          ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت"
           : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
       );
 
@@ -461,7 +463,7 @@ export default function MeetupPage() {
         {isPreview && (
           <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
             <strong className="block font-extrabold">
-              إنت في وضع المعاينة 👋
+              إنت في وضع المعاينة
             </strong>
             مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي وصول أو
             ركوب هتسجله هيفضل مؤقت على الصفحة دي ومش هيتبعت للسيرفر.
@@ -494,7 +496,7 @@ export default function MeetupPage() {
           </div>
         ) : loadError ? (
           <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-red-100">
-            <div className="mb-3 text-3xl">😕</div>
+            <MapPinOff className="mx-auto mb-3 h-10 w-10 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">الصفحة مش راضية تفتح</h2>
             <p className="mb-5 leading-7 text-slate-600">{loadError}</p>
             <button
@@ -510,7 +512,7 @@ export default function MeetupPage() {
             <section className="overflow-hidden rounded-3xl bg-[#173f38] text-white shadow-lg shadow-emerald-950/10">
               <div className="p-6 sm:p-7">
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-2xl">
-                  📍
+                  
                 </div>
                 <p className="mb-1 text-sm text-emerald-100">
                   مكان التجمع المتفق عليه

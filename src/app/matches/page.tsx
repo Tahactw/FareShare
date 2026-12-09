@@ -1,6 +1,8 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Check, Compass, Radar } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { getDb } from '@/lib/backend';
 
@@ -141,17 +143,20 @@ function MatchesContent() {
   const [previewMode, setPreviewMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [requestMissing, setRequestMissing] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [startingLobby, setStartingLobby] = useState(false);
 
   const loadMatches = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setRequestMissing(false);
 
     if (!intentId) {
       setIntent(null);
       setMatches([]);
-      setError('اللينك ده ناقص رقم طلب المشوار. ارجع وابدأ مشوار جديد.');
+      setPreviewMode(false);
+      setRequestMissing(true);
       setLoading(false);
       return;
     }
@@ -180,7 +185,10 @@ function MatchesContent() {
         throw intentError;
       }
       if (!intentData) {
-        throw new Error('Intent not found');
+        setIntent(null);
+        setMatches([]);
+        setRequestMissing(true);
+        return;
       }
 
       const currentIntent = intentData as unknown as IntentRecord;
@@ -207,6 +215,29 @@ function MatchesContent() {
   useEffect(() => {
     void loadMatches();
   }, [loadMatches]);
+
+  const showNoRequestState = !intentId || requestMissing;
+  const requestStepComplete = Boolean(intent) && !showNoRequestState;
+  const journeySteps = [
+    {
+      number: '١',
+      label: 'اطلب',
+      completed: requestStepComplete,
+      current: !requestStepComplete,
+    },
+    {
+      number: '٢',
+      label: 'اختار',
+      completed: false,
+      current: requestStepComplete,
+    },
+    {
+      number: '٣',
+      label: 'اتحرك',
+      completed: false,
+      current: false,
+    },
+  ];
 
   async function reserveSeat(match: MatchRow) {
     if (!intent) {
@@ -395,34 +426,83 @@ function MatchesContent() {
       className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900"
     >
       <div className="mx-auto max-w-3xl">
+        <nav
+          aria-label="مراحل المشوار"
+          className="mb-6 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
+        >
+          <ol className="grid grid-cols-3 gap-2">
+            {journeySteps.map((step) => (
+              <li
+                key={step.label}
+                aria-current={step.current ? 'step' : undefined}
+                className="flex flex-col items-center gap-2 text-center"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm font-black ${
+                    step.completed
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : step.current
+                        ? 'border-[#3B82F6] bg-blue-50 text-[#3B82F6] ring-4 ring-blue-50'
+                        : 'border-slate-200 bg-slate-50 text-slate-400'
+                  }`}
+                >
+                  {step.completed ? (
+                    <Check className="h-5 w-5" strokeWidth={3} />
+                  ) : (
+                    step.number
+                  )}
+                </span>
+                <span
+                  className={`text-sm font-bold ${
+                    step.completed
+                      ? 'text-emerald-700'
+                      : step.current
+                        ? 'text-slate-900'
+                        : 'text-slate-400'
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-emerald-700">الخطوة ٢</p>
+            <p className="text-sm font-semibold text-emerald-700">
+              {requestStepComplete ? 'الخطوة ٢' : 'الخطوة ١'}
+            </p>
             <h1 className="mt-1 text-3xl font-black">مشاوير على خطك</h1>
             <p className="mt-2 text-slate-600">
               {intent
                 ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
-                : 'بنجهّز أقرب المشاوير ليك'}
+                : showNoRequestState
+                  ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
+                  : 'بنجهّز أقرب المشاوير ليك'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void loadMatches()}
-            disabled={loading}
-            className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
-          >
-            تحديث
-          </button>
+          {!showNoRequestState && (
+            <button
+              type="button"
+              onClick={() => void loadMatches()}
+              disabled={loading}
+              className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
+            >
+              تحديث
+            </button>
+          )}
         </div>
 
-        {previewMode && (
+        {previewMode && !showNoRequestState && (
           <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
             إنت في وضع المعاينة. النتائج دي تجريبية، والحجز وفتح اللوبي هيشتغلوا
             بحالة محلية على جهازك لحد ما الاتصال بالسيرفر يتفعّل.
           </div>
         )}
 
-        {error && (
+        {error && !showNoRequestState && (
           <div
             role="alert"
             className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold leading-6 text-red-800"
@@ -431,7 +511,38 @@ function MatchesContent() {
           </div>
         )}
 
-        {loading ? (
+        {showNoRequestState ? (
+          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#3B82F6]">
+              <Compass
+                className="h-10 w-10"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </div>
+            <h2 className="mt-6 text-2xl font-black">
+              لسه مفيش طلب مشوار شغّال
+            </h2>
+            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+              ابدأ طلب جديد وحدّد وجهتك ومعادك، وبعدها هنقدر ندوّر لك على
+              أقرب المشاوير على خطك.
+            </p>
+            <Link
+              href="/commute/new"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#3B82F6] px-5 py-4 font-black text-white transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              ابدأ مشوار جديد
+            </Link>
+            <div className="mt-5">
+              <Link
+                href="/home"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+              >
+                ارجع للرئيسية
+              </Link>
+            </div>
+          </section>
+        ) : loading ? (
           <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
             <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
             <p className="font-bold">بنلف على المشاوير القريبة منك…</p>
@@ -519,8 +630,8 @@ function MatchesContent() {
               <div className="absolute h-28 w-28 animate-ping rounded-full border border-emerald-300" />
               <div className="absolute h-20 w-20 rounded-full border border-emerald-200" />
               <div className="absolute h-36 w-36 rounded-full border border-emerald-200" />
-              <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white shadow-lg">
-                ●
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg">
+                <Radar className="h-7 w-7" aria-hidden="true" />
               </div>
             </div>
             <h2 className="mt-6 text-2xl font-black">لسه مفيش مشوار مناسب</h2>

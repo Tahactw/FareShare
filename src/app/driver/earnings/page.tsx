@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -419,6 +421,12 @@ export default function DriverEarningsPage() {
             <p className="mt-2 text-[#6B7280]">
               سجّل دخولك عشان تشوف التحويلات والمستحقات بتاعتك.
             </p>
+            <Link
+              href="/auth?mode=signin&redirect=/driver/earnings"
+              className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+            >
+              تسجيل الدخول
+            </Link>
           </section>
         ) : (
           <>

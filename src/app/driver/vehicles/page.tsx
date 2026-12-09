@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 
 import {
   useCallback,
@@ -594,6 +596,12 @@ export default function DriverVehiclesPage() {
             <p className="mt-2 text-[#6B7280]">
               سجّل دخولك الأول عشان تقدر تضيف عربياتك وتستلم مستحقاتك.
             </p>
+            <Link
+              href="/auth?mode=signin&redirect=/driver/vehicles"
+              className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+            >
+              تسجيل الدخول
+            </Link>
           </section>
         ) : (
           <>
@@ -807,7 +815,7 @@ export default function DriverVehiclesPage() {
                         </p>
                       </div>
                       <p className="col-span-2 text-[#6B7280]">
-                        {vehicle.has_ac ? "❄️ تكييف متاح" : "من غير تكييف"}
+                        {vehicle.has_ac ? "تكييف متاح" : "من غير تكييف"}
                       </p>
                     </div>
 
