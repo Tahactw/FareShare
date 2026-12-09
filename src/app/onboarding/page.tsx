@@ -246,14 +246,24 @@ export default function OnboardingPage() {
       } catch {
         userId = null;
       }
-      if (!userId) {
+      let userEmail: string | null = null;
+      try {
+        userEmail =
+          window.localStorage.getItem("fareshare_user_email")?.trim() ?? null;
+      } catch {
+        userEmail = null;
+      }
+      if (!userId || !userEmail) {
         try {
           const sessionResult = (await getAuth()?.getSession()) as {
-            data?: { user?: { id?: string } | null } | null;
+            data?: {
+              user?: { id?: string; email?: string } | null;
+            } | null;
           } | null;
-          userId = sessionResult?.data?.user?.id ?? null;
+          userId = userId ?? sessionResult?.data?.user?.id ?? null;
+          userEmail = userEmail ?? sessionResult?.data?.user?.email ?? null;
         } catch {
-          userId = null;
+          // keep whatever local storage gave us
         }
       }
       if (!userId) {
@@ -269,11 +279,18 @@ export default function OnboardingPage() {
         graduation_year: year,
         gender,
         phone_e164: normalizedPhone,
+        university_email: userEmail,
         campus_id: campus.id,
       });
 
       if (insertError) {
         throw new Error(insertError.message);
+      }
+
+      try {
+        window.localStorage.setItem("fareshare_campus_id", campus.id);
+      } catch {
+        // Other pages can still resolve the campus from the profile.
       }
 
       setDone(true);

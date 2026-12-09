@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Car, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
+import { useUserRole } from "@/lib/useUserRole";
 
 type Mode = "ride" | "drive";
 
@@ -48,14 +49,9 @@ function seatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} مقاعد فاضية`;
 }
 
-type HomeProfile = {
-  full_name?: string | null;
-  driver_status?: string | null;
-};
-
 export default function HomePage() {
   const [mode, setMode] = useState<Mode>("ride");
-  const [profile, setProfile] = useState<HomeProfile | null>(null);
+  const { role, profile } = useUserRole();
   const [myTrips, setMyTrips] = useState<Trip[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,69 +117,42 @@ export default function HomePage() {
   useEffect(() => {
     let active = true;
 
-    async function loadDriver() {
+    async function loadMyTrips() {
       const db = getDb();
 
-      if (!db) {
+      if (!db || role !== "driver_verified" || !profile?.user_id) {
         return;
       }
 
-      let storedUserId: string | null = null;
+      setMode("drive");
 
       try {
-        storedUserId = window.localStorage.getItem("fareshare_user_id");
-      } catch {
-        storedUserId = null;
-      }
+        const mine = await db
+          .from("trips")
+          .select(
+            "id,status,departure_window_start,seats_available,price_per_seat_egp,destination_label",
+          )
+          .eq("creator_id", profile.user_id)
+          .in("status", ["matching", "locked", "boarding", "in_progress"])
+          .order("departure_window_start", { ascending: true })
+          .limit(5);
 
-      if (!storedUserId) {
-        return;
-      }
-
-      try {
-        const prof = await db
-          .from("user_profiles")
-          .select("full_name,driver_status")
-          .eq("user_id", storedUserId)
-          .maybeSingle();
-
-        if (!active || prof.error || !prof.data) {
-          return;
-        }
-
-        const loaded = prof.data as unknown as HomeProfile;
-        setProfile(loaded);
-
-        if (loaded.driver_status === "verified") {
-          setMode("drive");
-
-          const mine = await db
-            .from("trips")
-            .select(
-              "id,status,departure_window_start,seats_available,price_per_seat_egp,destination_label",
-            )
-            .eq("creator_id", storedUserId)
-            .in("status", ["matching", "locked", "boarding", "in_progress"])
-            .order("departure_window_start", { ascending: true })
-            .limit(5);
-
-          if (active && !mine.error) {
-            setMyTrips(
-              Array.isArray(mine.data) ? (mine.data as unknown as Trip[]) : [],
-            );
-          }
+        if (active && !mine.error) {
+          setMyTrips(
+            Array.isArray(mine.data) ? (mine.data as unknown as Trip[]) : [],
+          );
         }
       } catch {
         // Driver extras are best-effort; the student home must still render.
       }
     }
 
-    void loadDriver();
+    void loadMyTrips();
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [role, profile]);
 
   return (
     <div className="px-5 pb-8 pt-6">
@@ -197,7 +166,7 @@ export default function HomePage() {
         </p>
       </section>
 
-      {profile?.driver_status === "verified" ? (
+      {role === "driver_verified" ? (
         <section
           className="mt-5 rounded-3xl bg-[#3B82F6] p-5 text-white shadow-lg shadow-blue-600/20"
           aria-labelledby="driver-dash-title"
@@ -240,14 +209,14 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
-      ) : profile?.driver_status === "pending_review" ? (
+      ) : role === "driver_pending" ? (
         <section className="mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
             أول ما يتوافق عليه هتتفتح لك لوحة السائق هنا على طول.
           </p>
         </section>
-      ) : profile ? (
+      ) : role === "rider" || role === "driver_blocked" ? (
         <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="font-black">عندك عربية؟</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">
@@ -263,7 +232,7 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      {profile?.driver_status === "verified" && myTrips.length > 0 ? (
+      {role === "driver_verified" && myTrips.length > 0 ? (
         <section className="mt-7" aria-labelledby="my-trips-title">
           <h2 id="my-trips-title" className="text-xl font-black">
             رحلاتي المعروضة
@@ -308,36 +277,38 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      <div
-        className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1"
-        role="group"
-        aria-label="نوع المشوار"
-      >
-        <button
-          type="button"
-          aria-pressed={mode === "ride"}
-          onClick={() => setMode("ride")}
-          className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
-            mode === "ride"
-              ? "bg-white text-sky-700 shadow-sm"
-              : "text-slate-600"
-          }`}
+      {role === "driver_verified" ? (
+        <div
+          className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1"
+          role="group"
+          aria-label="نوع المشوار"
         >
-          أركب وأقسّم
-        </button>
-        <button
-          type="button"
-          aria-pressed={mode === "drive"}
-          onClick={() => setMode("drive")}
-          className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
-            mode === "drive"
-              ? "bg-white text-sky-700 shadow-sm"
-              : "text-slate-600"
-          }`}
-        >
-          أسوق وأكسب
-        </button>
-      </div>
+          <button
+            type="button"
+            aria-pressed={mode === "ride"}
+            onClick={() => setMode("ride")}
+            className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
+              mode === "ride"
+                ? "bg-white text-sky-700 shadow-sm"
+                : "text-slate-600"
+            }`}
+          >
+            أركب وأقسّم
+          </button>
+          <button
+            type="button"
+            aria-pressed={mode === "drive"}
+            onClick={() => setMode("drive")}
+            className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
+              mode === "drive"
+                ? "bg-white text-sky-700 shadow-sm"
+                : "text-slate-600"
+            }`}
+          >
+            أسوق وأكسب
+          </button>
+        </div>
+      ) : null}
 
       <section className="mt-7" aria-labelledby="destinations-title">
         <div className="flex items-end justify-between gap-3">
@@ -437,12 +408,14 @@ export default function HomePage() {
                 >
                   أضف طلب رحلة
                 </Link>
-                <Link
-                  href="/commute/new?mode=drive"
-                  className="tap rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700"
-                >
-                  أنشئ رحلة كسائق
-                </Link>
+                {role === "driver_verified" ? (
+                  <Link
+                    href="/commute/new?mode=drive"
+                    className="tap rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700"
+                  >
+                    أنشئ رحلة كسائق
+                  </Link>
+                ) : null}
               </div>
             </div>
           ) : null}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { getAuth, getDb, isBackendConfigured } from '@/lib/backend';
+import { useUserRole } from '@/lib/useUserRole';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
 type TripDirection = 'campus_to_home' | 'home_to_campus';
@@ -78,7 +79,9 @@ const DEPARTURE_OPTIONS = [
 export default function NewCommutePage() {
   const router = useRouter();
 
-  const [mode, setMode] = useState<ModePreference>('either');
+  const { role, profile } = useUserRole();
+
+  const [mode, setMode] = useState<ModePreference>('rider_split');
   // Product rule (Taha, 2026-12-09): every trip starts at the university,
   // so there is no direction choice anymore.
   const direction: TripDirection = 'campus_to_home';
@@ -98,6 +101,7 @@ export default function NewCommutePage() {
   const [previewMode, setPreviewMode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [driverNotice, setDriverNotice] = useState<string | null>(null);
 
   const isGoingToCampus = false; // trips always start at the university
   const missingOnboarding = storageChecked && (!campusId || !userId);
@@ -108,6 +112,71 @@ export default function NewCommutePage() {
     setCampusId(window.localStorage.getItem('fareshare_campus_id'));
     setUserId(window.localStorage.getItem('fareshare_user_id'));
     setPreviewMode(getDb() === null);
+
+    // Resolve campus + user from the backend when local storage is missing
+    // them: fareshare_campus_id used to never be written at all, which made
+    // the "complete your profile" banner show for every signed-in student
+    // and blocked real submissions.
+    void (async () => {
+      const db = getDb();
+      if (!db) return;
+
+      let resolvedUserId = window.localStorage.getItem('fareshare_user_id');
+
+      if (!resolvedUserId) {
+        try {
+          const auth = getAuth();
+          const sessionResult = (await auth?.getSession()) as
+            | AuthSessionResult
+            | undefined;
+          resolvedUserId = sessionResult?.data?.user?.id ?? null;
+          if (resolvedUserId) {
+            window.localStorage.setItem('fareshare_user_id', resolvedUserId);
+            setUserId(resolvedUserId);
+          }
+        } catch {
+          resolvedUserId = null;
+        }
+      }
+
+      if (!window.localStorage.getItem('fareshare_campus_id')) {
+        try {
+          if (resolvedUserId) {
+            const prof = await db
+              .from('user_profiles')
+              .select('campus_id')
+              .eq('user_id', resolvedUserId)
+              .maybeSingle();
+            const campusFromProfile = (
+              prof.data as { campus_id?: string | null } | null
+            )?.campus_id;
+            if (campusFromProfile) {
+              window.localStorage.setItem(
+                'fareshare_campus_id',
+                campusFromProfile,
+              );
+              setCampusId(campusFromProfile);
+              return;
+            }
+          }
+
+          const campuses = await db
+            .from('campuses')
+            .select('id')
+            .eq('slug', 'heliopolis-university')
+            .limit(1);
+          const campusRow = (
+            campuses.data as Array<{ id?: string }> | null
+          )?.[0];
+          if (campusRow?.id) {
+            window.localStorage.setItem('fareshare_campus_id', campusRow.id);
+            setCampusId(campusRow.id);
+          }
+        } catch {
+          // The banner logic below still covers a genuinely missing campus.
+        }
+      }
+    })();
 
     try {
       const rawDraft = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
@@ -211,6 +280,24 @@ export default function NewCommutePage() {
     }
   }, []);
 
+  // Role gate (Gemini modification prompt, 2026-12-09): driver modes exist
+  // only for verified drivers. A deep link (?mode=drive) or a saved draft
+  // must never activate them for a regular student or a pending driver.
+  useEffect(() => {
+    if (role === 'loading' || role === 'driver_verified') {
+      return;
+    }
+
+    if (mode !== 'rider_split') {
+      setMode('rider_split');
+      setDriverNotice(
+        role === 'driver_pending'
+          ? 'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.'
+          : 'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من ملفك الشخصي.',
+      );
+    }
+  }, [role, mode]);
+
   function chooseCorridor(corridor: Corridor) {
     setSelectedCorridor(corridor.label);
 
@@ -221,7 +308,7 @@ export default function NewCommutePage() {
 
   function saveFormDraft() {
     const draft: CommuteDraft = {
-      mode,
+      mode: role === 'driver_verified' ? mode : 'rider_split',
       direction,
       destination,
       destinationPoint,
@@ -348,7 +435,7 @@ export default function NewCommutePage() {
       const payload = {
         campus_id: campusId ?? 'preview-campus',
         user_id: activeUserId ?? 'preview-user',
-        mode_preference: mode,
+        mode_preference: role === 'driver_verified' ? mode : 'rider_split',
         destination_label: encodedDestinationLabel,
         destination_point: isGoingToCampus ? null : destinationPoint,
         departure_window_start: start.toISOString(),
@@ -417,6 +504,36 @@ export default function NewCommutePage() {
           </div>
         )}
 
+        {driverNotice && (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            <p>{driverNotice}</p>
+            <Link
+              href="/driver/vehicles"
+              className="mt-2 inline-block font-bold text-amber-800 underline underline-offset-4"
+            >
+              سجّل كسائق من هنا
+            </Link>
+          </div>
+        )}
+
+        {!missingOnboarding &&
+        profile &&
+        profile.student_status !== 'verified' ? (
+          <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
+            <p>
+              {profile.student_status === 'pending_review'
+                ? 'توثيق كارنيهك قيد المراجعة. تقدر تسيب طلبك دلوقتي، والحجز بيكمل أول ما التوثيق يخلص.'
+                : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تكمل حجز مشاويرك.'}
+            </p>
+            <Link
+              href="/profile"
+              className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
+            >
+              افتح ملفك الشخصي
+            </Link>
+          </div>
+        ) : null}
+
         {missingOnboarding && (
           <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
@@ -434,29 +551,31 @@ export default function NewCommutePage() {
           noValidate
           className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
         >
-          <section>
-            <label className="mb-3 block font-bold">نفسك في إيه؟</label>
-            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">
-              {MODE_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => setMode(option.value)}
-                  aria-pressed={mode === option.value}
-                  className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
-                    mode === option.value
-                      ? 'bg-[#3B82F6] text-white shadow-sm'
-                      : 'text-slate-600 hover:bg-white'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-sm leading-6 text-[#6B7280]">
-              {selectedModeDescription}
-            </p>
-          </section>
+          {role === 'driver_verified' ? (
+            <section>
+              <label className="mb-3 block font-bold">نفسك في إيه؟</label>
+              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">
+                {MODE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setMode(option.value)}
+                    aria-pressed={mode === option.value}
+                    className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
+                      mode === option.value
+                        ? 'bg-[#3B82F6] text-white shadow-sm'
+                        : 'text-slate-600 hover:bg-white'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-sm leading-6 text-[#6B7280]">
+                {selectedModeDescription}
+              </p>
+            </section>
+          ) : null}
 
           <section>
             <label htmlFor="destination" className="mb-2 block font-bold">

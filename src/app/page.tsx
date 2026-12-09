@@ -9,6 +9,7 @@ import {
   MessagesSquare,
 } from "lucide-react";
 import SavingsCalculator from "@/components/SavingsCalculator";
+import LandingCtas from "@/components/LandingCtas";
 
 const steps = [
   {
@@ -65,26 +66,7 @@ export default function LandingPage() {
           روّح وارجع مع طلبة هليوبوليس اللي رايحين نفس الاتجاه. اقسموا التكلفة،
           وفلوسك تفضل في جيبك.
         </p>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/auth?mode=signup"
-            className="tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#1D4ED8] shadow-md transition hover:bg-blue-50"
-          >
-            اعمل حساب وابدأ
-          </Link>
-          <Link
-            href="/auth?mode=signin"
-            className="tap flex items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-6 py-3 text-base font-bold text-white transition hover:bg-white/15"
-          >
-            تسجيل الدخول
-          </Link>
-          <Link
-            href="/home"
-            className="tap flex items-center justify-center gap-1 rounded-2xl px-4 py-3 text-base font-semibold text-blue-50 transition hover:bg-white/10"
-          >
-            شوف الرحلات الأول
-          </Link>
-        </div>
+        <LandingCtas />
       </section>
 
       <section className="mt-9" aria-labelledby="how-it-helps">

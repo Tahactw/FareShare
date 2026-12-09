@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getAuth, isBackendConfigured } from "@/lib/backend";
+import { useUserRole } from "@/lib/useUserRole";
 
-const userItems = [
+const riderItems = [
   { href: "/home", label: "الرئيسية" },
   { href: "/trips/mine", label: "رحلاتي" },
+  { href: "/profile", label: "حسابي" },
+] as const;
+
+const driverItems = [
+  { href: "/home", label: "الرئيسية" },
+  { href: "/trips/mine", label: "رحلاتي" },
+  { href: "/driver/vehicles", label: "عربياتي" },
   { href: "/driver/earnings", label: "أرباحي" },
   { href: "/profile", label: "حسابي" },
 ] as const;
@@ -17,37 +23,26 @@ const guestItems = [
   { href: "/auth?mode=signup", label: "إنشاء حساب" },
 ] as const;
 
+/**
+ * Role-aware header navigation (Gemini modification prompt, 2026-12-09):
+ * driver links («أرباحي», «عربياتي») render only for verified drivers, and a
+ * signed-in user never sees the guest sign-in buttons.
+ */
 export default function HeaderNav() {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const { role } = useUserRole();
 
-  useEffect(() => {
-    let active = true;
-    async function check() {
-      if (!isBackendConfigured()) {
-        if (active) setSignedIn(false);
-        return;
-      }
-      try {
-        const auth = getAuth();
-        const { data } = (await auth?.getSession()) ?? { data: null };
-        const hasSession = Boolean(
-          (data as { session?: unknown } | null)?.session,
-        );
-        const hasStoredUser = Boolean(
-          window.localStorage.getItem("fareshare_user_id"),
-        );
-        if (active) setSignedIn(hasSession || hasStoredUser);
-      } catch {
-        if (active) setSignedIn(false);
-      }
-    }
-    void check();
-    return () => {
-      active = false;
-    };
-  }, []);
+  if (role === "loading") {
+    return (
+      <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي" />
+    );
+  }
 
-  const items = signedIn ? userItems : guestItems;
+  const items =
+    role === "guest"
+      ? guestItems
+      : role === "driver_verified"
+        ? driverItems
+        : riderItems;
 
   return (
     <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">

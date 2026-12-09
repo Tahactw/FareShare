@@ -8,7 +8,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { uploadVerificationFile } from "@/lib/upload";
-import { getDb } from "@/lib/backend";
+import { getAuth, getDb } from "@/lib/backend";
 
 type ProfileRow = {
   id: string;
@@ -16,7 +16,9 @@ type ProfileRow = {
   full_name?: string | null;
   faculty?: string | null;
   email?: string | null;
+  university_email?: string | null;
   phone?: string | null;
+  phone_e164?: string | null;
   rating?: number | null;
   rating_avg?: number | null;
   rating_count?: number | null;
@@ -149,6 +151,7 @@ export default function ProfilePage() {
   const [preview, setPreview] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [latestSubmission, setLatestSubmission] =
     useState<SubmissionRow | null>(null);
@@ -187,6 +190,21 @@ export default function ProfilePage() {
       }
 
       setUserId(storedUserId);
+
+      try {
+        const storedEmail = window.localStorage.getItem("fareshare_user_email");
+        if (storedEmail) {
+          setSessionEmail(storedEmail);
+        } else {
+          const sessionResult = (await getAuth()?.getSession()) as {
+            data?: { user?: { email?: string } | null } | null;
+          } | null;
+          const emailFromSession = sessionResult?.data?.user?.email ?? null;
+          if (emailFromSession && active) setSessionEmail(emailFromSession);
+        }
+      } catch {
+        // Email display falls back to the profile row.
+      }
 
       try {
         const { data, error } = await db
@@ -472,13 +490,13 @@ export default function ProfilePage() {
             <div>
               <dt className="text-sm text-[#6B7280]">الإيميل</dt>
               <dd dir="ltr" className="break-all text-right font-medium">
-                {profile.email ?? "مش مضاف"}
+                {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
               </dd>
             </div>
             <div>
               <dt className="text-sm text-[#6B7280]">رقم الموبايل</dt>
               <dd dir="ltr" className="text-right font-medium">
-                {profile.phone ?? "مش مضاف"}
+                {profile.phone_e164 ?? profile.phone ?? "مش مضاف"}
               </dd>
             </div>
           </dl>
@@ -597,18 +615,44 @@ export default function ProfilePage() {
           )}
         </section>
 
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 text-lg font-extrabold">عربياتك ورخصتك</h2>
-          <p className="mb-4 text-[#6B7280]">
-            لو عايز تعمل رحلات كسوّاق، راجع عربياتك وحالة توثيقها من هنا.
-          </p>
-          <Link
-            href="/driver/vehicles"
-            className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#3B82F6] transition active:scale-[0.98]"
-          >
-            إدارة العربيات
-          </Link>
-        </section>
+        {profile.driver_status === "verified" ? (
+          <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <h2 className="mb-2 text-lg font-extrabold">عربياتك ورخصتك</h2>
+            <p className="mb-4 text-[#6B7280]">
+              راجع عربياتك وحالة توثيقها، واعرض رحلاتك من هنا.
+            </p>
+            <Link
+              href="/driver/vehicles"
+              className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#3B82F6] transition active:scale-[0.98]"
+            >
+              إدارة العربيات
+            </Link>
+          </section>
+        ) : profile.driver_status === "pending_review" ? (
+          <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+            <h2 className="mb-2 text-lg font-extrabold text-amber-900">
+              طلب التسجيل كسائق قيد المراجعة
+            </h2>
+            <p className="text-[#6B7280]">
+              استلمنا بيانات عربيتك ورخصتك. أول ما المراجعة تخلص هتتفتح لك
+              أدوات السائق هنا.
+            </p>
+          </section>
+        ) : (
+          <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <h2 className="mb-2 text-lg font-extrabold">عندك عربية؟</h2>
+            <p className="mb-4 text-[#6B7280]">
+              سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
+              مع طلبة زيك.
+            </p>
+            <Link
+              href="/driver/vehicles"
+              className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+            >
+              سجّل كسائق
+            </Link>
+          </section>
+        )}
 
         <button
           type="button"

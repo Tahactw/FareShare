@@ -164,6 +164,7 @@ export default function DriverEarningsPage() {
     campusId: null,
   });
   const [isPreview, setIsPreview] = useState(false);
+  const [driverGate, setDriverGate] = useState<null | "rider" | "pending">(null);
   const [loading, setLoading] = useState(true);
   const [settlements, setSettlements] = useState<SettlementView[]>([]);
   const [selectedSettlement, setSelectedSettlement] =
@@ -197,6 +198,34 @@ export default function DriverEarningsPage() {
       setSettlements([]);
       setLoading(false);
       return;
+    }
+
+    // Role gate (Gemini modification prompt, 2026-12-09): the earnings page
+    // belongs to verified drivers only.
+    try {
+      const ownProfile = await db
+        .from("user_profiles")
+        .select("driver_status")
+        .eq("user_id", localUserId)
+        .maybeSingle();
+      const driverStatus = (
+        ownProfile.data as { driver_status?: string | null } | null
+      )?.driver_status;
+      if (driverStatus === "pending_review") {
+        setDriverGate("pending");
+        setSettlements([]);
+        setLoading(false);
+        return;
+      }
+      if (driverStatus !== "verified") {
+        setDriverGate("rider");
+        setSettlements([]);
+        setLoading(false);
+        return;
+      }
+      setDriverGate(null);
+    } catch {
+      // If the role check itself fails, fall through to the settlements load.
     }
 
     try {
@@ -437,6 +466,25 @@ export default function DriverEarningsPage() {
               className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
             >
               تسجيل الدخول
+            </Link>
+          </section>
+        ) : driverGate ? (
+          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <h2 className="text-lg font-extrabold text-[#111827]">
+              {driverGate === "pending"
+                ? "طلبك كسائق قيد المراجعة"
+                : "الصفحة دي للسائقين الموثّقين بس"}
+            </h2>
+            <p className="mt-2 text-[#6B7280]">
+              {driverGate === "pending"
+                ? "أرباحك ومساهمات الركّاب هتظهر هنا أول ما توثيقك كسائق يخلص."
+                : "الأرباح هنا ملخص مساهمات الركّاب في مشاوير السائقين الموثّقين. لو عندك عربية، سجّل كسائق وابدأ."}
+            </p>
+            <Link
+              href="/driver/vehicles"
+              className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+            >
+              سجّل كسائق
             </Link>
           </section>
         ) : (

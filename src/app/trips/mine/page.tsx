@@ -138,6 +138,8 @@ export default function MyTripsPage() {
   const [needsAuth, setNeedsAuth] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [trips, setTrips] = useState<TripRow[]>([]);
+  const [isDriver, setIsDriver] = useState(false);
+  const [roleFilter, setRoleFilter] = useState<"all" | "driver" | "rider">("all");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -173,6 +175,22 @@ export default function MyTripsPage() {
 
       setPreview(false);
       setUserId(storedUserId);
+
+      try {
+        const profileResponse = await db
+          .from("user_profiles")
+          .select("driver_status")
+          .eq("user_id", storedUserId)
+          .maybeSingle();
+        if (active && !profileResponse.error) {
+          const ds = (
+            profileResponse.data as { driver_status?: string | null } | null
+          )?.driver_status;
+          setIsDriver(ds === "verified");
+        }
+      } catch {
+        // Tabs are an enhancement; the list itself must still load.
+      }
 
       try {
         const participationResponse = await db
@@ -247,6 +265,12 @@ export default function MyTripsPage() {
     };
   }, [reloadKey]);
 
+  const visibleTrips = trips.filter((trip) => {
+    if (!isDriver || roleFilter === "all") return true;
+    const createdByMe = trip.creator_id === userId || trip.created_by === userId;
+    return roleFilter === "driver" ? createdByMe : !createdByMe;
+  });
+
   return (
     <main
       dir="rtl"
@@ -314,10 +338,10 @@ export default function MyTripsPage() {
             </p>
             <div className="grid gap-2">
               <Link
-                href="/trips/new"
+                href="/commute/new"
                 className="min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
               >
-                اعمل رحلة جديدة
+                {isDriver ? "اعمل رحلة جديدة" : "اطلب مشوار جديد"}
               </Link>
               <Link
                 href="/"
@@ -333,7 +357,43 @@ export default function MyTripsPage() {
               عندك {trips.length} رحلة مسجّلة
             </p>
 
-            {trips.map((trip) => {
+            {isDriver ? (
+              <div
+                className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5"
+                role="group"
+                aria-label="تصفية الرحلات"
+              >
+                {(
+                  [
+                    { value: "all", label: "الكل" },
+                    { value: "driver", label: "كسائق" },
+                    { value: "rider", label: "كراكب" },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    aria-pressed={roleFilter === tab.value}
+                    onClick={() => setRoleFilter(tab.value)}
+                    className={`min-h-11 rounded-xl px-2 py-2 text-sm font-bold transition ${
+                      roleFilter === tab.value
+                        ? "bg-[#3B82F6] text-white shadow-sm"
+                        : "text-slate-600 hover:bg-white"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {visibleTrips.length === 0 ? (
+              <p className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#6B7280] shadow-sm">
+                مفيش رحلات في القسم ده.
+              </p>
+            ) : null}
+
+            {visibleTrips.map((trip) => {
               const status = tripStatusMeta(trip.status);
               const isCreator =
                 trip.creator_id === userId || trip.created_by === userId;

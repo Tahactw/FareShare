@@ -41,14 +41,18 @@ function AuthForm() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const { error } = await auth.signUp.email({ email, password, name });
+        const { data, error } = await auth.signUp.email({ email, password, name });
         if (error) throw new Error(error.message ?? "signup failed");
+        const userId = (data as { user?: { id?: string } } | null)?.user?.id;
+        if (userId) localStorage.setItem("fareshare_user_id", userId);
+        localStorage.setItem("fareshare_user_email", email.trim());
         router.push(redirectTo ?? "/onboarding");
       } else {
         const { data, error } = await auth.signIn.email({ email, password });
         if (error) throw new Error(error.message ?? "signin failed");
         const userId = (data as { user?: { id?: string } } | null)?.user?.id;
         if (userId) localStorage.setItem("fareshare_user_id", userId);
+        localStorage.setItem("fareshare_user_email", email.trim());
         router.push(redirectTo ?? "/home");
       }
     } catch (err) {

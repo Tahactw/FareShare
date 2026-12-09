@@ -4,8 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
-import { Home, Compass, Wallet, User } from "lucide-react";
 import HeaderNav from "@/components/HeaderNav";
+import BottomNav from "@/components/BottomNav";
 import LottiePlayer from "@/components/LottiePlayer";
 import "./globals.css";
 
@@ -35,13 +35,6 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: "#3B82F6",
 };
-
-const navItems = [
-  { href: "/home", label: "الرئيسية", Icon: Home },
-  { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
-  { href: "/driver/earnings", label: "أرباحي", Icon: Wallet },
-  { href: "/profile", label: "حسابي", Icon: User },
-] as const;
 
 export default function RootLayout({
   children,
@@ -88,23 +81,7 @@ export default function RootLayout({
             </Suspense>
           </main>
 
-          <nav
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-            aria-label="التنقل الرئيسي"
-          >
-            <div className="grid grid-cols-4 px-1 pt-1">
-              {navItems.map(({ href, label, Icon }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className="tap flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-sky-50 hover:text-sky-700"
-                >
-                  <Icon className="h-5 w-5" strokeWidth={2} />
-                  <span>{label}</span>
-                </Link>
-              ))}
-            </div>
-          </nav>
+          <BottomNav />
         </div>
       </body>
     </html>
