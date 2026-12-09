@@ -1,17 +1,20 @@
 "use client";
 
-
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { getAuth, isBackendConfigured } from "@/lib/backend";
 
-export default function AuthPage() {
+function AuthForm() {
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const searchParams = useSearchParams();
+  const [mode, setMode] = useState<"signin" | "signup">(
+    searchParams.get("mode") === "signup" ? "signup" : "signin",
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -21,9 +24,12 @@ export default function AuthPage() {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (mode === "signup" && password !== confirmPassword) {
+      setError("كلمة السر وتأكيدها مش زي بعض، راجعهم وحاول تاني.");
+      return;
+    }
     const auth = getAuth();
     if (!auth) {
-      // Preview mode: simulate and continue to onboarding
       localStorage.setItem("fareshare_preview", "1");
       router.push("/onboarding");
       return;
@@ -48,14 +54,47 @@ export default function AuthPage() {
     }
   }
 
+  async function handleForgotPassword() {
+    setError(null);
+    setNotice(null);
+    if (!email.trim()) {
+      setError("اكتب إيميلك الجامعي الأول وبعدين دوس «نسيت كلمة السر؟» تاني.");
+      return;
+    }
+    const auth = getAuth() as unknown as {
+      requestPasswordReset?: (args: {
+        email: string;
+        redirectTo: string;
+      }) => Promise<{ error?: { message?: string } | null }>;
+    } | null;
+    try {
+      if (auth?.requestPasswordReset) {
+        const { error } = await auth.requestPasswordReset({
+          email,
+          redirectTo: "/auth?mode=signin",
+        });
+        if (error) throw new Error(error.message ?? "reset failed");
+      }
+      setNotice(
+        "لو الإيميل ده مسجل عندنا، هيوصلك رابط تغيير كلمة السر على إيميلك الجامعي. لو موصلش حاجة، كلّم إدارة المنصة.",
+      );
+    } catch {
+      setNotice(
+        "استعادة كلمة السر بتتم حاليًا عن طريق إدارة المنصة — كلّمنا من إيميلك الجامعي وهنساعدك ترجع حسابك.",
+      );
+    }
+  }
+
   const inputCls =
     "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] outline-none focus:border-[#3B82F6] min-h-[48px]";
+  const labelCls = "mb-1.5 block text-sm font-bold text-[#111827]";
 
   return (
     <main className="mx-auto w-full max-w-[430px] px-4 py-8">
-      <h1 className="text-2xl font-extrabold text-[#111827]">أهلاً بيك في فير شير 🚗</h1>
+      <h1 className="text-2xl font-bold text-[#111827]">أهلاً بيك في فير شير</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-[#6B7280]">
-        سجّل بإيميلك الجامعي (@hu.edu.eg) عشان توصل لشبكة طلبة هليوبوليس الموثّقة.
+        سجّل بإيميلك الجامعي (@hu.edu.eg) عشان توصل لشبكة طلبة هليوبوليس
+        الموثّقة.
       </p>
 
       {!configured && (
@@ -79,14 +118,90 @@ export default function AuthPage() {
         ))}
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {mode === "signup" && (
-          <input className={inputCls} placeholder="الاسم بالكامل" value={name} onChange={(e) => setName(e.target.value)} required />
+          <div>
+            <label htmlFor="auth-name" className={labelCls}>
+              الاسم بالكامل
+            </label>
+            <input
+              id="auth-name"
+              className={inputCls}
+              placeholder="مثال: أحمد محمد علي"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
         )}
-        <input className={inputCls} type="email" dir="ltr" placeholder="name@hu.edu.eg" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input className={inputCls} type="password" dir="ltr" placeholder="كلمة السر" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
-        {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#DC2626]">{error}</p>}
-        {notice && <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-[#16A34A]">{notice}</p>}
+        <div>
+          <label htmlFor="auth-email" className={labelCls}>
+            الإيميل الجامعي
+          </label>
+          <input
+            id="auth-email"
+            className={inputCls}
+            type="email"
+            dir="ltr"
+            placeholder="name@hu.edu.eg"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <label htmlFor="auth-password" className={labelCls}>
+            كلمة السر
+          </label>
+          <input
+            id="auth-password"
+            className={inputCls}
+            type="password"
+            dir="ltr"
+            placeholder="٨ حروف على الأقل"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+          />
+          {mode === "signin" && (
+            <button
+              type="button"
+              onClick={handleForgotPassword}
+              className="mt-2 text-sm font-bold text-[#3B82F6]"
+            >
+              نسيت كلمة السر؟
+            </button>
+          )}
+        </div>
+        {mode === "signup" && (
+          <div>
+            <label htmlFor="auth-confirm" className={labelCls}>
+              تأكيد كلمة السر
+            </label>
+            <input
+              id="auth-confirm"
+              className={inputCls}
+              type="password"
+              dir="ltr"
+              placeholder="اكتب كلمة السر تاني"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+              minLength={8}
+            />
+          </div>
+        )}
+        {error && (
+          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#DC2626]">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-[#16A34A]">
+            {notice}
+          </p>
+        )}
         <button
           type="submit"
           disabled={busy}
@@ -96,10 +211,28 @@ export default function AuthPage() {
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-[#6B7280]">
-        بالتسجيل انت موافق إنك طالب في جامعة هليوبوليس وبياناتك للتوثيق بس.{" "}
-        <Link href="/" className="font-bold text-[#3B82F6]">ارجع للرئيسية</Link>
+      <p className="mt-6 text-center text-sm leading-6 text-[#6B7280]">
+        بالتسجيل انت موافق على{" "}
+        <Link href="/terms" className="font-bold text-[#3B82F6]">
+          شروط الاستخدام
+        </Link>{" "}
+        و
+        <Link href="/privacy" className="font-bold text-[#3B82F6]">
+          سياسة الخصوصية
+        </Link>
+        .{" "}
+        <Link href="/" className="font-bold text-[#3B82F6]">
+          ارجع للرئيسية
+        </Link>
       </p>
     </main>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense fallback={null}>
+      <AuthForm />
+    </Suspense>
   );
 }

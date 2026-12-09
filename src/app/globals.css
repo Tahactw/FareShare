@@ -18,6 +18,7 @@ body {
   background: #f6f7f9;
   color: #0f172a;
   font-family:
+    var(--font-plex-arabic),
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
