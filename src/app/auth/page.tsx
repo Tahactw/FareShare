@@ -210,6 +210,12 @@ function AuthForm() {
             {notice}
           </p>
         )}
+        {mode === "signup" && (
+          <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-[#1D4ED8]">
+            بعد إنشاء الحساب هتقدر تدخل فورًا وتكمّل بياناتك. توثيق الطالب
+            بيتراجع يدويًا من الإدارة، وهو اللي بيفعّل الحجز والمطابقة.
+          </p>
+        )}
         <button
           type="submit"
           disabled={busy}

@@ -16,7 +16,7 @@ const sections = [
   },
   {
     title: "٤. حقوقك وحذف البيانات",
-    body: "تقدر تعدّل بياناتك من صفحة حسابك في أي وقت. ولطلب حذف حسابك وبياناتك نهائيًا، ابعت بلاغ من صفحة الأمان موضح فيه طلب الحذف، أو كلّم إدارة المنصة من إيميلك الجامعي، وهننفذ الطلب في أقرب وقت ممكن.",
+    body: "تقدر تعدّل بياناتك من صفحة حسابك في أي وقت. ولطلب حذف حسابك وبياناتك نهائيًا: سجّل دخول، وافتح صفحة الأمان، وابعت بلاغ بعنوان «طلب حذف بيانات» — البلاغ بيروح لإدارة المنصة مباشرة وبيتنفذ في أقرب وقت ممكن.",
   },
 ] as const;
 
@@ -40,6 +40,17 @@ export default function PrivacyPage() {
           </section>
         ))}
       </div>
+      <footer className="mt-10 border-t border-slate-200 pt-5 text-center">
+        <p className="text-sm text-slate-500">
+          فير شير — منصة مشاوير طلبة جامعة هليوبوليس.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+          <Link href="/home" className="font-semibold text-slate-600 hover:text-[#2563EB]">تصفح الرحلات</Link>
+          <Link href="/safety" className="font-semibold text-slate-600 hover:text-[#2563EB]">الأمان</Link>
+          <Link href="/terms" className="font-semibold text-slate-600 hover:text-[#2563EB]">شروط الاستخدام</Link>
+          <Link href="/privacy" className="font-semibold text-slate-600 hover:text-[#2563EB]">سياسة الخصوصية</Link>
+        </div>
+      </footer>
     </div>
   );
 }

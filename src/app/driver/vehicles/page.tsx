@@ -558,7 +558,7 @@ export default function DriverVehiclesPage() {
     >
       <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
         <header>
-          <p className="font-bold text-[#3B82F6]">FareShare للسائقين</p>
+          <p className="font-bold text-[#3B82F6]">فير شير للسائقين</p>
           <h1 className="mt-2 text-2xl font-extrabold text-[#111827]">
             عربياتي وتوثيقي
           </h1>

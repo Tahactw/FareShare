@@ -235,8 +235,9 @@ export default function HomePage() {
             <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-7 text-center">
               <h3 className="mt-3 font-extrabold">لسه مفيش رحلات مناسبة</h3>
               <p className="mt-2 text-sm leading-7 text-slate-500">
-                اختار منطقتك وسيب طلبك. أول ما رحلة على خطك تبقى متاحة، هتلاقيها
-                ظاهرة هنا.
+                {mode === "ride"
+                  ? "اختار منطقتك وسيب طلبك. أول ما رحلة على خطك تبقى متاحة، هتلاقيها ظاهرة هنا."
+                  : "لسه مفيش طلبات ركاب على خطك. أنشئ رحلتك واعرض الكراسي الفاضية، وأول ما طالب يحجز هتوصلك هنا."}
               </p>
               <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
                 <Link

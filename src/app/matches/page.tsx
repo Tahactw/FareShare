@@ -233,7 +233,7 @@ function MatchesContent() {
     },
     {
       number: '٣',
-      label: 'اتحرك',
+      label: 'التأكيد والتحرك',
       completed: false,
       current: false,
     },

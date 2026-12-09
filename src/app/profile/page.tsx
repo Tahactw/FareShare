@@ -1,5 +1,7 @@
 "use client";
 
+import { User } from "lucide-react";
+
 
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
@@ -351,7 +353,7 @@ export default function ProfilePage() {
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            
+            <User className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h1 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h1>
             <p className="mb-4 text-[#6B7280]">
               محتاجين نعرف حسابك عشان نعرض بياناتك وتوثيقك.

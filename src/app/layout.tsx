@@ -61,7 +61,15 @@ export default function RootLayout({
           </header>
 
           <main className="min-h-[calc(100dvh-9rem)] pb-24 md:pb-10">
-            <Suspense fallback={null}>{children}</Suspense>
+            <Suspense
+              fallback={
+                <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
+                  <span className="h-9 w-9 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
+                </div>
+              }
+            >
+              {children}
+            </Suspense>
           </main>
 
           <nav

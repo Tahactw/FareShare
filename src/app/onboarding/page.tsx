@@ -64,6 +64,7 @@ export default function OnboardingPage() {
   const [campusLoading, setCampusLoading] = useState(true);
   const [campusError, setCampusError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
+  const [authChecking, setAuthChecking] = useState(isBackendConfigured());
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +104,8 @@ export default function OnboardingPage() {
         router.replace("/auth?mode=signin&redirect=/onboarding");
         return;
       }
+
+      setAuthChecking(false);
 
       const accountName = accountUser?.name?.trim();
 
@@ -289,6 +292,20 @@ export default function OnboardingPage() {
         </section>
       </div>
     );
+  }
+
+  if (authChecking) {
+  return (
+    <main className="mx-auto w-full max-w-[430px] px-4 py-8" aria-label="بنتحقق من حسابك">
+      <div className="animate-pulse space-y-4">
+        <div className="h-8 w-2/3 rounded-xl bg-slate-200" />
+        <div className="h-4 w-1/2 rounded bg-slate-100" />
+        <div className="h-12 rounded-xl bg-slate-100" />
+        <div className="h-12 rounded-xl bg-slate-100" />
+        <div className="h-12 rounded-xl bg-slate-100" />
+      </div>
+    </main>
+  );
   }
 
   return (

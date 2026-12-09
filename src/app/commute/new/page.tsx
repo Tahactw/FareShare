@@ -525,8 +525,8 @@ export default function NewCommutePage() {
             </div>
             {destinationPoint && (
               <p className="mt-3 text-xs leading-5 text-slate-500">
-                سجلنا نقطة تقريبية للمنطقة. تحديد العنوان بدقة هيتضاف مع خدمة
-                الخرائط بعدين.
+                بنحدد نقطة تقريبية لمركز المنطقة، ونقطة التجمع النهائية
+                بتتفقوا عليها مع بعض في لوبي الرحلة.
               </p>
             )}
           </section>
@@ -593,6 +593,18 @@ export default function NewCommutePage() {
                 <p className="mt-2 text-xs leading-5 text-slate-500">
                   ينفع تختار معاد محاضرة أو أي معاد جاي يناسب مشوارك.
                 </p>
+                {customDepartureAt && (
+                  <p className="mt-2 text-sm font-bold text-[#2563EB]">
+                    المعاد اللي اخترته:{" "}
+                    {new Intl.DateTimeFormat("ar-EG", {
+                      weekday: "long",
+                      day: "numeric",
+                      month: "long",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    }).format(new Date(customDepartureAt))}
+                  </p>
+                )}
               </div>
             )}
 

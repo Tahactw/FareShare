@@ -42,6 +42,7 @@ function SliderField({
   onChange,
 }: SliderFieldProps) {
   const [draft, setDraft] = useState(String(value));
+  const displayValue = new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1 }).format(value);
 
   useEffect(() => {
     setDraft(String(value));
@@ -211,7 +212,7 @@ export default function SavingsCalculator() {
 
           <SliderField
             id="people-count"
-            label="عدد اللي هتقسّموا، including السوّاق"
+            label="عدد المشاركين في التقسيم (شامل السائق)"
             value={people}
             min={2}
             max={5}

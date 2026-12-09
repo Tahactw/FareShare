@@ -6,7 +6,6 @@ import {
   UserCheck,
   MapPin,
   MessagesSquare,
-  ChevronLeft,
 } from "lucide-react";
 import SavingsCalculator from "@/components/SavingsCalculator";
 
@@ -60,7 +59,6 @@ export default function LandingPage() {
             className="tap flex items-center justify-center gap-1 rounded-2xl px-4 py-3 text-base font-semibold text-blue-50 transition hover:bg-white/10"
           >
             شوف الرحلات الأول
-            <ChevronLeft className="h-4 w-4" />
           </Link>
         </div>
       </section>

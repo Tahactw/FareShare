@@ -153,7 +153,7 @@ export default function SafetyPage() {
           <div className="grid grid-cols-2 gap-2">
             <a
               href="tel:122"
-              className="min-h-[48px] rounded-xl bg-[#DC2626] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+              className="min-h-[48px] rounded-xl bg-[#B91C1C] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
             >
               شرطة
               <span dir="ltr" className="mt-1 block text-xl">
@@ -162,7 +162,7 @@ export default function SafetyPage() {
             </a>
             <a
               href="tel:123"
-              className="min-h-[48px] rounded-xl bg-[#DC2626] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+              className="min-h-[48px] rounded-xl bg-[#B91C1C] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
             >
               إسعاف
               <span dir="ltr" className="mt-1 block text-xl">
@@ -283,6 +283,18 @@ export default function SafetyPage() {
           >
             {submitting ? "بنبعت البلاغ..." : "ابعت البلاغ للمراجعة"}
           </button>
+          {!preview && reporterId === null && (
+            <p className="mt-3 text-center text-sm text-[#6B7280]">
+              لازم{" "}
+              <Link
+                href="/auth?mode=signin&redirect=/safety"
+                className="font-bold text-[#3B82F6]"
+              >
+                تسجل دخول
+              </Link>{" "}
+              الأول عشان تقدر تبعت بلاغ.
+            </p>
+          )}
         </form>
 
         <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
