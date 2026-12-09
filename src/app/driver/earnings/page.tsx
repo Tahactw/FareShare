@@ -1,0 +1,583 @@
+"use client";
+
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  getDb,
+  type Settlement,
+  type Trip,
+  type UserProfile,
+} from "@/lib/backend";
+
+type SettlementRecord = Pick<
+  Settlement,
+  | "id"
+  | "trip_id"
+  | "payer_id"
+  | "payee_id"
+  | "gross_amount_egp"
+  | "status"
+  | "payee_confirmed_at"
+> & {
+  created_at?: string | null;
+};
+
+type TripBrief = Pick<Trip, "id" | "destination_label">;
+type PayerBrief = Pick<UserProfile, "user_id" | "full_name">;
+
+type SettlementView = {
+  id: string;
+  tripId: string | null;
+  payerId: string | null;
+  amount: number;
+  status: string;
+  payeeConfirmedAt: string | null;
+  createdAt: string | null;
+  destination: string;
+  payerName: string;
+};
+
+type Identity = {
+  userId: string | null;
+  campusId: string | null;
+};
+
+const PREVIEW_USER_ID = "preview-driver";
+const primaryButtonClassName =
+  "flex min-h-[48px] items-center justify-center rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+const secondaryButtonClassName =
+  "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+
+const MOCK_SETTLEMENTS: SettlementView[] = [
+  {
+    id: "preview-settlement-1",
+    tripId: "preview-trip-1",
+    payerId: "preview-payer-1",
+    amount: 85.5,
+    status: "payer_sent",
+    payeeConfirmedAt: null,
+    createdAt: "2025-01-03T12:00:00.000Z",
+    destination: "الجامعة - البوابة الرئيسية",
+    payerName: "مريم أحمد",
+  },
+  {
+    id: "preview-settlement-2",
+    tripId: "preview-trip-2",
+    payerId: "preview-payer-2",
+    amount: 60,
+    status: "pending",
+    payeeConfirmedAt: null,
+    createdAt: "2025-01-02T15:30:00.000Z",
+    destination: "مدينة نصر",
+    payerName: "عمر خالد",
+  },
+  {
+    id: "preview-settlement-3",
+    tripId: "preview-trip-3",
+    payerId: "preview-payer-3",
+    amount: 120,
+    status: "settled",
+    payeeConfirmedAt: "2025-01-01T18:00:00.000Z",
+    createdAt: "2025-01-01T09:00:00.000Z",
+    destination: "التجمع الخامس",
+    payerName: "سارة محمود",
+  },
+];
+
+const moneyFormatter = new Intl.NumberFormat("ar-EG", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+function formatMoney(amount: number): string {
+  return `${moneyFormatter.format(amount)} ج.م`;
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return "من غير تاريخ";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "من غير تاريخ";
+  return dateFormatter.format(date);
+}
+
+function numericAmount(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function PreviewNotice() {
+  return (
+    <aside className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
+      <p className="font-extrabold text-[#3B82F6]">وضع المعاينة</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#6B7280]">
+        قاعدة البيانات مش متصلة دلوقتي. دي مستحقات تجريبية، وتأكيد الاستلام
+        هنا مش هيتحفظ.
+      </p>
+    </aside>
+  );
+}
+
+function SettlementStatusBadge({ status }: { status: string }) {
+  const config =
+    status === "settled"
+      ? { label: "مستلم", className: "bg-green-50 text-[#16A34A]" }
+      : status === "payer_sent"
+        ? {
+            label: "الفلوس اتبعتت",
+            className: "bg-blue-50 text-[#3B82F6]",
+          }
+        : status === "pending"
+          ? {
+              label: "منتظر",
+              className: "bg-amber-50 text-[#D97706]",
+            }
+          : {
+              label: status,
+              className: "bg-gray-100 text-[#6B7280]",
+            };
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${config.className}`}
+    >
+      {config.label}
+    </span>
+  );
+}
+
+export default function DriverEarningsPage() {
+  const [identity, setIdentity] = useState<Identity>({
+    userId: null,
+    campusId: null,
+  });
+  const [isPreview, setIsPreview] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [settlements, setSettlements] = useState<SettlementView[]>([]);
+  const [selectedSettlement, setSelectedSettlement] =
+    useState<SettlementView | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const userId = identity.userId ?? (isPreview ? PREVIEW_USER_ID : null);
+
+  const loadPage = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const localUserId = window.localStorage.getItem("fareshare_user_id");
+    const campusId = window.localStorage.getItem("fareshare_campus_id");
+    setIdentity({ userId: localUserId, campusId });
+
+    const db = getDb();
+
+    if (!db) {
+      setIsPreview(true);
+      setSettlements(MOCK_SETTLEMENTS);
+      setLoading(false);
+      return;
+    }
+
+    setIsPreview(false);
+
+    if (!localUserId) {
+      setSettlements([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const settlementsResult = await db
+        .from("settlements")
+        .select("*")
+        .eq("payee_id", localUserId)
+        .order("created_at", { ascending: false });
+
+      if (settlementsResult.error) throw settlementsResult.error;
+
+      const rows = (settlementsResult.data ??
+        []) as unknown as SettlementRecord[];
+
+      const tripIds = Array.from(
+        new Set(
+          rows
+            .map((row) => row.trip_id)
+            .filter(
+              (id): id is string =>
+                typeof id === "string" && id.length > 0,
+            ),
+        ),
+      );
+
+      const payerIds = Array.from(
+        new Set(
+          rows
+            .map((row) => row.payer_id)
+            .filter(
+              (id): id is string =>
+                typeof id === "string" && id.length > 0,
+            ),
+        ),
+      );
+
+      const destinationByTrip = new Map<string, string>();
+      const payerNameById = new Map<string, string>();
+
+      if (tripIds.length > 0) {
+        const tripsResult = await db
+          .from("trips")
+          .select("id,destination_label")
+          .in("id", tripIds);
+
+        if (tripsResult.error) throw tripsResult.error;
+
+        const trips = (tripsResult.data ?? []) as unknown as TripBrief[];
+        for (const trip of trips) {
+          if (trip.destination_label) {
+            destinationByTrip.set(trip.id, trip.destination_label);
+          }
+        }
+      }
+
+      if (payerIds.length > 0) {
+        const payersResult = await db
+          .from("user_profiles")
+          .select("user_id,full_name")
+          .in("user_id", payerIds);
+
+        if (payersResult.error) throw payersResult.error;
+
+        const payers = (payersResult.data ?? []) as unknown as PayerBrief[];
+        for (const payer of payers) {
+          if (payer.full_name) {
+            payerNameById.set(payer.user_id, payer.full_name);
+          }
+        }
+      }
+
+      const views: SettlementView[] = rows.map((row) => {
+        const tripId =
+          typeof row.trip_id === "string" ? row.trip_id : null;
+        const payerId =
+          typeof row.payer_id === "string" ? row.payer_id : null;
+
+        return {
+          id: row.id,
+          tripId,
+          payerId,
+          amount: numericAmount(row.gross_amount_egp),
+          status: String(row.status),
+          payeeConfirmedAt: row.payee_confirmed_at ?? null,
+          createdAt: row.created_at ?? null,
+          destination:
+            (tripId ? destinationByTrip.get(tripId) : null) ??
+            "الوجهة مش متاحة",
+          payerName:
+            (payerId ? payerNameById.get(payerId) : null) ??
+            "مستخدم FareShare",
+        };
+      });
+
+      setSettlements(views);
+    } catch (caughtError) {
+      console.error(caughtError);
+      setError("مقدرناش نحمّل مستحقاتك. جرّب تحديث الصفحة.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPage();
+  }, [loadPage]);
+
+  const totals = useMemo(() => {
+    return settlements.reduce(
+      (result, settlement) => {
+        if (settlement.status === "settled") {
+          result.settled += settlement.amount;
+        } else if (
+          settlement.status === "pending" ||
+          settlement.status === "payer_sent"
+        ) {
+          result.waiting += settlement.amount;
+        }
+        return result;
+      },
+      { settled: 0, waiting: 0 },
+    );
+  }, [settlements]);
+
+  async function confirmReceipt() {
+    if (!selectedSettlement || !userId) return;
+
+    setConfirming(true);
+    setError(null);
+    setFeedback(null);
+
+    const confirmedAt = new Date().toISOString();
+    const settlementId = selectedSettlement.id;
+
+    try {
+      if (!isPreview) {
+        const db = getDb();
+        if (!db) throw new Error("Database unavailable");
+
+        const result = await db
+          .from("settlements")
+          .update({
+            payee_confirmed_at: confirmedAt,
+            status: "settled",
+          })
+          .eq("id", settlementId)
+          .eq("payee_id", userId)
+          .eq("status", "payer_sent");
+
+        if (result.error) throw result.error;
+      }
+
+      setSettlements((current) =>
+        current.map((settlement) =>
+          settlement.id === settlementId
+            ? {
+                ...settlement,
+                status: "settled",
+                payeeConfirmedAt: confirmedAt,
+              }
+            : settlement,
+        ),
+      );
+      setSelectedSettlement(null);
+      setFeedback("تمام، اتسجّل إنك استلمت الفلوس.");
+    } catch (caughtError) {
+      console.error(caughtError);
+      setError("تأكيد الاستلام مااتسجّلش. جرّب تاني.");
+    } finally {
+      setConfirming(false);
+    }
+  }
+
+  return (
+    <main
+      dir="rtl"
+      lang="ar"
+      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      data-campus-id={identity.campusId ?? ""}
+    >
+      <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <p className="font-bold text-[#3B82F6]">حساب السائق</p>
+            <h1 className="mt-2 text-2xl font-extrabold text-[#111827]">
+              فلوسي ومستحقاتي
+            </h1>
+            <p className="mt-2 text-[#6B7280]">
+             تابع اللي استلمته واللي لسه في الطريق ليك.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`${secondaryButtonClassName} shrink-0`}
+            onClick={() => void loadPage()}
+            disabled={loading}
+          >
+            تحديث
+          </button>
+        </header>
+
+        {isPreview ? <PreviewNotice /> : null}
+
+        {error ? (
+          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#DC2626]">
+            {error}
+          </div>
+        ) : null}
+
+        {feedback ? (
+          <div className="rounded-2xl border border-green-100 bg-green-50 p-4 font-bold text-[#16A34A]">
+            {feedback}
+          </div>
+        ) : null}
+
+        {loading ? (
+          <div className="flex min-h-40 items-center justify-center rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <div className="flex flex-col items-center gap-4 text-[#6B7280]">
+              <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
+              <span>بنحسب مستحقاتك...</span>
+            </div>
+          </div>
+        ) : !userId ? (
+          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <h2 className="text-lg font-extrabold text-[#111827]">
+              محتاجين تسجيل الدخول
+            </h2>
+            <p className="mt-2 text-[#6B7280]">
+              سجّل دخولك عشان تشوف التحويلات والمستحقات بتاعتك.
+            </p>
+          </section>
+        ) : (
+          <>
+            <section className="grid grid-cols-2 gap-2" aria-label="ملخص الفلوس">
+              <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <span className="inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-[#16A34A]">
+                  اتستلم
+                </span>
+                <p className="mt-4 text-sm text-[#6B7280]">إجمالي المستلم</p>
+                <p className="mt-2 text-xl font-extrabold text-[#111827]">
+                  {formatMoney(totals.settled)}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <span className="inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-[#D97706]">
+                  في الانتظار
+                </span>
+                <p className="mt-4 text-sm text-[#6B7280]">المنتظر</p>
+                <p className="mt-2 text-xl font-extrabold text-[#111827]">
+                  {formatMoney(totals.waiting)}
+                </p>
+              </div>
+            </section>
+
+            <section className="flex flex-col gap-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#111827]">
+                  تفاصيل التحويلات
+                </h2>
+                <p className="mt-2 text-[#6B7280]">
+                  لو الراكب علّم إنه حوّل، اتأكد من حسابك وبعدين دوس «استلمت».
+                </p>
+              </div>
+
+              {settlements.length === 0 ? (
+                <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+                  <p className="font-extrabold text-[#111827]">
+                    لسه مفيش مستحقات
+                  </p>
+                  <p className="mt-2 text-[#6B7280]">
+                    أول ما تكمّل مشاوير، التحويلات هتظهر هنا.
+                  </p>
+                </div>
+              ) : (
+                settlements.map((settlement) => (
+                  <article
+                    key={settlement.id}
+                    className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm text-[#6B7280]">القيمة</p>
+                        <p className="mt-2 text-2xl font-extrabold text-[#111827]">
+                          {formatMoney(settlement.amount)}
+                        </p>
+                      </div>
+                      <SettlementStatusBadge status={settlement.status} />
+                    </div>
+
+                    <div className="flex flex-col gap-2 rounded-xl bg-[#F6F7F9] p-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <span className="text-[#6B7280]">الوجهة</span>
+                        <span className="text-left font-bold text-[#111827]">
+                          {settlement.destination}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#6B7280]">الدافع</span>
+                        <span className="font-bold text-[#111827]">
+                          {settlement.payerName}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#6B7280]">التاريخ</span>
+                        <span className="text-sm text-[#111827]">
+                          {formatDate(settlement.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {settlement.status === "payer_sent" ? (
+                      <>
+                        <p className="rounded-xl bg-blue-50 p-4 text-sm text-[#3B82F6]">
+                          الراكب قال إنه حوّل. متأكدش الاستلام إلا بعد ما الفلوس
+                          توصلك فعلاً.
+                        </p>
+                        <button
+                          type="button"
+                          className={`${primaryButtonClassName} w-full`}
+                          onClick={() => setSelectedSettlement(settlement)}
+                        >
+                          استلمت
+                        </button>
+                      </>
+                    ) : null}
+
+                    {settlement.status === "settled" &&
+                    settlement.payeeConfirmedAt ? (
+                      <p className="text-sm text-[#16A34A]">
+                        اتأكد الاستلام: {formatDate(settlement.payeeConfirmedAt)}
+                      </p>
+                    ) : null}
+                  </article>
+                ))
+              )}
+            </section>
+          </>
+        )}
+      </div>
+
+      {selectedSettlement ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+          role="presentation"
+          onClick={() => {
+            if (!confirming) setSelectedSettlement(null);
+          }}
+        >
+          <section
+            dir="rtl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="receipt-confirmation-title"
+            className="flex w-full max-w-[430px] flex-col gap-4 rounded-t-3xl bg-white p-4 pb-8 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mx-auto h-1 w-16 rounded-full bg-gray-200" />
+            <div>
+              <h2
+                id="receipt-confirmation-title"
+                className="text-xl font-extrabold text-[#111827]"
+              >
+                متأكد إنك استلمت؟
+              </h2>
+              <p className="mt-2 text-[#6B7280]">
+                هتأكد استلام {formatMoney(selectedSettlement.amount)} من{" "}
+                {selectedSettlement.payerName}. التأكيد ده بيقفل التسوية.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              className={`${primaryButtonClassName} w-full`}
+              disabled={confirming}
+              onClick={() => void confirmReceipt()}
+            >
+              {confirming ? "بنسجّل الاستلام..." : "آه، الفلوس وصلت"}
+            </button>
+            <button
+              type="button"
+              className={`${secondaryButtonClassName} w-full`}
+              disabled={confirming}
+              onClick={() => setSelectedSettlement(null)}
+            >
+              لسه مش متأكد
+            </button>
+          </section>
+        </div>
+      ) : null}
+    </main>
+  );
+}

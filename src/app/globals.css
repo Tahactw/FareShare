@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: #e9edf2;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #f6f7f9;
+  color: #0f172a;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    "Noto Sans Arabic",
+    Tahoma,
+    Arial,
+    sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: #bae6fd;
+  color: #0c4a6e;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(14, 165, 233, 0.45);
+  outline-offset: 2px;
+}
+
+.tap {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+:root {
+  --fs-primary: #3B82F6;
+  --fs-secondary: #8B5CF6;
+  --fs-success: #16A34A;
+  --fs-warning: #D97706;
+  --fs-danger: #DC2626;
+  --fs-text: #111827;
+  --fs-muted: #6B7280;
+  --fs-bg: #F6F7F9;
+  --fs-surface: #FFFFFF;
+}
+body { background: var(--fs-bg); color: var(--fs-text); }

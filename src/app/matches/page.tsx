@@ -1,0 +1,562 @@
+'use client';
+
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
+import { getDb } from '@/lib/backend';
+
+type TripMode = 'driver_carpool' | 'rider_split';
+
+type IntentRecord = {
+  id: string;
+  campus_id: string;
+  user_id: string;
+  destination_label: string;
+  destination_point: string | null;
+  departure_window_start: string;
+  departure_window_end: string;
+  seats_needed: number | null;
+  gender_policy: string | null;
+  max_wait_minutes: number | null;
+};
+
+type MatchRow = {
+  trip_id: string;
+  score: number;
+  seats_available: number;
+  departure_window_start: string;
+  price_per_seat_egp: number | null;
+  destination_label: string;
+  trip_mode: TripMode;
+};
+
+type MeetupPointRow = {
+  id: string;
+  campus_id: string;
+  name: string;
+  landmark_hint: string | null;
+};
+
+function readPreviewIntent(intentId: string): IntentRecord {
+  const start = new Date(Date.now() + 15 * 60 * 1000);
+  const end = new Date(start.getTime() + 30 * 60 * 1000);
+
+  const fallback: IntentRecord = {
+    id: intentId,
+    campus_id: 'preview-campus',
+    user_id: 'preview-user',
+    destination_label: 'التجمع الخامس',
+    destination_point: 'POINT(31.4289 30.0074)',
+    departure_window_start: start.toISOString(),
+    departure_window_end: end.toISOString(),
+    seats_needed: 1,
+    gender_policy: 'any',
+    max_wait_minutes: 15,
+  };
+
+  try {
+    const raw = window.localStorage.getItem('fareshare_preview_intent');
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<IntentRecord>;
+      return {
+        ...fallback,
+        ...saved,
+        id: intentId,
+        destination_label:
+          saved.destination_label ?? fallback.destination_label,
+      };
+    }
+  } catch {
+    // A damaged preview value should never prevent the screen from rendering.
+  }
+
+  return fallback;
+}
+
+function createPreviewMatches(intent: IntentRecord): MatchRow[] {
+  return [
+    {
+      trip_id: 'preview-trip-driver',
+      score: 94,
+      seats_available: 2,
+      departure_window_start: intent.departure_window_start,
+      price_per_seat_egp: 55,
+      destination_label: intent.destination_label,
+      trip_mode: 'driver_carpool',
+    },
+    {
+      trip_id: 'preview-trip-split',
+      score: 82,
+      seats_available: 3,
+      departure_window_start: new Date(
+        new Date(intent.departure_window_start).getTime() + 10 * 60 * 1000,
+      ).toISOString(),
+      price_per_seat_egp: 40,
+      destination_label: intent.destination_label,
+      trip_mode: 'rider_split',
+    },
+  ];
+}
+
+function savePreviewTrip(trip: Record<string, unknown>) {
+  window.localStorage.setItem('fareshare_preview_trip', JSON.stringify(trip));
+}
+
+function formatDeparture(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return 'المعاد هيتأكد في اللوبي';
+  }
+
+  return new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
+
+function matchPercentage(score: number) {
+  const numericScore = Number(score);
+  if (!Number.isFinite(numericScore)) {
+    return 0;
+  }
+
+  const percentage = numericScore <= 1 ? numericScore * 100 : numericScore;
+  return Math.min(100, Math.max(0, Math.round(percentage)));
+}
+
+function randomShareToken() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `share-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function MatchesContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const intentId = searchParams.get('intent') ?? '';
+
+  const [intent, setIntent] = useState<IntentRecord | null>(null);
+  const [matches, setMatches] = useState<MatchRow[]>([]);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reservingId, setReservingId] = useState<string | null>(null);
+  const [startingLobby, setStartingLobby] = useState(false);
+
+  const loadMatches = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    if (!intentId) {
+      setIntent(null);
+      setMatches([]);
+      setError('اللينك ده ناقص رقم طلب المشوار. ارجع وابدأ مشوار جديد.');
+      setLoading(false);
+      return;
+    }
+
+    const db = getDb();
+
+    if (!db) {
+      const previewIntent = readPreviewIntent(intentId);
+      setPreviewMode(true);
+      setIntent(previewIntent);
+      setMatches(createPreviewMatches(previewIntent));
+      setLoading(false);
+      return;
+    }
+
+    setPreviewMode(false);
+
+    try {
+      const { data: intentData, error: intentError } = await db
+        .from('commute_intents')
+        .select('*')
+        .eq('id', intentId)
+        .maybeSingle();
+
+      if (intentError) {
+        throw intentError;
+      }
+      if (!intentData) {
+        throw new Error('Intent not found');
+      }
+
+      const currentIntent = intentData as unknown as IntentRecord;
+      setIntent(currentIntent);
+
+      const { data, error: matchError } = await db.rpc(
+        'find_matching_trips',
+        { p_intent_id: intentId },
+      );
+
+      if (matchError) {
+        throw matchError;
+      }
+
+      setMatches((data ?? []) as unknown as MatchRow[]);
+    } catch {
+      setMatches([]);
+      setError('مش قادرين نوصل لنتائج المطابقة دلوقتي. جرّب تحدّث الصفحة.');
+    } finally {
+      setLoading(false);
+    }
+  }, [intentId]);
+
+  useEffect(() => {
+    void loadMatches();
+  }, [loadMatches]);
+
+  async function reserveSeat(match: MatchRow) {
+    if (!intent) {
+      return;
+    }
+
+    setReservingId(match.trip_id);
+    setError(null);
+
+    try {
+      const db = getDb();
+
+      if (!db) {
+        savePreviewTrip({
+          id: match.trip_id,
+          campus_id: intent.campus_id,
+          creator_id: 'preview-host',
+          trip_mode: match.trip_mode,
+          vehicle_id:
+            match.trip_mode === 'driver_carpool'
+              ? 'preview-vehicle'
+              : null,
+          meetup_point_id: 'preview-meetup',
+          destination_label: match.destination_label,
+          destination_point: intent.destination_point,
+          departure_window_start: match.departure_window_start,
+          departure_window_end: intent.departure_window_end,
+          max_wait_minutes: intent.max_wait_minutes ?? 15,
+          total_seats: 4,
+          seats_available: Math.max(
+            0,
+            Number(match.seats_available) - Number(intent.seats_needed ?? 1),
+          ),
+          gender_policy: intent.gender_policy ?? 'any',
+          price_per_seat_egp: match.price_per_seat_egp,
+          estimated_total_fare_egp:
+            match.trip_mode === 'rider_split' ? 180 : null,
+          actual_total_fare_egp: null,
+          status: 'matching',
+          boarding_pin: '1234',
+          share_token: 'preview-share-token',
+        });
+      } else {
+        const { error: reserveError } = await db.rpc('reserve_trip_seat', {
+          p_trip_id: match.trip_id,
+          p_seats: Number(intent.seats_needed ?? 1),
+          p_intent_id: intent.id,
+          p_dropoff_label: intent.destination_label,
+        });
+
+        if (reserveError) {
+          throw reserveError;
+        }
+      }
+
+      router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
+    } catch {
+      setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
+    } finally {
+      setReservingId(null);
+    }
+  }
+
+  async function startSplitLobby() {
+    if (!intent) {
+      return;
+    }
+
+    setStartingLobby(true);
+    setError(null);
+
+    try {
+      const db = getDb();
+      const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+
+      if (!db) {
+        const previewTripId = `preview-split-${Date.now()}`;
+        savePreviewTrip({
+          id: previewTripId,
+          campus_id: intent.campus_id,
+          creator_id: intent.user_id || 'preview-user',
+          trip_mode: 'rider_split',
+          vehicle_id: null,
+          meetup_point_id: 'preview-meetup',
+          destination_label: intent.destination_label,
+          destination_point: intent.destination_point,
+          departure_window_start: intent.departure_window_start,
+          departure_window_end: intent.departure_window_end,
+          max_wait_minutes: intent.max_wait_minutes ?? 15,
+          total_seats: 4,
+          seats_available: 3,
+          gender_policy: intent.gender_policy ?? 'any',
+          price_per_seat_egp: null,
+          estimated_total_fare_egp: 200,
+          actual_total_fare_egp: null,
+          status: 'matching',
+          boarding_pin: boardingPin,
+          share_token: 'preview-share-token',
+        });
+        router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
+        return;
+      }
+
+      const { data: pointData, error: pointError } = await db
+        .from('campus_meetup_points')
+        .select('id,campus_id,name,landmark_hint')
+        .eq('campus_id', intent.campus_id)
+        .eq('is_active', true)
+        .order('name', { ascending: true })
+        .limit(1);
+
+      if (pointError) {
+        throw pointError;
+      }
+
+      const meetupPoint =
+        ((pointData ?? []) as unknown as MeetupPointRow[])[0] ?? null;
+
+      if (!meetupPoint) {
+        setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+        return;
+      }
+
+      const { data: tripData, error: tripError } = await db
+        .from('trips')
+        .insert({
+          campus_id: intent.campus_id,
+          creator_id: intent.user_id,
+          trip_mode: 'rider_split',
+          vehicle_id: null,
+          meetup_point_id: meetupPoint.id,
+          destination_label: intent.destination_label,
+          destination_point: intent.destination_point,
+          departure_window_start: intent.departure_window_start,
+          departure_window_end: intent.departure_window_end,
+          max_wait_minutes: intent.max_wait_minutes ?? 15,
+          total_seats: 4,
+          seats_available: 3,
+          gender_policy: intent.gender_policy ?? 'any',
+          price_per_seat_egp: null,
+          estimated_total_fare_egp: null,
+          actual_total_fare_egp: null,
+          status: 'matching',
+          boarding_pin: boardingPin,
+          share_token: randomShareToken(),
+        })
+        .select('id')
+        .single();
+
+      if (tripError) {
+        throw tripError;
+      }
+
+      const createdTrip = tripData as { id: string } | null;
+      if (!createdTrip?.id) {
+        throw new Error('Missing trip id');
+      }
+
+      const { error: participantError } = await db
+        .from('trip_participants')
+        .insert({
+          trip_id: createdTrip.id,
+          user_id: intent.user_id,
+          role: 'split_host',
+          status: 'confirmed',
+          seats_reserved: 1,
+          dropoff_label: intent.destination_label,
+        });
+
+      if (participantError) {
+        throw participantError;
+      }
+
+      router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+    } catch {
+      setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
+    } finally {
+      setStartingLobby(false);
+    }
+  }
+
+  return (
+    <main
+      dir="rtl"
+      lang="ar"
+      className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900"
+    >
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-emerald-700">الخطوة ٢</p>
+            <h1 className="mt-1 text-3xl font-black">مشاوير على خطك</h1>
+            <p className="mt-2 text-slate-600">
+              {intent
+                ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
+                : 'بنجهّز أقرب المشاوير ليك'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadMatches()}
+            disabled={loading}
+            className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
+          >
+            تحديث
+          </button>
+        </div>
+
+        {previewMode && (
+          <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            إنت في وضع المعاينة. النتائج دي تجريبية، والحجز وفتح اللوبي هيشتغلوا
+            بحالة محلية على جهازك لحد ما الاتصال بالسيرفر يتفعّل.
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold leading-6 text-red-800"
+          >
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
+            <p className="font-bold">بنلف على المشاوير القريبة منك…</p>
+          </div>
+        ) : matches.length > 0 ? (
+          <div className="space-y-4">
+            {matches.map((match) => {
+              const percentage = matchPercentage(match.score);
+              const seats = Number(match.seats_available);
+
+              return (
+                <article
+                  key={match.trip_id}
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-200 sm:p-6"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <span
+                        className={`inline-flex rounded-full px-3 py-1 text-xs font-black ${
+                          match.trip_mode === 'driver_carpool'
+                            ? 'bg-blue-50 text-blue-800'
+                            : 'bg-violet-50 text-violet-800'
+                        }`}
+                      >
+                        {match.trip_mode === 'driver_carpool'
+                          ? 'عربية مع سوّاق'
+                          : 'تقسيم مشوار'}
+                      </span>
+                      <h2 className="mt-3 text-xl font-black">
+                        {match.destination_label}
+                      </h2>
+                    </div>
+                    <div className="rounded-2xl bg-emerald-50 px-4 py-2 text-center">
+                      <div className="text-xl font-black text-emerald-700">
+                        {percentage}%
+                      </div>
+                      <div className="text-xs font-bold text-emerald-800">
+                        نسبة تطابق
+                      </div>
+                    </div>
+                  </div>
+
+                  <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
+                    <div className="rounded-2xl bg-slate-50 p-3">
+                      <dt className="text-slate-500">التحرك</dt>
+                      <dd className="mt-1 font-bold leading-6">
+                        {formatDeparture(match.departure_window_start)}
+                      </dd>
+                    </div>
+                    <div className="rounded-2xl bg-slate-50 p-3">
+                      <dt className="text-slate-500">الأماكن الفاضية</dt>
+                      <dd className="mt-1 font-bold">
+                        {seats === 1 ? 'مكان واحد' : `${seats} أماكن`}
+                      </dd>
+                    </div>
+                    <div className="rounded-2xl bg-slate-50 p-3">
+                      <dt className="text-slate-500">سعر المقعد</dt>
+                      <dd className="mt-1 font-bold">
+                        {match.price_per_seat_egp == null
+                          ? 'الحساب بعد المشوار'
+                          : `${Number(match.price_per_seat_egp)} ج.م`}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <button
+                    type="button"
+                    onClick={() => void reserveSeat(match)}
+                    disabled={reservingId !== null || seats < 1}
+                    className="mt-5 w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {reservingId === match.trip_id
+                      ? 'بنحجز مكانك…'
+                      : seats < 1
+                        ? 'المشوار اتملى'
+                        : 'احجز مكانك'}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        ) : intent ? (
+          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-10 text-center shadow-sm sm:px-10">
+            <div className="relative mx-auto flex h-44 w-44 items-center justify-center overflow-hidden rounded-full bg-emerald-50">
+              <div className="absolute h-28 w-28 animate-ping rounded-full border border-emerald-300" />
+              <div className="absolute h-20 w-20 rounded-full border border-emerald-200" />
+              <div className="absolute h-36 w-36 rounded-full border border-emerald-200" />
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-2xl text-white shadow-lg">
+                ●
+              </div>
+            </div>
+            <h2 className="mt-6 text-2xl font-black">لسه مفيش مشوار مناسب</h2>
+            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+              الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو مستعجل،
+              افتح لوبي تقسيم جديد والناس ت join معاك.
+            </p>
+            <button
+              type="button"
+              onClick={() => void startSplitLobby()}
+              disabled={startingLobby}
+              className="mt-6 w-full max-w-md rounded-2xl bg-emerald-600 px-5 py-4 font-black text-white transition hover:bg-emerald-700 disabled:opacity-60"
+            >
+              {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد'}
+            </button>
+          </section>
+        ) : null}
+      </div>
+    </main>
+  );
+}
+
+export default function MatchesPage() {
+  return (
+    <Suspense
+      fallback={
+        <main
+          dir="rtl"
+          lang="ar"
+          className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-700"
+        >
+          <p className="font-bold">بنجهّز نتائجك…</p>
+        </main>
+      }
+    >
+      <MatchesContent />
+    </Suspense>
+  );
+}

@@ -1,0 +1,297 @@
+"use client";
+
+
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import Link from "next/link";
+import { getDb } from "@/lib/backend";
+
+type ReportCategory =
+  | "no_show"
+  | "unsafe_driving"
+  | "harassment"
+  | "fare_dispute"
+  | "vehicle_mismatch"
+  | "other";
+
+type ReportSeverity = "low" | "medium" | "high" | "critical";
+
+const categoryOptions: Array<{ value: ReportCategory; label: string }> = [
+  { value: "no_show", label: "محدش ظهر أو الرحلة ما تمتش" },
+  { value: "unsafe_driving", label: "سواقة غير آمنة" },
+  { value: "harassment", label: "تحرش أو إزعاج" },
+  { value: "fare_dispute", label: "خلاف على الحساب" },
+  { value: "vehicle_mismatch", label: "العربية مش مطابقة للبيانات" },
+  { value: "other", label: "حاجة تانية" },
+];
+
+const severityOptions: Array<{ value: ReportSeverity; label: string }> = [
+  { value: "low", label: "منخفضة" },
+  { value: "medium", label: "متوسطة" },
+  { value: "high", label: "عالية" },
+  { value: "critical", label: "حرجة أو فيها خطر مباشر" },
+];
+
+export default function SafetyPage() {
+  const [ready, setReady] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const [reporterId, setReporterId] = useState<string | null>(null);
+
+  const [category, setCategory] = useState<ReportCategory>("no_show");
+  const [severity, setSeverity] = useState<ReportSeverity>("medium");
+  const [description, setDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [previewReport, setPreviewReport] = useState<string | null>(null);
+
+  useEffect(() => {
+    const db = getDb();
+    const storedUserId = window.localStorage.getItem("fareshare_user_id");
+
+    setPreview(db === null);
+    setReporterId(db === null ? storedUserId ?? "preview-user" : storedUserId);
+    setReady(true);
+  }, []);
+
+  async function submitReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+    setSuccessMessage(null);
+    setPreviewReport(null);
+
+    const cleanDescription = description.trim();
+
+    if (cleanDescription.length < 10) {
+      setFormError("اكتب تفاصيل أكتر شوية عن اللي حصل، على الأقل ١٠ حروف.");
+      return;
+    }
+
+    if (!preview && !reporterId) {
+      setFormError("سجّل دخول الأول عشان نقدر نربط البلاغ بحسابك.");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const db = getDb();
+
+      if (!preview && db && reporterId) {
+        const { error } = await db.from("safety_reports").insert({
+          reporter_id: reporterId,
+          category,
+          severity,
+          description: cleanDescription,
+          status: "open",
+        });
+
+        if (error) throw error;
+
+        setSuccessMessage(
+          "بلاغك وصل. فريق المراجعة هيبص عليه، ولو محتاجين تفاصيل هنتواصل معاك.",
+        );
+      } else {
+        const categoryLabel =
+          categoryOptions.find((option) => option.value === category)?.label ??
+          "بلاغ تجريبي";
+
+        setPreviewReport(categoryLabel);
+        setSuccessMessage(
+          "البلاغ التجريبي اتجهّز بنجاح. وضع المعاينة مش بيسجّل بلاغات حقيقية.",
+        );
+      }
+
+      setDescription("");
+    } catch {
+      setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main
+      dir="rtl"
+      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+    >
+      <div className="mx-auto max-w-[430px] px-4 py-6">
+        <header className="mb-4">
+          <Link
+            href="/"
+            className="mb-2 inline-block text-sm font-bold text-[#3B82F6]"
+          >
+            ← الرئيسية
+          </Link>
+          <h1 className="text-2xl font-extrabold">الأمان والمساعدة</h1>
+          <p className="text-[#6B7280]">
+            لو في خطر دلوقتي، كلم الطوارئ فورًا. للمشاكل المتعلقة برحلة، ابعتلنا
+            بلاغ بالتفاصيل.
+          </p>
+        </header>
+
+        {preview && (
+          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#3B82F6]">
+            <strong>وضع المعاينة:</strong> تقدر تجرب الفورم ببيانات وهمية، لكن
+            مفيش بلاغ حقيقي بيتسجل أو بيتبعت للمراجعة.
+          </div>
+        )}
+
+        <section className="mb-4 rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
+          <div className="mb-4 flex items-center gap-2">
+            <span className="text-2xl">🚨</span>
+            <div>
+              <h2 className="text-lg font-extrabold">خطر دلوقتي؟</h2>
+              <p className="text-sm text-[#6B7280]">
+                متستناش تملا فورم؛ اتصل بالطوارئ على طول.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <a
+              href="tel:122"
+              className="min-h-[48px] rounded-xl bg-[#DC2626] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+            >
+              شرطة
+              <span dir="ltr" className="mt-1 block text-xl">
+                122
+              </span>
+            </a>
+            <a
+              href="tel:123"
+              className="min-h-[48px] rounded-xl bg-[#DC2626] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+            >
+              إسعاف
+              <span dir="ltr" className="mt-1 block text-xl">
+                123
+              </span>
+            </a>
+          </div>
+        </section>
+
+        <form
+          onSubmit={submitReport}
+          className="mb-4 rounded-t-3xl rounded-b-2xl border border-gray-100 bg-white p-4 shadow-sm"
+        >
+          <div className="mb-4">
+            <h2 className="text-lg font-extrabold">اعمل بلاغ عن رحلة</h2>
+            <p className="text-sm text-[#6B7280]">
+              اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
+              بطاقات الدفع.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="report-category" className="mb-2 block font-bold">
+                نوع المشكلة
+              </label>
+              <select
+                id="report-category"
+                value={category}
+                onChange={(event) =>
+                  setCategory(event.target.value as ReportCategory)
+                }
+                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
+              >
+                {categoryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="report-severity" className="mb-2 block font-bold">
+                درجة الخطورة
+              </label>
+              <select
+                id="report-severity"
+                value={severity}
+                onChange={(event) =>
+                  setSeverity(event.target.value as ReportSeverity)
+                }
+                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
+              >
+                {severityOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="report-description"
+                className="mb-2 block font-bold"
+              >
+                إيه اللي حصل؟
+              </label>
+              <textarea
+                id="report-description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                rows={6}
+                maxLength={2000}
+                placeholder="مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
+                className="w-full resize-y rounded-xl border border-gray-200 bg-white p-4 text-[#111827] outline-none placeholder:text-gray-400 focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
+              />
+              <p className="mt-2 text-left text-xs text-[#6B7280]" dir="ltr">
+                {description.length}/2000
+              </p>
+            </div>
+          </div>
+
+          {!preview && ready && !reporterId && (
+            <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-[#D97706]">
+              محتاج تسجّل دخول عشان تبعت بلاغ.{" "}
+              <Link href="/auth" className="font-bold underline">
+                تسجيل الدخول
+              </Link>
+            </div>
+          )}
+
+          {formError && (
+            <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-[#DC2626]">
+              {formError}
+            </p>
+          )}
+
+          {successMessage && (
+            <div
+              aria-live="polite"
+              className="mt-4 rounded-2xl bg-green-50 p-4 text-[#16A34A]"
+            >
+              <p>{successMessage}</p>
+              {previewReport && (
+                <p className="mt-2 text-sm">البلاغ التجريبي: {previewReport}</p>
+              )}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={
+              !ready || submitting || (!preview && reporterId === null)
+            }
+            className="mt-4 min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? "بنبعت البلاغ..." : "ابعت البلاغ للمراجعة"}
+          </button>
+        </form>
+
+        <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="mb-2 font-extrabold">إيه كمان جاي؟</h2>
+          <p className="text-[#6B7280]">
+            الحظر ومنع التعامل مع مستخدم معيّن هيتوصلوا مع تحديث البروفايلات.
+            دلوقتي البلاغ بيروح للمراجعة، ولو في خطر فوري استخدم أرقام الطوارئ
+            فوق.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

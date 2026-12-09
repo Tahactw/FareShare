@@ -1,0 +1,1048 @@
+"use client";
+
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getDb } from "@/lib/backend";
+
+type TripMode = "driver_carpool" | "rider_split";
+type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
+type SettlementStatus = "pending" | "payer_sent" | "settled" | "disputed" | "waived";
+type Money = number | string | null;
+
+type TripRow = {
+  id: string;
+  creator_id: string;
+  trip_mode: TripMode;
+  destination_label: string | null;
+  departure_window_start: string | null;
+  price_per_seat_egp: Money;
+  estimated_total_fare_egp: Money;
+  actual_total_fare_egp: Money;
+  status: string | null;
+};
+
+type ParticipantRow = {
+  id?: string;
+  user_id: string;
+  seats_reserved: Money;
+  status?: string | null;
+  role?: string | null;
+  boarded_at?: string | null;
+  checked_in_at?: string | null;
+  seats_boarded?: Money;
+  boarded_seats?: Money;
+};
+
+type SettlementRow = {
+  id?: string;
+  trip_id: string;
+  payer_id: string;
+  payee_id: string;
+  gross_amount_egp: Money;
+  platform_fee_egp: Money;
+  net_payee_amount_egp: Money;
+  calculation_breakdown: Record<string, unknown> | null;
+  payment_method: PaymentMethod | null;
+  payer_marked_paid_at: string | null;
+  payee_confirmed_at: string | null;
+  status: SettlementStatus;
+};
+
+type ProfileRow = {
+  id: string;
+  full_name?: string | null;
+  display_name?: string | null;
+  name?: string | null;
+  instapay_handle?: string | null;
+  wallet_phone?: string | null;
+};
+
+type DbResult<T> = {
+  data: T | null;
+  error: { message: string } | null;
+};
+
+const CARD = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+  { id: "cash", label: "كاش" },
+  { id: "instapay", label: "InstaPay" },
+  { id: "mobile_wallet", label: "محفظة" },
+];
+
+function toNumber(value: unknown): number {
+  const parsed = typeof value === "number" ? value : Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function seatsOf(participant: ParticipantRow): number {
+  return Math.max(0, Math.trunc(toNumber(participant.seats_reserved)));
+}
+
+function money(value: unknown): string {
+  return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(toNumber(value))} ج.م`;
+}
+
+function dateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("ar-EG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function hasBoardingMetadata(participant: ParticipantRow): boolean {
+  return (
+    participant.boarded_at != null ||
+    participant.checked_in_at != null ||
+    participant.seats_boarded != null ||
+    participant.boarded_seats != null ||
+    ["boarded", "completed", "no_show", "cancelled"].includes(participant.status ?? "")
+  );
+}
+
+function totalBoardedSeats(participants: ParticipantRow[]): number {
+  // Older trips without boarding metadata treat all reserved seats as boarded.
+  const assumeAllBoarded =
+    participants.length > 0 && !participants.some(hasBoardingMetadata);
+
+  return participants.reduce((total, participant) => {
+    const explicitSeats = participant.seats_boarded ?? participant.boarded_seats;
+    if (explicitSeats != null) {
+      return total + Math.max(0, Math.trunc(toNumber(explicitSeats)));
+    }
+    if (
+      assumeAllBoarded ||
+      participant.boarded_at ||
+      participant.checked_in_at ||
+      participant.status === "boarded" ||
+      participant.status === "completed"
+    ) {
+      return total + seatsOf(participant);
+    }
+    return total;
+  }, 0);
+}
+
+function calculateShare(
+  trip: TripRow,
+  participant: ParticipantRow,
+  boardedSeats: number,
+): number {
+  const seats = seatsOf(participant);
+  if (trip.trip_mode === "driver_carpool") {
+    return seats * toNumber(trip.price_per_seat_egp);
+  }
+
+  if (boardedSeats <= 0) return 0;
+  const fare = toNumber(
+    trip.actual_total_fare_egp ?? trip.estimated_total_fare_egp ?? 0,
+  );
+  const rawShare = (fare / boardedSeats) * seats;
+  return Math.round(rawShare / 5) * 5;
+}
+
+function shareBreakdown(
+  trip: TripRow,
+  participant: ParticipantRow,
+  boardedSeats: number,
+): Record<string, unknown> {
+  const seats = seatsOf(participant);
+  if (trip.trip_mode === "driver_carpool") {
+    return {
+      trip_mode: trip.trip_mode,
+      seats_reserved: seats,
+      price_per_seat_egp: toNumber(trip.price_per_seat_egp),
+      formula: "seats_reserved * price_per_seat_egp",
+    };
+  }
+
+  const fare = toNumber(
+    trip.actual_total_fare_egp ?? trip.estimated_total_fare_egp ?? 0,
+  );
+  const rawShare = boardedSeats > 0 ? (fare / boardedSeats) * seats : 0;
+  return {
+    trip_mode: trip.trip_mode,
+    seats_reserved: seats,
+    total_fare_egp: fare,
+    fare_source:
+      trip.actual_total_fare_egp != null ? "actual_total_fare_egp" : "estimated_total_fare_egp",
+    total_boarded_seats: boardedSeats,
+    unrounded_share_egp: rawShare,
+    rounding: "nearest_5_egp",
+    formula: "(total_fare / total_boarded_seats) * seats_reserved, rounded to nearest 5 EGP",
+  };
+}
+
+function requiredData<T>(result: DbResult<T>): T {
+  if (result.error) throw new Error(result.error.message);
+  if (result.data == null) throw new Error("Empty database response");
+  return result.data;
+}
+
+async function resolveCurrentUserId(client: unknown): Promise<string | null> {
+  try {
+    const auth = (
+      client as {
+        auth?: {
+          getUser?: () => Promise<{
+            data?: { user?: { id?: string } | null } | null;
+          }>;
+        };
+      }
+    ).auth;
+    if (auth?.getUser) {
+      const result = await auth.getUser();
+      const id = result.data?.user?.id;
+      if (id) return id;
+    }
+  } catch {
+    // Fall back to the locally stored demo/session identity below.
+  }
+
+  try {
+    for (const key of ["fareshare_current_user_id", "fareshare_user_id", "user_id"]) {
+      const value = window.localStorage.getItem(key);
+      if (value) return value;
+    }
+  } catch {
+    // Storage can be unavailable in private browsing; the summary stays read-only.
+  }
+  return null;
+}
+
+function createPreview(tripId: string): {
+  trip: TripRow;
+  participants: ParticipantRow[];
+  settlements: SettlementRow[];
+  profiles: ProfileRow[];
+} {
+  const now = new Date();
+  return {
+    trip: {
+      id: tripId,
+      creator_id: "preview-captain",
+      trip_mode: "rider_split",
+      destination_label: "مدينة زويل — البوابة الرئيسية",
+      departure_window_start: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
+      price_per_seat_egp: 75,
+      estimated_total_fare_egp: 240,
+      actual_total_fare_egp: 240,
+      status: "completed",
+    },
+    participants: [
+      {
+        id: "preview-participant-me",
+        user_id: "preview-rider",
+        seats_reserved: 2,
+        status: "boarded",
+        boarded_at: now.toISOString(),
+      },
+      {
+        id: "preview-participant-other",
+        user_id: "preview-rider-other",
+        seats_reserved: 1,
+        status: "boarded",
+        boarded_at: now.toISOString(),
+      },
+    ],
+    settlements: [
+      {
+        id: "preview-settlement-other",
+        trip_id: tripId,
+        payer_id: "preview-rider-other",
+        payee_id: "preview-captain",
+        gross_amount_egp: 80,
+        platform_fee_egp: 0,
+        net_payee_amount_egp: 80,
+        calculation_breakdown: { source: "preview" },
+        payment_method: "instapay",
+        payer_marked_paid_at: now.toISOString(),
+        payee_confirmed_at: null,
+        status: "payer_sent",
+      },
+    ],
+    profiles: [
+      {
+        id: "preview-captain",
+        full_name: "كريم — مستلم الفلوس",
+        instapay_handle: "karim.fareshare@instapay",
+        wallet_phone: "01001234567",
+      },
+      { id: "preview-rider", full_name: "مريم" },
+      { id: "preview-rider-other", full_name: "عمر" },
+    ],
+  };
+}
+
+function settlementStatusLabel(status: SettlementStatus): string {
+  const labels: Record<SettlementStatus, string> = {
+    pending: "مستني الدفع",
+    payer_sent: "الراكب قال إنه دفع",
+    settled: "الاستلام اتأكد",
+    disputed: "فيه مشكلة في الدفع",
+    waived: "المبلغ اتعفى منه",
+  };
+  return labels[status];
+}
+
+function paymentMethodLabel(method: PaymentMethod | null): string {
+  if (method === "instapay") return "InstaPay";
+  if (method === "mobile_wallet") return "محفظة موبايل";
+  if (method === "cash") return "كاش";
+  return "لسه محددش";
+}
+
+function PreviewNotice() {
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+      <strong>وضع المعاينة شغّال:</strong> مفيش اتصال بقاعدة البيانات دلوقتي. بنعرض
+      بيانات تجريبية، وأي دفع أو تأكيد هيتغيّر في الصفحة دي بس ومش هيتبعت للسيرفر.
+    </div>
+  );
+}
+
+function CopyField({
+  label,
+  value,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3">
+      <div className="min-w-0">
+        <p className="text-xs text-slate-500">{label}</p>
+        <p dir="ltr" className="mt-1 break-all text-left font-mono text-sm text-slate-900">
+          {value}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onCopy}
+        className="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
+      >
+        نسخ
+      </button>
+    </div>
+  );
+}
+
+export default function TripSummaryPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = params.id;
+  const db = useMemo(() => getDb(), []);
+
+  const [trip, setTrip] = useState<TripRow | null>(null);
+  const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+  const [settlements, setSettlements] = useState<SettlementRow[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, ProfileRow>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionPending, setActionPending] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [rating, setRating] = useState(0);
+  const [ratingMessage, setRatingMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!tripId) {
+      setLoadError("رقم المشوار مش موجود في اللينك.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError(null);
+
+    if (!db) {
+      const preview = createPreview(tripId);
+      setTrip(preview.trip);
+      setParticipants(preview.participants);
+      setSettlements(preview.settlements);
+      setProfiles(
+        Object.fromEntries(preview.profiles.map((profile) => [profile.id, profile])),
+      );
+      setCurrentUserId("preview-rider");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const userId = await resolveCurrentUserId(db);
+      setCurrentUserId(userId);
+
+      const tripResult = (await db
+        .from("trips")
+        .select("*")
+        .eq("id", tripId)
+        .single()) as DbResult<TripRow>;
+      const loadedTrip = requiredData(tripResult);
+
+      const participantsResult = (await db
+        .from("trip_participants")
+        .select("*")
+        .eq("trip_id", tripId)) as DbResult<ParticipantRow[]>;
+      const loadedParticipants = requiredData(participantsResult);
+
+      const settlementsResult = (await db
+        .from("settlements")
+        .select("*")
+        .eq("trip_id", tripId)
+        .order("created_at", { ascending: false })) as DbResult<SettlementRow[]>;
+      const loadedSettlements = requiredData(settlementsResult);
+
+      const profileIds = Array.from(
+        new Set([
+          loadedTrip.creator_id,
+          ...loadedParticipants.map((participant) => participant.user_id),
+          ...loadedSettlements.flatMap((settlement) => [
+            settlement.payer_id,
+            settlement.payee_id,
+          ]),
+        ]),
+      ).filter(Boolean);
+
+      const nextProfiles: Record<string, ProfileRow> = {};
+      if (profileIds.length > 0) {
+        const profilesResult = (await db
+          .from("user_profiles")
+          .select("*")
+          .in("id", profileIds)) as DbResult<ProfileRow[]>;
+        for (const profile of requiredData(profilesResult)) {
+          nextProfiles[profile.id] = profile;
+        }
+      }
+
+      setTrip(loadedTrip);
+      setParticipants(loadedParticipants);
+      setSettlements(loadedSettlements);
+      setProfiles(nextProfiles);
+    } catch {
+      setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
+    } finally {
+      setLoading(false);
+    }
+  }, [db, tripId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const boardedSeats = useMemo(() => totalBoardedSeats(participants), [participants]);
+  const participantShares = useMemo(
+    () =>
+      trip
+        ? participants.map((participant) => ({
+            participant,
+            share: calculateShare(trip, participant, boardedSeats),
+          }))
+        : [],
+    [boardedSeats, participants, trip],
+  );
+
+  const payeeId = trip?.creator_id ?? "";
+  const myParticipant = participants.find(
+    (participant) => participant.user_id === currentUserId,
+  );
+  const ownSettlement = settlements.find(
+    (settlement) =>
+      settlement.payer_id === currentUserId && settlement.payee_id === payeeId,
+  );
+  const ownSettlementMethod = ownSettlement?.payment_method ?? null;
+
+  useEffect(() => {
+    if (ownSettlementMethod) setPaymentMethod(ownSettlementMethod);
+  }, [ownSettlementMethod]);
+
+  const isPayee = Boolean(currentUserId && currentUserId === payeeId);
+  const isRider = Boolean(myParticipant && currentUserId) && !isPayee;
+  const payeeProfile = profiles[payeeId];
+  const payeeInstapay = payeeProfile?.instapay_handle ?? null;
+  const payeeWallet = payeeProfile?.wallet_phone ?? null;
+  const myShare =
+    trip && myParticipant ? calculateShare(trip, myParticipant, boardedSeats) : 0;
+  const paymentLocked =
+    ownSettlement?.status === "payer_sent" || ownSettlement?.status === "settled";
+
+  function nameOf(userId: string): string {
+    if (userId === currentUserId) return "إنت";
+    const profile = profiles[userId];
+    return (
+      profile?.full_name ||
+      profile?.display_name ||
+      profile?.name ||
+      `مستخدم ${userId.slice(0, 6)}`
+    );
+  }
+
+  function putSettlement(saved: SettlementRow) {
+    setSettlements((current) => {
+      const index = current.findIndex(
+        (item) =>
+          (saved.id != null && item.id === saved.id) ||
+          (item.trip_id === saved.trip_id &&
+            item.payer_id === saved.payer_id &&
+            item.payee_id === saved.payee_id),
+      );
+      if (index === -1) return [saved, ...current];
+      const next = [...current];
+      next[index] = saved;
+      return next;
+    });
+  }
+
+  async function handlePaid() {
+    if (
+      !trip ||
+      !myParticipant ||
+      !currentUserId ||
+      currentUserId !== myParticipant.user_id ||
+      !payeeId ||
+      currentUserId === payeeId ||
+      paymentLocked
+    ) {
+      return;
+    }
+    if (trip.trip_mode === "rider_split" && boardedSeats <= 0) {
+      setFeedback({
+        type: "error",
+        text: "الحساب لسه مش جاهز لأن مفيش مقاعد اتأكد ركوبها.",
+      });
+      return;
+    }
+
+    setActionPending("pay");
+    setFeedback(null);
+    const now = new Date().toISOString();
+    const gross = myShare;
+    const calculationBreakdown = {
+      ...shareBreakdown(trip, myParticipant, boardedSeats),
+      gross_amount_egp: gross,
+      platform_fee_egp: 0,
+      net_payee_amount_egp: gross,
+      calculated_at: now,
+    };
+
+    try {
+      let saved: SettlementRow;
+
+      if (!db) {
+        saved = {
+          id: ownSettlement?.id ?? `preview-settlement-${Date.now()}`,
+          trip_id: trip.id,
+          payer_id: currentUserId,
+          payee_id: payeeId,
+          gross_amount_egp: gross,
+          platform_fee_egp: 0,
+          net_payee_amount_egp: gross,
+          calculation_breakdown: calculationBreakdown,
+          payment_method: paymentMethod,
+          payer_marked_paid_at: now,
+          payee_confirmed_at: ownSettlement?.payee_confirmed_at ?? null,
+          status: "payer_sent",
+        };
+      } else if (ownSettlement) {
+        const update = {
+          payment_method: paymentMethod,
+          payer_marked_paid_at: now,
+          status: "payer_sent",
+        };
+        let result: DbResult<SettlementRow>;
+        if (ownSettlement.id) {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("id", ownSettlement.id)
+            .select("*")
+            .single()) as DbResult<SettlementRow>;
+        } else {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("trip_id", trip.id)
+            .eq("payer_id", currentUserId)
+            .eq("payee_id", payeeId)
+            .select("*")
+            .single()) as DbResult<SettlementRow>;
+        }
+        saved = requiredData(result);
+      } else {
+        const result = (await db
+          .from("settlements")
+          .insert({
+            trip_id: trip.id,
+            payer_id: currentUserId,
+            payee_id: payeeId,
+            gross_amount_egp: gross,
+            platform_fee_egp: 0,
+            net_payee_amount_egp: gross,
+            calculation_breakdown: calculationBreakdown,
+            payment_method: paymentMethod,
+            payer_marked_paid_at: now,
+            payee_confirmed_at: null,
+            status: "payer_sent",
+          })
+          .select("*")
+          .single()) as DbResult<SettlementRow>;
+        saved = requiredData(result);
+      }
+
+      putSettlement(saved);
+      setFeedback({
+        type: "success",
+        text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
+      });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "الدفع ما اتسجّلش. اتأكد من النت وجرب تاني.",
+      });
+    } finally {
+      setActionPending(null);
+    }
+  }
+
+  async function handleReceived(settlement: SettlementRow) {
+    if (
+      !currentUserId ||
+      currentUserId !== settlement.payee_id ||
+      settlement.status === "settled"
+    ) {
+      return;
+    }
+
+    const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
+    setActionPending(pendingKey);
+    setFeedback(null);
+    const now = new Date().toISOString();
+
+    try {
+      let saved: SettlementRow;
+      if (!db) {
+        saved = {
+          ...settlement,
+          payee_confirmed_at: now,
+          status: "settled",
+        };
+      } else {
+        const update = { payee_confirmed_at: now, status: "settled" };
+        let result: DbResult<SettlementRow>;
+        if (settlement.id) {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("id", settlement.id)
+            .select("*")
+            .single()) as DbResult<SettlementRow>;
+        } else {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("trip_id", settlement.trip_id)
+            .eq("payer_id", settlement.payer_id)
+            .eq("payee_id", settlement.payee_id)
+            .select("*")
+            .single()) as DbResult<SettlementRow>;
+        }
+        saved = requiredData(result);
+      }
+
+      putSettlement(saved);
+      setFeedback({
+        type: "success",
+        text: "تمام، تأكد الاستلام والتسوية دي اتقفلت.",
+      });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "تأكيد الاستلام ما اتسجّلش. جرّب كمان مرة.",
+      });
+    } finally {
+      setActionPending(null);
+    }
+  }
+
+  async function copyText(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setFeedback({ type: "success", text: "اتنسخ! دلوقتي تقدر تلزقه في تطبيق الدفع." });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "النسخ التلقائي مش متاح على المتصفح ده. حدّد القيمة وانسخها يدوي.",
+      });
+    }
+  }
+
+  if (loading && !trip) {
+    return (
+      <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
+        <div className="mx-auto max-w-3xl space-y-4 py-8">
+          {!db && <PreviewNotice />}
+          <div className={`${CARD} text-center`}>
+            <p className="font-bold">بنجهّز ملخص المشوار والحساب…</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!trip) {
+    return (
+      <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
+        <div className="mx-auto max-w-3xl space-y-4 py-8">
+          {!db && <PreviewNotice />}
+          <div className={`${CARD} space-y-4 text-center`}>
+            <p>{loadError ?? "ملخص المشوار ده مش متاح."}</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded-xl bg-slate-900 px-5 py-2.5 font-bold text-white"
+            >
+              جرّب تاني
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main dir="rtl" className="min-h-screen bg-slate-50 text-slate-950">
+      <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
+        {!db && <PreviewNotice />}
+
+        <header>
+          <Link
+            href={`/trips/${tripId}`}
+            className="text-sm font-bold text-emerald-700 hover:underline"
+          >
+            → رجوع للمشوار
+          </Link>
+          <h1 className="mt-3 text-2xl font-black sm:text-3xl">حساب المشوار</h1>
+          <p className="mt-1 text-sm leading-6 text-slate-600">
+            {trip.destination_label || "من غير وجهة محددة"} — كل واحد يعرف عليه كام،
+            والدفع واستلامه متسجّلين في مكان واحد.
+          </p>
+        </header>
+
+        {loadError && (
+          <div className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            {loadError}
+          </div>
+        )}
+
+        {feedback && (
+          <div
+            role="status"
+            className={`rounded-2xl px-4 py-3 text-sm font-medium ${
+              feedback.type === "success"
+                ? "bg-emerald-50 text-emerald-800"
+                : "bg-rose-50 text-rose-800"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <section className={CARD}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-sm text-slate-500">نوع الحساب</p>
+              <h2 className="mt-1 text-lg font-black">
+                {trip.trip_mode === "driver_carpool"
+                  ? "مقاعد مع كابتن"
+                  : "تقسيم أجرة المشوار"}
+              </h2>
+            </div>
+            <div className="text-left">
+              <p className="text-xs text-slate-500">معاد الخروج</p>
+              <p className="mt-1 text-sm font-bold">{dateTime(trip.departure_window_start)}</p>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-950">
+            {trip.trip_mode === "driver_carpool" ? (
+              <>
+                حساب كل راكب = عدد المقاعد المحجوزة ×{" "}
+                <strong>{money(trip.price_per_seat_egp)}</strong> للمقعد.
+              </>
+            ) : (
+              <>
+                بنقسم <strong>{money(trip.actual_total_fare_egp ?? trip.estimated_total_fare_egp)}</strong>{" "}
+                على <strong>{boardedSeats}</strong> مقعد اتأكد ركوبها، وبعدين بنقرّب نصيب
+                كل راكب لأقرب ٥ جنيه.
+              </>
+            )}
+          </div>
+
+          {trip.trip_mode === "rider_split" && boardedSeats === 0 && (
+            <p className="mt-3 text-sm text-amber-700">
+              لسه مفيش مقاعد اتأكد ركوبها، عشان كده حساب التقسيم صفر دلوقتي.
+            </p>
+          )}
+
+          <div className="mt-5 divide-y divide-slate-100">
+            {participantShares.length === 0 ? (
+              <p className="py-4 text-sm text-slate-500">مفيش ركّاب ظاهرين في الملخص ده.</p>
+            ) : (
+              participantShares.map(({ participant, share }) => (
+                <div
+                  key={participant.id ?? participant.user_id}
+                  className="flex items-center justify-between gap-3 py-4"
+                >
+                  <div>
+                    <p className="font-bold">
+                      {nameOf(participant.user_id)}
+                      {participant.user_id === currentUserId && (
+                        <span className="mr-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
+                          حسابك
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {seatsOf(participant)} مقعد
+                      {participant.user_id === trip.creator_id ? " • منظّم المشوار" : ""}
+                    </p>
+                  </div>
+                  <p className="whitespace-nowrap text-lg font-black">{money(share)}</p>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {!currentUserId && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">
+            بنعرض الملخص للقراءة بس لأننا مش قادرين نحدّد حسابك. سجّل دخول وافتح الصفحة
+            تاني عشان تقدر تسجّل الدفع أو تؤكد الاستلام.
+          </section>
+        )}
+
+        {isRider && myParticipant && (
+          <section className={CARD}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-black">ادفع نصيبك</h2>
+                <p className="mt-1 text-sm text-slate-500">المستلم: {nameOf(payeeId)}</p>
+              </div>
+              <p className="text-2xl font-black text-emerald-700">{money(myShare)}</p>
+            </div>
+
+            <fieldset className="mt-5">
+              <legend className="mb-3 text-sm font-bold">اختار طريقة الدفع</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {PAYMENT_METHODS.map((method) => (
+                  <button
+                    key={method.id}
+                    type="button"
+                    aria-pressed={paymentMethod === method.id}
+                    disabled={paymentLocked || actionPending !== null}
+                    onClick={() => setPaymentMethod(method.id)}
+                    className={`rounded-2xl border px-3 py-3 text-sm font-bold transition disabled:opacity-50 ${
+                      paymentMethod === method.id
+                        ? "border-emerald-600 bg-emerald-600 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {method.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-4 space-y-3">
+              {paymentMethod === "cash" && (
+                <p className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+                  ادفع المبلغ كاش لمستلم الفلوس، وبعد ما تخلّص دوس «دفعت».
+                </p>
+              )}
+
+              {paymentMethod === "instapay" &&
+                (payeeInstapay ? (
+                  <CopyField
+                    label="حساب InstaPay بتاع مستلم الفلوس"
+                    value={payeeInstapay}
+                    onCopy={() => void copyText(payeeInstapay)}
+                  />
+                ) : (
+                  <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
+                    مستلم الفلوس لسه مضافش حساب InstaPay. كلّمه أو اختار طريقة تانية.
+                  </p>
+                ))}
+
+              {paymentMethod === "mobile_wallet" &&
+                (payeeWallet ? (
+                  <CopyField
+                    label="رقم محفظة مستلم الفلوس"
+                    value={payeeWallet}
+                    onCopy={() => void copyText(payeeWallet)}
+                  />
+                ) : (
+                  <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
+                    مستلم الفلوس لسه مضافش رقم محفظة. كلّمه أو اختار طريقة تانية.
+                  </p>
+                ))}
+            </div>
+
+            <div className="mt-5">
+              {ownSettlement?.status === "settled" ? (
+                <p className="rounded-2xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">
+                  الفلوس اتأكد استلامها والحساب اتقفل ✓
+                </p>
+              ) : ownSettlement?.status === "payer_sent" ? (
+                <p className="rounded-2xl bg-blue-50 p-4 text-center text-sm font-bold text-blue-800">
+                  تسجيل الدفع تم — مستني تأكيد الاستلام.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handlePaid()}
+                  disabled={actionPending !== null}
+                  className="w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {actionPending === "pay" ? "ثواني، بنسجّل…" : "دفعت"}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {isPayee && (
+          <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950">
+            <h2 className="font-black">إنت مستلم فلوس المشوار</h2>
+            <p className="mt-1">
+              راجع كل عملية تحت، ودوس «استلمت» بس بعد ما تتأكد إن المبلغ وصلك فعلًا.
+            </p>
+          </section>
+        )}
+
+        <section className={CARD}>
+          <h2 className="text-xl font-black">المدفوعات والتسويات</h2>
+          <div className="mt-4 space-y-3">
+            {settlements.length === 0 ? (
+              <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
+                لسه مفيش مدفوعات اتسجّلت للمشوار ده.
+              </p>
+            ) : (
+              settlements.map((settlement) => {
+                const key =
+                  settlement.id ??
+                  `${settlement.payer_id}-${settlement.payee_id}-${settlement.status}`;
+                const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
+                const canConfirm =
+                  currentUserId === settlement.payee_id &&
+                  settlement.status !== "settled" &&
+                  settlement.status !== "waived";
+
+                return (
+                  <article key={key} className="rounded-2xl border border-slate-200 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold">
+                          {nameOf(settlement.payer_id)} ← {nameOf(settlement.payee_id)}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {paymentMethodLabel(settlement.payment_method)} •{" "}
+                          {settlementStatusLabel(settlement.status)}
+                        </p>
+                      </div>
+                      <p className="text-lg font-black">{money(settlement.gross_amount_egp)}</p>
+                    </div>
+
+                    <dl className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                      <div>
+                        <dt className="inline">صافي المستلم: </dt>
+                        <dd className="inline font-bold text-slate-700">
+                          {money(settlement.net_payee_amount_egp)}
+                        </dd>
+                      </div>
+                      {toNumber(settlement.platform_fee_egp) > 0 && (
+                        <div>
+                          <dt className="inline">رسوم المنصة: </dt>
+                          <dd className="inline">{money(settlement.platform_fee_egp)}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt className="inline">تسجيل الدفع: </dt>
+                        <dd className="inline">{dateTime(settlement.payer_marked_paid_at)}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline">تأكيد الاستلام: </dt>
+                        <dd className="inline">{dateTime(settlement.payee_confirmed_at)}</dd>
+                      </div>
+                    </dl>
+
+                    {canConfirm && (
+                      <button
+                        type="button"
+                        onClick={() => void handleReceived(settlement)}
+                        disabled={actionPending !== null}
+                        className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
+                      >
+                        {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
+                      </button>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        <section className={CARD}>
+          <h2 className="text-xl font-black">قيّم المشوار</h2>
+          <p className="mt-1 text-sm text-slate-500">التجربة كانت عاملة إيه معاك؟</p>
+          <div dir="ltr" className="mt-4 flex justify-center gap-1">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                aria-label={`${star} من ٥ نجوم`}
+                aria-pressed={rating === star}
+                onClick={() => {
+                  setRating(star);
+                  setRatingMessage(null);
+                }}
+                className={`p-1 text-4xl leading-none transition hover:scale-110 ${
+                  star <= rating ? "text-amber-400" : "text-slate-300"
+                }`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={rating === 0}
+            onClick={() => {
+              // Ratings persistence comes later; this submission intentionally uses local state only.
+              setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح في المعاينة.`);
+            }}
+            className="mx-auto mt-4 block rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          >
+            سجّل تقييمي
+          </button>
+          {ratingMessage && (
+            <p role="status" className="mt-3 text-center text-sm font-bold text-emerald-700">
+              {ratingMessage}
+            </p>
+          )}
+          <p className="mt-2 text-center text-xs text-slate-400">
+            حفظ التقييم في قاعدة البيانات هيتضاف في الخطوة الجاية.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
+}

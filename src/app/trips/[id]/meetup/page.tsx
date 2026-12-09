@@ -1,0 +1,667 @@
+"use client";
+
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { getDb } from "@/lib/backend";
+
+type MeetupTrip = {
+  id: string;
+  creator_id: string;
+  meetup_point_id: string | null;
+  destination_label: string | null;
+  boarding_pin: string | null;
+  status: string;
+};
+
+type Participant = {
+  id: string;
+  trip_id: string;
+  user_id: string;
+  role: string | null;
+  status: string;
+  arrived_at: string | null;
+  boarded_at: string | null;
+};
+
+type MeetupPoint = {
+  id: string;
+  name: string;
+  landmark_hint: string | null;
+};
+
+const PREVIEW_RIDER_ID = "preview-rider";
+const PREVIEW_DRIVER_ID = "preview-driver";
+
+const dateTimeFormatter = new Intl.DateTimeFormat("ar-EG", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+function readStoredUserId(): string | null {
+  try {
+    const keys = [
+      "fareshare_user_id",
+      "fareshare:user_id",
+      "fareshare_current_user_id",
+    ];
+
+    for (const key of keys) {
+      const value = window.localStorage.getItem(key);
+      if (value?.trim()) return value.trim();
+    }
+  } catch {
+    // Storage can be unavailable in private browsing; the page remains usable
+    // in preview mode and simply disables account-specific writes otherwise.
+  }
+
+  return null;
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error && error.message
+    ? error.message
+    : "حصلت مشكلة غير متوقعة. جرّب تاني.";
+}
+
+function formatDateTime(value: string | null): string {
+  if (!value) return "";
+
+  try {
+    return dateTimeFormatter.format(new Date(value));
+  } catch {
+    return "";
+  }
+}
+
+function normalizePin(value: string): string {
+  const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
+  const easternDigits = "۰۱۲۳۴۵۶۷۸۹";
+
+  return value
+    .replace(/[٠-٩]/g, (digit) => String(arabicDigits.indexOf(digit)))
+    .replace(/[۰-۹]/g, (digit) => String(easternDigits.indexOf(digit)))
+    .replace(/\D/g, "")
+    .slice(0, 4);
+}
+
+function isActiveParticipant(participant: Participant): boolean {
+  return !["cancelled", "canceled", "declined", "left"].includes(
+    participant.status,
+  );
+}
+
+function tripStatusLabel(status: string): string {
+  switch (status) {
+    case "in_progress":
+      return "الرحلة بدأت";
+    case "completed":
+      return "الرحلة خلصت";
+    case "cancelled":
+      return "الرحلة اتلغت";
+    default:
+      return "لسه بنتجمع";
+  }
+}
+
+type LocationResult = "located" | "unavailable";
+
+function requestLocation(): Promise<LocationResult> {
+  if (!("geolocation" in navigator)) {
+    return Promise.resolve("unavailable");
+  }
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      () => resolve("located"),
+      () => resolve("unavailable"),
+      {
+        enableHighAccuracy: false,
+        timeout: 7000,
+        maximumAge: 120000,
+      },
+    );
+  });
+}
+
+export default function MeetupPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = params.id;
+  const [db] = useState(() => getDb());
+  const isPreview = db === null;
+
+  const [trip, setTrip] = useState<MeetupTrip | null>(null);
+  const [meetupPoint, setMeetupPoint] = useState<MeetupPoint | null>(null);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [actorId, setActorId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [pin, setPin] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActorId(isPreview ? PREVIEW_RIDER_ID : readStoredUserId());
+  }, [isPreview]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadMeetup() {
+      setLoading(true);
+      setLoadError(null);
+      setActionError(null);
+      setActionMessage(null);
+
+      if (!db) {
+        const now = new Date().toISOString();
+
+        setTrip({
+          id: tripId,
+          creator_id: PREVIEW_DRIVER_ID,
+          meetup_point_id: "preview-meetup-point",
+          destination_label: "ميدان التحرير",
+          boarding_pin: "2468",
+          status: "confirmed",
+        });
+        setMeetupPoint({
+          id: "preview-meetup-point",
+          name: "بوابة الجامعة الرئيسية",
+          landmark_hint:
+            "جنب كشك الأمن، عند المظلة الكبيرة. اقف في مكان آمن ومتعترضش دخول العربيات.",
+        });
+        setParticipants([
+          {
+            id: "preview-participant-current",
+            trip_id: tripId,
+            user_id: PREVIEW_RIDER_ID,
+            role: "rider",
+            status: "confirmed",
+            arrived_at: null,
+            boarded_at: null,
+          },
+          {
+            id: "preview-participant-other",
+            trip_id: tripId,
+            user_id: "preview-other-rider",
+            role: "rider",
+            status: "boarded",
+            arrived_at: now,
+            boarded_at: now,
+          },
+        ]);
+        setLoading(false);
+        return;
+      }
+
+      const client = db;
+
+      try {
+        const tripResponse = await client
+          .from("trips")
+          .select("*")
+          .eq("id", tripId)
+          .maybeSingle();
+
+        if (tripResponse.error) {
+          throw new Error(tripResponse.error.message);
+        }
+
+        const loadedTrip = tripResponse.data as MeetupTrip | null;
+        if (!loadedTrip) {
+          throw new Error("مش لاقيين الرحلة دي. ممكن تكون اتلغت أو اللينك مش صح.");
+        }
+
+        const participantsResponse = await client
+          .from("trip_participants")
+          .select("*")
+          .eq("trip_id", tripId);
+
+        if (participantsResponse.error) {
+          throw new Error(participantsResponse.error.message);
+        }
+
+        let loadedPoint: MeetupPoint | null = null;
+
+        if (loadedTrip.meetup_point_id) {
+          const pointResponse = await client
+            .from("campus_meetup_points")
+            .select("*")
+            .eq("id", loadedTrip.meetup_point_id)
+            .maybeSingle();
+
+          if (pointResponse.error) {
+            throw new Error(pointResponse.error.message);
+          }
+
+          loadedPoint = pointResponse.data as MeetupPoint | null;
+        }
+
+        if (cancelled) return;
+
+        setTrip(loadedTrip);
+        setParticipants((participantsResponse.data ?? []) as Participant[]);
+        setMeetupPoint(loadedPoint);
+      } catch (error) {
+        if (!cancelled) {
+          setLoadError(getErrorMessage(error));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadMeetup();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [db, tripId, reloadKey]);
+
+  const ownParticipant =
+    participants.find((participant) => participant.user_id === actorId) ?? null;
+
+  const hasArrived = Boolean(
+    ownParticipant &&
+      (ownParticipant.arrived_at ||
+        ownParticipant.status === "arrived_meetup" ||
+        ownParticipant.status === "boarded"),
+  );
+
+  const hasBoarded = Boolean(
+    ownParticipant &&
+      (ownParticipant.boarded_at || ownParticipant.status === "boarded"),
+  );
+
+  async function handleArrival() {
+    const currentTrip = trip;
+    const participant = ownParticipant;
+
+    if (!currentTrip || !participant || busy || hasArrived) return;
+
+    setBusy(true);
+    setActionError(null);
+    setActionMessage("ثواني، بنسجل وصولك...");
+
+    const locationResult = await requestLocation();
+    const arrivedAt = new Date().toISOString();
+
+    try {
+      if (db) {
+        const { error } = await db
+          .from("trip_participants")
+          .update({
+            status: "arrived_meetup",
+            arrived_at: arrivedAt,
+          })
+          .eq("id", participant.id)
+          .eq("trip_id", currentTrip.id);
+
+        if (error) throw new Error(error.message);
+      }
+
+      setParticipants((current) =>
+        current.map((item) =>
+          item.id === participant.id
+            ? {
+                ...item,
+                status: "arrived_meetup",
+                arrived_at: arrivedAt,
+              }
+            : item,
+        ),
+      );
+
+      // We do not have a coordinates-by-point-name map yet. Location permission
+      // is therefore only an arrival aid; no inaccurate distance is calculated.
+      setActionMessage(
+        locationResult === "located"
+          ? "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى الكابتن في مكان آمن."
+          : "اتسجل وصولك من غير حساب مسافة. لو الموقع مش متاح، ده مش هيمنعك من إكمال الرحلة.",
+      );
+    } catch (error) {
+      setActionMessage(null);
+      setActionError(`مش قادرين نسجل وصولك: ${getErrorMessage(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleBoarding(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const currentTrip = trip;
+    const participant = ownParticipant;
+
+    if (!currentTrip || !participant || busy || hasBoarded) return;
+
+    setActionError(null);
+    setActionMessage(null);
+
+    if (!hasArrived) {
+      setActionError("سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.");
+      return;
+    }
+
+    if (!/^\d{4}$/.test(pin)) {
+      setActionError("رقم الركوب لازم يكون ٤ أرقام.");
+      return;
+    }
+
+    if (
+      !currentTrip.boarding_pin ||
+      pin !== String(currentTrip.boarding_pin).trim()
+    ) {
+      setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+      return;
+    }
+
+    setBusy(true);
+    const boardedAt = new Date().toISOString();
+
+    try {
+      if (db) {
+        const { error } = await db
+          .from("trip_participants")
+          .update({
+            status: "boarded",
+            boarded_at: boardedAt,
+          })
+          .eq("id", participant.id)
+          .eq("trip_id", currentTrip.id);
+
+        if (error) throw new Error(error.message);
+      }
+
+      const nextParticipants = participants.map((item) =>
+        item.id === participant.id
+          ? {
+              ...item,
+              status: "boarded",
+              boarded_at: boardedAt,
+            }
+          : item,
+      );
+
+      setParticipants(nextParticipants);
+      setPin("");
+
+      const peopleExpectedToBoard = nextParticipants.filter(
+        (item) => isActiveParticipant(item) && item.role !== "driver",
+      );
+
+      const everyoneBoarded =
+        peopleExpectedToBoard.length > 0 &&
+        peopleExpectedToBoard.every((item) => item.status === "boarded");
+
+      let tripStarted = currentTrip.status === "in_progress";
+      let startWarning: string | null = null;
+
+      if (everyoneBoarded && !tripStarted) {
+        if (db) {
+          const { error } = await db
+            .from("trips")
+            .update({ status: "in_progress" })
+            .eq("id", currentTrip.id);
+
+          if (error) {
+            startWarning =
+              "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من عنده.";
+          } else {
+            tripStarted = true;
+          }
+        } else {
+          tripStarted = true;
+        }
+
+        if (tripStarted) {
+          setTrip((current) =>
+            current ? { ...current, status: "in_progress" } : current,
+          );
+        }
+      }
+
+      setActionMessage(
+        tripStarted
+          ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت 🚗"
+          : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
+      );
+
+      if (startWarning) setActionError(startWarning);
+    } catch (error) {
+      setActionError(`مش قادرين نأكد ركوبك: ${getErrorMessage(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main
+      dir="rtl"
+      lang="ar"
+      className="min-h-screen bg-[#f5f7f3] px-4 py-6 text-slate-900 sm:px-6"
+    >
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <Link
+            href={`/trips/${tripId}`}
+            className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
+          >
+            → الرحلة
+          </Link>
+          <span className="text-xs font-semibold text-slate-500">
+            FareShare
+          </span>
+        </div>
+
+        {isPreview && (
+          <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
+            <strong className="block font-extrabold">
+              إنت في وضع المعاينة 👋
+            </strong>
+            مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي وصول أو
+            ركوب هتسجله هيفضل مؤقت على الصفحة دي ومش هيتبعت للسيرفر.
+          </div>
+        )}
+
+        <header className="mb-6">
+          <p className="mb-1 text-sm font-bold text-[#18725f]">
+            خطوة التجمع والركوب
+          </p>
+          <h1 className="text-3xl font-black tracking-tight">
+            يلا نلحق الرحلة
+          </h1>
+          {trip && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <span>رايحين: {trip.destination_label ?? "الوجهة المتفق عليها"}</span>
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+                {tripStatusLabel(trip.status)}
+              </span>
+            </div>
+          )}
+        </header>
+
+        {loading ? (
+          <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
+            <span className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-100 border-t-[#18725f]" />
+            <p className="text-sm font-semibold text-slate-600">
+              بنجهز تفاصيل نقطة المقابلة...
+            </p>
+          </div>
+        ) : loadError ? (
+          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-red-100">
+            <div className="mb-3 text-3xl">😕</div>
+            <h2 className="mb-2 text-xl font-extrabold">الصفحة مش راضية تفتح</h2>
+            <p className="mb-5 leading-7 text-slate-600">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((value) => value + 1)}
+              className="rounded-xl bg-[#185347] px-5 py-3 font-bold text-white transition hover:bg-[#103f35]"
+            >
+              جرّب تاني
+            </button>
+          </div>
+        ) : trip ? (
+          <div className="space-y-5">
+            <section className="overflow-hidden rounded-3xl bg-[#173f38] text-white shadow-lg shadow-emerald-950/10">
+              <div className="p-6 sm:p-7">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-2xl">
+                  📍
+                </div>
+                <p className="mb-1 text-sm text-emerald-100">
+                  مكان التجمع المتفق عليه
+                </p>
+                <h2 className="text-2xl font-black">
+                  {meetupPoint?.name ?? "نقطة المقابلة"}
+                </h2>
+                <p className="mt-4 leading-8 text-emerald-50">
+                  {meetupPoint?.landmark_hint ??
+                    "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات."}
+                </p>
+              </div>
+              <div className="bg-white/5 px-6 py-4 text-xs leading-6 text-emerald-100 sm:px-7">
+                لو مش لاقي بعض، كلم الكابتن من شات الرحلة بدل ما تتحرك لمكان تاني.
+              </div>
+            </section>
+
+            {!actorId && !isPreview && (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-900">
+                مش قادرين نحدد حسابك على الجهاز ده. افتح الرحلة من حسابك الأول
+                علشان نقدر نسجل وصولك وركوبك.
+              </div>
+            )}
+
+            {actorId && !ownParticipant && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
+                حسابك مش ظاهر ضمن المشاركين المؤكدين في الرحلة دي، فمفيش سجل
+                مشاركة نقدر نحدثه.
+              </div>
+            )}
+
+            {(actionMessage || actionError) && (
+              <div
+                role="status"
+                className={`rounded-2xl p-4 text-sm font-semibold leading-7 ${
+                  actionError
+                    ? "border border-red-200 bg-red-50 text-red-900"
+                    : "border border-emerald-200 bg-emerald-50 text-emerald-950"
+                }`}
+              >
+                {actionMessage && <p>{actionMessage}</p>}
+                {actionError && <p className={actionMessage ? "mt-2" : ""}>{actionError}</p>}
+              </div>
+            )}
+
+            <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+              <div className="mb-5">
+                <span className="text-xs font-black text-[#18725f]">١</span>
+                <h2 className="mt-1 text-xl font-black">وصلت للنقطة؟</h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  دوس الزرار لما تكون وصلت فعلًا. هنطلب إذن الموقع لو متاح، ولو
+                  رفضته أو الجهاز مش بيدعمه هنسجل وصولك عادي.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={busy || hasArrived || !ownParticipant}
+                onClick={() => {
+                  void handleArrival();
+                }}
+                className="flex min-h-16 w-full items-center justify-center rounded-2xl bg-[#f2b84b] px-5 py-4 text-lg font-black text-[#243a32] shadow-sm transition hover:bg-[#e8aa35] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+              >
+                {busy && !hasArrived
+                  ? "ثواني، بنسجل وصولك..."
+                  : hasArrived
+                    ? "وصولك اتسجل ✓"
+                    : "أنا عند نقطة المقابلة"}
+              </button>
+
+              {ownParticipant?.arrived_at && (
+                <p className="mt-3 text-center text-xs font-semibold text-slate-500">
+                  اتسجل {formatDateTime(ownParticipant.arrived_at)}
+                </p>
+              )}
+            </section>
+
+            <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+              <div className="mb-5">
+                <span className="text-xs font-black text-[#18725f]">٢</span>
+                <h2 className="mt-1 text-xl font-black">رقم الركوب السري</h2>
+                <p className="mt-2 text-sm leading-7 text-slate-600">
+                  بعد ما تركب، اكتب الـ ٤ أرقام اللي الكابتن هيدهم لك. متكتبهمش
+                  قبل ما تركب فعلًا.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(event) => {
+                  void handleBoarding(event);
+                }}
+                className="space-y-4"
+              >
+                <label className="block">
+                  <span className="sr-only">رقم الركوب المكوّن من ٤ أرقام</span>
+                  <input
+                    value={pin}
+                    onChange={(event) => setPin(normalizePin(event.target.value))}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={4}
+                    dir="ltr"
+                    placeholder="••••"
+                    disabled={!hasArrived || hasBoarded || !ownParticipant || busy}
+                    className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 text-center text-3xl font-black tracking-[0.55em] text-slate-900 outline-none transition placeholder:tracking-[0.35em] placeholder:text-slate-300 focus:border-[#18725f] focus:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                </label>
+
+                {isPreview && (
+                  <p className="rounded-xl bg-slate-100 p-3 text-center text-xs font-bold text-slate-600">
+                    للتجربة في وضع المعاينة، الرقم هو 2468
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={
+                    busy ||
+                    !hasArrived ||
+                    hasBoarded ||
+                    !ownParticipant ||
+                    pin.length !== 4
+                  }
+                  className="min-h-13 w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                >
+                  {hasBoarded
+                    ? "ركوبك اتأكد ✓"
+                    : busy
+                      ? "بنتأكد من الرقم..."
+                      : "أنا ركبت، أكّد الرقم"}
+                </button>
+              </form>
+            </section>
+
+            <Link
+              href={`/trips/${tripId}/summary`}
+              className="flex items-center justify-between rounded-3xl border-2 border-[#185347] bg-white p-5 font-black text-[#185347] shadow-sm transition hover:bg-emerald-50"
+            >
+              <span>
+                <span className="block text-lg">روح لملخص الرحلة والحساب</span>
+                <span className="mt-1 block text-xs font-semibold text-slate-500">
+                  نصيبك، طريقة الدفع، وتأكيد التسوية
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-2xl">
+                ←
+              </span>
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </main>
+  );
+}

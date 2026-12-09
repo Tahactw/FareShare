@@ -1,0 +1,411 @@
+"use client";
+
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { getDb } from "@/lib/backend";
+
+type TripRow = {
+  id: string;
+  creator_id?: string | null;
+  created_by?: string | null;
+  destination_label?: string | null;
+  origin_label?: string | null;
+  status?: string | null;
+  departure_window_start?: string | null;
+  departure_window_end?: string | null;
+  share_token?: string | null;
+  created_at?: string | null;
+};
+
+type StatusMeta = {
+  label: string;
+  className: string;
+};
+
+const chipBase =
+  "inline-flex items-center rounded-full px-3 py-1 text-xs font-bold";
+
+function tripStatusMeta(status?: string | null): StatusMeta {
+  switch (status) {
+    case "open":
+      return {
+        label: "مفتوحة",
+        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+      };
+    case "locked":
+    case "confirmed":
+      return {
+        label: "اتأكدت",
+        className: `${chipBase} bg-violet-50 text-[#8B5CF6]`,
+      };
+    case "in_progress":
+    case "started":
+      return {
+        label: "جارية دلوقتي",
+        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+      };
+    case "completed":
+    case "settled":
+      return {
+        label: "خلصت",
+        className: `${chipBase} bg-green-50 text-[#16A34A]`,
+      };
+    case "cancelled":
+      return {
+        label: "اتلغت",
+        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+      };
+    case "draft":
+      return {
+        label: "مسودة",
+        className: `${chipBase} bg-amber-50 text-[#D97706]`,
+      };
+    default:
+      return {
+        label: status ?? "حالة غير معروفة",
+        className: `${chipBase} bg-gray-100 text-[#6B7280]`,
+      };
+  }
+}
+
+function formatDateTime(value?: string | null) {
+  if (!value) return "الميعاد لسه متحددش";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "الميعاد لسه متحددش";
+
+  return new Intl.DateTimeFormat("ar-EG", {
+    weekday: "long",
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function formatTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("ar-EG", {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function sortValue(trip: TripRow) {
+  const value = trip.departure_window_start ?? trip.created_at;
+  if (!value) return 0;
+
+  const timestamp = new Date(value).getTime();
+  return Number.isNaN(timestamp) ? 0 : timestamp;
+}
+
+function createPreviewTrips(userId: string): TripRow[] {
+  const now = Date.now();
+
+  return [
+    {
+      id: "preview-created-trip",
+      creator_id: userId,
+      origin_label: "مدينة نصر",
+      destination_label: "الجامعة - البوابة الرئيسية",
+      status: "open",
+      departure_window_start: new Date(now + 60 * 60 * 1000).toISOString(),
+      departure_window_end: new Date(now + 90 * 60 * 1000).toISOString(),
+      share_token: "preview-share-token",
+    },
+    {
+      id: "preview-joined-trip",
+      creator_id: "another-driver",
+      origin_label: "مصر الجديدة",
+      destination_label: "الجامعة - مبنى الهندسة",
+      status: "completed",
+      departure_window_start: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
+      departure_window_end: new Date(
+        now - 24 * 60 * 60 * 1000 + 30 * 60 * 1000,
+      ).toISOString(),
+    },
+  ];
+}
+
+export default function MyTripsPage() {
+  const [loading, setLoading] = useState(true);
+  const [preview, setPreview] = useState(false);
+  const [needsAuth, setNeedsAuth] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [trips, setTrips] = useState<TripRow[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadTrips() {
+      setLoading(true);
+      setLoadError(null);
+      setNeedsAuth(false);
+
+      const db = getDb();
+      const storedUserId = window.localStorage.getItem("fareshare_user_id");
+
+      if (!db) {
+        if (!active) return;
+        const previewUserId = storedUserId ?? "preview-user";
+        setPreview(true);
+        setUserId(previewUserId);
+        setTrips(createPreviewTrips(previewUserId));
+        setLoading(false);
+        return;
+      }
+
+      if (!storedUserId) {
+        if (!active) return;
+        setPreview(false);
+        setNeedsAuth(true);
+        setTrips([]);
+        setLoading(false);
+        return;
+      }
+
+      setPreview(false);
+      setUserId(storedUserId);
+
+      try {
+        const participationResponse = await db
+          .from("trip_participants")
+          .select("trip_id")
+          .eq("user_id", storedUserId);
+
+        if (participationResponse.error) throw participationResponse.error;
+
+        const participationRows = (participationResponse.data ??
+          []) as unknown as Array<{ trip_id?: string | null }>;
+
+        const participantTripIds = Array.from(
+          new Set(
+            participationRows
+              .map((row) => row.trip_id)
+              .filter(
+                (tripId): tripId is string =>
+                  typeof tripId === "string" && tripId.length > 0,
+              ),
+          ),
+        );
+
+        let joinedTrips: TripRow[] = [];
+
+        if (participantTripIds.length > 0) {
+          const joinedResponse = await db
+            .from("trips")
+            .select("*")
+            .in("id", participantTripIds);
+
+          if (joinedResponse.error) throw joinedResponse.error;
+
+          joinedTrips = (joinedResponse.data ?? []) as unknown as TripRow[];
+        }
+
+        const createdResponse = await db
+          .from("trips")
+          .select("*")
+          .eq("creator_id", storedUserId);
+
+        if (createdResponse.error) throw createdResponse.error;
+
+        const createdTrips = (createdResponse.data ??
+          []) as unknown as TripRow[];
+
+        const tripsById = new Map<string, TripRow>();
+
+        for (const trip of [...joinedTrips, ...createdTrips]) {
+          if (trip.id) tripsById.set(trip.id, trip);
+        }
+
+        const mergedTrips = Array.from(tripsById.values()).sort(
+          (first, second) => sortValue(second) - sortValue(first),
+        );
+
+        if (active) setTrips(mergedTrips);
+      } catch {
+        if (active) {
+          setLoadError("حصلت مشكلة وإحنا بنجيب رحلاتك. جرّب تاني.");
+          setTrips([]);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadTrips();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  return (
+    <main
+      dir="rtl"
+      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+    >
+      <div className="mx-auto max-w-[430px] px-4 py-6">
+        <header className="mb-4">
+          <Link
+            href="/"
+            className="mb-2 inline-block text-sm font-bold text-[#3B82F6]"
+          >
+            ← الرئيسية
+          </Link>
+          <h1 className="text-2xl font-extrabold">رحلاتي</h1>
+          <p className="text-[#6B7280]">
+            الرحلات اللي إنت عاملها أو مشارك فيها، كلها في مكان واحد.
+          </p>
+        </header>
+
+        {preview && (
+          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#3B82F6]">
+            <strong>وضع المعاينة:</strong> دي رحلات تجريبية عشان تشوف شكل
+            الصفحة، ومش مرتبطة بحساب حقيقي.
+          </div>
+        )}
+
+        {loading ? (
+          <div className="animate-pulse space-y-4" aria-label="جاري تحميل الرحلات">
+            <div className="h-48 rounded-2xl bg-white" />
+            <div className="h-48 rounded-2xl bg-white" />
+          </div>
+        ) : needsAuth ? (
+          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <div className="mb-4 text-5xl">🚗</div>
+            <h2 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h2>
+            <p className="mb-4 text-[#6B7280]">
+              عشان نقدر نعرض الرحلات المرتبطة بحسابك.
+            </p>
+            <Link
+              href="/auth"
+              className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+            >
+              تسجيل الدخول
+            </Link>
+          </section>
+        ) : loadError ? (
+          <section className="rounded-2xl border border-red-100 bg-white p-4 text-center shadow-sm">
+            <p className="mb-4 text-[#DC2626]">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((current) => current + 1)}
+              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98]"
+            >
+              جرّب تاني
+            </button>
+          </section>
+        ) : trips.length === 0 ? (
+          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <div className="mb-4 text-5xl">🛣️</div>
+            <h2 className="mb-2 text-xl font-extrabold">
+              لسه مفيش رحلات عندك
+            </h2>
+            <p className="mb-4 text-[#6B7280]">
+              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا.
+            </p>
+            <div className="grid gap-2">
+              <Link
+                href="/trips/new"
+                className="min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              >
+                اعمل رحلة جديدة
+              </Link>
+              <Link
+                href="/"
+                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98]"
+              >
+                اتفرّج على الرحلات
+              </Link>
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-[#6B7280]">
+              عندك {trips.length} رحلة مسجّلة
+            </p>
+
+            {trips.map((trip) => {
+              const status = tripStatusMeta(trip.status);
+              const isCreator =
+                trip.creator_id === userId || trip.created_by === userId;
+              const lobbyHref = `/trips/${encodeURIComponent(trip.id)}/lobby`;
+
+              return (
+                <article
+                  key={trip.id}
+                  className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+                >
+                  <div className="mb-4 flex flex-wrap items-center gap-2">
+                    <span className={status.className}>{status.label}</span>
+                    <span
+                      className={`${chipBase} ${
+                        isCreator
+                          ? "bg-violet-50 text-[#8B5CF6]"
+                          : "bg-gray-100 text-[#6B7280]"
+                      }`}
+                    >
+                      {isCreator ? "إنت منشئ الرحلة" : "إنت مشارك"}
+                    </span>
+                  </div>
+
+                  <h2 className="mb-2 text-lg font-extrabold">
+                    {trip.destination_label ?? "وجهة الرحلة غير محددة"}
+                  </h2>
+
+                  <dl className="mb-4 space-y-2 text-[#6B7280]">
+                    <div>
+                      <dt className="inline font-bold text-[#111827]">من: </dt>
+                      <dd className="inline">
+                        {trip.origin_label ?? "نقطة البداية مش محددة"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-bold text-[#111827]">التحرك:</dt>
+                      <dd>{formatDateTime(trip.departure_window_start)}</dd>
+                      {trip.departure_window_end && (
+                        <dd className="text-sm">
+                          لحد {formatTime(trip.departure_window_end)}
+                        </dd>
+                      )}
+                    </div>
+                  </dl>
+
+                  <div
+                    className={`grid gap-2 ${
+                      trip.share_token ? "sm:grid-cols-2" : ""
+                    }`}
+                  >
+                    <Link
+                      href={lobbyHref}
+                      className="min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+                    >
+                      افتح اللوبي
+                    </Link>
+
+                    {trip.share_token && (
+                      <Link
+                        href={`/trips/track/${encodeURIComponent(
+                          trip.share_token,
+                        )}`}
+                        className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#3B82F6] transition active:scale-[0.98]"
+                      >
+                        لينك المتابعة
+                      </Link>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

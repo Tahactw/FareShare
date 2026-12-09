@@ -1,0 +1,302 @@
+"use client";
+
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { getDb, type Trip } from "@/lib/backend";
+
+type Mode = "ride" | "drive";
+
+const DESTINATIONS = [
+  "مدينة نصر",
+  "الكوربة ومصر الجديدة",
+  "التجمع الخامس",
+  "المعادي",
+  "الدقي والزمالك",
+  "الرحاب ومدينتي",
+] as const;
+
+const numberFormatter = new Intl.NumberFormat("ar-EG", {
+  maximumFractionDigits: 0,
+});
+
+function formatDeparture(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "الموعد هيتأكد قريب";
+  }
+
+  return new Intl.DateTimeFormat("ar-EG", {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+function seatsLabel(seats: number): string {
+  if (seats <= 0) {
+    return "مفيش مقاعد فاضية";
+  }
+  if (seats === 1) {
+    return "مقعد واحد فاضي";
+  }
+  if (seats === 2) {
+    return "مقعدين فاضيين";
+  }
+  return `${numberFormatter.format(seats)} مقاعد فاضية`;
+}
+
+export default function HomePage() {
+  const [mode, setMode] = useState<Mode>("ride");
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadTrips() {
+      setLoading(true);
+      setError(null);
+
+      const db = getDb();
+
+      if (!db) {
+        if (active) {
+          setPreviewMode(true);
+          setTrips([]);
+          setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const { data, error: queryError } = await db
+          .from("trips")
+          .select(
+            "id,status,departure_window_start,seats_available,price_per_seat_egp,destination_label",
+          )
+          .eq("status", "matching")
+          .order("departure_window_start", { ascending: true })
+          .limit(10);
+
+        if (!active) {
+          return;
+        }
+
+        if (queryError) {
+          throw new Error(queryError.message);
+        }
+
+        setTrips(Array.isArray(data) ? (data as unknown as Trip[]) : []);
+      } catch {
+        if (active) {
+          setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadTrips();
+
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
+
+  return (
+    <div className="px-5 pb-8 pt-6">
+      <section>
+        <p className="text-sm font-bold text-sky-700">أهلاً بيك 👋</p>
+        <h1 className="mt-1 text-3xl font-black leading-tight">رايح فين النهارده؟</h1>
+        <p className="mt-2 text-sm leading-7 text-slate-600">
+          اختار اللي يناسبك، وهنقرّبلك المشاوير اللي على نفس خطك.
+        </p>
+      </section>
+
+      <div
+        className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1"
+        role="group"
+        aria-label="نوع المشوار"
+      >
+        <button
+          type="button"
+          aria-pressed={mode === "ride"}
+          onClick={() => setMode("ride")}
+          className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
+            mode === "ride"
+              ? "bg-white text-sky-700 shadow-sm"
+              : "text-slate-600"
+          }`}
+        >
+          أركب وأقسّم
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "drive"}
+          onClick={() => setMode("drive")}
+          className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
+            mode === "drive"
+              ? "bg-white text-emerald-700 shadow-sm"
+              : "text-slate-600"
+          }`}
+        >
+          أسوق وأكسب
+        </button>
+      </div>
+
+      <section className="mt-7" aria-labelledby="destinations-title">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 id="destinations-title" className="text-xl font-black">
+              اختار المنطقة
+            </h2>
+            <p className="mt-1 text-xs leading-5 text-slate-500">
+              {mode === "ride"
+                ? "دوس على منطقتك واطلب مكان في مشوار."
+                : "حدد خط سيرك وابدأ مشوار بالكراسي الفاضية."}
+            </p>
+          </div>
+          <span aria-hidden="true" className="text-2xl">
+            📍
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          {DESTINATIONS.map((destination) => (
+            <Link
+              key={destination}
+              href={`/commute/new?dest=${encodeURIComponent(destination)}`}
+              className={`tap inline-flex items-center rounded-full border px-4 py-2.5 text-sm font-bold shadow-sm transition active:scale-[0.98] ${
+                mode === "ride"
+                  ? "border-sky-100 bg-white text-sky-800 hover:border-sky-300 hover:bg-sky-50"
+                  : "border-emerald-100 bg-white text-emerald-800 hover:border-emerald-300 hover:bg-emerald-50"
+              }`}
+            >
+              {destination}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-8" aria-labelledby="live-trips-title">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 id="live-trips-title" className="text-xl font-black">
+              رحلات متاحة دلوقتي
+            </h2>
+            <p className="mt-1 text-xs text-slate-500">الأقرب في المعاد هيطلع الأول</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            لايف
+          </span>
+        </div>
+
+        {previewMode ? (
+          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            إنت في <strong>وضع المعاينة</strong>. الرحلات الحقيقية هتظهر هنا أول ما
+            الباك إند يتظبط.
+          </div>
+        ) : null}
+
+        <div aria-live="polite">
+          {loading ? (
+            <div className="space-y-3" aria-label="بنحمّل الرحلات">
+              {[0, 1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="animate-pulse rounded-3xl border border-slate-200 bg-white p-5"
+                >
+                  <div className="h-5 w-2/3 rounded bg-slate-200" />
+                  <div className="mt-4 h-4 w-1/2 rounded bg-slate-100" />
+                  <div className="mt-5 flex justify-between">
+                    <div className="h-8 w-24 rounded-xl bg-slate-100" />
+                    <div className="h-8 w-20 rounded-xl bg-slate-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          {!loading && error ? (
+            <div className="rounded-3xl border border-red-100 bg-white p-6 text-center">
+              <span aria-hidden="true" className="text-3xl">
+                📡
+              </span>
+              <p className="mt-3 text-sm leading-7 text-red-700">{error}</p>
+              <button
+                type="button"
+                onClick={() => setReloadKey((value) => value + 1)}
+                className="tap mt-4 rounded-2xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
+              >
+                جرّب تاني
+              </button>
+            </div>
+          ) : null}
+
+          {!loading && !error && trips.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-7 text-center">
+              <span aria-hidden="true" className="text-4xl">
+                🛣️
+              </span>
+              <h3 className="mt-3 font-extrabold">لسه مفيش رحلات مناسبة</h3>
+              <p className="mt-2 text-sm leading-7 text-slate-500">
+                اختار منطقتك وسيب طلبك. أول ما رحلة على خطك تبقى متاحة، هتلاقيها
+                ظاهرة هنا.
+              </p>
+            </div>
+          ) : null}
+
+          {!loading && !error && trips.length > 0 ? (
+            <div className="space-y-3">
+              {trips.map((trip) => (
+                <article
+                  key={trip.id}
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-extrabold leading-6 text-slate-950">
+                        {trip.destination_label ?? "مشوار لجامعة هليوبوليس"}
+                      </h3>
+                      <p className="mt-1 text-xs leading-5 text-slate-500">
+                        من نقطة تجمّع الجامعة
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
+                      {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
+                      <span className="block text-[10px] font-semibold">للمقعد</span>
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
+                    <span className="rounded-full bg-slate-100 px-3 py-1.5">
+                      🕒 {formatDeparture(trip.departure_window_start)}
+                    </span>
+                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
+                      {seatsLabel(trip.seats_available)}
+                    </span>
+                  </div>
+
+                  <Link
+                    href={`/trips/${trip.id}`}
+                    className="tap mt-4 flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-extrabold text-sky-700 transition hover:bg-sky-100"
+                  >
+                    شوف تفاصيل الرحلة
+                  </Link>
+                </article>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </section>
+    </div>
+  );
+}

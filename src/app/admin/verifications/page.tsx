@@ -1,0 +1,481 @@
+"use client";
+
+
+import { useCallback, useEffect, useState } from "react";
+import { getDb } from "@/lib/backend";
+import type { UserProfile, VerificationSubmission } from "@/lib/backend";
+
+type AdminProfile = Pick<UserProfile, "role_flags">;
+type JoinedProfile = Pick<
+  UserProfile,
+  "full_name" | "faculty" | "university_email"
+>;
+type QueueItem = Pick<
+  VerificationSubmission,
+  "id" | "user_id" | "submission_type" | "s3_object_key" | "status"
+> & {
+  created_at: string;
+  user_profiles: JoinedProfile | JoinedProfile[] | null;
+};
+type Phase = "loading" | "ready" | "denied" | "error";
+type Decision = "approved" | "rejected";
+
+const TYPE_LABELS: Record<string, string> = {
+  student_id: "بطاقة الطالب",
+  driver_license: "رخصة القيادة",
+  vehicle_registration: "رخصة السيارة",
+};
+
+const MOCK_ITEMS: QueueItem[] = [
+  {
+    id: "preview-submission-1",
+    user_id: "preview-user-1",
+    submission_type: "student_id",
+    s3_object_key:
+      "verifications/preview-user-1/student_id-1735689600000.jpg",
+    status: "pending",
+    created_at: "2025-01-01T10:30:00.000Z",
+    user_profiles: {
+      full_name: "مريم أحمد",
+      faculty: "كلية الهندسة",
+      university_email: "mariam@example.edu.eg",
+    },
+  } as QueueItem,
+  {
+    id: "preview-submission-2",
+    user_id: "preview-user-2",
+    submission_type: "driver_license",
+    s3_object_key:
+      "verifications/preview-user-2/driver_license-1735693200000.jpg",
+    status: "pending",
+    created_at: "2025-01-01T11:45:00.000Z",
+    user_profiles: {
+      full_name: "عمر خالد",
+      faculty: "كلية التجارة",
+      university_email: "omar@example.edu.eg",
+    },
+  } as QueueItem,
+  {
+    id: "preview-submission-3",
+    user_id: "preview-user-3",
+    submission_type: "vehicle_registration",
+    s3_object_key:
+      "verifications/preview-user-3/vehicle_registration-1735700400000.jpg",
+    status: "pending",
+    created_at: "2025-01-01T13:15:00.000Z",
+    user_profiles: {
+      full_name: "كريم محمد",
+      faculty: "كلية الحاسبات والمعلومات",
+      university_email: "karim@example.edu.eg",
+    },
+  } as QueueItem,
+];
+
+function getJoinedProfile(item: QueueItem): JoinedProfile | null {
+  const joined = item.user_profiles;
+  return Array.isArray(joined) ? joined[0] ?? null : joined;
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("ar-EG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export default function AdminVerificationsPage() {
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [items, setItems] = useState<QueueItem[]>([]);
+  const [preview, setPreview] = useState(false);
+  const [adminId, setAdminId] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setPhase("loading");
+    setLoadError("");
+    setActionError("");
+    setNotice("");
+
+    try {
+      const db = getDb();
+      const userId = window.localStorage.getItem("fareshare_user_id");
+
+      if (!db) {
+        setPreview(true);
+        setAdminId(userId ?? "preview-admin");
+        setItems(MOCK_ITEMS);
+        setPhase("ready");
+        return;
+      }
+
+      setPreview(false);
+      if (!userId) {
+        setAdminId("");
+        setItems([]);
+        setPhase("denied");
+        return;
+      }
+
+      const { data: profileData, error: profileError } = await db
+        .from("user_profiles")
+        .select("id, role_flags")
+        .eq("id", userId)
+        .limit(1);
+
+      if (profileError) throw profileError;
+
+      const profiles = (profileData ?? []) as unknown as AdminProfile[];
+      const profile = profiles[0] ?? null;
+      const flags = profile?.role_flags;
+      const isAdmin = Array.isArray(flags) && flags.includes("admin");
+
+      if (!profile || !isAdmin) {
+        setAdminId("");
+        setItems([]);
+        setPhase("denied");
+        return;
+      }
+
+      setAdminId(userId);
+
+      const { data: queueData, error: queueError } = await db
+        .from("verification_submissions")
+        .select(
+          "*, user_profiles(full_name, faculty, university_email)",
+        )
+        .eq("status", "pending")
+        .order("created_at", { ascending: true });
+
+      if (queueError) throw queueError;
+
+      setItems((queueData ?? []) as unknown as QueueItem[]);
+      setPhase("ready");
+    } catch (error) {
+      console.error("Failed to load verification queue:", error);
+      setItems([]);
+      setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
+      setPhase("error");
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function review(item: QueueItem, decision: Decision) {
+    let rejectionReason: string | null = null;
+
+    if (decision === "rejected") {
+      const input = window.prompt("اكتب سبب الرفض — هيظهر للمستخدم");
+      if (input === null) return;
+      rejectionReason = input.trim();
+      if (!rejectionReason) {
+        setActionError("لازم تكتب سبب واضح للرفض.");
+        setNotice("");
+        return;
+      }
+    }
+
+    setBusyId(item.id);
+    setActionError("");
+    setNotice("");
+
+    try {
+      if (preview) {
+        setItems((current) => current.filter((row) => row.id !== item.id));
+        setNotice(
+          decision === "approved"
+            ? "تمت الموافقة في المعاينة — من غير حفظ على قاعدة البيانات."
+            : "تم الرفض في المعاينة — من غير حفظ على قاعدة البيانات.",
+        );
+        return;
+      }
+
+      const db = getDb();
+      if (!db || !adminId) throw new Error("Admin session unavailable");
+
+      let shouldVerifyDriver = false;
+
+      if (
+        decision === "approved" &&
+        (item.submission_type === "driver_license" ||
+          item.submission_type === "vehicle_registration")
+      ) {
+        const otherType =
+          item.submission_type === "driver_license"
+            ? "vehicle_registration"
+            : "driver_license";
+
+        const { data: otherData, error: otherError } = await db
+          .from("verification_submissions")
+          .select("id")
+          .eq("user_id", item.user_id)
+          .eq("submission_type", otherType)
+          .eq("status", "approved")
+          .limit(1);
+
+        if (otherError) throw otherError;
+        shouldVerifyDriver = Array.isArray(otherData) && otherData.length > 0;
+      }
+
+      const { error: reviewError } = await db
+        .from("verification_submissions")
+        .update({
+          status: decision,
+          reviewed_by: adminId,
+          reviewed_at: new Date().toISOString(),
+          rejection_reason:
+            decision === "rejected" ? rejectionReason : null,
+        })
+        .eq("id", item.id)
+        .eq("status", "pending");
+
+      if (reviewError) throw reviewError;
+
+      if (decision === "approved" && item.submission_type === "student_id") {
+        const { error: studentError } = await db
+          .from("user_profiles")
+          .update({ student_status: "verified" })
+          .eq("id", item.user_id);
+
+        if (studentError) throw studentError;
+      }
+
+      if (decision === "approved" && shouldVerifyDriver) {
+        const { error: driverError } = await db
+          .from("user_profiles")
+          .update({ driver_status: "verified" })
+          .eq("id", item.user_id);
+
+        if (driverError) throw driverError;
+      }
+
+      setItems((current) => current.filter((row) => row.id !== item.id));
+      setNotice(
+        decision === "approved"
+          ? shouldVerifyDriver
+            ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا."
+            : "تمت الموافقة على الطلب بنجاح."
+          : "تم رفض الطلب وتسجيل سبب الرفض.",
+      );
+    } catch (error) {
+      console.error("Failed to review verification:", error);
+      setActionError(
+        "المراجعة ما اتكملتش. حدّث الصفحة واتأكد من حالة الطلب قبل ما تجرّب تاني.",
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <main
+      dir="rtl"
+      className="min-h-screen bg-[#F6F7F9] px-4 py-6 text-[15px] leading-relaxed text-[#111827]"
+    >
+      <div className="mx-auto max-w-[430px] space-y-4">
+        <header className="space-y-2">
+          <div className="flex items-center justify-between gap-4">
+            <p className="font-bold text-[#3B82F6]">FareShare</p>
+            {phase === "ready" && (
+              <span className="rounded-full bg-[#EFF6FF] px-4 py-2 text-sm font-bold text-[#3B82F6]">
+                لوحة الأدمن
+              </span>
+            )}
+          </div>
+          <h1 className="text-2xl font-extrabold text-[#111827]">
+            مراجعة التوثيقات
+          </h1>
+          <p className="text-[#6B7280]">
+            راجع مستندات الطلبة والسواقين قبل تفعيل حساباتهم.
+          </p>
+        </header>
+
+        {phase === "loading" && (
+          <section
+            className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm"
+            aria-busy="true"
+          >
+            <p className="font-bold text-[#6B7280]">
+              بنحمّل طلبات التوثيق…
+            </p>
+          </section>
+        )}
+
+        {phase === "denied" && (
+          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <h2 className="text-xl font-extrabold text-[#111827]">
+              الصفحة دي للأدمن بس
+            </h2>
+            <p className="mt-2 text-[#6B7280]">
+              سجّل الدخول بحساب أدمن عشان تقدر تشوف الطلبات وتراجعها.
+            </p>
+          </section>
+        )}
+
+        {phase === "error" && (
+          <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <p role="alert" className="font-bold text-[#DC2626]">
+              {loadError}
+            </p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="min-h-[48px] w-full rounded-xl bg-[#3B82F6] py-3 font-bold text-white transition active:scale-[0.98]"
+            >
+              حاول تاني
+            </button>
+          </section>
+        )}
+
+        {phase === "ready" && (
+          <>
+            {preview && (
+              <aside className="rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-4 text-[#D97706]">
+                <p className="font-bold">وضع المعاينة</p>
+                <p>
+                  قاعدة البيانات مش متصلة، فبنعرض بيانات تجريبية. أي موافقة أو
+                  رفض هنا مش بيتحفظ.
+                </p>
+              </aside>
+            )}
+
+            <div className="flex items-center justify-between gap-4">
+              <span className="rounded-full bg-white px-4 py-2 font-bold text-[#111827] shadow-sm">
+                {items.length} طلب مستني
+              </span>
+              <button
+                type="button"
+                onClick={() => void load()}
+                disabled={busyId !== null}
+                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:opacity-50"
+              >
+                تحديث
+              </button>
+            </div>
+
+            {actionError && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 font-bold text-[#DC2626]"
+              >
+                {actionError}
+              </p>
+            )}
+
+            {notice && (
+              <p
+                role="status"
+                className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 font-bold text-[#16A34A]"
+              >
+                {notice}
+              </p>
+            )}
+
+            {items.length === 0 ? (
+              <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+                <h2 className="text-xl font-extrabold text-[#111827]">
+                  مفيش طلبات مستنية
+                </h2>
+                <p className="mt-2 text-[#6B7280]">
+                  كل طلبات التوثيق الحالية اتمراجعت.
+                </p>
+              </section>
+            ) : (
+              <section className="space-y-4" aria-label="طلبات التوثيق المعلقة">
+                {items.map((item) => {
+                  const profile = getJoinedProfile(item);
+                  const isBusy = busyId === item.id;
+
+                  return (
+                    <article
+                      key={item.id}
+                      className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h2 className="text-lg font-extrabold text-[#111827]">
+                            {TYPE_LABELS[item.submission_type] ??
+                              "مستند توثيق"}
+                          </h2>
+                          <span className="rounded-full bg-[#FFF7ED] px-4 py-2 text-sm font-bold text-[#D97706]">
+                            قيد المراجعة
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-bold text-[#111827]">
+                            {profile?.full_name || "مستخدم بدون اسم"}
+                          </p>
+                          <p className="text-[#6B7280]">
+                            {profile?.faculty || "الكلية غير مسجلة"}
+                          </p>
+                          {profile?.university_email && (
+                            <p
+                              dir="ltr"
+                              className="break-all text-left text-[#6B7280]"
+                            >
+                              {profile.university_email}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <dl className="space-y-2 rounded-xl bg-[#F6F7F9] p-4">
+                        <div>
+                          <dt className="font-bold text-[#6B7280]">
+                            مفتاح المستند
+                          </dt>
+                          <dd
+                            dir="ltr"
+                            className="break-all text-left font-mono text-xs text-[#111827]"
+                          >
+                            {item.s3_object_key || "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-bold text-[#6B7280]">
+                            تاريخ التقديم
+                          </dt>
+                          <dd className="text-[#111827]">
+                            {formatDate(item.created_at)}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId !== null}
+                          onClick={() => void review(item, "approved")}
+                          className="min-h-[48px] rounded-xl bg-[#3B82F6] py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                        >
+                          {isBusy ? "بنحفظ…" : "موافقة"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId !== null}
+                          onClick={() => void review(item, "rejected")}
+                          className="min-h-[48px] rounded-xl border border-[#DC2626] bg-white py-3 font-bold text-[#DC2626] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                        >
+                          رفض
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
