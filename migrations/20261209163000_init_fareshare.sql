@@ -3,7 +3,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto" WITH SCHEMA extensions CASCADE;
 
 CREATE OR REPLACE FUNCTION public.current_auth_user_id()
 RETURNS TEXT LANGUAGE sql STABLE AS $$
-  SELECT NULLIF(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '');
+  SELECT auth.uid();
 $$;
 
 CREATE TABLE public.campuses (
@@ -26,7 +26,7 @@ CREATE TABLE public.campus_meetup_points (
 );
 
 CREATE TABLE public.user_profiles (
-  user_id TEXT PRIMARY KEY REFERENCES public."user"(id) ON DELETE CASCADE,
+  user_id TEXT PRIMARY KEY REFERENCES auth."user"(id) ON DELETE CASCADE,
   campus_id UUID NOT NULL REFERENCES public.campuses(id),
   full_name TEXT NOT NULL,
   university_email TEXT UNIQUE,
