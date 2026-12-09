@@ -112,7 +112,7 @@ function AuthForm() {
           <button
             key={m}
             type="button"
-            onClick={() => setMode(m)}
+            onClick={() => { setMode(m); setError(null); setNotice(null); }}
             className={`rounded-xl py-2.5 font-bold transition ${
               mode === m ? "bg-white text-[#3B82F6] shadow-sm" : "text-[#6B7280]"
             }`}
@@ -172,6 +172,11 @@ function AuthForm() {
             required
             minLength={8}
           />
+          {mode === "signup" && (
+            <p className="mt-1.5 text-xs leading-5 text-[#6B7280]">
+              كلمة السر لازم تكون ٨ حروف على الأقل.
+            </p>
+          )}
           {mode === "signin" && (
             <button
               type="button"

@@ -637,7 +637,7 @@ function MatchesContent() {
             <h2 className="mt-6 text-2xl font-black">لسه مفيش مشوار مناسب</h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
               الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو مستعجل،
-              افتح لوبي تقسيم جديد والناس ت join معاك.
+              افتح لوبي تقسيم جديد والناس تنضم ليك.
             </p>
             <button
               type="button"

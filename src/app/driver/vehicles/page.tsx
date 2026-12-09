@@ -594,7 +594,7 @@ export default function DriverVehiclesPage() {
               محتاجين تسجيل الدخول
             </h2>
             <p className="mt-2 text-[#6B7280]">
-              سجّل دخولك الأول عشان تقدر تضيف عربياتك وتستلم مستحقاتك.
+              سجّل دخولك الأول عشان تقدر تضيف عربياتك وتتابع مستحقاتك من الركّاب.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/driver/vehicles"

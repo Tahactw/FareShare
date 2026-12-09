@@ -200,6 +200,22 @@ export default function NewCommutePage() {
       }
     } catch {
       // A malformed or unavailable draft should never block creating a trip.
+      // Deep links from the home page (destination chips, drive CTA) win over the draft.
+      const params = new URLSearchParams(window.location.search);
+      const destParam = params.get('dest');
+      const paramCorridor = destParam
+        ? CORRIDORS.find((corridor) => corridor.label === destParam)
+        : undefined;
+      if (paramCorridor) {
+        setDestination(paramCorridor.label);
+        setSelectedCorridor(paramCorridor.label);
+        setDestinationPoint(
+          `POINT(${paramCorridor.lng} ${paramCorridor.lat})`,
+        );
+      }
+      if (params.get('mode') === 'drive') {
+        setMode('driver_carpool');
+      }
     } finally {
       try {
         window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
@@ -418,7 +434,7 @@ export default function NewCommutePage() {
 
         {missingOnboarding && (
           <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
-            <p>لسه محتاجين نعرف جامعتك وحسابك قبل ما تبدأ مشوار حقيقي.</p>
+            <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
               className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
@@ -597,7 +613,9 @@ export default function NewCommutePage() {
                 <p className="mt-2 text-xs leading-5 text-slate-500">
                   ينفع تختار معاد محاضرة أو أي معاد جاي يناسب مشوارك.
                 </p>
-                {customDepartureAt && (
+                {customDepartureAt &&
+                  !Number.isNaN(new Date(customDepartureAt).getTime()) &&
+                  new Date(customDepartureAt).getTime() > Date.now() && (
                   <p className="mt-2 text-sm font-bold text-[#2563EB]">
                     المعاد اللي اخترته:{" "}
                     {new Intl.DateTimeFormat("ar-EG", {

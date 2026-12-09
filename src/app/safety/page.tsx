@@ -14,6 +14,7 @@ type ReportCategory =
   | "harassment"
   | "fare_dispute"
   | "vehicle_mismatch"
+  | "data_request"
   | "other";
 
 type ReportSeverity = "low" | "medium" | "high" | "critical";
@@ -24,6 +25,7 @@ const categoryOptions: Array<{ value: ReportCategory; label: string }> = [
   { value: "harassment", label: "تحرش أو إزعاج" },
   { value: "fare_dispute", label: "خلاف على الحساب" },
   { value: "vehicle_mismatch", label: "العربية مش مطابقة للبيانات" },
+  { value: "data_request", label: "طلب حذف أو تصدير بياناتي" },
   { value: "other", label: "حاجة تانية" },
 ];
 
@@ -192,6 +194,7 @@ export default function SafetyPage() {
               <select
                 id="report-category"
                 value={category}
+                disabled={!preview && reporterId === null}
                 onChange={(event) =>
                   setCategory(event.target.value as ReportCategory)
                 }
@@ -205,6 +208,7 @@ export default function SafetyPage() {
               </select>
             </div>
 
+            {category !== "data_request" && (
             <div>
               <label htmlFor="report-severity" className="mb-2 block font-bold">
                 درجة الخطورة
@@ -212,6 +216,7 @@ export default function SafetyPage() {
               <select
                 id="report-severity"
                 value={severity}
+                disabled={!preview && reporterId === null}
                 onChange={(event) =>
                   setSeverity(event.target.value as ReportSeverity)
                 }
@@ -224,6 +229,7 @@ export default function SafetyPage() {
                 ))}
               </select>
             </div>
+            )}
 
             <div>
               <label
@@ -235,6 +241,7 @@ export default function SafetyPage() {
               <textarea
                 id="report-description"
                 value={description}
+                disabled={!preview && reporterId === null}
                 onChange={(event) => setDescription(event.target.value)}
                 rows={6}
                 maxLength={2000}
