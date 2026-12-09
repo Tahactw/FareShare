@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
-import { Car, Home, Compass, Wallet, User } from "lucide-react";
+import { Home, Compass, Wallet, User } from "lucide-react";
 import HeaderNav from "@/components/HeaderNav";
+import LottiePlayer from "@/components/LottiePlayer";
 import "./globals.css";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -19,6 +21,13 @@ export const metadata: Metadata = {
   description: "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
   applicationName: "فير شير",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/icon-180.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
@@ -48,8 +57,15 @@ export default function RootLayout({
                 className="tap inline-flex items-center gap-2 rounded-xl px-1 text-xl font-bold text-slate-950"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3B82F6] text-white">
-                  <Car className="h-5 w-5" strokeWidth={2.2} />
+                <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-xl">
+                  <Image
+                    src="/icons/icon-512.png"
+                    alt=""
+                    width={72}
+                    height={72}
+                    priority
+                    className="h-full w-full scale-110 object-cover"
+                  />
                 </span>
                 فير شير
               </Link>
@@ -64,7 +80,7 @@ export default function RootLayout({
             <Suspense
               fallback={
                 <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
-                  <span className="h-9 w-9 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
+                  <LottiePlayer src="/lottie/logo-loading.json" className="h-20 w-20" />
                 </div>
               }
             >

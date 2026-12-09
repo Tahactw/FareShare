@@ -1,16 +1,14 @@
+import LottiePlayer from "@/components/LottiePlayer";
+
 export default function Loading() {
   return (
-    <div className="px-5 py-8 md:px-8" aria-label="بنحمّل الصفحة">
-      <div className="animate-pulse space-y-5">
-        <div className="space-y-3">
-          <div className="h-4 w-28 rounded bg-slate-200" />
-          <div className="h-8 w-2/3 rounded-xl bg-slate-200" />
-          <div className="h-4 w-1/2 rounded bg-slate-100" />
-        </div>
-        <div className="h-36 rounded-3xl bg-slate-100" />
-        <div className="h-36 rounded-3xl bg-slate-100" />
-        <div className="h-12 rounded-2xl bg-slate-200" />
-      </div>
+    <div
+      className="flex min-h-[60dvh] flex-col items-center justify-center px-5 py-10"
+      aria-label="بنحمّل الصفحة"
+    >
+      <LottiePlayer src="/lottie/logo-loading.json" className="h-36 w-36" />
+      <p className="mt-2 text-xl font-black text-slate-900">فير شير</p>
+      <p className="mt-1 text-sm font-semibold text-slate-500">بنجهّز رحلاتك...</p>
     </div>
   );
 }
