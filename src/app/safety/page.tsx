@@ -279,31 +279,19 @@ export default function SafetyPage() {
             disabled={
               !ready || submitting || (!preview && reporterId === null)
             }
-            className="mt-4 min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-4 min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
           >
             {submitting ? "بنبعت البلاغ..." : "ابعت البلاغ للمراجعة"}
           </button>
-          {!preview && reporterId === null && (
-            <p className="mt-3 text-center text-sm text-[#6B7280]">
-              لازم{" "}
-              <Link
-                href="/auth?mode=signin&redirect=/safety"
-                className="font-bold text-[#3B82F6]"
-              >
-                تسجل دخول
-              </Link>{" "}
-              الأول عشان تقدر تبعت بلاغ.
-            </p>
-          )}
         </form>
 
         <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="mb-2 font-extrabold">إزاي بنتعامل مع البلاغات؟</h2>
           <p className="text-[#6B7280]">
-            كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، الحساب
-            المخالف بيتقيّد أو بيقف خالص حسب خطورة المخالفة، والتغيّب المتكرر
-            عن الرحلات من غير إشعار بيأثر على حسابك برضه. ولو في خطر فوري،
-            استخدم أرقام الطوارئ فوق قبل أي حاجة.
+            كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، بنقيّد
+            حساب المخالف أو بنوقفه خالص، حسب خطورة اللي عمله. ولو اتغيّبت
+            عن رحلات اتفقت عليها كذا مرة من غير ما تعتذر، ده بيأثر على
+            حسابك برضه. ولو في خطر فوري، استخدم أرقام الطوارئ فوق قبل أي حاجة.
           </p>
         </section>
       </div>

@@ -40,7 +40,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={plexArabic.variable}>
       <body>
-        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#F6F7F9] md:max-w-4xl lg:max-w-6xl">
+        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#F6F7F9] md:max-w-4xl lg:max-w-7xl">
           <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
               <Link

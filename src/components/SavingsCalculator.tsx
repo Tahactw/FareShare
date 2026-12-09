@@ -41,30 +41,8 @@ function SliderField({
   icon,
   onChange,
 }: SliderFieldProps) {
-  const [draft, setDraft] = useState(String(value));
-  const displayValue = new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1 }).format(value);
-
-  useEffect(() => {
-    setDraft(String(value));
-  }, [value]);
-
-  const normaliseValue = (nextValue: number) => {
-    const clamped = Math.min(max, Math.max(min, nextValue));
-    return Math.round(clamped / step) * step;
-  };
-
-  const commitDraft = () => {
-    const parsedValue = Number(draft);
-
-    if (!draft.trim() || !Number.isFinite(parsedValue)) {
-      setDraft(String(value));
-      return;
-    }
-
-    const nextValue = normaliseValue(parsedValue);
-    onChange(nextValue);
-    setDraft(String(nextValue));
-  };
+  const fmt = (n: number) =>
+    new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 1 }).format(n);
 
   return (
     <div className="space-y-3">
@@ -83,36 +61,9 @@ function SliderField({
         </label>
 
         <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
-          <input
-            type="number"
-            aria-label={`${label} بالأرقام`}
-            dir="ltr"
-            min={min}
-            max={max}
-            step={step}
-            value={draft}
-            onChange={(event) => {
-              const rawValue = event.target.value;
-              const parsedValue = event.target.valueAsNumber;
-
-              setDraft(rawValue);
-
-              if (
-                Number.isFinite(parsedValue) &&
-                parsedValue >= min &&
-                parsedValue <= max
-              ) {
-                onChange(normaliseValue(parsedValue));
-              }
-            }}
-            onBlur={commitDraft}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.currentTarget.blur();
-              }
-            }}
-            className="w-16 bg-transparent text-center text-sm font-bold text-[#111827] outline-none"
-          />
+          <span className="min-w-8 text-center text-sm font-bold text-[#111827]">
+            {fmt(value)}
+          </span>
           <span className="whitespace-nowrap text-xs font-medium text-[#6B7280]">
             {unit}
           </span>
@@ -127,7 +78,7 @@ function SliderField({
         max={max}
         step={step}
         value={value}
-        aria-valuetext={`${value} ${unit}`}
+        aria-valuetext={`${fmt(value)} ${unit}`}
         onChange={(event) => onChange(Number(event.target.value))}
         className="h-2 w-full cursor-pointer accent-[#3B82F6] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#3B82F6]"
       />
@@ -137,8 +88,8 @@ function SliderField({
         aria-hidden="true"
         className="flex items-center justify-between text-xs font-medium text-[#6B7280]"
       >
-        <span>{min}</span>
-        <span>{max}</span>
+        <span>{fmt(min)}</span>
+        <span>{fmt(max)}</span>
       </div>
     </div>
   );

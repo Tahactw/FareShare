@@ -583,6 +583,7 @@ export default function NewCommutePage() {
                 <input
                   id="custom-departure"
                   type="datetime-local"
+                  lang="ar-EG"
                   dir="ltr"
                   value={customDepartureAt}
                   onChange={(event) =>

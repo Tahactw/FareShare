@@ -374,7 +374,7 @@ export default function DriverEarningsPage() {
       <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-bold text-[#3B82F6]">حساب السائق</p>
+            <p className="font-bold text-[#3B82F6]">فير شير للسائقين</p>
             <h1 className="mt-2 text-2xl font-extrabold text-[#111827]">
               فلوسي ومستحقاتي
             </h1>
@@ -382,14 +382,16 @@ export default function DriverEarningsPage() {
              تابع اللي استلمته واللي لسه في الطريق ليك.
             </p>
           </div>
-          <button
-            type="button"
-            className={`${secondaryButtonClassName} shrink-0`}
-            onClick={() => void loadPage()}
-            disabled={loading}
-          >
-            تحديث
-          </button>
+          {userId ? (
+            <button
+              type="button"
+              className={`${secondaryButtonClassName} shrink-0`}
+              onClick={() => void loadPage()}
+              disabled={loading}
+            >
+              تحديث
+            </button>
+          ) : null}
         </header>
 
         {isPreview ? <PreviewNotice /> : null}

@@ -2,6 +2,7 @@
 
 
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 
@@ -170,11 +171,7 @@ export default function HomePage() {
             <Link
               key={destination}
               href={`/commute/new?dest=${encodeURIComponent(destination)}`}
-              className={`tap inline-flex items-center rounded-full border px-4 py-2.5 text-sm font-bold shadow-sm transition active:scale-[0.98] ${
-                mode === "ride"
-                  ? "border-sky-100 bg-white text-sky-800 hover:border-sky-300 hover:bg-sky-50"
-                  : "border-emerald-100 bg-white text-emerald-800 hover:border-emerald-300 hover:bg-emerald-50"
-              }`}
+              className="tap inline-flex items-center rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
             >
               {destination}
             </Link>
@@ -190,6 +187,13 @@ export default function HomePage() {
             </h2>
             <p className="mt-1 text-xs text-slate-500">الأقرب في المعاد هيطلع الأول</p>
           </div>
+          <Link
+            href="/commute/new"
+            className="tap inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#3B82F6] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#2563EB] active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            مشوار جديد
+          </Link>
         </div>
 
         {previewMode ? (
@@ -301,4 +305,5 @@ export default function HomePage() {
       </section>
     </div>
   );
+
 }

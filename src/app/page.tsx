@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Footer from "@/components/Footer";
 import {
   Car,
   Users,
@@ -145,11 +146,7 @@ export default function LandingPage() {
         </p>
       </section>
 
-      <footer className="mt-9 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-slate-500">
-        <Link href="/terms" className="font-semibold hover:text-[#2563EB]">شروط الاستخدام</Link>
-        <Link href="/privacy" className="font-semibold hover:text-[#2563EB]">سياسة الخصوصية</Link>
-        <Link href="/safety" className="font-semibold hover:text-[#2563EB]">الأمان</Link>
-      </footer>
+      <Footer />
     </div>
   );
 }
