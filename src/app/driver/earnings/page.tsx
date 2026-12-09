@@ -8,7 +8,6 @@ import {
   getDb,
   type Settlement,
   type Trip,
-  type UserProfile,
 } from "@/lib/backend";
 
 type SettlementRecord = Pick<
@@ -24,10 +23,17 @@ type SettlementRecord = Pick<
   | "payee_confirmed_at"
 > & {
   created_at?: string | null;
+  // Payer name via embedded join: a direct user_profiles read returns only
+  // the caller's own row under RLS, so every other payer would fall back
+  // to «مستخدم FareShare». The embedded join resolves cross-user names
+  // (same pattern as the lobby/summary, proven in Round 14).
+  user_profiles?:
+    | { full_name?: string | null }
+    | { full_name?: string | null }[]
+    | null;
 };
 
 type TripBrief = Pick<Trip, "id" | "destination_label">;
-type PayerBrief = Pick<UserProfile, "user_id" | "full_name">;
 
 type SettlementView = {
   id: string;
@@ -229,9 +235,12 @@ export default function DriverEarningsPage() {
     }
 
     try {
+      // Payer names come from the embedded join on settlements.payer_id:
+      // settlements has two FKs to user_profiles (payer + payee), so the
+      // FK name is required for PostgREST to disambiguate the embed.
       const settlementsResult = await db
         .from("settlements")
-        .select("*")
+        .select("*, user_profiles!settlements_payer_id_fkey(full_name)")
         .eq("payee_id", localUserId)
         .order("created_at", { ascending: false });
 
@@ -251,19 +260,24 @@ export default function DriverEarningsPage() {
         ),
       );
 
-      const payerIds = Array.from(
-        new Set(
-          rows
-            .map((row) => row.payer_id)
-            .filter(
-              (id): id is string =>
-                typeof id === "string" && id.length > 0,
-            ),
-        ),
-      );
-
       const destinationByTrip = new Map<string, string>();
       const payerNameById = new Map<string, string>();
+
+      // Names resolve through the embedded join (cross-user, proven in
+      // Round 14 for the same pattern); a direct user_profiles read here
+      // would return only the driver's own row under RLS.
+      for (const row of rows) {
+        const embedded = Array.isArray(row.user_profiles)
+          ? row.user_profiles[0]
+          : row.user_profiles;
+        if (
+          typeof row.payer_id === "string" &&
+          row.payer_id.length > 0 &&
+          embedded?.full_name
+        ) {
+          payerNameById.set(row.payer_id, embedded.full_name);
+        }
+      }
 
       if (tripIds.length > 0) {
         const tripsResult = await db
@@ -277,22 +291,6 @@ export default function DriverEarningsPage() {
         for (const trip of trips) {
           if (trip.destination_label) {
             destinationByTrip.set(trip.id, trip.destination_label);
-          }
-        }
-      }
-
-      if (payerIds.length > 0) {
-        const payersResult = await db
-          .from("user_profiles")
-          .select("user_id,full_name")
-          .in("user_id", payerIds);
-
-        if (payersResult.error) throw payersResult.error;
-
-        const payers = (payersResult.data ?? []) as unknown as PayerBrief[];
-        for (const payer of payers) {
-          if (payer.full_name) {
-            payerNameById.set(payer.user_id, payer.full_name);
           }
         }
       }
@@ -376,9 +374,19 @@ export default function DriverEarningsPage() {
           })
           .eq("id", settlementId)
           .eq("payee_id", userId)
-          .eq("status", "payer_sent");
+          .eq("status", "payer_sent")
+          .select("id");
 
         if (result.error) throw result.error;
+
+        // The update matches zero rows when the settlement was already
+        // confirmed or its status changed (e.g. a second tab confirmed
+        // it). Without .select() that silent no-op looked like success.
+        if (!result.data || result.data.length === 0) {
+          setError("التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة.");
+          setSelectedSettlement(null);
+          return;
+        }
       }
 
       setSettlements((current) =>

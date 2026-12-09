@@ -361,17 +361,18 @@ export default function PublicTripTrackingPage() {
               </div>
             )}
 
-            <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-              <h2 className="mb-4 text-lg font-extrabold">الرحلة وصلت لفين؟</h2>
+            {/* No timeline for a cancelled trip: marking step 1 complete
+                while the trip is cancelled contradicts the red notice above. */}
+            {!cancelled && (
+              <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <h2 className="mb-4 text-lg font-extrabold">الرحلة وصلت لفين؟</h2>
 
-              <div>
-                {timelineSteps.map((step, index) => {
-                  const completed = cancelled
-                    ? index === 0
-                    : index <= activeIndex;
-                  const current = !cancelled && index === activeIndex;
+                <div>
+                  {timelineSteps.map((step, index) => {
+                    const completed = index <= activeIndex;
+                    const current = index === activeIndex;
 
-                  return (
+                    return (
                     <div key={step.title} className="flex gap-4">
                       <div className="flex w-8 shrink-0 flex-col items-center">
                         <span
@@ -386,7 +387,7 @@ export default function PublicTripTrackingPage() {
                         {index < timelineSteps.length - 1 && (
                           <span
                             className={`w-0.5 flex-1 ${
-                              !cancelled && index < activeIndex
+                              index < activeIndex
                                 ? "bg-[#3B82F6]"
                                 : "bg-gray-200"
                             }`}
@@ -411,10 +412,11 @@ export default function PublicTripTrackingPage() {
                         </p>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            </section>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#6B7280] shadow-sm">
               الصفحة دي للمتابعة بس، ومش بتعرض موقع مباشر للعربية أو بيانات
