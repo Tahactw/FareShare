@@ -60,7 +60,7 @@ function SliderField({
           <span>{label}</span>
         </label>
 
-        <div className="flex shrink-0 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
+        <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#EBF3FF] px-3 py-1.5">
           <span className="min-w-8 text-center text-sm font-bold text-[#111827]">
             {fmt(value)}
           </span>
@@ -220,28 +220,27 @@ export default function SavingsCalculator() {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl bg-[#3B82F6] p-6 text-white shadow-[0_14px_30px_rgba(59,130,246,0.22)]">
+          <div className="relative overflow-hidden rounded-2xl bg-[#D9F7E8] p-6 text-emerald-950 shadow-[0_14px_30px_rgba(16,185,129,0.18)]">
             <div
               aria-hidden="true"
-              className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/10"
+              className="absolute -left-8 -top-10 h-32 w-32 rounded-full bg-white/40"
             />
             <div className="relative flex items-center justify-between gap-4">
-              <p className="text-base font-semibold text-blue-50">
-                توفيرك في الشهر
+              <p className="text-base font-semibold text-emerald-800">
+                توفيرك المتوقع في الشهر
               </p>
-              <PiggyBank
-                className="h-7 w-7 text-blue-100"
-                aria-hidden="true"
-              />
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0E9F6E] text-white">
+                <PiggyBank className="h-6 w-6" aria-hidden="true" />
+              </span>
             </div>
             <p className="relative mt-3 flex flex-wrap items-baseline gap-3">
               <span className="text-4xl font-extrabold tracking-tight sm:text-5xl">
                 {formatWholeEgp(savingPerMonth)}
               </span>
-              <span className="text-lg font-bold text-blue-100">ج.م</span>
+              <span className="text-lg font-bold text-emerald-700">ج.م</span>
             </p>
-            <p className="relative mt-3 text-sm leading-6 text-blue-50">
-              توفيرك مقارنة بإنك تروح وترجع لوحدك.
+            <p className="relative mt-3 text-sm leading-6 text-emerald-800">
+              مقارنة بتكلفة المواصلات الفردية أو البنزين لوحدك.
             </p>
           </div>
 

@@ -7,6 +7,10 @@ import {
   UserCheck,
   MapPin,
   MessagesSquare,
+  GraduationCap,
+  AtSign,
+  BadgeCheck,
+  ChevronDown,
 } from "lucide-react";
 import SavingsCalculator from "@/components/SavingsCalculator";
 import LandingCtas from "@/components/LandingCtas";
@@ -56,9 +60,13 @@ const faqs = [
 export default function LandingPage() {
   return (
     <div className="px-5 pb-10 pt-7 md:px-8">
-      <section className="rounded-[2rem] bg-[#3B82F6] px-6 py-9 text-white shadow-lg shadow-blue-600/20 md:px-10 md:py-12">
-        <span className="inline-flex rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-blue-50">
-          منصة مشاوير طلبة جامعة هليوبوليس
+      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B63E5] via-[#2B7FFF] to-[#3B82F6] px-6 py-9 text-white shadow-lg shadow-blue-600/25 md:px-10 md:py-12">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-[#8B5CF6]/20" />
+        <div className="relative">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-blue-50">
+          <GraduationCap className="h-4 w-4" strokeWidth={2} />
+          حصريًا لطلبة جامعة هليوبوليس
         </span>
         <h1 className="mt-5 max-w-xl text-4xl font-bold leading-[1.35] tracking-tight md:text-5xl md:leading-[1.3]">
           متدفعش تمن المشوار لوحدك
@@ -68,6 +76,7 @@ export default function LandingPage() {
           وفلوسك تفضل في جيبك.
         </p>
         <LandingCtas />
+        </div>
       </section>
 
       <Reveal>
@@ -76,6 +85,9 @@ export default function LandingPage() {
         <h2 id="how-it-helps" className="mt-1 text-2xl font-bold">
           فير شير بيوفّر عليك إزاي؟
         </h2>
+        <p className="mt-1.5 text-sm leading-7 text-slate-500">
+          سواء معاك عربية أو بتدور على توصيلة مريحة، الكل كسبان.
+        </p>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -90,6 +102,10 @@ export default function LandingPage() {
                   قبل ما تركب وكل واحد بيدفع نصيبه بس.
                 </p>
               </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">سعر واضح مقدمًا</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">مواعيد مظبوطة</span>
             </div>
           </article>
 
@@ -106,6 +122,10 @@ export default function LandingPage() {
                 </p>
               </div>
             </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">غطي مصاريف البنزين</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">صحاب في الطريق</span>
+            </div>
           </article>
         </div>
       </section>
@@ -114,6 +134,9 @@ export default function LandingPage() {
       <Reveal>
       <section className="mt-9" aria-labelledby="how-it-works">
         <h2 id="how-it-works" className="text-2xl font-bold">بيشتغل إزاي؟</h2>
+        <p className="mt-1.5 text-sm leading-7 text-slate-500">
+          ٣ خطوات بسيطة وتكون جاهز لأول مشوار مع صحابك.
+        </p>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {steps.map(({ Icon, title, text }, i) => (
             <article
@@ -124,8 +147,12 @@ export default function LandingPage() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
-                <span className="text-sm font-bold text-slate-400">
-                  خطوة {i + 1}
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
+                    i % 2 ? "bg-[#8B5CF6]" : "bg-[#2563EB]"
+                  }`}
+                >
+                  خطوة {new Intl.NumberFormat("ar-EG").format(i + 1)}
                 </span>
               </div>
               <h3 className="mt-3 font-bold">{title}</h3>
@@ -150,26 +177,52 @@ export default function LandingPage() {
       </Reveal>
 
       <Reveal>
-      <section className="mt-9 rounded-3xl bg-sky-50 p-6 text-center">
-        <ShieldCheck className="mx-auto h-8 w-8 text-[#2563EB]" strokeWidth={1.8} />
-        <p className="mt-2 font-bold text-sky-950">مجتمع صغير وآمن من صحابك</p>
+      <section className="mt-9 rounded-3xl bg-[#E4EBFF] p-6 text-center">
+        <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#2563EB]">
+          <ShieldCheck className="h-5 w-5" strokeWidth={2} />
+          أمانك أولويتنا
+        </p>
+        <p className="mt-2 text-xl font-bold text-sky-950">مجتمع صغير وآمن من صحابك</p>
         <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-sky-800">
           الحساب بإيميل الجامعة وإثبات طالب بيتراجع يدويًا، ونقطة التجمّع
           والتكلفة والمقاعد باينة قبل ما تتفق على أي مشوار.
         </p>
+        <div className="mx-auto mt-5 grid max-w-md gap-3 text-start">
+          <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF3FF] text-[#2563EB]">
+              <AtSign className="h-5 w-5" strokeWidth={2} />
+            </span>
+            <p className="font-bold text-slate-800">إيميل الجامعة فقط</p>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <BadgeCheck className="h-5 w-5" strokeWidth={2} />
+            </span>
+            <p className="font-bold text-slate-800">توثيق يدوي للطلاب</p>
+          </div>
+        </div>
       </section>
       </Reveal>
 
       <Reveal>
       <section className="mt-9" aria-labelledby="faq-title">
-        <h2 id="faq-title" className="text-2xl font-bold">أسئلة شائعة</h2>
+        <h2 id="faq-title" className="text-center text-2xl font-bold">أسئلة شائعة</h2>
+        <p className="mt-1.5 text-center text-sm leading-7 text-slate-500">
+          كل اللي محتاج تعرفه عن استخدام فير شير في جامعة هليوبوليس.
+        </p>
         <div className="mt-4 space-y-3">
           {faqs.map((faq) => (
             <details
               key={faq.q}
-              className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+              className="rounded-2xl bg-white p-4 shadow-sm"
             >
-              <summary className="cursor-pointer font-bold">{faq.q}</summary>
+              <summary className="flex cursor-pointer items-center justify-between gap-3 font-bold">
+                <span>{faq.q}</span>
+                <ChevronDown
+                  className="faq-chevron h-5 w-5 shrink-0 text-slate-400"
+                  strokeWidth={2}
+                />
+              </summary>
               <p className="mt-2 text-sm leading-7 text-slate-600">{faq.a}</p>
             </details>
           ))}

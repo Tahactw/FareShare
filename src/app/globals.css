@@ -143,5 +143,9 @@ body { background: var(--fs-bg); color: var(--fs-text); }
     .fs-pop-in {
       animation: fs-pop-in 320ms ease both;
     }
+
+    details[open ] .faq-chevron {
+      transform: rotate(180deg);
+    }
   }
 }
