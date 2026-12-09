@@ -435,7 +435,7 @@ export default function NewCommutePage() {
       const payload = {
         campus_id: campusId ?? 'preview-campus',
         user_id: activeUserId ?? 'preview-user',
-        mode_preference: role === 'driver_verified' ? mode : 'rider_split',
+        preferred_mode: role === 'driver_verified' ? mode : 'rider_split',
         destination_label: encodedDestinationLabel,
         destination_point: isGoingToCampus ? null : destinationPoint,
         departure_window_start: start.toISOString(),
