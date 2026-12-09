@@ -16,8 +16,10 @@
         "enabled": true,
         "requireEmailVerification": true
       },
-      "emailOtp": {
-        "enabled": true
+      "plugins": {
+        "emailOtp": {
+          "enabled": true
+        }
       }
     }
   }
