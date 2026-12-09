@@ -14,12 +14,7 @@
       "appName": "FareShare",
       "emailAndPassword": {
         "enabled": true,
-        "requireEmailVerification": true
-      },
-      "plugins": {
-        "emailOtp": {
-          "enabled": true
-        }
+        "requireEmailVerification": false
       }
     }
   }

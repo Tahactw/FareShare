@@ -33,8 +33,7 @@ export default function AuthPage() {
       if (mode === "signup") {
         const { error } = await auth.signUp.email({ email, password, name });
         if (error) throw new Error(error.message ?? "signup failed");
-        setNotice("اتعمل الحساب. بص على إيميلك الجامعي عشان تفعّل الحساب وبعدين سجّل دخول.");
-        setMode("signin");
+        router.push("/onboarding");
       } else {
         const { data, error } = await auth.signIn.email({ email, password });
         if (error) throw new Error(error.message ?? "signin failed");
