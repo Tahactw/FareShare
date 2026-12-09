@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronDown } from "lucide-react";
+
+type Faq = { q: string; a: string };
+
+/** FAQ accordion with smooth spring height animation (first item open). */
+export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
+  const [open, setOpen] = useState(0);
+
+  return (
+    <div className="mt-4 space-y-3">
+      {faqs.map((faq, i) => {
+        const isOpen = open === i;
+        return (
+          <div key={faq.q} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => setOpen(isOpen ? -1 : i)}
+              aria-expanded={isOpen}
+              className="flex w-full items-center justify-between gap-3 p-4 text-start font-bold"
+            >
+              <span>{faq.q}</span>
+              <motion.span
+                animate={{ rotate: isOpen ? 180 : 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                className="shrink-0 text-slate-400"
+              >
+                <ChevronDown className="h-5 w-5" strokeWidth={2} />
+              </motion.span>
+            </button>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  key="content"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 30 }}
+                >
+                  <p className="px-4 pb-4 text-sm leading-7 text-slate-600">
+                    {faq.a}
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

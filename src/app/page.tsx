@@ -10,11 +10,12 @@ import {
   GraduationCap,
   AtSign,
   BadgeCheck,
-  ChevronDown,
 } from "lucide-react";
 import SavingsCalculator from "@/components/SavingsCalculator";
 import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
+import FaqList from "@/components/FaqList";
+import HeroDecor from "@/components/HeroDecor";
 
 const steps = [
   {
@@ -61,8 +62,7 @@ export default function LandingPage() {
   return (
     <div className="px-5 pb-10 pt-7 md:px-8">
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B63E5] via-[#2B7FFF] to-[#3B82F6] px-6 py-9 text-white shadow-lg shadow-blue-600/25 md:px-10 md:py-12">
-        <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 rounded-full bg-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-10 h-64 w-64 rounded-full bg-[#8B5CF6]/20" />
+        <HeroDecor />
         <div className="relative">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-blue-50">
           <GraduationCap className="h-4 w-4" strokeWidth={2} />
@@ -210,23 +210,7 @@ export default function LandingPage() {
         <p className="mt-1.5 text-center text-sm leading-7 text-slate-500">
           كل اللي محتاج تعرفه عن استخدام فير شير في جامعة هليوبوليس.
         </p>
-        <div className="mt-4 space-y-3">
-          {faqs.map((faq) => (
-            <details
-              key={faq.q}
-              className="rounded-2xl bg-white p-4 shadow-sm"
-            >
-              <summary className="flex cursor-pointer items-center justify-between gap-3 font-bold">
-                <span>{faq.q}</span>
-                <ChevronDown
-                  className="faq-chevron h-5 w-5 shrink-0 text-slate-400"
-                  strokeWidth={2}
-                />
-              </summary>
-              <p className="mt-2 text-sm leading-7 text-slate-600">{faq.a}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList faqs={faqs} />
       </section>
       </Reveal>
 

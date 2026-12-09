@@ -53,8 +53,8 @@ export default function Reveal({
       ref={ref}
       style={{
         opacity: hidden ? 0 : 1,
-        transform: hidden ? "translateY(26px)" : "translateY(0)",
-        transition: `opacity 650ms ease ${delay}ms, transform 650ms ease ${delay}ms`,
+        transform: hidden ? "translateY(26px) scale(0.985)" : "translateY(0) scale(1)",
+        transition: `opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 700ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
       }}
     >
       {children}

@@ -1,5 +1,7 @@
 'use client';
 
+import { motion } from 'motion/react';
+
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Compass, Radar } from 'lucide-react';
@@ -549,14 +551,22 @@ function MatchesContent() {
           </div>
         ) : matches.length > 0 ? (
           <div className="space-y-4">
-            {matches.map((match) => {
+            {matches.map((match, matchIndex) => {
               const percentage = matchPercentage(match.score);
               const seats = Number(match.seats_available);
 
               return (
-                <article
+                <motion.article
                   key={match.trip_id}
-                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-emerald-200 sm:p-6"
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 260,
+                    damping: 28,
+                    delay: matchIndex * 0.07,
+                  }}
+                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 sm:p-6"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -585,42 +595,60 @@ function MatchesContent() {
                     </div>
                   </div>
 
-                  <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
-                    <div className="rounded-2xl bg-slate-50 p-3">
-                      <dt className="text-slate-500">التحرك</dt>
-                      <dd className="mt-1 font-bold leading-6">
-                        {formatDeparture(match.departure_window_start)}
-                      </dd>
+                  <div className="mt-5 flex gap-3">
+                    <div className="flex flex-col items-center pt-1.5" aria-hidden="true">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6]" />
+                      <span className="my-1 w-px flex-1 border-r border-dashed border-slate-300" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#8B5CF6]" />
                     </div>
-                    <div className="rounded-2xl bg-slate-50 p-3">
-                      <dt className="text-slate-500">الأماكن الفاضية</dt>
-                      <dd className="mt-1 font-bold">
-                        {seats === 1 ? 'مكان واحد' : `${seats} أماكن`}
-                      </dd>
+                    <div className="min-w-0 flex-1 space-y-3.5">
+                      <p className="text-sm font-bold leading-6">
+                        من جامعة هليوبوليس
+                        <span className="block text-xs font-semibold text-slate-500">
+                          التحرك {formatDeparture(match.departure_window_start)}
+                        </span>
+                      </p>
+                      <p className="text-sm font-bold leading-6">
+                        إلى {match.destination_label}
+                        <span className="block text-xs font-semibold text-slate-500">
+                          {seats < 1
+                            ? 'المشوار اتملى'
+                            : seats === 1
+                              ? 'متاح مكان واحد بس'
+                              : `متاح ${seats} أماكن`}
+                        </span>
+                      </p>
                     </div>
-                    <div className="rounded-2xl bg-slate-50 p-3">
-                      <dt className="text-slate-500">سعر المقعد</dt>
-                      <dd className="mt-1 font-bold">
-                        {match.price_per_seat_egp == null
-                          ? 'الحساب بعد المشوار'
-                          : `${Number(match.price_per_seat_egp)} ج.م`}
-                      </dd>
-                    </div>
-                  </dl>
+                    {seats > 0 ? (
+                      <span className="h-fit shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
+                        متاح {seats === 1 ? 'مكان' : `${seats} أماكن`}
+                      </span>
+                    ) : null}
+                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => void reserveSeat(match)}
-                    disabled={reservingId !== null || seats < 1}
-                    className="mt-5 w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {reservingId === match.trip_id
-                      ? 'بنحجز مكانك…'
-                      : seats < 1
-                        ? 'المشوار اتملى'
-                        : 'احجز مكانك'}
-                  </button>
-                </article>
+                  <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
+                    <div className="shrink-0">
+                      <p className="text-xs font-semibold text-slate-500">سعر المقعد</p>
+                      <p className="mt-0.5 text-xl font-black text-[#2563EB]">
+                        {match.price_per_seat_egp == null
+                          ? 'بعد المشوار'
+                          : `${Number(match.price_per_seat_egp)} ج.م`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void reserveSeat(match)}
+                      disabled={reservingId !== null || seats < 1}
+                      className="tap flex-1 rounded-2xl bg-[#3B82F6] px-5 py-3.5 font-black text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {reservingId === match.trip_id
+                        ? 'بنحجز مكانك…'
+                        : seats < 1
+                          ? 'المشوار اتملى'
+                          : 'احجز كرسي'}
+                    </button>
+                  </div>
+                </motion.article>
               );
             })}
           </div>

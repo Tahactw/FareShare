@@ -1,8 +1,10 @@
 "use client";
 
+import { motion } from "motion/react";
+
 
 import Link from "next/link";
-import { Car, Plus, ShieldCheck, Wallet } from "lucide-react";
+import { Car, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import { useUserRole } from "@/lib/useUserRole";
@@ -287,25 +289,35 @@ export default function HomePage() {
             type="button"
             aria-pressed={mode === "ride"}
             onClick={() => setMode("ride")}
-            className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
-              mode === "ride"
-                ? "bg-white text-sky-700 shadow-sm"
-                : "text-slate-600"
+            className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
+              mode === "ride" ? "text-sky-700" : "text-slate-600"
             }`}
           >
-            أركب وأقسّم
+            {mode === "ride" ? (
+              <motion.span
+                layoutId="homeModeThumb"
+                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            ) : null}
+            <span className="relative">أركب وأقسّم</span>
           </button>
           <button
             type="button"
             aria-pressed={mode === "drive"}
             onClick={() => setMode("drive")}
-            className={`tap rounded-xl px-2 text-sm font-extrabold transition ${
-              mode === "drive"
-                ? "bg-white text-sky-700 shadow-sm"
-                : "text-slate-600"
+            className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
+              mode === "drive" ? "text-sky-700" : "text-slate-600"
             }`}
           >
-            أسوق وأكسب
+            {mode === "drive" ? (
+              <motion.span
+                layoutId="homeModeThumb"
+                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            ) : null}
+            <span className="relative">أسوق وأكسب</span>
           </button>
         </div>
       ) : null}
@@ -324,16 +336,22 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2.5">
-          {DESTINATIONS.map((destination) => (
-            <Link
-              key={destination}
-              href={`/commute/new?dest=${encodeURIComponent(destination)}`}
-              className="tap inline-flex items-center rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
-            >
-              {destination}
-            </Link>
-          ))}
+        <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-center gap-2 rounded-2xl bg-[#F6F7F9] px-4 py-3 text-slate-500">
+            <Search className="h-5 w-5 shrink-0 text-[#3B82F6]" strokeWidth={2} />
+            <span className="text-sm font-semibold">رايح فين بعد الجامعة؟</span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {DESTINATIONS.map((destination) => (
+              <Link
+                key={destination}
+                href={`/commute/new?dest=${encodeURIComponent(destination)}`}
+                className="tap inline-flex items-center rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
+              >
+                {destination}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 

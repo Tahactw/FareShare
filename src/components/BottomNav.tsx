@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import { Compass, Home, Plus, User, Wallet } from "lucide-react";
 import { useUserRole } from "@/lib/useUserRole";
 
 export default function BottomNav() {
   const { role } = useUserRole();
+  const pathname = usePathname();
 
   // Driver-only items appear solely for verified drivers. While the role is
   // still loading we render the rider set, so driver surfaces never flash
@@ -31,16 +34,49 @@ export default function BottomNav() {
       aria-label="التنقل الرئيسي"
     >
       <div className="grid grid-cols-4 px-1 pt-1">
-        {items.map(({ href, label, Icon }) => (
-          <Link
-            key={href + label}
-            href={href}
-            className="tap flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold text-slate-600 transition hover:bg-sky-50 hover:text-sky-700"
-          >
-            <Icon className="h-5 w-5" strokeWidth={2} />
-            <span>{label}</span>
-          </Link>
-        ))}
+        {items.map(({ href, label, Icon }) => {
+          const active =
+            pathname === href || (href !== "/home" && pathname.startsWith(href));
+          if (href === "/commute/new") {
+            return (
+              <Link
+                key={href + label}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className="tap relative flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold text-sky-700"
+              >
+                <motion.span
+                  whileTap={{ scale: 0.88 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 22 }}
+                  className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6] text-white shadow-lg shadow-blue-600/35 ring-4 ring-white"
+                >
+                  <Plus className="h-6 w-6" strokeWidth={2.4} />
+                </motion.span>
+                <span>{label}</span>
+              </Link>
+            );
+          }
+          return (
+            <Link
+              key={href + label}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`tap relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold transition-colors ${
+                active ? "text-sky-700" : "text-slate-600"
+              }`}
+            >
+              {active ? (
+                <motion.span
+                  layoutId="bottomNavPill"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-sky-50"
+                />
+              ) : null}
+              <Icon className="relative h-5 w-5" strokeWidth={2} />
+              <span className="relative">{label}</span>
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );

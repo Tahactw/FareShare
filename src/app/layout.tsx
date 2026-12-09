@@ -7,6 +7,9 @@ import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import BottomNav from "@/components/BottomNav";
 import LottiePlayer from "@/components/LottiePlayer";
+import SmoothScroll from "@/components/SmoothScroll";
+import ScrollProgress from "@/components/ScrollProgress";
+import MotionProvider from "@/components/MotionProvider";
 import "./globals.css";
 
 const plexArabic = IBM_Plex_Sans_Arabic({
@@ -42,6 +45,9 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={plexArabic.variable}>
       <body>
+        <MotionProvider>
+        <SmoothScroll />
+        <ScrollProgress />
         <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#F6F7F9] md:max-w-4xl lg:max-w-7xl">
           <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
@@ -83,6 +89,7 @@ export default function RootLayout({
 
           <BottomNav />
         </div>
+        </MotionProvider>
       </body>
     </html>
   );
