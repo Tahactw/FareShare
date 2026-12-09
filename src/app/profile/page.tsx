@@ -15,6 +15,7 @@ type ProfileRow = {
   name?: string | null;
   full_name?: string | null;
   faculty?: string | null;
+  graduation_year?: number | null;
   email?: string | null;
   university_email?: string | null;
   phone?: string | null;
@@ -161,6 +162,13 @@ export default function ProfilePage() {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [editFaculty, setEditFaculty] = useState("");
+  const [editYear, setEditYear] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSuccess, setEditSuccess] = useState<string | null>(null);
   const [generatedObjectKey, setGeneratedObjectKey] = useState<string | null>(
     null,
   );
@@ -413,6 +421,53 @@ export default function ProfilePage() {
     );
   }
 
+  const openEditor = () => {
+    setEditFaculty(profile?.faculty ?? "");
+    setEditYear(
+      profile?.graduation_year ? String(profile.graduation_year) : "",
+    );
+    setEditPhone(profile?.phone_e164 ?? "");
+    setEditError(null);
+    setEditSuccess(null);
+    setEditing(true);
+  };
+
+  const saveProfileEdits = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!userId) return;
+    const year = editYear.trim() ? Number(editYear) : null;
+    if (
+      year !== null &&
+      (!Number.isFinite(year) || year < 2020 || year > 2035)
+    ) {
+      setEditError("سنة التخرج مش مظبوطة.");
+      return;
+    }
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const db = getDb();
+      if (!db) throw new Error("preview");
+      const updates = {
+        faculty: editFaculty.trim() || null,
+        graduation_year: year,
+        phone_e164: editPhone.trim() || null,
+      };
+      const { error } = await db
+        .from("user_profiles")
+        .update(updates)
+        .eq("user_id", userId);
+      if (error) throw error;
+      setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+      setEditing(false);
+      setEditSuccess("بياناتك اتحدّثت.");
+    } catch {
+      setEditError("معرفناش نحدّث البيانات دلوقتي. جرّب تاني.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const displayName =
     profile.full_name ?? profile.name ?? "طالب في FareShare";
   const rating = profile.rating ?? profile.rating_avg;
@@ -434,13 +489,6 @@ export default function ProfilePage() {
             <p className="text-sm font-bold text-[#3B82F6]">FareShare</p>
             <h1 className="text-2xl font-extrabold">بروفايلك</h1>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            className="rounded-xl px-2 py-2 text-sm font-bold text-[#DC2626]"
-          >
-            خروج
-          </button>
         </header>
 
         {preview && (
@@ -474,15 +522,21 @@ export default function ProfilePage() {
             <div>
               <p className="text-sm text-[#6B7280]">تقييمك من الرحلات</p>
               <p className="text-xl font-extrabold">
-                {typeof rating === "number" && Number.isFinite(rating)
+                {typeof profile.rating_count === "number" &&
+                profile.rating_count > 0 &&
+                typeof rating === "number" &&
+                Number.isFinite(rating)
                   ? `${rating.toFixed(1)} ★`
-                  : "لسه مفيش تقييم"}
+                  : "عضو جديد"}
               </p>
             </div>
-            {typeof profile.rating_count === "number" && (
+            {typeof profile.rating_count === "number" &&
+            profile.rating_count > 0 ? (
               <span className="text-sm text-[#6B7280]">
                 {profile.rating_count} تقييم
               </span>
+            ) : (
+              <span className="text-sm text-[#6B7280]">لسه مفيش تقييمات بعد</span>
             )}
           </div>
 
@@ -508,6 +562,99 @@ export default function ProfilePage() {
             <span className={studentStatus.className}>{studentStatus.label}</span>
             <span className={driverStatus.className}>{driverStatus.label}</span>
           </div>
+        </section>
+
+        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-extrabold">تعديل البيانات</h2>
+            {!editing ? (
+              <button
+                type="button"
+                onClick={openEditor}
+                className="tap rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-[#3B82F6]"
+              >
+                تعديل
+              </button>
+            ) : null}
+          </div>
+          {!editing ? (
+            <p className="text-[#6B7280]">
+              حدّث كليتك وسنة تخرجك ورقم موبايلك. الإيميل الجامعي والاسم مش
+              بيتعدّلوا من هنا عشان التوثيق.
+            </p>
+          ) : (
+            <form onSubmit={saveProfileEdits} className="space-y-3">
+              <div>
+                <label htmlFor="edit-faculty" className="mb-1 block text-sm font-bold">
+                  الكلية
+                </label>
+                <input
+                  id="edit-faculty"
+                  type="text"
+                  value={editFaculty}
+                  onChange={(event) => setEditFaculty(event.target.value)}
+                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-year" className="mb-1 block text-sm font-bold">
+                  سنة التخرج
+                </label>
+                <input
+                  id="edit-year"
+                  type="number"
+                  inputMode="numeric"
+                  min={2020}
+                  max={2035}
+                  value={editYear}
+                  onChange={(event) => setEditYear(event.target.value)}
+                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-phone" className="mb-1 block text-sm font-bold">
+                  رقم الموبايل
+                </label>
+                <input
+                  id="edit-phone"
+                  type="tel"
+                  dir="ltr"
+                  value={editPhone}
+                  onChange={(event) => setEditPhone(event.target.value)}
+                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-right"
+                />
+              </div>
+              {editError ? (
+                <p role="alert" className="text-[#DC2626]">
+                  {editError}
+                </p>
+              ) : null}
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="tap min-h-[48px] flex-1 rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white disabled:opacity-60"
+                >
+                  {savingEdit ? "بنحفظ..." : "حفظ التعديلات"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditing(false)}
+                  className="tap min-h-[48px] rounded-xl border border-gray-200 bg-white px-4 py-3 font-bold text-slate-600"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          )}
+          {editSuccess ? (
+            <p
+              aria-live="polite"
+              className="mt-3 rounded-2xl bg-green-50 p-3 text-[#16A34A]"
+            >
+              {editSuccess}
+            </p>
+          ) : null}
         </section>
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -576,8 +723,9 @@ export default function ProfilePage() {
               )}
 
               <p className="mt-2 text-sm text-[#6B7280]">
-                في النسخة الحالية بنسجّل مكان الملف وطلب التوثيق فقط؛ الرفع الفعلي
-                للصورة هيتوصل مع تكامل التخزين.
+                ارفع صورة واضحة لكارنيه جامعة هليوبوليس. الصورة بتترفع بشكل
+                خاص ومش بتظهر لأي طالب تاني، وبتتراجع من الإدارة خلال ٢٤ ساعة
+                عشان تفعيل الحجز والمطابقة.
               </p>
 
               {uploadError && (
@@ -591,7 +739,7 @@ export default function ProfilePage() {
                 disabled={uploading || !selectedFile}
                 className="mt-4 min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {uploading ? "بنسجّل الطلب..." : "ابعت طلب التوثيق"}
+                {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
               </button>
             </form>
           )}
@@ -653,6 +801,30 @@ export default function ProfilePage() {
             </Link>
           </section>
         )}
+
+        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="mb-2 text-lg font-extrabold">الخصوصية والحساب</h2>
+          <div className="space-y-2">
+            <Link
+              href="/safety"
+              className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
+            >
+              طلب حذف أو تصدير بياناتي
+            </Link>
+            <Link
+              href="/terms"
+              className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
+            >
+              الشروط والأحكام
+            </Link>
+            <Link
+              href="/privacy"
+              className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
+            >
+              سياسة الخصوصية
+            </Link>
+          </div>
+        </section>
 
         <button
           type="button"

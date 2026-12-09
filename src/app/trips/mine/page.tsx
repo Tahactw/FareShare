@@ -140,6 +140,7 @@ export default function MyTripsPage() {
   const [trips, setTrips] = useState<TripRow[]>([]);
   const [isDriver, setIsDriver] = useState(false);
   const [roleFilter, setRoleFilter] = useState<"all" | "driver" | "rider">("all");
+  const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -266,6 +267,8 @@ export default function MyTripsPage() {
   }, [reloadKey]);
 
   const visibleTrips = trips.filter((trip) => {
+    const isPast = trip.status === "completed" || trip.status === "cancelled";
+    if (timeFilter === "past" ? !isPast : isPast) return false;
     if (!isDriver || roleFilter === "all") return true;
     const createdByMe = trip.creator_id === userId || trip.created_by === userId;
     return roleFilter === "driver" ? createdByMe : !createdByMe;
@@ -356,6 +359,33 @@ export default function MyTripsPage() {
             <p className="text-sm text-[#6B7280]">
               عندك {trips.length} رحلة مسجّلة
             </p>
+
+            <div
+              className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5"
+              role="group"
+              aria-label="تصفية الرحلات بالوقت"
+            >
+              {(
+                [
+                  { value: "upcoming", label: "القادمة" },
+                  { value: "past", label: "السابقة والملغاة" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.value}
+                  type="button"
+                  aria-pressed={timeFilter === tab.value}
+                  onClick={() => setTimeFilter(tab.value)}
+                  className={`min-h-11 rounded-xl px-2 py-2 text-sm font-bold transition ${
+                    timeFilter === tab.value
+                      ? "bg-[#3B82F6] text-white shadow-sm"
+                      : "text-slate-600 hover:bg-white"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
 
             {isDriver ? (
               <div
@@ -462,6 +492,13 @@ export default function MyTripsPage() {
                       </Link>
                     )}
                   </div>
+
+                  <Link
+                    href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
+                    className="mt-3 block text-center text-sm font-bold text-slate-500 underline-offset-4 hover:underline"
+                  >
+                    بلّغ عن مشكلة في الرحلة دي
+                  </Link>
                 </article>
               );
             })}

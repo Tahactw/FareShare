@@ -564,7 +564,7 @@ function MatchesContent() {
                     type: "spring",
                     stiffness: 260,
                     damping: 28,
-                    delay: matchIndex * 0.07,
+                    delay: matchIndex * 0.045,
                   }}
                   className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 sm:p-6"
                 >

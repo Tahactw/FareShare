@@ -48,6 +48,7 @@ export default function SafetyPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [previewReport, setPreviewReport] = useState<string | null>(null);
+  const [tripId, setTripId] = useState<string | null>(null);
 
   useEffect(() => {
     const db = getDb();
@@ -55,6 +56,10 @@ export default function SafetyPage() {
 
     setPreview(db === null);
     setReporterId(db === null ? storedUserId ?? "preview-user" : storedUserId);
+    const linkedTrip = new URLSearchParams(window.location.search).get(
+      "trip_id",
+    );
+    if (linkedTrip) setTripId(linkedTrip);
     setReady(true);
   }, []);
 
@@ -88,6 +93,7 @@ export default function SafetyPage() {
           severity,
           description: cleanDescription,
           status: "open",
+          ...(tripId ? { trip_id: tripId } : {}),
         });
 
         if (error) throw error;
@@ -188,6 +194,11 @@ export default function SafetyPage() {
 
           <div className="space-y-4">
             <div>
+              {tripId ? (
+                <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#3B82F6]">
+                  البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك.
+                </p>
+              ) : null}
               <label htmlFor="report-category" className="mb-2 block font-bold">
                 نوع المشكلة
               </label>

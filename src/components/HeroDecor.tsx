@@ -8,9 +8,9 @@ import { motion, useScroll, useTransform } from "motion/react";
  */
 export default function HeroDecor() {
   const { scrollY } = useScroll();
-  const ySlow = useTransform(scrollY, [0, 500], [0, 55]);
-  const yFast = useTransform(scrollY, [0, 500], [0, -35]);
-  const yRing = useTransform(scrollY, [0, 500], [0, 90]);
+  const ySlow = useTransform(scrollY, [0, 500], [0, 40]);
+  const yFast = useTransform(scrollY, [0, 500], [0, -28]);
+  const yRing = useTransform(scrollY, [0, 500], [0, 40]);
 
   return (
     <>
