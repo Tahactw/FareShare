@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Fredoka, Playpen_Sans_Arabic } from "next/font/google";
+import { Chewy, Playpen_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
@@ -11,11 +11,11 @@ import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
 import "./globals.css";
 
-// Fredoka draws the "Fare Share" lettering inside Taha's Main Button logo.
-const fredoka = Fredoka({
+// Chewy draws the "Fare Share" lettering inside Taha's ink logo.
+const chewy = Chewy({
   subsets: ["latin"],
-  weight: ["700"],
-  variable: "--font-fredoka",
+  weight: ["400"],
+  variable: "--font-chewy",
   display: "swap",
 });
 
@@ -53,7 +53,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${fredoka.variable} ${playpen.variable}`}>
+    <html lang="ar" dir="rtl" className={`${chewy.variable} ${playpen.variable}`}>
       <body>
         <MotionProvider>
         <SmoothScroll />
@@ -66,7 +66,7 @@ export default function RootLayout({
                 className="fs-mainbtn tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <Logo className="h-[60px] w-[60px] shrink-0" />
+                <Logo className="h-[66px] w-[66px] shrink-0" />
               </Link>
               <HeaderNav />
               <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
