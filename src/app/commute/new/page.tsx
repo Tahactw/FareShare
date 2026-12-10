@@ -738,30 +738,27 @@ export default function NewCommutePage() {
       lang="ar"
       className="min-h-screen bg-[#12181A] px-4 py-6 text-[#F2F6F7]"
     >
-      <div className="mx-auto max-w-2xl">
-        <div className="mb-6">
-          <p className="mb-1 text-sm font-semibold text-[#FFB03A]">
-            FareShare
-          </p>
+      <div className="mx-auto max-w-[430px] pb-28">
+        <div className="mb-5 text-center">
           <h1 className="text-3xl font-black">مشوار جديد</h1>
-          <p className="mt-2 text-slate-600">
-            قولنا رايح فين وإمتى، وهنفتح لك جروب على خطك تستنى فيه الناس.
+          <p className="mt-1.5 text-sm font-bold text-[#9BAEB3]">
+            ٣ خطوات وهنفتح لك جروب على خطك تستنى فيه الناس
           </p>
         </div>
 
         {previewMode && (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#FFB03A]">
             وضع المعاينة شغّال: مفيش اتصال بالسيرفر دلوقتي، فهنكمّل ببيانات
             تجريبية محفوظة على جهازك من غير ما أي حاجة تضيع أو تبوظ.
           </div>
         )}
 
         {driverNotice && (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <div className="mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#FFB03A]">
             <p>{driverNotice}</p>
             <Link
               href="/driver/vehicles"
-              className="mt-2 inline-block font-bold text-amber-800 underline underline-offset-4"
+              className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
             >
               سجّل كسائق من هنا
             </Link>
@@ -771,7 +768,7 @@ export default function NewCommutePage() {
         {!missingOnboarding &&
         profile &&
         profile.student_status !== 'verified' ? (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#F2F6F7]">
             <p>
               {profile.student_status === 'pending_review'
                 ? 'توثيق كارنيهك قيد المراجعة. تقدر تسيب طلبك دلوقتي، والحجز بيكمل أول ما التوثيق يخلص.'
@@ -779,7 +776,7 @@ export default function NewCommutePage() {
             </p>
             <Link
               href="/profile"
-              className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
+              className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
             >
               افتح ملفك الشخصي
             </Link>
@@ -787,11 +784,11 @@ export default function NewCommutePage() {
         ) : null}
 
         {missingOnboarding && (
-          <div className="mb-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950">
+          <div className="mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#F2F6F7]">
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
-              className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
+              className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
             >
               كمّل التعريف من هنا
             </Link>
@@ -799,7 +796,7 @@ export default function NewCommutePage() {
         )}
 
         {existingIntent && (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#FFB03A]">
             <p className="font-bold">عندك طلب تنقّل شغال بالفعل</p>
             <p className="mt-1">
               {existingIntent.destination_label}
@@ -818,7 +815,7 @@ export default function NewCommutePage() {
                 type="button"
                 onClick={() => void retireAndResubmit()}
                 disabled={cancellingIntent || submitting}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-amber-300 bg-white px-4 py-2 font-bold text-amber-900 transition disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#2F3F44] bg-[#232F33] px-4 py-2 font-bold text-[#F2F6F7] transition disabled:opacity-60"
               >
                 {cancellingIntent ? 'بنلغي الطلب القديم…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
               </button>
@@ -829,12 +826,12 @@ export default function NewCommutePage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7"
+          className="space-y-3"
         >
           {role === 'driver_verified' ? (
-            <section>
-              <label className="mb-3 block font-bold">نفسك في إيه؟</label>
-              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5">
+            <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
+              <label className="mb-3 block text-lg font-black">نفسك في إيه؟</label>
+              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#232F33] p-1.5">
                 {MODE_OPTIONS.map((option) => (
                   <button
                     key={option.value}
@@ -844,7 +841,7 @@ export default function NewCommutePage() {
                     className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
                       mode === option.value
                         ? 'bg-[#FF9605] text-[#171717] shadow-sm'
-                        : 'text-slate-600 hover:bg-white'
+                        : 'text-[#9BAEB3]'
                     }`}
                   >
                     {option.label}
@@ -857,30 +854,12 @@ export default function NewCommutePage() {
             </section>
           ) : null}
 
-          <section>
-            <label htmlFor="destination" className="mb-2 block font-bold">
-              {isGoingToCampus
-                ? 'هتركب من فين بالظبط؟'
-                : 'هتنزل فين بالظبط؟'}
-            </label>
-            <input
-              id="destination"
-              type="text"
-              value={destination}
-              onChange={(event) => setDestination(event.target.value)}
-              placeholder={
-                isGoingToCampus
-                  ? 'مثلاً: موقف عباس العقاد أو اسم الشارع'
-                  : 'مثلاً: اسم الشارع أو أقرب علامة مميزة'
-              }
-              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-[#FFB03A] focus:ring-4 focus:ring-blue-100"
-            />
-
-            <p className="mb-2 mt-4 text-sm font-semibold text-slate-600">
-              {isGoingToCampus
-                ? 'اختار منطقة الركوب (مطلوب)'
-                : 'اختار منطقة قريبة من وجهتك (مطلوب)'}
-            </p>
+          <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9605] text-sm font-black text-[#171717]">١</span>
+              <h2 className="text-lg font-black">رايح فين؟</h2>
+              <span className="rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-0.5 text-[11px] font-black text-[#FFB03A]">مطلوب</span>
+            </div>
             <div className="flex flex-wrap gap-2">
               {CORRIDORS.map((corridor) => (
                 <button
@@ -888,27 +867,35 @@ export default function NewCommutePage() {
                   type="button"
                   onClick={() => chooseCorridor(corridor)}
                   aria-pressed={selectedCorridor === corridor.label}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  className={`tap min-h-[44px] rounded-full border px-4 py-2 text-[15px] font-black transition ${
                     selectedCorridor === corridor.label
-                      ? 'border-[#3B82F6] bg-[#FF9605] text-[#171717]'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#3B82F6]'
+                      ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
+                      : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
                   }`}
                 >
-                  {corridor.label}
+                  {selectedCorridor === corridor.label ? '✓ ' : ''}{corridor.label}
                 </button>
               ))}
             </div>
-            {destinationPoint && (
-              <p className="mt-3 text-xs leading-5 text-slate-500">
-                بنحدد نقطة تقريبية لمركز المنطقة، ونقطة التجمع النهائية
-                بتتفقوا عليها مع بعض في لوبي الرحلة.
-              </p>
-            )}
+            <label htmlFor="destination" className="mb-2 mt-4 block text-sm font-bold text-[#9BAEB3]">
+              هتنزل فين بالظبط؟ <span className="font-semibold">(اختياري)</span>
+            </label>
+            <input
+              id="destination"
+              type="text"
+              value={destination}
+              onChange={(event) => setDestination(event.target.value)}
+              placeholder="مثلاً: اسم الشارع أو أقرب علامة مميزة"
+              className="min-h-[52px] w-full rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 font-bold text-[#F2F6F7] outline-none transition placeholder:text-[#9BAEB3] focus:border-[#FFB03A]"
+            />
           </section>
 
-          <section>
-            <label className="mb-3 block font-bold">هتتحرك إمتى؟</label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9605] text-sm font-black text-[#171717]">٢</span>
+              <h2 className="text-lg font-black">هتتحرك إمتى؟</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
               {DEPARTURE_OPTIONS.map((option) => {
                 const isActive =
                   !useCustomDeparture &&
@@ -923,10 +910,10 @@ export default function NewCommutePage() {
                       setDepartureAfterMinutes(option.minutes);
                     }}
                     aria-pressed={isActive}
-                    className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
+                    className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
                       isActive
-                        ? 'border-[#3B82F6] bg-[#FF9605] text-[#171717]'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#3B82F6]'
+                        ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
+                        : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
                     }`}
                   >
                     {option.label}
@@ -937,10 +924,10 @@ export default function NewCommutePage() {
                 type="button"
                 onClick={() => setUseCustomDeparture(true)}
                 aria-pressed={useCustomDeparture}
-                className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
+                className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
                   useCustomDeparture
-                    ? 'border-[#3B82F6] bg-[#FF9605] text-[#171717]'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-[#3B82F6]'
+                    ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
+                    : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
                 }`}
               >
                 وقت تاني
@@ -948,7 +935,7 @@ export default function NewCommutePage() {
             </div>
 
             {useCustomDeparture && (
-              <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
+              <div className="mt-3 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-4">
                 <label
                   htmlFor="custom-departure"
                   className="mb-2 block text-sm font-bold"
@@ -964,9 +951,9 @@ export default function NewCommutePage() {
                   onChange={(event) =>
                     setCustomDepartureAt(event.target.value)
                   }
-                  className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-left outline-none transition focus:border-[#FFB03A] focus:ring-4 focus:ring-blue-100"
+                  className="min-h-[52px] w-full rounded-2xl border border-[#2F3F44] bg-[#1A2326] px-4 py-3 text-left font-bold text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
                 />
-                <p className="mt-2 text-xs leading-5 text-slate-500">
+                <p className="mt-2 text-xs font-bold leading-5 text-[#9BAEB3]">
                   ينفع تختار معاد محاضرة أو أي معاد جاي يناسب مشوارك.
                 </p>
                 {customDepartureAt &&
@@ -986,15 +973,19 @@ export default function NewCommutePage() {
               </div>
             )}
 
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs font-bold text-[#9BAEB3]">
               هندوّر في فترة نص ساعة من المعاد اللي اخترته.
             </p>
           </section>
 
-          <section className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="mb-2 block font-bold">محتاج كام مكان؟</label>
-              <div className="flex items-center justify-between rounded-2xl border border-slate-200 p-2">
+          <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9605] text-sm font-black text-[#171717]">٣</span>
+              <h2 className="text-lg font-black">تفاصيل الجروب</h2>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <label className="font-black">محتاج كام مكان؟</label>
+              <div className="flex items-center gap-3 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-1.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -1002,11 +993,11 @@ export default function NewCommutePage() {
                   }
                   disabled={seatsNeeded === 1}
                   aria-label="قلل عدد الأماكن"
-                  className="h-11 w-11 rounded-xl bg-slate-100 text-2xl font-bold disabled:opacity-40"
+                  className="tap h-11 w-11 rounded-xl bg-[#1A2326] text-2xl font-black text-[#FFB03A] disabled:opacity-30"
                 >
                   −
                 </button>
-                <span className="text-xl font-black">{seatsNeeded}</span>
+                <span className="min-w-6 text-center text-xl font-black">{seatsNeeded}</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -1014,40 +1005,60 @@ export default function NewCommutePage() {
                   }
                   disabled={seatsNeeded === 3}
                   aria-label="زود عدد الأماكن"
-                  className="h-11 w-11 rounded-xl bg-slate-100 text-2xl font-bold disabled:opacity-40"
+                  className="tap h-11 w-11 rounded-xl bg-[#1A2326] text-2xl font-black text-[#FFB03A] disabled:opacity-30"
                 >
                   +
                 </button>
               </div>
             </div>
-
-            <div>
-              <label htmlFor="gender-policy" className="mb-2 block font-bold">
-                تفضيل الركاب
-              </label>
-              <select
-                id="gender-policy"
-                value={genderPolicy}
-                onChange={(event) => setGenderPolicy(event.target.value)}
-                className="min-h-[60px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-[#FFB03A]"
+            <label className="mb-2 mt-5 block font-black">الجروب لمين؟</label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setGenderPolicy('any')}
+                aria-pressed={genderPolicy === 'any'}
+                className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
+                  genderPolicy === 'any'
+                    ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
+                    : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
+                }`}
               >
-                <option value="any">مفيش تفضيل</option>
-                {profile?.gender === 'female' ? (
-                  <option value="female_only">بنات بس</option>
-                ) : null}
-                {profile?.gender === 'male' ? (
-                  <option value="male_only">ولاد بس</option>
-                ) : null}
-              </select>
+                أي حد
+              </button>
+              {profile?.gender === 'female' ? (
+                <button
+                  type="button"
+                  onClick={() => setGenderPolicy('female_only')}
+                  aria-pressed={genderPolicy === 'female_only'}
+                  className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
+                    genderPolicy === 'female_only'
+                      ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
+                      : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
+                  }`}
+                >
+                  بنات بس
+                </button>
+              ) : null}
+              {profile?.gender === 'male' ? (
+                <button
+                  type="button"
+                  onClick={() => setGenderPolicy('male_only')}
+                  aria-pressed={genderPolicy === 'male_only'}
+                  className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
+                    genderPolicy === 'male_only'
+                      ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
+                      : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
+                  }`}
+                >
+                  ولاد بس
+                </button>
+              ) : null}
             </div>
-          </section>
-
-          <section>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <label htmlFor="max-wait" className="font-bold">
+            <div className="mb-2 mt-5 flex items-center justify-between gap-3">
+              <label htmlFor="max-wait" className="font-black">
                 تستنى قد إيه؟
               </label>
-              <span className="rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-800">
+              <span className="rounded-full bg-[#232F33] px-3 py-1 text-sm font-black text-[#FFB03A]">
                 {maxWaitMinutes} دقيقة
               </span>
             </div>
@@ -1061,9 +1072,9 @@ export default function NewCommutePage() {
               onChange={(event) =>
                 setMaxWaitMinutes(Number(event.target.value))
               }
-              className="w-full accent-[#3B82F6]"
+              className="w-full accent-[#FF9605]"
             />
-            <div className="mt-1 flex justify-between text-xs text-slate-500">
+            <div className="mt-1 flex justify-between text-xs font-bold text-[#9BAEB3]">
               <span>٥ دقائق</span>
               <span>٣٠ دقيقة</span>
             </div>
@@ -1072,23 +1083,25 @@ export default function NewCommutePage() {
           {error && (
             <div
               role="alert"
-              className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold leading-6 text-red-800"
+              className="rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.1)] p-4 text-sm font-bold leading-6 text-[#F87171]"
             >
               {error}
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-sm transition hover:bg-[#F08C00] disabled:cursor-wait disabled:opacity-60"
-          >
+          <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 px-4">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="tap mx-auto block min-h-[60px] w-full max-w-[398px] rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:cursor-wait disabled:opacity-60"
+            >
             {submitting
               ? 'ثواني ونفتح الجروب…'
               : role === 'driver_verified' && mode === 'driver_carpool'
                 ? 'يلا دوّر على مشوار'
                 : 'أنشئ الرحلة وادخل الجروب'}
-          </button>
+            </button>
+          </div>
         </form>
       </div>
     </main>
