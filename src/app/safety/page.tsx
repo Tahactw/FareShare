@@ -57,19 +57,8 @@ export default function SafetyPage() {
 
   useEffect(() => {
     const db = getDb();
-    const storedUserId = window.localStorage.getItem("fareshare_user_id");
 
     setPreview(db === null);
-    setReporterId(db === null ? storedUserId ?? "preview-user" : storedUserId);
-    // Round 16: prefer the live session user — RLS requires reporter_id
-    // to equal the signed-in user, so a stale localStorage id broke
-    // report submission with a generic error.
-    if (db) {
-      void (async () => {
-        const sessionUser = await getSessionUser();
-        if (sessionUser?.id) setReporterId(sessionUser.id);
-      })();
-    }
     const params = new URLSearchParams(window.location.search);
     // Round 13: /profile links here with ?type=data_request — preselect it.
     const typeParam = params.get("type");
@@ -99,7 +88,24 @@ export default function SafetyPage() {
         })();
       }
     }
-    setReady(true);
+    // Session-strict: RLS requires reporter_id to equal the signed-in user.
+    // A stored id goes stale on session expiry and used to leave the form
+    // enabled for a dead identity whose insert RLS rejects with a generic
+    // error. An expired session leaves reporterId null, which disables the
+    // form and shows the existing sign-in banner.
+    if (db === null) {
+      setReporterId("preview-user");
+      setReady(true);
+      return;
+    }
+    void (async () => {
+      try {
+        const sessionUser = await getSessionUser();
+        setReporterId(sessionUser?.id ?? null);
+      } finally {
+        setReady(true);
+      }
+    })();
   }, []);
 
   async function submitReport(event: FormEvent<HTMLFormElement>) {
