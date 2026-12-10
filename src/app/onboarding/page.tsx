@@ -250,10 +250,9 @@ export default function OnboardingPage() {
         return;
       }
 
-      // Round 18: resolve identity from the live session FIRST (the R16/R17
-      // pattern) — localStorage can hold a stale id after an account switch,
-      // and the insert policy requires user_id = the signed-in user, so a
-      // stale id fails with a generic error. localStorage is only a fallback.
+      // Session-strict identity (same pattern as PRs #31-#39): getSessionUser()
+      // reads only the live session (no localStorage fallback) — a stale
+      // stored id/email must never resurrect an expired session.
       let userId: string | null = null;
       let userEmail: string | null = null;
       try {
@@ -261,23 +260,9 @@ export default function OnboardingPage() {
         userId = sessionUser?.id ?? null;
         userEmail = sessionUser?.email ?? null;
       } catch {
-        // Fall back to the locally stored identity below.
+        // Leave identity unset; the guard below reports the error.
       }
       if (!userId || !userEmail) {
-        try {
-          userId =
-            userId ??
-            window.localStorage.getItem("fareshare_user_id")?.trim() ??
-            null;
-          userEmail =
-            userEmail ??
-            window.localStorage.getItem("fareshare_user_email")?.trim() ??
-            null;
-        } catch {
-          // keep whatever the session gave us
-        }
-      }
-      if (!userId) {
         setError("مش لاقيين حسابك. سجّل دخول من الأول وجرّب تاني.");
         setSaving(false);
         return;
