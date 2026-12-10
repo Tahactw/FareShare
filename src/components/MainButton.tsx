@@ -1,118 +1,215 @@
-// Taha's own design (Main_Button.html, sent 2026-12-10; dark variant
-// followed minutes later): the Fare Share badge as a tactile push-button
-// — dark face on a white lip, the face sinks into the lip when pressed,
-// swirls wiggle and sparkles blink in stepped hand-drawn frames, and the
-// whole mark boils via feTurbulence.
-// Used as the centre «الرئيسية» button in the bottom nav. The press/hover
-// mechanics and animations live in globals.css under .fs-mainbtn.
+// Taha's ink-edged logo (sent 2026-12-10, replacing the dark tactile
+// push-button badge): a flat hand-drawn white ink ring with
+// variable-thickness strokes boiling through 3 frames, curly swirls,
+// sparkles and motion arcs, and «Fare Share» in Chewy with a citrus
+// gradient and white outline. Transparent background — the dark app
+// surface shows through. Used as THE logo everywhere: header, loading,
+// splash, and the centre «الرئيسية» button in the bottom nav.
+// Styles/animations live in globals.css under .fs-logo-*.
 export default function MainButton({ className = "" }: { className?: string }) {
   return (
     <svg
-      viewBox="46 34 344 344"
+      viewBox="38 24 354 354"
       role="img"
       aria-hidden="true"
-      className={className}
+      className={`fs-logo-svg ${className}`}
       style={{ overflow: "visible", display: "block" }}
     >
       <defs>
-        <linearGradient id="fsMbCitrus" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id="fsLogoCitrus" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#FFB703" />
           <stop offset="50%" stopColor="#FF8800" />
           <stop offset="100%" stopColor="#E8451E" />
         </linearGradient>
-        <linearGradient id="fsMbFace" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#2A2A32" />
-          <stop offset="65%" stopColor="#1E1E24" />
-          <stop offset="100%" stopColor="#141418" />
-        </linearGradient>
-        <filter id="fsMbBoil" x="-12%" y="-12%" width="124%" height="124%">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.03"
-            numOctaves="2"
-            seed="1"
-            result="noise"
-          >
-            <animate
-              attributeName="seed"
-              values="1;2;3;4;1"
-              dur="0.8s"
-              calcMode="discrete"
-              repeatCount="indefinite"
-            />
-          </feTurbulence>
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="noise"
-            scale="2.2"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
       </defs>
 
-      <g filter="url(#fsMbBoil)">
-        {/* Fixed white bottom lip — stays grounded when pressed */}
-        <circle className="fs-mb-lip" cx="200" cy="212" r="122" fill="#FFFFFF" />
+      <g className="fs-logo-frame fs-logo-f1">
+        <path
+          className="fs-logo-ink"
+          fillRule="evenodd"
+          d="M 200 83 C 265 83, 316.5 135, 316.5 200 C 316.5 268, 267 319.5, 200 318.5 C 134 317.5, 81.5 265, 81.5 200 C 81.5 132, 132 83, 200 83 Z M 200 86.2 C 262 86.2, 314.5 137, 314.5 200 C 314.5 262, 262 313, 200 313 C 137 313, 85.5 263, 85.5 200 C 85.5 138, 138 86.2, 200 86.2 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 272 104 C 288 116, 300 132, 308 150 C 309 152, 306.8 153, 305.6 151.2 C 297.5 134.5, 285.8 119, 270.4 107.2 C 268.8 106, 270.5 102.8, 272 104 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 278 90 C 298 104, 314 124, 323 146 C 324.2 149, 320.2 150.5, 318.8 147.6 C 309.5 127, 294.5 108.5, 275.5 94.6 C 273.2 92.8, 275.8 88.4, 278 90 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 326 156 C 327.6 155.5, 329.5 161, 330 164.5 C 330.3 166.5, 327.5 167, 326.8 165 C 326 162, 324.6 156.5, 326 156 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 67 224 C 69 223.5, 72.5 244, 86 270 C 87.5 272.8, 83.8 275.2, 82 272.5 C 68.5 246.5, 65 225, 67 224 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 73 91 C 92 97, 94 121, 76 124 C 64 126, 61 112, 73 110 C 85 108, 76 135, 62 159 C 60.8 161.2, 57.6 159.4, 58.8 157.2 C 71.5 135, 79 114.5, 73 114.2 C 67.5 114, 68.5 120.8, 75.5 119.8 C 87.5 118, 86.5 101, 71.8 95.4 C 69.6 94.5, 70.8 90.2, 73 91 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 50 82 C 51.4 82, 51.8 87.5, 56 89 C 51.8 90.5, 51.4 96, 50 96 C 48.6 96, 48.2 90.5, 44 89 C 48.2 87.5, 48.6 82, 50 82 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 326 244 C 333 219, 356 205, 362 219 C 366 229, 350 233, 347 221 C 344 209, 367 201, 385 212 C 387.2 213.4, 385.2 216.6, 383 215.4 C 367.5 206.4, 350.5 212.2, 351.8 220 C 353 227, 360.5 224.8, 358 219.5 C 354 211, 336.5 222.5, 329.8 245.4 C 329.2 247.5, 325.4 246.2, 326 244 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 353 190 C 354.2 190, 354.5 194.5, 358.2 195.8 C 354.5 197, 354.2 201.5, 353 201.5 C 351.8 201.5, 351.5 197, 347.8 195.8 C 351.5 194.5, 351.8 190, 353 190 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 374 222 C 375 222, 375.3 225.8, 378.4 226.8 C 375.3 227.8, 375 231.6, 374 231.6 C 373 231.6, 372.7 227.8, 369.6 226.8 C 372.7 225.8, 373 222, 374 222 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 116 130 C 118.2 132, 122.4 136.2, 124.4 138.4 C 125.4 139.5, 123.6 141.2, 122.4 140.2 C 120.2 138, 116 133.8, 114 131.6 C 113 130.5, 114.8 128.8, 116 130 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 124.2 131.4 C 122.2 133.6, 118 137.8, 115.8 140 C 114.8 141, 113 139.4, 114 138.2 C 116 136, 120.2 131.8, 122.4 129.8 C 123.4 128.8, 125.2 130.4, 124.2 131.4 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 136 118 C 138 119.8, 141.5 123.3, 143.2 125.2 C 144 126.2, 142.4 127.6, 141.4 126.8 C 139.5 124.8, 136 121.3, 134.2 119.4 C 133.4 118.4, 135 117, 136 118 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 143 119.2 C 141.2 121.2, 137.7 124.7, 135.8 126.6 C 134.8 127.4, 133.4 126, 134.2 125 C 136 123, 139.5 119.5, 141.4 117.8 C 142.4 117, 143.8 118.4, 143 119.2 Z"
+        />
+      </g>
 
-        {/* Pressable circular button face */}
-        <g className="fs-mb-face">
-          <circle
-            cx="200"
-            cy="198"
-            r="120"
-            fill="url(#fsMbFace)"
-            stroke="#FFFFFF"
-            strokeWidth="3.6"
-          />
-          <path
-            d="M 220 92 A 106 106 0 0 1 296 154"
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="5.5"
-            strokeLinecap="round"
-            opacity="0.85"
-          />
-          <g className="fs-mb-spark-a">
-            <path d="M 114 130 L 122 138 M 122 130 L 114 138" className="fs-mb-tick" />
-            <path d="M 134 118 L 141 125 M 141 118 L 134 125" className="fs-mb-tick" />
-          </g>
-          <g className="fs-mb-spark-b">
-            <path d="M 118 128 L 118 139 M 112.5 133.5 L 123.5 133.5" className="fs-mb-tick" />
-            <path d="M 137.5 116 L 137.5 127 M 132 121.5 L 143 121.5" className="fs-mb-tick" />
-          </g>
-          <text x="200" y="190" textAnchor="middle" className="fs-mb-word">
-            Fare
-          </text>
-          <text x="200" y="256" textAnchor="middle" className="fs-mb-word">
-            Share
-          </text>
-        </g>
+      <g className="fs-logo-frame fs-logo-f2">
+        <path
+          className="fs-logo-ink"
+          fillRule="evenodd"
+          d="M 201 84 C 266.5 84.5, 317.8 136, 317.2 201 C 316.6 268.5, 265.5 318.2, 199 317.8 C 133 317.4, 82.4 264, 82.8 199 C 83.2 131, 134 83.5, 201 84 Z M 200.5 87 C 262.8 87.2, 315.4 138, 315 200.5 C 314.6 262.5, 261 312.2, 199.5 312.4 C 136.5 312.6, 86.6 262.2, 86.8 199.5 C 87 137.5, 138.5 86.8, 200.5 87 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 126 296 C 110 284, 98 268, 90 250 C 89 248, 91.2 247, 92.4 248.8 C 100.5 265.5, 112.2 281, 127.6 292.8 C 129.2 294, 127.5 297.2, 126 296 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 280 91.5 C 300 105.5, 315.5 125.5, 324.2 147.5 C 325.4 150.4, 321.4 151.8, 320 149 C 311 128.5, 296 110, 277.2 96 C 275 94.2, 277.6 89.8, 280 91.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 327.2 157.5 C 328.8 157, 330.6 162.5, 331.2 166 C 331.5 168, 328.6 168.5, 328 166.5 C 327.2 163.5, 325.8 158, 327.2 157.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 65.5 225.5 C 67.5 225, 71.2 245.5, 84.8 271.5 C 86.2 274.2, 82.6 276.6, 80.8 274 C 67.2 248, 63.6 226.5, 65.5 225.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 75 88 C 94 94, 95 118, 77 121 C 65 123, 62 109, 74 107 C 86 105, 78 132, 65 156 C 63.8 158.2, 60.6 156.4, 61.8 154.2 C 73.8 132, 80.5 111.5, 74.5 111.2 C 69 111, 70 117.8, 76.8 116.8 C 88.8 115, 88 98, 73.6 92.4 C 71.4 91.5, 72.8 87.2, 75 88 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 52 80 C 53.2 80, 53.6 85, 57.6 86.4 C 53.6 87.8, 53.2 92.8, 52 92.8 C 50.8 92.8, 50.4 87.8, 46.4 86.4 C 50.4 85, 50.8 80, 52 80 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 324 246 C 331.5 221, 354.5 207.5, 360.5 221.5 C 364.5 231.5, 348.5 235.5, 345.5 223.5 C 342.5 211.5, 365.5 203.5, 383.5 214.5 C 385.6 215.8, 383.6 219, 381.4 217.8 C 366 208.8, 349 214.6, 350.2 222.4 C 351.4 229.4, 359 227.2, 356.5 222 C 352.5 213.5, 335 225, 328 247.4 C 327.4 249.5, 323.4 248.2, 324 246 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 351 192 C 352.2 192, 352.5 196.2, 356 197.5 C 352.5 198.8, 352.2 203, 351 203 C 349.8 203, 349.5 198.8, 346 197.5 C 349.5 196.2, 349.8 192, 351 192 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 372.5 224 C 373.5 224, 373.8 227.6, 376.8 228.6 C 373.8 229.6, 373.5 233.2, 372.5 233.2 C 371.5 233.2, 371.2 229.6, 368.2 228.6 C 371.2 227.6, 371.5 224, 372.5 224 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 119 128.5 C 120.4 128.5, 120.6 132.5, 120.4 141 C 120.4 142.2, 117.8 142.2, 117.8 141 C 117.6 132.5, 117.8 128.5, 119 128.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 112.8 135 C 112.8 133.6, 116.8 133.4, 125.2 133.6 C 126.4 133.6, 126.4 136.2, 125.2 136.2 C 116.8 136.4, 112.8 136.2, 112.8 135 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 138.8 116.5 C 140 116.5, 140.2 120, 140 127.6 C 140 128.6, 137.6 128.6, 137.6 127.6 C 137.4 120, 137.6 116.5, 138.8 116.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 133.2 122.2 C 133.2 121, 136.8 120.8, 144.2 121 C 145.2 121, 145.2 123.4, 144.2 123.4 C 136.8 123.6, 133.2 123.4, 133.2 122.2 Z"
+        />
+      </g>
 
-        {/* Outer hand-drawn motion arcs */}
-        <path d="M 68 228 A 135 135 0 0 0 88 280" className="fs-mb-tick" />
-        <path d="M 282 94 A 132 132 0 0 1 316 140" className="fs-mb-tick" />
-        <path d="M 321 148 A 132 132 0 0 1 324 156" className="fs-mb-tick" />
-        <path d="M 282 308 A 132 132 0 0 0 314 272" className="fs-mb-tick" />
+      <g className="fs-logo-frame fs-logo-f3">
+        <path
+          className="fs-logo-ink"
+          fillRule="evenodd"
+          d="M 199 82.4 C 264 82.2, 315.8 134, 316.2 199.5 C 316.6 267.5, 268 319.8, 201 319 C 135 318.2, 81 266, 81.2 200.8 C 81.4 133, 131.5 82.6, 199 82.4 Z M 199.5 85.6 C 261.2 85.4, 313.8 136.5, 314.2 199.8 C 314.6 261.5, 263 313.5, 200.5 313.2 C 137.8 312.8, 84.8 263.5, 85 200.5 C 85.2 138.5, 137.2 85.8, 199.5 85.6 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 274 102.5 C 290 114.5, 302 130.5, 310 148.5 C 311 150.5, 308.8 151.5, 307.6 149.8 C 299.5 133, 287.8 117.5, 272.4 105.8 C 270.8 104.5, 272.5 101.2, 274 102.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 276.8 89 C 296.8 103, 312.8 123, 321.8 145 C 323 148, 319 149.5, 317.6 146.6 C 308.2 126, 293.2 107.5, 274.2 93.6 C 272 91.8, 274.6 87.4, 276.8 89 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 324.8 155 C 326.4 154.5, 328.2 160, 328.8 163.5 C 329 165.5, 326.2 166, 325.6 164 C 324.8 161, 323.4 155.5, 324.8 155 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 68.2 223 C 70.2 222.5, 73.8 243, 87.2 269 C 88.6 271.8, 85 274.2, 83.2 271.5 C 69.8 245.5, 66.2 224, 68.2 223 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 71.5 92.5 C 90.5 98.5, 92.5 122.5, 74.5 125.5 C 62.5 127.5, 59.5 113.5, 71.5 111.5 C 83.5 109.5, 74.5 136.5, 60.5 160.5 C 59.3 162.7, 56.1 160.9, 57.3 158.7 C 70 136.5, 77.5 116, 71.5 115.7 C 66 115.5, 67 122.3, 74 121.3 C 86 119.5, 85 102.5, 70.3 96.9 C 68.1 96, 69.3 91.7, 71.5 92.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 48.5 83.5 C 49.9 83.5, 50.3 89, 54.5 90.5 C 50.3 92, 49.9 97.5, 48.5 97.5 C 47.1 97.5, 46.7 92, 42.5 90.5 C 46.7 89, 47.1 83.5, 48.5 83.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 327.5 242.5 C 334.5 217.5, 357.5 203.5, 363.5 217.5 C 367.5 227.5, 351.5 231.5, 348.5 219.5 C 345.5 207.5, 368.5 199.5, 386.5 210.5 C 388.7 211.9, 386.7 215.1, 384.5 213.9 C 369 204.9, 352 210.7, 353.3 218.5 C 354.5 225.5, 362 223.3, 359.5 218 C 355.5 209.5, 338 221, 331.3 243.9 C 330.7 246, 326.9 244.7, 327.5 242.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 354.5 188.5 C 355.7 188.5, 356 193, 359.7 194.3 C 356 195.5, 355.7 200, 354.5 200 C 353.3 200, 353 195.5, 349.3 194.3 C 353 193, 353.3 188.5, 354.5 188.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 375.5 220.5 C 376.5 220.5, 376.8 224.3, 379.9 225.3 C 376.8 226.3, 376.5 230.1, 375.5 230.1 C 374.5 230.1, 374.2 226.3, 371.1 225.3 C 374.2 224.3, 374.5 220.5, 375.5 220.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 117 129.5 C 119.2 131.5, 123.4 135.7, 125.4 137.9 C 126.4 139, 124.6 140.7, 123.4 139.7 C 121.2 137.5, 117 133.3, 115 131.1 C 114 130, 115.8 128.3, 117 129.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 125.2 130.9 C 123.2 133.1, 119 137.3, 116.8 139.5 C 115.8 140.5, 114 138.9, 115 137.7 C 117 135.5, 121.2 131.3, 123.4 129.3 C 124.4 128.3, 126.2 129.9, 125.2 130.9 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 137 117.5 C 139 119.3, 142.5 122.8, 144.2 124.7 C 145 125.7, 143.4 127.1, 142.4 126.3 C 140.5 124.3, 137 120.8, 135.2 118.9 C 134.4 117.9, 136 116.5, 137 117.5 Z"
+        />
+        <path
+          className="fs-logo-ink"
+          d="M 144 118.7 C 142.2 120.7, 138.7 124.2, 136.8 126.1 C 135.8 126.9, 134.4 125.5, 135.2 124.5 C 137 122.5, 140.5 119, 142.4 117.3 C 143.4 116.5, 144.8 117.9, 144 118.7 Z"
+        />
+      </g>
 
-        {/* Top-left curly loop */}
-        <g className="fs-mb-swirl-l">
-          <path
-            d="M 70 90 C 88 96, 88 118, 72 120 C 62 121, 60 109, 70 109 C 80 109, 70 132, 58 156"
-            className="fs-mb-ink"
-          />
-          <path d="M 48 86 L 48 94 M 44 90 L 52 90" className="fs-mb-tick" />
-        </g>
-
-        {/* Middle-right curly loop */}
-        <g className="fs-mb-swirl-r">
-          <path
-            d="M 330 242 C 338 218, 360 206, 364 220 C 367 230, 352 232, 351 220 C 350 208, 372 202, 388 212"
-            className="fs-mb-ink"
-          />
-          <path d="M 356 194 L 356 202 M 352 198 L 360 198" className="fs-mb-tick" />
-          <path d="M 376 224 L 376 232 M 372 228 L 380 228" className="fs-mb-tick" />
-        </g>
+      <g>
+        <text x="200" y="190" textAnchor="middle" className="fs-logo-word">
+          Fare
+        </text>
+        <text x="200" y="260" textAnchor="middle" className="fs-logo-word">
+          Share
+        </text>
       </g>
     </svg>
   );
