@@ -390,7 +390,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-extrabold text-white"
             >
               <Car className="h-4 w-4" />
-              عربياتي
+              عربيتي
             </Link>
             <Link
               href="/driver/earnings"

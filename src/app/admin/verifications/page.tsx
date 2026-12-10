@@ -273,6 +273,25 @@ export default function AdminVerificationsPage() {
         }
       }
 
+      // One car per driver (2026-12-10): approving the registration
+      // document verifies the car row itself — before this, nothing ever
+      // set vehicles.verification_status, so a real driver's car stayed
+      // «قيد المراجعة» forever and the offer flow never opened. Zero rows
+      // is fine (driver may not have added the car yet; the insert guard
+      // then verifies it on creation).
+      if (
+        decision === "approved" &&
+        item.submission_type === "vehicle_registration"
+      ) {
+        const { error: vehicleError } = await db
+          .from("vehicles")
+          .update({ verification_status: "verified" })
+          .eq("driver_id", item.user_id)
+          .select("id");
+
+        if (vehicleError) throw vehicleError;
+      }
+
       if (decision === "approved" && shouldVerifyDriver) {
         const { data: driverRows, error: driverError } = await db
           .from("user_profiles")

@@ -19,7 +19,6 @@ type OfferVehicle = {
   color: string;
   plate_number: string;
   max_passenger_seats: number;
-  is_default: boolean;
 };
 
 type IntentRecord = {
@@ -175,9 +174,10 @@ function MatchesContent() {
   // ended on an empty matches screen. The summary page already prices
   // driver_carpool trips as seats × price_per_seat_egp, so only the
   // creation step was missing.
-  const [offerVehicles, setOfferVehicles] = useState<OfferVehicle[]>([]);
+  // One car per driver (Taha, 2026-12-10): the offer uses the driver's
+  // single verified car — there is no vehicle picker.
+  const [offerVehicle, setOfferVehicle] = useState<OfferVehicle | null>(null);
   const [offerLoading, setOfferLoading] = useState(false);
-  const [offerVehicleId, setOfferVehicleId] = useState('');
   const [offerSeats, setOfferSeats] = useState('3');
   const [offerPrice, setOfferPrice] = useState('');
   const [offering, setOffering] = useState(false);
@@ -264,7 +264,7 @@ function MatchesContent() {
         role !== 'driver_verified'
       ) {
         if (active) {
-          setOfferVehicles([]);
+          setOfferVehicle(null);
           setOfferLoading(false);
         }
         return;
@@ -281,26 +281,25 @@ function MatchesContent() {
         const { data, error: vehiclesError } = await db
           .from('vehicles')
           .select(
-            'id,make,model,model_year,color,plate_number,max_passenger_seats,is_default',
+            'id,make,model,model_year,color,plate_number,max_passenger_seats',
           )
           .eq('driver_id', intent.user_id)
           .eq('verification_status', 'verified')
-          .order('is_default', { ascending: false })
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: false })
+          .limit(1);
 
         if (!active) return;
         if (vehiclesError) throw vehiclesError;
 
-        const rows = (data ?? []) as unknown as OfferVehicle[];
-        setOfferVehicles(rows);
-        if (rows.length > 0) {
-          setOfferVehicleId(rows[0].id);
+        const car = ((data ?? [])[0] as unknown as OfferVehicle) ?? null;
+        setOfferVehicle(car);
+        if (car) {
           setOfferSeats(
-            String(Math.max(1, Math.min(3, rows[0].max_passenger_seats))),
+            String(Math.max(1, Math.min(3, car.max_passenger_seats))),
           );
         }
       } catch {
-        if (active) setOfferVehicles([]);
+        if (active) setOfferVehicle(null);
       } finally {
         if (active) setOfferLoading(false);
       }
@@ -566,11 +565,10 @@ function MatchesContent() {
     const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
     if (intentWindowEnded) { setOfferError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); return; }
 
-    const vehicle =
-      offerVehicles.find((row) => row.id === offerVehicleId) ?? null;
+    const vehicle = offerVehicle;
 
     if (!vehicle) {
-      setOfferError('اختار عربية موثّقة الأول من صفحة عربياتي.');
+      setOfferError('ضيف عربيتك ووثّقها الأول من صفحة عربيتي.');
       return;
     }
 
@@ -725,8 +723,7 @@ function MatchesContent() {
     intent?.preferred_mode === 'driver_carpool' &&
     role === 'driver_verified';
 
-  const selectedOfferVehicle =
-    offerVehicles.find((row) => row.id === offerVehicleId) ?? null;
+  const selectedOfferVehicle = offerVehicle;
 
   const driverOffer = showDriverOffer ? (
     <section className="rounded-3xl border border-blue-200 bg-blue-50 p-5 text-start shadow-sm sm:p-6">
@@ -737,8 +734,8 @@ function MatchesContent() {
       </p>
 
       {offerLoading ? (
-        <p className="mt-4 font-bold text-slate-600">بنجهّز عربياتك…</p>
-      ) : offerVehicles.length === 0 ? (
+        <p className="mt-4 font-bold text-slate-600">بنجهّز عربيتك…</p>
+      ) : !offerVehicle ? (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
           <p>
             لسه مفيش عربية موثّقة على حسابك. سجّل عربيتك الأول عشان تقدر
@@ -753,41 +750,10 @@ function MatchesContent() {
         </div>
       ) : (
         <div className="mt-4 space-y-4">
-          {offerVehicles.length > 1 ? (
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-bold text-slate-700">
-                العربية
-              </span>
-              <select
-                value={offerVehicleId}
-                onChange={(event) => {
-                  const next = offerVehicles.find(
-                    (row) => row.id === event.target.value,
-                  );
-                  setOfferVehicleId(event.target.value);
-                  if (next) {
-                    setOfferSeats(
-                      String(
-                        Math.max(1, Math.min(3, next.max_passenger_seats)),
-                      ),
-                    );
-                  }
-                }}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-[#FFB03A]"
-              >
-                {offerVehicles.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.make} {row.model} — {row.plate_number}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-700">
-              {selectedOfferVehicle?.make} {selectedOfferVehicle?.model} —{' '}
-              {selectedOfferVehicle?.plate_number}
-            </p>
-          )}
+          <p className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-700">
+            {selectedOfferVehicle?.make} {selectedOfferVehicle?.model} —{' '}
+            {selectedOfferVehicle?.plate_number}
+          </p>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">

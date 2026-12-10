@@ -31,7 +31,6 @@ type VehicleRow = Pick<
   | "max_passenger_seats"
   | "has_ac"
   | "verification_status"
-  | "is_default"
 >;
 
 type SubmissionRow = Pick<
@@ -84,34 +83,20 @@ const primaryButtonClassName =
 const secondaryButtonClassName =
   "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
-const MOCK_VEHICLES: VehicleRow[] = [
-  {
-    id: "preview-vehicle-1",
-    driver_id: PREVIEW_USER_ID,
-    make: "Hyundai",
-    model: "Elantra",
-    model_year: 2022,
-    color: "فضي",
-    plate_number: "أ ب ج ١٢٣",
-    max_passenger_seats: 3,
-    has_ac: true,
-    verification_status: "verified",
-    is_default: true,
-  },
-  {
-    id: "preview-vehicle-2",
-    driver_id: PREVIEW_USER_ID,
-    make: "Kia",
-    model: "Cerato",
-    model_year: 2020,
-    color: "أبيض",
-    plate_number: "س ص ع ٤٥٦",
-    max_passenger_seats: 4,
-    has_ac: true,
-    verification_status: "pending",
-    is_default: false,
-  },
-];
+// Taha (2026-12-10): «مفيش عربياتي هي عربية واحده» — one car per driver,
+// enforced by a unique index + guard trigger (migration 20261210124500).
+const MOCK_VEHICLE: VehicleRow = {
+  id: "preview-vehicle-1",
+  driver_id: PREVIEW_USER_ID,
+  make: "Hyundai",
+  model: "Elantra",
+  model_year: 2022,
+  color: "فضي",
+  plate_number: "أ ب ج ١٢٣",
+  max_passenger_seats: 3,
+  has_ac: true,
+  verification_status: "verified",
+};
 
 const MOCK_SUBMISSIONS: SubmissionRow[] = [
   {
@@ -207,12 +192,11 @@ export default function DriverVehiclesPage() {
   });
   const [isPreview, setIsPreview] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [vehicles, setVehicles] = useState<VehicleRow[]>([]);
+  const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
   const [submissions, setSubmissions] = useState<SubmissionRow[]>([]);
   const [form, setForm] = useState<VehicleForm>(createEmptyVehicleForm);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [savingVehicle, setSavingVehicle] = useState(false);
-  const [defaultBusyId, setDefaultBusyId] = useState<string | null>(null);
   const [instapayHandle, setInstapayHandle] = useState("");
   const [walletPhone, setWalletPhone] = useState("");
   const [driverStatus, setDriverStatus] = useState("");
@@ -240,7 +224,7 @@ export default function DriverVehiclesPage() {
 
     if (!db) {
       setIsPreview(true);
-      setVehicles(MOCK_VEHICLES);
+      setVehicle(MOCK_VEHICLE);
       setSubmissions(MOCK_SUBMISSIONS);
       setInstapayHandle("@fareshare.driver");
       setWalletPhone("01000000000");
@@ -252,7 +236,7 @@ export default function DriverVehiclesPage() {
     setIsPreview(false);
 
     if (!liveUserId) {
-      setVehicles([]);
+      setVehicle(null);
       setSubmissions([]);
       setLoading(false);
       return;
@@ -265,8 +249,8 @@ export default function DriverVehiclesPage() {
             .from("vehicles")
             .select("*")
             .eq("driver_id", liveUserId)
-            .order("is_default", { ascending: false })
-            .order("created_at", { ascending: false }),
+            .order("created_at", { ascending: false })
+            .limit(1),
           db
             .from("verification_submissions")
             .select("*")
@@ -287,8 +271,8 @@ export default function DriverVehiclesPage() {
       if (submissionsResult.error) throw submissionsResult.error;
       if (profileResult.error) throw profileResult.error;
 
-      setVehicles(
-        (vehiclesResult.data ?? []) as unknown as VehicleRow[],
+      setVehicle(
+        ((vehiclesResult.data ?? [])[0] as unknown as VehicleRow) ?? null,
       );
       setSubmissions(
         (submissionsResult.data ?? []) as unknown as SubmissionRow[],
@@ -300,7 +284,7 @@ export default function DriverVehiclesPage() {
       setDriverStatus(profile?.driver_status ?? "");
     } catch (caughtError) {
       console.error(caughtError);
-      setError("مقدرناش نحمّل بيانات العربيات. جرّب تاني بعد شوية.");
+      setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
     } finally {
       setLoading(false);
     }
@@ -310,7 +294,29 @@ export default function DriverVehiclesPage() {
     void loadPage();
   }, [loadPage]);
 
-  async function handleAddVehicle(event: FormEvent<HTMLFormElement>) {
+  function openVehicleForm() {
+    if (vehicle) {
+      setForm({
+        make: vehicle.make,
+        model: vehicle.model,
+        modelYear: String(vehicle.model_year),
+        color: vehicle.color,
+        plateNumber: vehicle.plate_number,
+        seats: String(vehicle.max_passenger_seats),
+        hasAc: vehicle.has_ac,
+      });
+    } else {
+      setForm(createEmptyVehicleForm());
+    }
+    setShowVehicleForm(true);
+  }
+
+  // One car per driver (Taha, 2026-12-10): the form adds the car when
+  // there is none and edits it when there is. Editing identity fields
+  // (make/model/year/color/plate) sends a verified car back to
+  // «قيد المراجعة» server-side — the guard trigger enforces it, and the
+  // driver re-uploads the registration for admin approval.
+  async function handleSaveVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId) return;
 
@@ -346,9 +352,7 @@ export default function DriverVehiclesPage() {
     setError(null);
     setFeedback(null);
 
-    const shouldBeDefault = vehicles.length === 0;
     const payload = {
-      driver_id: userId,
       make: form.make.trim(),
       model: form.model.trim(),
       model_year: modelYear,
@@ -356,109 +360,86 @@ export default function DriverVehiclesPage() {
       plate_number: form.plateNumber.trim(),
       max_passenger_seats: seats,
       has_ac: form.hasAc,
-      verification_status: "pending",
-      is_default: shouldBeDefault,
     };
 
+    const identityChanged =
+      vehicle !== null &&
+      (payload.make !== vehicle.make ||
+        payload.model !== vehicle.model ||
+        payload.model_year !== vehicle.model_year ||
+        payload.color !== vehicle.color ||
+        payload.plate_number !== vehicle.plate_number);
+    const wasVerified = vehicle?.verification_status === "verified";
+
     try {
-      let insertedVehicle: VehicleRow;
+      let savedVehicle: VehicleRow;
 
       if (isPreview) {
-        insertedVehicle = {
-          id: `preview-vehicle-${Date.now()}`,
+        savedVehicle = {
+          id: vehicle?.id ?? `preview-vehicle-${Date.now()}`,
+          driver_id: userId,
           ...payload,
+          verification_status:
+            identityChanged && wasVerified
+              ? "pending"
+              : (vehicle?.verification_status ?? "pending"),
         } as VehicleRow;
       } else {
         const db = getDb();
         if (!db) throw new Error("Database unavailable");
 
-        const result = await db
-          .from("vehicles")
-          .insert(payload)
-          .select("*")
-          .single();
+        if (vehicle) {
+          const result = await db
+            .from("vehicles")
+            .update(payload)
+            .eq("id", vehicle.id)
+            .eq("driver_id", userId)
+            .select("*")
+            .single();
 
-        if (result.error) throw result.error;
-        insertedVehicle = result.data as unknown as VehicleRow;
+          if (result.error) throw result.error;
+          savedVehicle = result.data as unknown as VehicleRow;
+        } else {
+          const result = await db
+            .from("vehicles")
+            .insert({ driver_id: userId, ...payload })
+            .select("*")
+            .single();
+
+          if (result.error) {
+            // Unique index (one car per driver) surfaces as WRITE_CONFLICT.
+            const insErr = result.error as { code?: string; message?: string };
+            if (
+              insErr.code === "23505" ||
+              insErr.code === "WRITE_CONFLICT" ||
+              /duplicate|unique|conflict/i.test(insErr.message ?? "")
+            ) {
+              setError(
+                "عندك عربية مسجّلة بالفعل — عدّل بياناتها بدل ما تضيف واحدة تانية.",
+              );
+              return;
+            }
+            throw result.error;
+          }
+          savedVehicle = result.data as unknown as VehicleRow;
+        }
       }
 
-      setVehicles((current) => [
-        insertedVehicle,
-        ...current.map((vehicle) =>
-          shouldBeDefault ? { ...vehicle, is_default: false } : vehicle,
-        ),
-      ]);
+      setVehicle(savedVehicle);
       setForm(createEmptyVehicleForm());
       setShowVehicleForm(false);
-      setFeedback("اتضافت العربية وهنراجع بياناتها. خليك قريب!");
+      setFeedback(
+        !vehicle
+          ? "اتضافت عربيتك وهنراجع بياناتها. خليك قريب!"
+          : identityChanged && wasVerified
+            ? "اتحفظت التعديلات. عشان غيّرت بيانات العربية الأساسية، رجعت قيد المراجعة — ارفع رخصة العربية من جديد تحت عشان تتأكد."
+            : "اتحفظت بيانات عربيتك.",
+      );
     } catch (caughtError) {
       console.error(caughtError);
-      setError("العربية مااتضافتش. اتأكد من البيانات وجرّب تاني.");
+      setError("بيانات العربية مااتحفظتش. اتأكد من البيانات وجرّب تاني.");
     } finally {
       setSavingVehicle(false);
-    }
-  }
-
-  async function handleSetDefault(vehicleId: string) {
-    if (!userId) return;
-
-    setDefaultBusyId(vehicleId);
-    setError(null);
-    setFeedback(null);
-    let defaultVerified = false;
-
-    try {
-      if (!isPreview) {
-        const db = getDb();
-        if (!db) throw new Error("Database unavailable");
-
-        // Round 19: set the new default FIRST and verify the row actually
-        // changed. The old order cleared every default first, so if the
-        // second update then matched zero rows (deleted vehicle, RLS) or
-        // failed, the driver was left with NO default vehicle while the
-        // UI claimed success — a bare update returns no error on 0 rows.
-        // With set-first, a failure leaves the old default intact.
-        const defaultResult = await db
-          .from("vehicles")
-          .update({ is_default: true })
-          .eq("id", vehicleId)
-          .eq("driver_id", userId)
-          .select("id");
-
-        if (defaultResult.error) throw defaultResult.error;
-        if (!defaultResult.data || defaultResult.data.length !== 1) {
-          throw new Error("default vehicle did not change");
-        }
-        defaultVerified = true;
-
-        const clearResult = await db
-          .from("vehicles")
-          .update({ is_default: false })
-          .eq("driver_id", userId)
-          .neq("id", vehicleId)
-          .select("id");
-
-        if (clearResult.error) throw clearResult.error;
-      }
-
-      setVehicles((current) =>
-        current.map((vehicle) => ({
-          ...vehicle,
-          is_default: vehicle.id === vehicleId,
-        })),
-      );
-      setFeedback("العربية دي بقت الافتراضية لمشاويرك.");
-    } catch (caughtError) {
-      console.error(caughtError);
-      if (defaultVerified) {
-        setError(
-          "العربية الافتراضية اتغيرت، بس تنظيف الافتراضية القديمة ما كملش — حدّث الصفحة واتأكد.",
-        );
-      } else {
-        setError("مقدرناش نغيّر العربية الافتراضية. جرّب تاني.");
-      }
-    } finally {
-      setDefaultBusyId(null);
     }
   }
 
@@ -670,7 +651,7 @@ export default function DriverVehiclesPage() {
         <header>
           <p className="font-bold text-[#FFB03A]">فير شير للسائقين</p>
           <h1 className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
-            عربياتي وتوثيقي
+            عربيتي وتوثيقي
           </h1>
           <p className="mt-2 text-[#9BAEB3]">
             ظبّط عربيتك وبياناتك عشان تستقبل مشاوير وفلوسك من غير دوشة.
@@ -717,7 +698,7 @@ export default function DriverVehiclesPage() {
               محتاجين تسجيل الدخول
             </h2>
             <p className="mt-2 text-[#9BAEB3]">
-              سجّل دخولك الأول عشان تقدر تضيف عربياتك وتتابع مستحقاتك من الركّاب.
+              سجّل دخولك الأول عشان تقدر تضيف عربيتك وتتابع مستحقاتك من الركّاب.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/driver/vehicles"
@@ -732,34 +713,45 @@ export default function DriverVehiclesPage() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-extrabold text-[#F2F6F7]">
-                    عربياتي
+                    عربيتي
                   </h2>
                   <p className="text-[#9BAEB3]">
-                    {vehicles.length > 0
-                      ? `${vehicles.length} عربية مسجّلة`
-                      : "ضيف أول عربية ليك"}
+                    {vehicle
+                      ? "دي العربية اللي بتشتغل بيها في مشاويرك"
+                      : "ضيف عربيتك عشان تبدأ"}
                   </p>
                 </div>
                 <button
                   type="button"
                   className={secondaryButtonClassName}
-                  onClick={() => setShowVehicleForm((visible) => !visible)}
+                  onClick={() =>
+                    showVehicleForm
+                      ? setShowVehicleForm(false)
+                      : openVehicleForm()
+                  }
                 >
-                  {showVehicleForm ? "قفل" : "+ عربية"}
+                  {showVehicleForm
+                    ? "قفل"
+                    : vehicle
+                      ? "عدّل بيانات العربية"
+                      : "+ ضيف عربيتك"}
                 </button>
               </div>
 
               {showVehicleForm ? (
                 <form
-                  onSubmit={handleAddVehicle}
+                  onSubmit={handleSaveVehicle}
                   className="flex flex-col gap-4 rounded-b-2xl rounded-t-3xl border border-gray-100 bg-white p-4 shadow-sm"
                 >
                   <div>
                     <h3 className="text-lg font-extrabold text-[#F2F6F7]">
-                      عربية جديدة
+                      {vehicle ? "عدّل بيانات عربيتك" : "بيانات عربيتك"}
                     </h3>
                     <p className="text-[#9BAEB3]">
                       اكتب البيانات زي ما هي في الرخصة.
+                      {vehicle?.verification_status === "verified"
+                        ? " لو غيّرت الماركة أو الموديل أو اللوحة، العربية هترجع قيد المراجعة."
+                        : ""}
                     </p>
                   </div>
 
@@ -885,77 +877,52 @@ export default function DriverVehiclesPage() {
                     className={`${primaryButtonClassName} w-full`}
                     disabled={savingVehicle}
                   >
-                    {savingVehicle ? "بنضيف العربية..." : "ضيف العربية"}
+                    {savingVehicle ? "بنحفظ..." : vehicle ? "احفظ التعديلات" : "ضيف العربية"}
                   </button>
                 </form>
               ) : null}
 
-              {vehicles.length === 0 ? (
+              {!vehicle ? (
                 <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
                   <p className="font-extrabold text-[#F2F6F7]">
-                    لسه مفيش عربيات
+                    لسه مضفتش عربيتك
                   </p>
                   <p className="mt-2 text-[#9BAEB3]">
-                    دوس على «+ عربية» وابدأ جهّز حسابك كسائق.
+                    دوس على «+ ضيف عربيتك» وابدأ جهّز حسابك كسائق.
                   </p>
                 </div>
               ) : (
-                vehicles.map((vehicle) => (
-                  <article
-                    key={vehicle.id}
-                    className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-extrabold text-[#F2F6F7]">
-                            {vehicle.make} {vehicle.model}
-                          </h3>
-                          {vehicle.is_default ? (
-                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#FFB03A]">
-                              الافتراضية
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="mt-2 text-[#9BAEB3]">
-                          موديل {vehicle.model_year} · {vehicle.color}
-                        </p>
-                      </div>
-                      <VehicleStatusBadge
-                        status={String(vehicle.verification_status)}
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#232F33] p-4">
-                      <div>
-                        <p className="text-xs text-[#9BAEB3]">اللوحة</p>
-                        <p className="font-bold">{vehicle.plate_number}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-[#9BAEB3]">الأماكن</p>
-                        <p className="font-bold">
-                          {vehicle.max_passenger_seats} ركاب كحد أقصى
-                        </p>
-                      </div>
-                      <p className="col-span-2 text-[#9BAEB3]">
-                        {vehicle.has_ac ? "تكييف متاح" : "من غير تكييف"}
+                <article className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 className="text-lg font-extrabold text-[#F2F6F7]">
+                        {vehicle.make} {vehicle.model}
+                      </h3>
+                      <p className="mt-2 text-[#9BAEB3]">
+                        موديل {vehicle.model_year} · {vehicle.color}
                       </p>
                     </div>
+                    <VehicleStatusBadge
+                      status={String(vehicle.verification_status)}
+                    />
+                  </div>
 
-                    {!vehicle.is_default ? (
-                      <button
-                        type="button"
-                        className={`${secondaryButtonClassName} w-full`}
-                        disabled={defaultBusyId !== null}
-                        onClick={() => void handleSetDefault(vehicle.id)}
-                      >
-                        {defaultBusyId === vehicle.id
-                          ? "بنحفظ..."
-                          : "خلّيها الافتراضية"}
-                      </button>
-                    ) : null}
-                  </article>
-                ))
+                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#232F33] p-4">
+                    <div>
+                      <p className="text-xs text-[#9BAEB3]">اللوحة</p>
+                      <p className="font-bold">{vehicle.plate_number}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[#9BAEB3]">الأماكن</p>
+                      <p className="font-bold">
+                        {vehicle.max_passenger_seats} ركاب كحد أقصى
+                      </p>
+                    </div>
+                    <p className="col-span-2 text-[#9BAEB3]">
+                      {vehicle.has_ac ? "تكييف متاح" : "من غير تكييف"}
+                    </p>
+                  </div>
+                </article>
               )}
             </section>
 

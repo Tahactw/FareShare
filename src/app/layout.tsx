@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Fredoka, IBM_Plex_Sans_Arabic, Playpen_Sans_Arabic } from "next/font/google";
+import { Fredoka, Playpen_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
@@ -10,13 +10,6 @@ import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
 import "./globals.css";
-
-const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plex-arabic",
-  display: "swap",
-});
 
 // Fredoka draws the "Fare Share" lettering inside Taha's Main Button logo.
 const fredoka = Fredoka({
@@ -26,10 +19,11 @@ const fredoka = Fredoka({
   display: "swap",
 });
 
-// Playpen Sans Arabic is the lettering of Taha's ink-edged CTA buttons.
+// Playpen Sans Arabic is the site font (Taha, 2026-12-10: «استخدم الفونت
+// ده في الموقع كله») — body, headings, and his ink-edged CTA buttons.
 const playpen = Playpen_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["800"],
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-playpen",
   display: "swap",
 });
@@ -59,7 +53,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable} ${playpen.variable}`}>
+    <html lang="ar" dir="rtl" className={`${fredoka.variable} ${playpen.variable}`}>
       <body>
         <MotionProvider>
         <SmoothScroll />

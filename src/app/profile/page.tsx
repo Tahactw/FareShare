@@ -991,15 +991,15 @@ export default function ProfilePage() {
 
         {profile.driver_status === "verified" ? (
           <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-extrabold">عربياتك ورخصتك</h2>
+            <h2 className="mb-2 text-lg font-extrabold">عربيتك ورخصتك</h2>
             <p className="mb-4 text-[#9BAEB3]">
-              راجع عربياتك وحالة توثيقها، واعرض رحلاتك من هنا.
+              راجع عربيتك وحالة توثيقها، واعرض رحلاتك من هنا.
             </p>
             <Link
               href="/driver/vehicles"
               className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
-              إدارة العربيات
+              إدارة العربية
             </Link>
           </section>
         ) : profile.driver_status === "pending_review" ? (

@@ -77,7 +77,7 @@ export default function BottomNav() {
     ...(isDriver
       ? [
           { href: "/driver/earnings", label: "أرباحي", Icon: Wallet },
-          { href: "/driver/vehicles", label: "عربياتي", Icon: Car },
+          { href: "/driver/vehicles", label: "عربيتي", Icon: Car },
         ]
       : []),
     ...(isAdmin

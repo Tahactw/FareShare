@@ -12,7 +12,7 @@ const riderItems = [
 const driverItems = [
   { href: "/home", label: "الرئيسية" },
   { href: "/trips/mine", label: "رحلاتي" },
-  { href: "/driver/vehicles", label: "عربياتي" },
+  { href: "/driver/vehicles", label: "عربيتي" },
   { href: "/driver/earnings", label: "أرباحي" },
   { href: "/profile", label: "حسابي" },
 ] as const;
@@ -25,7 +25,7 @@ const guestItems = [
 
 /**
  * Role-aware header navigation (Gemini modification prompt, 2026-12-09):
- * driver links («أرباحي», «عربياتي») render only for verified drivers, and a
+ * driver links («أرباحي», «عربيتي») render only for verified drivers, and a
  * signed-in user never sees the guest sign-in buttons.
  */
 export default function HeaderNav() {
