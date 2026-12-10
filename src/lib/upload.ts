@@ -25,7 +25,7 @@ export async function getVerificationDownloadUrl(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key }),
   });
-  if (!res.ok) throw new Error("download_url_failed");
+  if (!res.ok) throw new Error(`download_url_failed:${res.status}`);
   const { url } = (await res.json()) as { url: string };
   return url;
 }

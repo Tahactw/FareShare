@@ -587,7 +587,14 @@ export default function AdminVerificationsPage() {
                                     item.s3_object_key as string,
                                   );
                                   window.open(url, "_blank", "noopener");
-                                } catch {
+                                } catch (caughtError: unknown) {
+                                  const message = caughtError instanceof Error ? caughtError.message : "";
+                                  if (message.includes("download_url_failed:401")) {
+                                    setAdminId("");
+                                    setNotice("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+                                    setPhase("denied");
+                                    return;
+                                  }
                                   setActionError("مش قادرين نجيب صورة المستند دلوقتي، جرّب تاني.");
                                 }
                               }}
