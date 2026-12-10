@@ -61,10 +61,70 @@ function readStoredUserId(): string | null {
   return null;
 }
 
+// Meetup errors used to surface the raw PostgREST/Supabase message
+// ("Failed to fetch", "JWT expired", "permission denied ...") straight
+// into the Arabic UI. Preserve messages that are already Arabic (the
+// 0-row guards throw Arabic) and map technical English ones to Arabic.
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message
-    : "حصلت مشكلة غير متوقعة. جرّب تاني.";
+  const fallbackMessage = "حصلت مشكلة غير متوقعة. جرّب تاني.";
+
+  if (!(error instanceof Error) || !error.message) {
+    return fallbackMessage;
+  }
+
+  const message = error.message;
+
+  if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(message)) {
+    return message;
+  }
+
+  const normalizedMessage = message.toLowerCase();
+
+  if (
+    normalizedMessage.includes("fetch") ||
+    normalizedMessage.includes("network") ||
+    normalizedMessage.includes("failed to fetch") ||
+    normalizedMessage.includes("network error") ||
+    normalizedMessage.includes("load failed") ||
+    normalizedMessage.includes("timeout") ||
+    normalizedMessage.includes("econnrefused")
+  ) {
+    return "مش قادرين نوصل للخادم دلوقتي. اتأكد من النت وجرّب تاني.";
+  }
+
+  if (
+    normalizedMessage.includes("jwt") ||
+    normalizedMessage.includes("expired") ||
+    normalizedMessage.includes("session") ||
+    normalizedMessage.includes("unauthorized") ||
+    normalizedMessage.includes("invalid token") ||
+    normalizedMessage.includes("401")
+  ) {
+    return "جلستك انتهت. سجّل دخول تاني وجرّب.";
+  }
+
+  if (
+    normalizedMessage.includes("permission denied") ||
+    normalizedMessage.includes("not allowed") ||
+    normalizedMessage.includes("forbidden") ||
+    normalizedMessage.includes("403") ||
+    normalizedMessage.includes("rls") ||
+    normalizedMessage.includes("row-level") ||
+    normalizedMessage.includes("policy")
+  ) {
+    return "معندكش صلاحية للعملية دي دلوقتي.";
+  }
+
+  if (
+    normalizedMessage.includes("not found") ||
+    normalizedMessage.includes("404") ||
+    normalizedMessage.includes("no rows") ||
+    normalizedMessage.includes("pgrst116")
+  ) {
+    return "مش لاقيين البيانات دي. ممكن تكون اتغيرت أو اللينك مش صح.";
+  }
+
+  return fallbackMessage;
 }
 
 function formatDateTime(value: string | null): string {
