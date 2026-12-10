@@ -133,7 +133,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               ? "وقت حجز المشوار ده خلص."
               : /own trip/i.test(message)
                 ? "دي رحلتك إنت — ادخل الشات على طول."
-                : "معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.",
+                : /gender policy/i.test(message)
+                  ? cardTrip.gender_policy === "female_only"
+                    ? "المجموعة دي للبنات بس."
+                    : "المجموعة دي للولاد بس."
+                  : /blocked user/i.test(message)
+                    ? "مش هينفع تنضم لمجموعة فيها حد حاظرك أو إنت حاظره."
+                    : /unauthorized/i.test(message)
+                      ? "سجّل دخول الأول عشان تنضم."
+                      : "معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.",
       );
       setCardJoining(false);
     }
@@ -164,7 +172,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         const tripsQuery = db
           .from("trips")
           .select(
-            "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,total_seats,meetup_point_id,price_per_seat_egp,destination_label",
+            "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,total_seats,meetup_point_id,gender_policy,price_per_seat_egp,destination_label",
           )
           .eq("status", "matching")
           // Round 17: hide trips that can't take riders any more (full) or
@@ -534,6 +542,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
                   {seatsLabel(cardTrip.seats_available)}
                 </span>
+                {cardTrip.gender_policy === "female_only" ||
+                cardTrip.gender_policy === "male_only" ? (
+                  <span className="rounded-full bg-[rgba(167,139,250,0.18)] px-3 py-1 text-xs font-black text-[#C4B5FD]">
+                    {cardTrip.gender_policy === "female_only" ? "بنات بس" : "ولاد بس"}
+                  </span>
+                ) : null}
               </div>
 
               {/* Members: 4 slots exactly, filled with avatar + name. */}

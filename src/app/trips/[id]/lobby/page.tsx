@@ -665,6 +665,12 @@ export default function TripLobbyPage() {
             ? 'الرحلة دي اكتملت أو قفلت خلاص.'
             : /departure window has ended/i.test(message)
               ? 'وقت حجز المشوار ده خلص.'
+            : /gender policy/i.test(message)
+              ? 'المجموعة دي مش مفتوحة لنوعك حسب اختيار صاحبها.'
+            : /blocked user/i.test(message)
+              ? 'مش هينفع تنضم لمجموعة فيها حد حاظرك أو إنت حاظره.'
+            : /own trip/i.test(message)
+              ? 'دي رحلتك إنت أصلًا.'
             : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
       );
     } finally {
@@ -679,7 +685,8 @@ export default function TripLobbyPage() {
     const { data, error } = await db
       .from('campus_meetup_points')
       .select('id, name, landmark_hint')
-      .eq('campus_id', campusId);
+      .eq('campus_id', campusId)
+      .eq('is_active', true);
     if (error || !data) {
       setMeetupMsg('معرفناش نحمّل نقاط التجمع. جرّب تاني.');
       return;
