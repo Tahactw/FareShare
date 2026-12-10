@@ -402,7 +402,9 @@ function MatchesContent() {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
-      if (/not verified|temporarily restricted/i.test(message)) {
+      if (/departure window has ended/i.test(message)) {
+        setError('وقت حجز المشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
+      } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
       } else {
         setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
@@ -416,6 +418,9 @@ function MatchesContent() {
     if (!intent) {
       return;
     }
+
+    const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
+    if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); return; }
 
     setStartingLobby(true);
     setError(null);
@@ -549,6 +554,9 @@ function MatchesContent() {
     }
 
     setOfferError(null);
+
+    const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
+    if (intentWindowEnded) { setOfferError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); return; }
 
     const vehicle =
       offerVehicles.find((row) => row.id === offerVehicleId) ?? null;

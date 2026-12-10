@@ -698,11 +698,23 @@ export default function TripSummaryPage() {
         type: "success",
         text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
       });
-    } catch {
-      setFeedback({
-        type: "error",
-        text: "الدفع ما اتسجّلش. اتأكد من النت وجرب تاني.",
-      });
+    } catch (caughtError) {
+      const message =
+        caughtError instanceof Error
+          ? caughtError.message
+          : String(caughtError ?? "");
+      if (/23505|duplicate key/i.test(message)) {
+        await load();
+        setFeedback({
+          type: "error",
+          text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
+        });
+      } else {
+        setFeedback({
+          type: "error",
+          text: "الدفع ما اتسجّلش. اتأكد من النت وجرب تاني.",
+        });
+      }
     } finally {
       setActionPending(null);
     }
