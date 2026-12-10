@@ -98,7 +98,7 @@ export default function RootLayout({
             fallback={
               <div
                 aria-hidden="true"
-                className="fixed inset-x-0 bottom-0 z-50 mx-auto h-16 w-full max-w-[430px] border-t border-[#2F3F44] bg-[#161E21]/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+                className="fixed inset-x-0 bottom-0 z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] border-t border-[#2F3F44] bg-[#161E21] md:hidden"
               />
             }
           >

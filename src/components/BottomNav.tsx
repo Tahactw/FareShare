@@ -45,6 +45,11 @@ export default function BottomNav() {
   // the face sinks into its charcoal lip when pressed). «القائمة» moved
   // to the side and still opens the main menu sheet; everything that
   // used to crowd the bar (رحلاتي, driver surfaces, create) lives there.
+  // BAR HEIGHT IS HARD-FIXED (Taha, 2026-12-10: the bar kept changing
+  // size while scrolling): the nav has an explicit height (4rem + safe
+  // area), a solid background (no backdrop-blur repaint over scrolling
+  // content), its own compositor layer, and the raised centre button is
+  // absolutely positioned so nothing inside can ever resize the bar.
   const isDriver = role === "driver_verified";
   const isAdmin = profile?.role_flags?.includes("admin") ?? false;
 
@@ -106,10 +111,10 @@ export default function BottomNav() {
   return (
     <>
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-[var(--fs-border)] bg-[#161E21]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] border-t border-[var(--fs-border)] bg-[#161E21] [transform:translateZ(0)] md:hidden"
         aria-label="التنقل الرئيسي"
       >
-        <div className="grid grid-cols-3 px-1 pt-1">
+        <div className="relative grid h-16 grid-cols-3 px-1">
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -124,15 +129,17 @@ export default function BottomNav() {
             href="/home"
             aria-label="الرئيسية"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="fs-mainbtn tap relative flex items-start justify-center px-1"
+            className="fs-mainbtn tap relative block h-full"
           >
-            <motion.span
-              whileTap={{ scale: 0.9 }}
-              transition={{ type: "spring", stiffness: 480, damping: 17 }}
-              className="-mt-8 block h-16 w-16 drop-shadow-[0_8px_16px_rgba(0,0,0,0.55)]"
-            >
-              <MainButton className="h-full w-full" />
-            </motion.span>
+            <span className="absolute -top-7 left-1/2 block h-16 w-16 -translate-x-1/2">
+              <motion.span
+                whileTap={{ scale: 0.9 }}
+                transition={{ type: "spring", stiffness: 480, damping: 17 }}
+                className="block h-full w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.55)]"
+              >
+                <MainButton className="h-full w-full" />
+              </motion.span>
+            </span>
           </Link>
           {renderSideItem(profileItem)}
         </div>
