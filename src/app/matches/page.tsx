@@ -403,6 +403,8 @@ function MatchesContent() {
             : String(e ?? "");
       if (/departure window has ended/i.test(message)) {
         setError('وقت حجز المشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
+      } else if (/own trip/i.test(message)) {
+        setError('دي رحلتك انت، مينفعش تحجز مقعد فيها.');
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
       } else {
