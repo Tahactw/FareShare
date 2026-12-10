@@ -927,7 +927,7 @@ export default function TripSummaryPage() {
               <h2 className="mt-1 text-lg font-black">
                 {trip.trip_mode === "driver_carpool"
                   ? "مقاعد مع كابتن"
-                  : "تقسيم أجرة المشوار"}
+                  : "مشوار تقاسم"}
               </h2>
             </div>
             <div className="text-left">
@@ -944,18 +944,12 @@ export default function TripSummaryPage() {
               </>
             ) : (
               <>
-                بنقسم <strong>{money(trip.actual_total_fare_egp ?? trip.estimated_total_fare_egp)}</strong>{" "}
-                على <strong>{boardedSeats}</strong> مقعد اتأكد ركوبها، وبعدين بنقرّب نصيب
-                كل راكب لأقرب ٥ جنيه.
+                دي مجموعة تقاسم: اتجمعتوا في اللوبي، اتكلمتوا، واخترتوا نقطة
+                التجمع مع بعض. ترتيب المواصلات والحساب بينكم بيتم بينكم بره
+                التطبيق.
               </>
             )}
           </div>
-
-          {trip.trip_mode === "rider_split" && boardedSeats === 0 && (
-            <p className="mt-3 text-sm text-amber-700">
-              لسه مفيش مقاعد اتأكد ركوبها، عشان كده حساب التقسيم صفر دلوقتي.
-            </p>
-          )}
 
           <div className="mt-5 divide-y divide-slate-100">
             {participantShares.length === 0 ? (
@@ -980,7 +974,9 @@ export default function TripSummaryPage() {
                       {participant.user_id === trip.creator_id ? " • منظّم المشوار" : ""}
                     </p>
                   </div>
-                  <p className="whitespace-nowrap text-lg font-black">{money(share)}</p>
+                  {trip.trip_mode === "driver_carpool" ? (
+                    <p className="whitespace-nowrap text-lg font-black">{money(share)}</p>
+                  ) : null}
                 </div>
               ))
             )}
@@ -994,7 +990,7 @@ export default function TripSummaryPage() {
           </section>
         )}
 
-        {isRider && myParticipant && (
+        {trip.trip_mode === "driver_carpool" && isRider && myParticipant && (
           <section className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1083,7 +1079,7 @@ export default function TripSummaryPage() {
           </section>
         )}
 
-        {isPayee && (
+        {trip.trip_mode === "driver_carpool" && isPayee && (
           <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950">
             <h2 className="font-black">إنت مستلم فلوس المشوار</h2>
             <p className="mt-1">
@@ -1092,6 +1088,7 @@ export default function TripSummaryPage() {
           </section>
         )}
 
+        {trip.trip_mode === "driver_carpool" && (
         <section className={CARD}>
           <h2 className="text-xl font-black">المدفوعات والتسويات</h2>
           <div className="mt-4 space-y-3">
@@ -1165,6 +1162,7 @@ export default function TripSummaryPage() {
             )}
           </div>
         </section>
+        )}
 
         <section className={CARD}>
           <h2 className="text-xl font-black">قيّم المشوار</h2>

@@ -571,7 +571,7 @@ export default function HomePage() {
                       </p>
                       {trip.trip_mode === "rider_split" ? (
                         <span className="mt-2 inline-block rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">
-                          تقاسم أوبر — بتتجمعوا وتطلبوا مع بعض
+                          مجموعة تقاسم — غرفة تجمّع
                         </span>
                       ) : (
                         <span className="mt-2 inline-block rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">
@@ -579,12 +579,7 @@ export default function HomePage() {
                         </span>
                       )}
                     </div>
-                    {trip.trip_mode === "rider_split" ? (
-                      <span className="shrink-0 rounded-xl bg-teal-50 px-3 py-2 text-center text-xs font-black leading-5 text-teal-700">
-                        الأجرة
-                        <span className="block text-[10px] font-semibold">بتتقسم على العدد</span>
-                      </span>
-                    ) : (
+                    {trip.trip_mode === "rider_split" ? null : (
                       <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
                         {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
                         <span className="block text-[10px] font-semibold">للمقعد</span>
