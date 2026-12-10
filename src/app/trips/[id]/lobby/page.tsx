@@ -474,15 +474,45 @@ export default function TripLobbyPage() {
       // الإدراج التاني يصطدم بالمفتاح المركب (blocker_id, blocked_id).
       // Data API يعرض الانتهاك بـ WRITE_CONFLICT (بلا SQLSTATE 23505)، وكائن
       // الخطأ الخام ليس Error instance فلا تقرأ الرسالة عبر instanceof.
-      // نعتبره «محظور بالفعل» بدل رسالة فشل كاذبة، ونحدّث الحالة المحلية.
-      if (
+      // بس نفس الـ WRITE_CONFLICT بيطوي كمان رفض RLS: جلسة منتهية بعد الـmount
+      // بتفشّل user_blocks_insert_own WITH CHECK، فاعتبار أي تعارض «محظور
+      // بالفعل» كان هيعلّم الهدف محظور محليًا مع إن مفيش صف على السيرفر.
+      // ونفس الانتهاء في اتجاه إلغاء الحظر بيخلي الـdelete يرجع 0 صف
+      // ('unblock matched 0 rows') مع إن الحظر لسه شغال. فصلهم بـ oracle
+      // re-read + live-session split (نمط PR #56): الـ round-trip بتاع الـoracle
+      // بيثبت إن الشبكة شغالة، فقراءة الجلسة الحية هنا ليها معنى (قاعدة PR #52).
+      const isDuplicate =
         errorCode === '23505' ||
         errorCode === 'WRITE_CONFLICT' ||
-        /duplicate|unique|conflict/i.test(errorMessage)
-      ) {
-        setBlockedIds((current) => new Set(current).add(targetUserId));
-      } else {
+        /duplicate|unique|conflict/i.test(errorMessage);
+      const isUnblockZeroRows = errorMessage === 'unblock matched 0 rows';
+      if (!isDuplicate && !isUnblockZeroRows) {
         setBlockError('معرفناش نحدّث الحظر دلوقتي. جرّب تاني.');
+      } else {
+        const oracle = await db
+          .from('user_blocks')
+          .select('blocker_id')
+          .eq('blocker_id', currentUserId)
+          .eq('blocked_id', targetUserId)
+          .maybeSingle();
+        const liveUser = await getSessionUser();
+        const outcome = classifyBlockToggleError({
+          isDuplicate,
+          isUnblockZeroRows,
+          oracleReadFailed: !!oracle.error,
+          oracleRowExists: !oracle.error && !!oracle.data,
+          liveSessionUserId: liveUser?.id ?? null,
+          mountUserId: currentUserId,
+        });
+        if (outcome === 'markBlocked') {
+          setBlockedIds((current) => new Set(current).add(targetUserId));
+        } else if (outcome === 'session') {
+          setBlockError(
+            'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
+          );
+        } else {
+          setBlockError('معرفناش نحدّث الحظر دلوقتي. جرّب تاني.');
+        }
       }
     } finally {
       setBlockPendingId(null);
@@ -803,6 +833,42 @@ function classifyMeetupPointZeroRows(args: {
     args.liveSessionUserId === null ||
     args.liveSessionUserId !== args.mountUserId
   )
+    return 'session';
+  return 'generic';
+}
+
+type BlockToggleOutcome = 'markBlocked' | 'session' | 'generic';
+
+// Pure classifier for the toggleBlock catch (oracle pattern, PRs #55/#56/#57/#65/#69):
+// the block-insert duplicate branch (PR #26: 23505 || WRITE_CONFLICT || /duplicate|unique|conflict/i)
+// treats any write conflict as "already blocked", but a session expiring after mount fails
+// user_blocks_insert_own WITH CHECK (blocker_id = current_auth_user_id()) and the Data API folds
+// the RLS rejection into WRITE_CONFLICT — so the catch would mark the target blocked locally
+// although no row exists server-side. The same expiry in the unblock direction makes the
+// delete return 0 rows ('unblock matched 0 rows') although the block is still active.
+// The oracle re-read of the (blocker_id, blocked_id) row plus the live session splits them
+// (PR #56 pattern): a returned row proves the genuine two-tab duplicate / still-active block;
+// a missing row plus a dead/different live session proves the session case (user_blocks rows
+// are deleted only by the blocker themselves, and user_blocks_select_own is the only SELECT
+// policy, so an expired session cannot read the row — the PR #63 anon-readable trap does not
+// apply here). Oracle-read failure keeps the existing behavior.
+function classifyBlockToggleError(args: {
+  isDuplicate: boolean;
+  isUnblockZeroRows: boolean;
+  oracleReadFailed: boolean;
+  oracleRowExists: boolean;
+  liveSessionUserId: string | null;
+  mountUserId: string;
+}): BlockToggleOutcome {
+  const sessionDead =
+    args.liveSessionUserId === null ||
+    args.liveSessionUserId !== args.mountUserId;
+  if (args.isDuplicate) {
+    if (args.oracleRowExists) return 'markBlocked';
+    if (!args.oracleReadFailed && sessionDead) return 'session';
+    return 'markBlocked';
+  }
+  if (!args.oracleReadFailed && !args.oracleRowExists && sessionDead)
     return 'session';
   return 'generic';
 }
