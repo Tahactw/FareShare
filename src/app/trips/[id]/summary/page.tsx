@@ -72,6 +72,20 @@ const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
   { id: "cash", label: "كاش" },
 ];
 
+type RatingDuplicateOutcome = "duplicate" | "session" | "generic";
+
+function classifyRatingDuplicateOutcome(args: {
+  rowExists: boolean;
+  oracleFailed: boolean;
+  liveId: string | null;
+  mountId: string;
+}): RatingDuplicateOutcome {
+  if (args.oracleFailed) return "generic";
+  if (args.rowExists) return "duplicate";
+  if (args.liveId === null || args.liveId !== args.mountId) return "session";
+  return "generic";
+}
+
 function toNumber(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -854,8 +868,57 @@ export default function TripSummaryPage() {
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message)
       ) {
-        await load();
-        setRatingMessage("انت قيّمت المشوار ده قبل كده.");
+        // WRITE_CONFLICT ممكن يكون RLS بسبب انتهاء الجلسة أو تغيير الحساب
+        // أو الخروج من المشوار، مش تقييم مكرر — فبنقرأ صف التقييم كـoracle
+        // الأول قبل ما ندّعي إنه اتسجّل قبل كده (نمط PR #56).
+        let rowExists = false;
+        let oracleFailed = false;
+        try {
+          const oracleResult = (await db
+            .from("trip_ratings")
+            .select("stars")
+            .eq("trip_id", trip.id)
+            .eq("rater_id", currentUserId)) as DbResult<
+            Array<{ stars: number }>
+          >;
+          if (oracleResult.error !== null) {
+            oracleFailed = true;
+          } else {
+            rowExists = (oracleResult.data?.length ?? 0) > 0;
+          }
+        } catch {
+          oracleFailed = true;
+        }
+
+        // الجلسة الحية بتتقرأ بس بعد round-trip ناجح للـoracle من غير صف
+        // (قاعدة PR #52) — وعلى عكس الفرع القديم، load() مش بتتنادى هنا:
+        // على انتهاء الجلسة load() بتقلب currentUserId لـnull فـcanRate
+        // بيبقى false ورسالة التقييم بتختفي من الشاشة.
+        let liveId: string | null = null;
+        if (!oracleFailed && !rowExists) {
+          liveId = await getLiveSessionUserId();
+        }
+
+        const outcome = classifyRatingDuplicateOutcome({
+          rowExists,
+          oracleFailed,
+          liveId,
+          mountId: currentUserId,
+        });
+        switch (outcome) {
+          case "duplicate":
+            await load();
+            setRatingMessage("انت قيّمت المشوار ده قبل كده.");
+            break;
+          case "session":
+            setRatingMessage(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+            break;
+          case "generic":
+            setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+            break;
+        }
       } else {
         setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
       }
