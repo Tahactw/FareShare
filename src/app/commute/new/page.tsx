@@ -23,9 +23,6 @@ type CommuteDraft = {
   destination: string;
   destinationPoint: string | null;
   selectedCorridor: string | null;
-  departureAfterMinutes: number;
-  useCustomDeparture: boolean;
-  customDepartureAt: string;
   seatsNeeded: number;
   genderPolicy: string;
   maxWaitMinutes: number;
@@ -64,12 +61,6 @@ const MODE_OPTIONS: Array<{
     label: 'أركب وأقسّم (راكب)',
     description: 'هتركب مع سوّاق على خطك وتقسّم معاه تكلفة المشوار.',
   },
-];
-
-const DEPARTURE_OPTIONS = [
-  { minutes: 0, label: 'دلوقتي' },
-  { minutes: 15, label: 'بعد ربع ساعة' },
-  { minutes: 30, label: 'بعد نص ساعة' },
 ];
 
 function randomShareToken() {
@@ -115,9 +106,6 @@ export default function NewCommutePage() {
   const [destination, setDestination] = useState('');
   const [destinationPoint, setDestinationPoint] = useState<string | null>(null);
   const [selectedCorridor, setSelectedCorridor] = useState<string | null>(null);
-  const [departureAfterMinutes, setDepartureAfterMinutes] = useState(0);
-  const [useCustomDeparture, setUseCustomDeparture] = useState(false);
-  const [customDepartureAt, setCustomDepartureAt] = useState('');
   const [seatsNeeded, setSeatsNeeded] = useState(1);
   const [genderPolicy, setGenderPolicy] = useState('any');
   const [maxWaitMinutes, setMaxWaitMinutes] = useState(15);
@@ -236,23 +224,6 @@ export default function NewCommutePage() {
         }
 
         if (
-          typeof draft.departureAfterMinutes === 'number' &&
-          DEPARTURE_OPTIONS.some(
-            (option) => option.minutes === draft.departureAfterMinutes,
-          )
-        ) {
-          setDepartureAfterMinutes(draft.departureAfterMinutes);
-        }
-
-        if (typeof draft.useCustomDeparture === 'boolean') {
-          setUseCustomDeparture(draft.useCustomDeparture);
-        }
-
-        if (typeof draft.customDepartureAt === 'string') {
-          setCustomDepartureAt(draft.customDepartureAt);
-        }
-
-        if (
           typeof draft.seatsNeeded === 'number' &&
           Number.isFinite(draft.seatsNeeded)
         ) {
@@ -341,9 +312,6 @@ export default function NewCommutePage() {
       destination,
       destinationPoint,
       selectedCorridor,
-      departureAfterMinutes,
-      useCustomDeparture,
-      customDepartureAt,
       seatsNeeded,
       genderPolicy,
       maxWaitMinutes,
@@ -429,32 +397,11 @@ export default function NewCommutePage() {
       // Taha (2026-12-10): «شيل هتنزل فين بالضبط» — zone only.
       const cleanDestination = selectedCorridor ?? '';
 
-      let start: Date;
-
-      if (useCustomDeparture) {
-        if (!customDepartureAt) {
-          setError('اختار اليوم والساعة اللي عايز تتحرك فيهم.');
-          return;
-        }
-
-        const customStart = new Date(customDepartureAt);
-
-        if (Number.isNaN(customStart.getTime())) {
-          setError('المعاد اللي اخترته مش صحيح. اختار يوم وساعة تانيين.');
-          return;
-        }
-
-        if (customStart.getTime() <= Date.now()) {
-          setError('اختار معاد جاي، مش معاد فات.');
-          return;
-        }
-
-        start = customStart;
-      } else {
-        start = new Date(
-          Date.now() + departureAfterMinutes * 60 * 1000,
-        );
-      }
+      // Departure is always now (Taha, 2026-12-10): the "when do you
+      // leave" picker was removed, so there is no custom/offset departure
+      // state anymore — the dead departure-options const + draft
+      // round-trip + custom-start validation went with it.
+      const start = new Date();
 
       if (backendConfigured) {
         // Round 16: the user lives at data.session.user, not data.user —
@@ -645,9 +592,6 @@ export default function NewCommutePage() {
       const finalDestinationLabel = isGoingToCampus
         ? 'الجامعة'
         : selectedCorridor;
-      const exactDetailLabel = isGoingToCampus
-        ? 'مكان الركوب'
-        : 'مكان النزول';
 
       // The current intent payload has no direction column, so the complete
       // route is encoded in destination_label without adding any DB fields.
