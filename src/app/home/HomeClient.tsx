@@ -14,6 +14,16 @@ const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
 });
 
+// Money formatter for the per-seat price only: price_per_seat_egp is
+// NUMERIC(8,2), so a driver can set a fractional price (40.5) and the
+// summary charges it exactly (money(), max 2 fraction digits). Formatting
+// the price with the integer numberFormatter above would advertise ٤١ ج.م
+// for a 40.5 seat (or ٤٠ for 40.4). Seat/trip counts stay on the integer
+// formatter.
+const moneyFormatter = new Intl.NumberFormat("ar-EG", {
+  maximumFractionDigits: 2,
+});
+
 function formatDeparture(value: string): string {
   const date = new Date(value);
 
@@ -582,7 +592,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       <Users className="h-3 w-3" aria-hidden="true" />
                       {seatsLabel(trip.seats_available)}
                       {isDriverTrip && trip.price_per_seat_egp
-                        ? ` · ${numberFormatter.format(trip.price_per_seat_egp)} ج.م`
+                        ? ` · ${moneyFormatter.format(trip.price_per_seat_egp)} ج.م`
                         : ""}
                     </span>
                     <span
@@ -680,7 +690,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 {cardTrip.trip_mode === "driver_carpool" &&
                 cardTrip.price_per_seat_egp ? (
                   <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
-                    المقعد بـ {numberFormatter.format(cardTrip.price_per_seat_egp)} ج.م
+                    المقعد بـ {moneyFormatter.format(cardTrip.price_per_seat_egp)} ج.م
                   </span>
                 ) : null}
                 <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
