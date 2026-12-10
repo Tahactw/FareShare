@@ -770,6 +770,50 @@ function classifyBlockToggleError(args: {
   return 'generic';
 }
 
+type SendMessageWriteConflictOutcome = 'notParticipant' | 'session' | 'generic';
+
+// Pure classifier for the sendMessage WRITE_CONFLICT branch (oracle pattern,
+// PRs #55/#56/#57/#65/#69/#75/#87): the insert RLS policy
+// trip_messages_insert_active_participant (migration 20261209203000:
+// sender_id = current_auth_user_id() AND check_trip_participant(..., [
+// 'confirmed','arrived_meetup','boarded'])) rejects not only a sender who
+// is no longer an active participant, but also an expired session
+// (current_auth_user_id() is NULL) and an account switch after mount
+// (sender_id is the mount-time id, != live uid) — the Data API folds all
+// three into WRITE_CONFLICT. PR #51's comment claimed no-longer-participant
+// was the only reachable cause; that is now proven incomplete. The oracle
+// re-read of the own participant row (status) plus the live session splits
+// them (PR #56 pattern): a row in a terminal status (cancelled/completed/
+// no_show) proves the genuine no-longer-participant case — 'requested'
+// has no writer in src or migrations, so the only other live statuses are
+// the policy's own active set; a still-active row (or an unreadable one —
+// the PR #63 anon-readable trap: a matching trip's row stays readable
+// without a valid session) falls through to the live-session split, and
+// only a dead/different live session proves the session case. An oracle
+// read failure keeps the honest generic retry (PR #52 rule — the
+// live-session read is untrustworthy while the network may be down).
+function classifySendMessageWriteConflict(args: {
+  oracleReadFailed: boolean;
+  oracleRowExists: boolean;
+  oracleStatus: string | null;
+  liveSessionUserId: string | null;
+  mountUserId: string;
+}): SendMessageWriteConflictOutcome {
+  if (args.oracleReadFailed) return 'generic';
+  if (
+    args.oracleRowExists &&
+    args.oracleStatus !== null &&
+    !['confirmed', 'arrived_meetup', 'boarded'].includes(args.oracleStatus)
+  )
+    return 'notParticipant';
+  if (
+    args.liveSessionUserId === null ||
+    args.liveSessionUserId !== args.mountUserId
+  )
+    return 'session';
+  return 'generic';
+}
+
   async function saveMeetupPoint(pointId: string) {
     if (!db || meetupSaving || !routeId) return;
     setMeetupSaving(true);
@@ -883,10 +927,13 @@ function classifyBlockToggleError(args: {
       // منه مباشرة. trip_messages مفيهاش UNIQUE غير الـPK id، فـWRITE_CONFLICT
       // هنا مبيجيش من تكرار — الـData API بيطوي فيه رفض RLS
       // (trip_messages_insert_active_participant: الـsender لازم يكون مشارك
-      // نشط) وفشل الـFK؛ والسبب المتاح هو إني مبقتش مشارك نشط (زي الخروج
-      // من تاب تاني جوه نافذة الـpoll) — وإعادة المحاولة مستحيلة طول ما أنا
-      // مش مشارك، فبنحدّث حالة اللوبي عشان الصندوق يتقفل بدل ما يفضل شكله
-      // شغال (fetchLobby مش بيمسح chatError).
+      // نشط) وفشل الـFK. والسبب ممكن يكون إني مبقتش مشارك نشط (زي الخروج
+      // من تاب تاني جوه نافذة الـpoll)، أو إن الجلسة انتهت / الحساب اتبدّل
+      // بعد الـmount (الـsender_id هو id الـmount، فلازم يساوي الـuid الحي)
+      // — ففرع الـWRITE_CONFLICT بيفصلهم بـ oracle + live-session split
+      // (نمط PR #75/#87 في نفس الملف). في حالة «مبقتش مشارك» بس بنحدّث
+      // حالة اللوبي عشان الصندوق يتقفل بدل ما يفضل شكله شغال
+      // (fetchLobby مش بيمسح chatError).
       const code =
         typeof e === "object" &&
         e !== null &&
@@ -901,10 +948,45 @@ function classifyBlockToggleError(args: {
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
       if (code === "WRITE_CONFLICT") {
-        setChatError(
-          'مبقتش مشارك نشط في الرحلة دي، فمش هينفع تبعت رسائل. حدّثنا حالة الرحلة.',
-        );
-        void fetchLobby(false);
+        // Session expiry / account switch after mount fails the same RLS
+        // policy (sender_id must equal the LIVE uid) and folds into the
+        // same WRITE_CONFLICT — the old code blamed "no longer a
+        // participant" for all three. Split them with the participant-row
+        // oracle + live-session read (PR #75/#87 pattern in this file).
+        // The oracle round-trip proves the network works, so the
+        // live-session read is meaningful here (PR #52 rule).
+        let outcome: SendMessageWriteConflictOutcome = 'generic';
+        if (db) {
+          const oracle = await db
+            .from('trip_participants')
+            .select('status')
+            .eq('trip_id', currentTripId)
+            .eq('user_id', currentUserId)
+            .maybeSingle();
+          const liveUser = await getSessionUser();
+          outcome = classifySendMessageWriteConflict({
+            oracleReadFailed: !!oracle.error,
+            oracleRowExists: !oracle.error && !!oracle.data,
+            oracleStatus:
+              !oracle.error && oracle.data
+                ? asText((oracle.data as { status?: unknown }).status)
+                : null,
+            liveSessionUserId: liveUser?.id ?? null,
+            mountUserId: currentUserId,
+          });
+        }
+        if (outcome === 'session') {
+          setChatError(
+            'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
+          );
+        } else if (outcome === 'notParticipant') {
+          setChatError(
+            'مبقتش مشارك نشط في الرحلة دي، فمش هينفع تبعت رسائل. حدّثنا حالة الرحلة.',
+          );
+          void fetchLobby(false);
+        } else {
+          setChatError('الرسالة ماتبعتتش. جرّب تاني.');
+        }
       } else if (/fetch|network|failed to fetch/i.test(message)) {
         setChatError('الرسالة ماتبعتتش. اتأكد من النت وجرب تاني.');
       } else {
