@@ -433,6 +433,41 @@ export default function ProfilePage() {
     setSelectedFile(file);
   }
 
+  // Oracle classifier for the submission-insert duplicate branch (PR #56
+  // pattern): the branch matches ANY WRITE_CONFLICT, but RLS rejection on
+  // session expiry folds into the same code. Re-read the pending row: a real
+  // duplicate (two tabs racing the pre-check) returns it; expiry returns 0
+  // rows under RLS (select_own_or_admin) — so split by the live session, read
+  // only after this successful oracle round-trip (PR #52 rule). The profile
+  // row must exist to reach this handler (guard: !profile returns early), so
+  // an FK cause is unreachable here and same-id + no row is neutral.
+  async function classifySubmissionInsertConflict(
+    userId: string,
+  ): Promise<string> {
+    try {
+      const db = getDb();
+      if (!db)
+        return "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.";
+      const oracle = await db
+        .from("verification_submissions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("submission_type", "student_id")
+        .eq("status", "pending")
+        .limit(1);
+      if (oracle.error)
+        return "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.";
+      if (oracle.data && oracle.data.length > 0)
+        return "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.";
+      const live = await getSessionUser();
+      if (!live || live.id !== userId)
+        return "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.";
+      return "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.";
+    } catch {
+      return "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.";
+    }
+  }
+
   async function handleStudentVerification(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -506,7 +541,7 @@ export default function ProfilePage() {
             // file is orphaned — clean it up best-effort.
             void deleteVerificationFile(objectKey);
             setUploadError(
-              "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
+              await classifySubmissionInsertConflict(userId),
             );
             return;
           }

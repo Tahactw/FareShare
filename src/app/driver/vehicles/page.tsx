@@ -558,6 +558,49 @@ export default function DriverVehiclesPage() {
     }
   }
 
+  // Oracle classifier for the submission-insert duplicate branch (PR #56
+  // pattern, same shape as classifyVehicleInsertConflict above): the branch
+  // matches ANY WRITE_CONFLICT, but RLS rejection on session expiry and the
+  // FK failure for a missing profile row fold into the same code. Re-read the
+  // pending row: a real duplicate (two tabs racing the pre-check) returns it;
+  // expiry returns 0 rows under RLS (select_own_or_admin) — so split by the
+  // live session, read only after this successful oracle round-trip (PR #52
+  // rule); same live id + no row → check the profile row: missing means the
+  // insert failed FK (onboarding unfinished), exists means neutral retry.
+  async function classifySubmissionInsertConflict(
+    userId: string,
+    submissionType: DocumentType,
+  ): Promise<string> {
+    try {
+      const db = getDb();
+      if (!db) return "مقدرناش نسجّل المستند. جرّب تاني.";
+      const oracle = await db
+        .from("verification_submissions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("submission_type", submissionType)
+        .eq("status", "pending")
+        .limit(1);
+      if (oracle.error) return "مقدرناش نسجّل المستند. جرّب تاني.";
+      if (oracle.data && oracle.data.length > 0)
+        return "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.";
+      const live = await getSessionUser();
+      if (!live || live.id !== userId)
+        return "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.";
+      const profileResult = await db
+        .from("user_profiles")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (profileResult.error) return "مقدرناش نسجّل المستند. جرّب تاني.";
+      return profileResult.data
+        ? "مقدرناش نسجّل المستند. جرّب تاني."
+        : "محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.";
+    } catch {
+      return "مقدرناش نسجّل المستند. جرّب تاني.";
+    }
+  }
+
   async function handleDocumentSelected(
     submissionType: DocumentType,
     event: ChangeEvent<HTMLInputElement>,
@@ -655,7 +698,7 @@ export default function DriverVehiclesPage() {
             // file is orphaned — clean it up best-effort.
             void deleteVerificationFile(objectKey);
             setError(
-              "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
+              await classifySubmissionInsertConflict(userId, submissionType),
             );
             return;
           }
