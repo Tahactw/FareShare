@@ -845,7 +845,7 @@ function classifyUnblockZeroRows(args: {
         ? compactPhone.slice(3)
         : compactPhone;
       normalizedPhone = `+20${localPhone.replace(/^0/, "")}`;
-      if (!/^\+20[0-9]{10}$/.test(normalizedPhone)) {
+      if (!/^\+201[0-9]{9}$/.test(normalizedPhone)) {
         setEditError("اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01) أو سيبه فاضي.");
         return;
       }
