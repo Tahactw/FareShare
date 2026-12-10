@@ -365,6 +365,10 @@ export default function ProfilePage() {
 
     const objectKey = `verifications/${userId}/student_id-${Date.now()}.jpg`;
 
+    // يتتبع مرحلة الفشل حتى لا تكذب رسالة الخطأ: «الصورة نفسها مش اترفعت»
+    // صحيحة فقط لو فشل الرفع نفسه، لا بعد نجاحه.
+    let stage: "upload" | "insert" | "profile" = "upload";
+
     try {
       const db = getDb();
       let storedStatus: string | null = null;
@@ -390,6 +394,7 @@ export default function ProfilePage() {
         }
 
         await uploadVerificationFile(selectedFile, objectKey);
+        stage = "insert";
         const { error: submissionError } = await db
           .from("verification_submissions")
           .insert({
@@ -421,6 +426,7 @@ export default function ProfilePage() {
           throw submissionError;
         }
 
+        stage = "profile";
         const { data: profileData, error: profileError } = await db
           .from("user_profiles")
           .update({ student_status: "pending_review" })
@@ -466,9 +472,19 @@ export default function ProfilePage() {
             : "طلب التوثيق الجديد اتسجل وهنراجعه. حالتك لسه مرفوضة لحد ما يتراجع الطلب الجديد.",
       );
     } catch {
-      setUploadError(
-        "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
-      );
+      if (stage === "upload") {
+        setUploadError(
+          "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
+        );
+      } else if (stage === "insert") {
+        setUploadError(
+          "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.",
+        );
+      } else {
+        setUploadError(
+          "الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.",
+        );
+      }
     } finally {
       setUploading(false);
     }
