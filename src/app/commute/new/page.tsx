@@ -113,21 +113,25 @@ export default function NewCommutePage() {
       const db = getDb();
       if (!db) return;
 
-      let resolvedUserId = window.localStorage.getItem('fareshare_user_id');
+      // Round 17: resolve from the live session FIRST — a stale
+      // localStorage id used to win over the session (account switch) and
+      // the submit then ran as the wrong user.
+      let resolvedUserId: string | null = null;
+      try {
+        // Round 16: getSession() puts the user at data.session.user;
+        // reading data.user always returned null here.
+        resolvedUserId = (await getSessionUser())?.id ?? null;
+      } catch {
+        resolvedUserId = null;
+      }
 
       if (!resolvedUserId) {
-        try {
-          // Round 16: getSession() puts the user at data.session.user;
-          // reading data.user always returned null here.
-          const sessionUser = await getSessionUser();
-          resolvedUserId = sessionUser?.id ?? null;
-          if (resolvedUserId) {
-            window.localStorage.setItem('fareshare_user_id', resolvedUserId);
-            setUserId(resolvedUserId);
-          }
-        } catch {
-          resolvedUserId = null;
-        }
+        resolvedUserId = window.localStorage.getItem('fareshare_user_id');
+      }
+
+      if (resolvedUserId) {
+        window.localStorage.setItem('fareshare_user_id', resolvedUserId);
+        setUserId(resolvedUserId);
       }
 
       if (!window.localStorage.getItem('fareshare_campus_id')) {

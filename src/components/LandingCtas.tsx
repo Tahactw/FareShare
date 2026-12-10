@@ -16,6 +16,18 @@ export default function LandingCtas() {
     let active = true;
 
     async function check() {
+      // Round 17: check the live session FIRST — a stale fareshare_user_id
+      // in localStorage used to show "افتح التطبيق" to a signed-out user.
+      try {
+        const sessionUser = await getSessionUser();
+        if (sessionUser?.id) {
+          if (active) setSignedIn(true);
+          return;
+        }
+      } catch {
+        // fall through to the stored-id check
+      }
+
       let hasLocalUser = false;
       try {
         hasLocalUser = Boolean(window.localStorage.getItem("fareshare_user_id"));
@@ -26,16 +38,6 @@ export default function LandingCtas() {
       if (hasLocalUser) {
         if (active) setSignedIn(true);
         return;
-      }
-
-      try {
-        // Round 16: the user lives at data.session.user — the old
-        // data.user read always said "signed out" here.
-        const sessionUser = await getSessionUser();
-        if (active) setSignedIn(Boolean(sessionUser?.id));
-        return;
-      } catch {
-        // fall through to guest buttons
       }
 
       if (active) setSignedIn(false);

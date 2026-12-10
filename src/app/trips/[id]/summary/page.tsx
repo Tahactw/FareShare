@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDb, platformFeeFor } from "@/lib/backend";
+import { getDb, getSessionUser, platformFeeFor } from "@/lib/backend";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -184,22 +184,15 @@ function requiredData<T>(result: DbResult<T>): T {
   return result.data;
 }
 
-async function resolveCurrentUserId(client: unknown): Promise<string | null> {
+// Round 17: the old version tried client.auth.getUser() on the PostgREST
+// client passed in — a PostgREST client has no .auth, so that branch was
+// dead and the identity silently came from localStorage only (stale after
+// an account switch / cleared storage). Resolve from the live session
+// first; localStorage is only the fallback.
+async function resolveCurrentUserId(): Promise<string | null> {
   try {
-    const auth = (
-      client as {
-        auth?: {
-          getUser?: () => Promise<{
-            data?: { user?: { id?: string } | null } | null;
-          }>;
-        };
-      }
-    ).auth;
-    if (auth?.getUser) {
-      const result = await auth.getUser();
-      const id = result.data?.user?.id;
-      if (id) return id;
-    }
+    const sessionUser = await getSessionUser();
+    if (sessionUser?.id) return sessionUser.id;
   } catch {
     // Fall back to the locally stored demo/session identity below.
   }
@@ -381,7 +374,7 @@ export default function TripSummaryPage() {
     }
 
     try {
-      const userId = await resolveCurrentUserId(db);
+      const userId = await resolveCurrentUserId();
       setCurrentUserId(userId);
 
       const tripResult = (await db

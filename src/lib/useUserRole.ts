@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getDb } from "@/lib/backend";
+import { getDb, resolveSignedInUserId } from "@/lib/backend";
 
 export type UserRole =
   | "loading"
@@ -49,12 +49,10 @@ export function useUserRole() {
     async function load() {
       const db = getDb();
 
-      let storedUserId: string | null = null;
-      try {
-        storedUserId = window.localStorage.getItem("fareshare_user_id");
-      } catch {
-        storedUserId = null;
-      }
+      // Round 17: resolve the id from the live session first — localStorage
+      // alone goes stale (account switch / cleared storage) and used to make
+      // a signed-in verified driver look like a guest.
+      const storedUserId = await resolveSignedInUserId();
 
       if (!db || !storedUserId) {
         if (active) {

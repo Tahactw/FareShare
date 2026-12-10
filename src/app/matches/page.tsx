@@ -7,13 +7,26 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Compass, Radar } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { getDb } from '@/lib/backend';
+import { useUserRole } from '@/lib/useUserRole';
 
 type TripMode = 'driver_carpool' | 'rider_split';
+
+type OfferVehicle = {
+  id: string;
+  make: string;
+  model: string;
+  model_year: number;
+  color: string;
+  plate_number: string;
+  max_passenger_seats: number;
+  is_default: boolean;
+};
 
 type IntentRecord = {
   id: string;
   campus_id: string;
   user_id: string;
+  preferred_mode: string | null;
   destination_label: string;
   destination_point: string | null;
   departure_window_start: string;
@@ -48,6 +61,7 @@ function readPreviewIntent(intentId: string): IntentRecord {
     id: intentId,
     campus_id: 'preview-campus',
     user_id: 'preview-user',
+    preferred_mode: 'rider_split',
     destination_label: 'التجمع الخامس',
     destination_point: 'POINT(31.4289 30.0074)',
     departure_window_start: start.toISOString(),
@@ -148,6 +162,21 @@ function MatchesContent() {
   const [requestMissing, setRequestMissing] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [startingLobby, setStartingLobby] = useState(false);
+  const { role } = useUserRole();
+
+  // Round 17 — driver offer state. Until this round there was NO way to
+  // create a driver_carpool trip from the UI at all (the only trips insert
+  // was the rider_split lobby): a verified driver tapping "اعرض مشوار"
+  // ended on an empty matches screen. The summary page already prices
+  // driver_carpool trips as seats × price_per_seat_egp, so only the
+  // creation step was missing.
+  const [offerVehicles, setOfferVehicles] = useState<OfferVehicle[]>([]);
+  const [offerLoading, setOfferLoading] = useState(false);
+  const [offerVehicleId, setOfferVehicleId] = useState('');
+  const [offerSeats, setOfferSeats] = useState('3');
+  const [offerPrice, setOfferPrice] = useState('');
+  const [offering, setOffering] = useState(false);
+  const [offerError, setOfferError] = useState<string | null>(null);
 
   const loadMatches = useCallback(async () => {
     setLoading(true);
@@ -217,6 +246,66 @@ function MatchesContent() {
   useEffect(() => {
     void loadMatches();
   }, [loadMatches]);
+
+  // Load the driver's verified vehicles when this is a driver offer intent.
+  useEffect(() => {
+    let active = true;
+
+    async function loadOfferVehicles() {
+      if (
+        !intent ||
+        intent.preferred_mode !== 'driver_carpool' ||
+        role !== 'driver_verified'
+      ) {
+        if (active) {
+          setOfferVehicles([]);
+          setOfferLoading(false);
+        }
+        return;
+      }
+
+      const db = getDb();
+      if (!db) {
+        if (active) setOfferLoading(false);
+        return;
+      }
+
+      setOfferLoading(true);
+      try {
+        const { data, error: vehiclesError } = await db
+          .from('vehicles')
+          .select(
+            'id,make,model,model_year,color,plate_number,max_passenger_seats,is_default',
+          )
+          .eq('driver_id', intent.user_id)
+          .eq('verification_status', 'verified')
+          .order('is_default', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (!active) return;
+        if (vehiclesError) throw vehiclesError;
+
+        const rows = (data ?? []) as unknown as OfferVehicle[];
+        setOfferVehicles(rows);
+        if (rows.length > 0) {
+          setOfferVehicleId(rows[0].id);
+          setOfferSeats(
+            String(Math.max(1, Math.min(3, rows[0].max_passenger_seats))),
+          );
+        }
+      } catch {
+        if (active) setOfferVehicles([]);
+      } finally {
+        if (active) setOfferLoading(false);
+      }
+    }
+
+    void loadOfferVehicles();
+
+    return () => {
+      active = false;
+    };
+  }, [intent, role]);
 
   const showNoRequestState = !intentId || requestMissing;
   const requestStepComplete = Boolean(intent) && !showNoRequestState;
@@ -421,6 +510,264 @@ function MatchesContent() {
     }
   }
 
+  async function startDriverOffer() {
+    if (!intent) {
+      return;
+    }
+
+    setOfferError(null);
+
+    const vehicle =
+      offerVehicles.find((row) => row.id === offerVehicleId) ?? null;
+
+    if (!vehicle) {
+      setOfferError('اختار عربية موثّقة الأول من صفحة عربياتي.');
+      return;
+    }
+
+    const seats = Number(offerSeats);
+    if (
+      !Number.isFinite(seats) ||
+      seats < 1 ||
+      seats > vehicle.max_passenger_seats
+    ) {
+      setOfferError(
+        `عدد المقاعد لازم يكون من ١ لـ ${vehicle.max_passenger_seats}.`,
+      );
+      return;
+    }
+
+    const price = Number(offerPrice);
+    if (offerPrice.trim() === '' || !Number.isFinite(price) || price < 0) {
+      setOfferError('اكتب سعر المقعد بالجنيه.');
+      return;
+    }
+
+    setOffering(true);
+
+    try {
+      const db = getDb();
+      const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+
+      if (!db) {
+        const previewTripId = `preview-offer-${Date.now()}`;
+        savePreviewTrip({
+          id: previewTripId,
+          campus_id: intent.campus_id,
+          creator_id: intent.user_id || 'preview-user',
+          trip_mode: 'driver_carpool',
+          vehicle_id: vehicle.id,
+          meetup_point_id: 'preview-meetup',
+          destination_label: intent.destination_label,
+          destination_point: intent.destination_point,
+          departure_window_start: intent.departure_window_start,
+          departure_window_end: intent.departure_window_end,
+          max_wait_minutes: intent.max_wait_minutes ?? 15,
+          total_seats: seats,
+          seats_available: seats,
+          gender_policy: intent.gender_policy ?? 'any',
+          price_per_seat_egp: price,
+          estimated_total_fare_egp: null,
+          actual_total_fare_egp: null,
+          status: 'matching',
+          boarding_pin: boardingPin,
+          share_token: 'preview-share-token',
+        });
+        router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
+        return;
+      }
+
+      const { data: pointData, error: pointError } = await db
+        .from('campus_meetup_points')
+        .select('id,campus_id,name,landmark_hint')
+        .eq('campus_id', intent.campus_id)
+        .eq('is_active', true)
+        .order('name', { ascending: true })
+        .limit(1);
+
+      if (pointError) {
+        throw pointError;
+      }
+
+      const meetupPoint =
+        ((pointData ?? []) as unknown as MeetupPointRow[])[0] ?? null;
+
+      if (!meetupPoint) {
+        setOfferError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+        return;
+      }
+
+      // The trips insert policy requires a verified driver — the UI only
+      // shows this offer to driver_verified users, so RLS accepts it
+      // (unlike rider_split creation, which is blocked for non-drivers
+      // until the pending migration is applied).
+      const { data: tripData, error: tripError } = await db
+        .from('trips')
+        .insert({
+          campus_id: intent.campus_id,
+          creator_id: intent.user_id,
+          trip_mode: 'driver_carpool',
+          vehicle_id: vehicle.id,
+          meetup_point_id: meetupPoint.id,
+          destination_label: intent.destination_label,
+          destination_point: intent.destination_point,
+          departure_window_start: intent.departure_window_start,
+          departure_window_end: intent.departure_window_end,
+          max_wait_minutes: intent.max_wait_minutes ?? 15,
+          total_seats: seats,
+          seats_available: seats,
+          gender_policy: intent.gender_policy ?? 'any',
+          price_per_seat_egp: price,
+          estimated_total_fare_egp: null,
+          actual_total_fare_egp: null,
+          status: 'matching',
+          boarding_pin: boardingPin,
+          share_token: randomShareToken(),
+        })
+        .select('id')
+        .single();
+
+      if (tripError) {
+        throw tripError;
+      }
+
+      const createdTrip = tripData as { id: string } | null;
+      if (!createdTrip?.id) {
+        throw new Error('Missing trip id');
+      }
+
+      router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+    } catch {
+      setOfferError('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
+    } finally {
+      setOffering(false);
+    }
+  }
+
+  const showDriverOffer =
+    Boolean(intent) &&
+    intent?.preferred_mode === 'driver_carpool' &&
+    role === 'driver_verified';
+
+  const selectedOfferVehicle =
+    offerVehicles.find((row) => row.id === offerVehicleId) ?? null;
+
+  const driverOffer = showDriverOffer ? (
+    <section className="rounded-3xl border border-blue-200 bg-blue-50 p-5 text-start shadow-sm sm:p-6">
+      <h2 className="text-xl font-black">اعرض رحلتك كسائق</h2>
+      <p className="mt-2 text-sm leading-7 text-slate-600">
+        اعرض الأماكن الفاضية في عربيتك على خطك، والركاب يحجزوا معاك من هنا.
+        سعر المقعد اللي هتكتبه هو اللي هيدفعه كل راكب.
+      </p>
+
+      {offerLoading ? (
+        <p className="mt-4 font-bold text-slate-600">بنجهّز عربياتك…</p>
+      ) : offerVehicles.length === 0 ? (
+        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
+          <p>
+            لسه مفيش عربية موثّقة على حسابك. سجّل عربيتك الأول عشان تقدر
+            تعرض رحلة.
+          </p>
+          <Link
+            href="/driver/vehicles"
+            className="mt-3 inline-flex rounded-2xl bg-[#3B82F6] px-5 py-2.5 text-sm font-bold text-white"
+          >
+            سجّل كسائق
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {offerVehicles.length > 1 ? (
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-bold text-slate-700">
+                العربية
+              </span>
+              <select
+                value={offerVehicleId}
+                onChange={(event) => {
+                  const next = offerVehicles.find(
+                    (row) => row.id === event.target.value,
+                  );
+                  setOfferVehicleId(event.target.value);
+                  if (next) {
+                    setOfferSeats(
+                      String(
+                        Math.max(1, Math.min(3, next.max_passenger_seats)),
+                      ),
+                    );
+                  }
+                }}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-[#3B82F6]"
+              >
+                {offerVehicles.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.make} {row.model} — {row.plate_number}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-700">
+              {selectedOfferVehicle?.make} {selectedOfferVehicle?.model} —{' '}
+              {selectedOfferVehicle?.plate_number}
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-bold text-slate-700">
+                المقاعد الفاضية
+              </span>
+              <input
+                type="number"
+                inputMode="numeric"
+                dir="ltr"
+                min={1}
+                max={selectedOfferVehicle?.max_passenger_seats ?? 6}
+                value={offerSeats}
+                onChange={(event) => setOfferSeats(event.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#3B82F6]"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-bold text-slate-700">
+                سعر المقعد (ج.م)
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                dir="ltr"
+                min={0}
+                value={offerPrice}
+                onChange={(event) => setOfferPrice(event.target.value)}
+                placeholder="مثال: ٤٠"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#3B82F6]"
+              />
+            </label>
+          </div>
+
+          {offerError && (
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+            >
+              {offerError}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void startDriverOffer()}
+            disabled={offering}
+            className="w-full rounded-2xl bg-[#3B82F6] px-5 py-4 font-black text-white transition hover:bg-blue-600 disabled:opacity-60"
+          >
+            {offering ? 'بنعرض رحلتك…' : 'اعرض الرحلة وافتح اللوبي'}
+          </button>
+        </div>
+      )}
+    </section>
+  ) : null;
+
   return (
     <main
       dir="rtl"
@@ -551,6 +898,7 @@ function MatchesContent() {
           </div>
         ) : matches.length > 0 ? (
           <div className="space-y-4">
+            {driverOffer}
             {matches.map((match, matchIndex) => {
               const percentage = matchPercentage(match.score);
               const seats = Number(match.seats_available);
@@ -667,6 +1015,7 @@ function MatchesContent() {
               الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو مستعجل،
               افتح لوبي تقسيم جديد والناس تنضم ليك.
             </p>
+            {driverOffer}
             <button
               type="button"
               onClick={() => void startSplitLobby()}

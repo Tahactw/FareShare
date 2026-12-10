@@ -635,7 +635,13 @@ export default function TripLobbyPage() {
     }
   }
 
-  async function advanceTripStatus(nextStatus: 'locked' | 'boarding') {
+  // Round 17: the owner controls used to stop at boarding — there was no
+  // way to move a trip to in_progress or completed, so trips got stuck in
+  // boarding (the meetup auto-start is RLS-blocked for non-creators) and
+  // trips/mine never showed anything as past.
+  async function advanceTripStatus(
+    nextStatus: 'locked' | 'boarding' | 'in_progress' | 'completed',
+  ) {
     if (!trip || actionPending) return;
 
     const tripRow = asRecord(trip);
@@ -645,7 +651,9 @@ export default function TripLobbyPage() {
 
     const validTransition =
       (currentStatus === 'matching' && nextStatus === 'locked') ||
-      (currentStatus === 'locked' && nextStatus === 'boarding');
+      (currentStatus === 'locked' && nextStatus === 'boarding') ||
+      (currentStatus === 'boarding' && nextStatus === 'in_progress') ||
+      (currentStatus === 'in_progress' && nextStatus === 'completed');
 
     if (!validTransition) return;
 
@@ -670,7 +678,11 @@ export default function TripLobbyPage() {
             'system',
             nextStatus === 'locked'
               ? 'صاحب الرحلة قفل الحجز. يلا نجهز للتجمع.'
-              : 'التجمع بدأ. كل واحد يبعت مكانه لما يوصل.',
+              : nextStatus === 'boarding'
+                ? 'التجمع بدأ. كل واحد يبعت مكانه لما يوصل.'
+                : nextStatus === 'in_progress'
+                  ? 'الرحلة بدأت. بالتوفيق للجميع.'
+                  : 'الرحلة خلصت. شكرًا ليكم!',
           ),
         ]);
       } else {
@@ -1153,7 +1165,11 @@ export default function TripLobbyPage() {
                       ? 'لما الركاب يكملوا، اقفل الحجز عشان مفيش حد جديد يدخل.'
                       : status === 'locked'
                         ? 'لما توصل لنقطة التجمع، ابدأ التجمع وخلي الكل يبعت مكانه.'
-                        : `الرحلة دلوقتي في حالة «${statusLabel(status)}».`}
+                        : status === 'boarding'
+                          ? 'لما الكل يركب، ابدأ الرحلة من هنا.'
+                          : status === 'in_progress'
+                            ? 'لما توصلوا بالسلامة، أنهِ الرحلة عشان تتسجل في سجل الرحلات.'
+                            : `الرحلة دلوقتي في حالة «${statusLabel(status)}».`}
                   </p>
                 </div>
 
@@ -1176,6 +1192,28 @@ export default function TripLobbyPage() {
                     className="shrink-0 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {actionPending ? 'بنحفظ…' : 'ابدأ التجمع'}
+                  </button>
+                )}
+
+                {status === 'boarding' && (
+                  <button
+                    type="button"
+                    disabled={actionPending}
+                    onClick={() => void advanceTripStatus('in_progress')}
+                    className="shrink-0 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {actionPending ? 'بنحفظ…' : 'ابدأ الرحلة'}
+                  </button>
+                )}
+
+                {status === 'in_progress' && (
+                  <button
+                    type="button"
+                    disabled={actionPending}
+                    onClick={() => void advanceTripStatus('completed')}
+                    className="shrink-0 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {actionPending ? 'بنحفظ…' : 'إنهاء الرحلة'}
                   </button>
                 )}
               </div>

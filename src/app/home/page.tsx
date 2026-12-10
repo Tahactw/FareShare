@@ -83,9 +83,14 @@ export default function HomePage() {
         const { data, error: queryError } = await db
           .from("trips")
           .select(
-            "id,status,departure_window_start,seats_available,price_per_seat_egp,destination_label",
+            "id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
           )
           .eq("status", "matching")
+          // Round 17: hide trips that can't take riders any more (full) or
+          // whose departure window already ended — they used to render with
+          // a "شوف تفاصيل الرحلة" button leading to a dead end.
+          .gt("seats_available", 0)
+          .gte("departure_window_end", new Date().toISOString())
           .order("departure_window_start", { ascending: true })
           .limit(10);
 
@@ -345,7 +350,9 @@ export default function HomePage() {
             {DESTINATIONS.map((destination) => (
               <Link
                 key={destination}
-                href={`/commute/new?dest=${encodeURIComponent(destination)}`}
+                // Round 17: keep the driver's mode — a driver tapping a zone
+                // used to land on the ride form instead of the offer form.
+                href={`/commute/new?dest=${encodeURIComponent(destination)}${mode === "drive" ? "&mode=drive" : ""}`}
                 className="tap inline-flex items-center rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
               >
                 {destination}

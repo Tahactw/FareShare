@@ -6,7 +6,7 @@ import { MapPinOff } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { getDb } from "@/lib/backend";
+import { getDb, resolveSignedInUserId } from "@/lib/backend";
 
 type MeetupTrip = {
   id: string;
@@ -147,7 +147,21 @@ export default function MeetupPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setActorId(isPreview ? PREVIEW_RIDER_ID : readStoredUserId());
+    if (isPreview) {
+      setActorId(PREVIEW_RIDER_ID);
+      return;
+    }
+    // Round 17: session first — with a cleared/stale localStorage id the
+    // page used to say "مش قادرين نحدد حسابك" and disable arrival/boarding
+    // for a signed-in participant.
+    let cancelled = false;
+    void (async () => {
+      const sessionId = await resolveSignedInUserId();
+      if (!cancelled) setActorId(sessionId ?? readStoredUserId());
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [isPreview]);
 
   useEffect(() => {
@@ -403,21 +417,31 @@ export default function MeetupPage() {
       let tripStarted = currentTrip.status === "in_progress";
       let startWarning: string | null = null;
 
+      // Round 17: only the trip CREATOR may update the trip row (RLS
+      // trips_update_creator). When the last rider to board wasn't the
+      // creator, the update failed and showed a confusing warning — and the
+      // captain had no button to start the trip either (fixed in the lobby
+      // this round: boarding → in_progress). So attempt the auto-start only
+      // when the actor is the creator; otherwise tell the rider plainly
+      // that the captain starts the trip from the lobby.
       if (everyoneBoarded && !tripStarted) {
-        if (db) {
-          const { error } = await db
+        if (!db) {
+          tripStarted = true;
+        } else if (actorId != null && actorId === currentTrip.creator_id) {
+          // Verify the row actually changed: a bare update returns no
+          // error even when RLS matches zero rows.
+          const { data, error } = await db
             .from("trips")
             .update({ status: "in_progress" })
-            .eq("id", currentTrip.id);
+            .eq("id", currentTrip.id)
+            .select("id");
 
-          if (error) {
+          if (error || (data?.length ?? 0) !== 1) {
             startWarning =
-              "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من عنده.";
+              "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من اللوبي.";
           } else {
             tripStarted = true;
           }
-        } else {
-          tripStarted = true;
         }
 
         if (tripStarted) {
@@ -430,7 +454,9 @@ export default function MeetupPage() {
       setActionMessage(
         tripStarted
           ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت"
-          : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
+          : everyoneBoarded
+            ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الكابتن هيبدأ الرحلة من اللوبي."
+            : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
       );
 
       if (startWarning) setActionError(startWarning);

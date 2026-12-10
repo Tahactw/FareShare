@@ -61,7 +61,6 @@ function AuthForm() {
         if (userId) localStorage.setItem("fareshare_user_id", userId);
         localStorage.setItem("fareshare_user_email", cleanEmail);
         router.push(redirectTo ?? "/home");
-        router.push(redirectTo ?? "/home");
       }
     } catch (err) {
       setError(friendlyAuthError(err));
