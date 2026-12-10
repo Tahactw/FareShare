@@ -11,6 +11,11 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 ## Background builds approval (Taha, 2026-12-10 16:30 EET: «موافق»)
 - Taha explicitly approved running git/build/test commands inside the background clone ~/workspace/fareshare-bg. Background sessions (pr-watch, remy-work) may build/test/merge there without asking again.
 
+## Domain (Taha bought 2026-12-10)
+- fare-share.me (Namecheap) is ACTIVE on production (manual DNS, verified 2026-12-10 ~17:31 EET, https://fare-share.me returns 200). Supersedes the old no-domain decision — email verification / password reset are now possible to enable (not yet enabled; Taha decides).
+- www.fare-share.me added as 301 redirect to apex, pending 2 DNS records at Namecheap.
+- Payments are CASH ONLY (Taha option 3, 2026-12-10): InstaPay/wallet UI removed everywhere; columns remain dormant. No cancel-trip anywhere; creator leaves and earliest member becomes admin (leave_trip RPC).
+
 ## Parallel work protocol (Taha's order, 2026-12-10: both agents work at the SAME time)
 - Dash works ONLY on branches `dash/<item>` and opens Pull Requests. He never pushes main, never merges, never deploys. Remy is the only merger.
 - Remy's overnight loop keeps its rounds on main and reviews/merges Dash's PRs.
