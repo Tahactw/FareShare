@@ -342,7 +342,7 @@ export default function HomePage() {
           <div className="mt-4 grid grid-cols-3 gap-2">
             <Link
               href="/commute/new?mode=drive"
-              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-extrabold text-[#2563EB]"
+              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-extrabold text-[#FFB03A]"
             >
               <Plus className="h-4 w-4" />
               اعرض مشوار
@@ -393,7 +393,7 @@ export default function HomePage() {
                         مجموعة تقاسم — غرفة تجمّع
                       </span>
                     ) : (
-                      <span className="mt-2 inline-block rounded-full bg-[#EAF2FE] px-2.5 py-1 text-[11px] font-bold text-[#0B63E5]">
+                      <span className="mt-2 inline-block rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-1 text-[11px] font-bold text-[#FFB03A]">
                         رحلة سائق
                       </span>
                     )}
@@ -436,7 +436,7 @@ export default function HomePage() {
             aria-pressed={mode === "ride"}
             onClick={() => setMode("ride")}
             className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
-              mode === "ride" ? "text-[#0B63E5]" : "text-slate-600"
+              mode === "ride" ? "text-[#FFB03A]" : "text-slate-600"
             }`}
           >
             {mode === "ride" ? (
@@ -453,7 +453,7 @@ export default function HomePage() {
             aria-pressed={mode === "drive"}
             onClick={() => setMode("drive")}
             className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
-              mode === "drive" ? "text-[#0B63E5]" : "text-slate-600"
+              mode === "drive" ? "text-[#FFB03A]" : "text-slate-600"
             }`}
           >
             {mode === "drive" ? (
@@ -471,7 +471,7 @@ export default function HomePage() {
       <section>
         <div className="fs-search-input">
           <Search
-            className="h-5 w-5 shrink-0 text-[#0B63E5]"
+            className="h-5 w-5 shrink-0 text-[#FFB03A]"
             strokeWidth={2}
             aria-hidden="true"
           />
@@ -495,7 +495,7 @@ export default function HomePage() {
             className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#F2F6F7] outline-none placeholder:text-[#7E939A]"
           />
         </div>
-        <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 [mask-image:linear-gradient(to_left,transparent,black_24px,black_calc(100%-24px),transparent)]">
           {matchingDestinations.map((destination) => (
             <Link
               key={destination}
@@ -511,7 +511,7 @@ export default function HomePage() {
         {matchingDestinations.length === 0 ? (
           <Link
             href={mode === "drive" ? "/commute/new?mode=drive" : "/commute/new"}
-            className="mt-2 inline-block text-xs font-bold text-[#0B63E5] underline underline-offset-4"
+            className="mt-2 inline-block text-xs font-bold text-[#FFB03A] underline underline-offset-4"
           >
             مش لاقي منطقتك؟ اطلب مشوار
           </Link>
@@ -608,7 +608,9 @@ export default function HomePage() {
 
           {!loading && !error && visibleTrips.length === 0 ? (
             <div className="rounded-[16px] border border-dashed border-slate-300 bg-white p-7 text-center">
-              <LottiePlayer src="/lottie/group.lottie" className="mx-auto h-28 w-28" />
+              <div className="mx-auto w-fit rounded-[20px] bg-[#3B5259] px-5 py-3">
+                <LottiePlayer src="/lottie/group.lottie" className="h-28 w-28" />
+              </div>
               <h3 className="mt-3 font-extrabold">لسه مفيش رحلات مناسبة</h3>
               <p className="mt-2 text-sm leading-7 text-slate-500">
                 {mode === "ride"
@@ -651,7 +653,7 @@ export default function HomePage() {
                           مجموعة تقاسم — غرفة تجمّع
                         </span>
                       ) : (
-                        <span className="mt-2 inline-block rounded-full bg-[#EAF2FE] px-2.5 py-1 text-[11px] font-bold text-[#0B63E5]">
+                        <span className="mt-2 inline-block rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-1 text-[11px] font-bold text-[#FFB03A]">
                           رحلة سائق
                         </span>
                       )}

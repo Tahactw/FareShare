@@ -62,7 +62,7 @@ export default function LandingPage() {
   return (
     <div className="px-5 pb-28 pt-7 md:px-8 md:pb-10">
       <section className="relative">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF3FF] px-3 py-1.5 text-xs font-bold text-[#0B63E5]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,150,5,0.14)] px-3 py-1.5 text-xs font-bold text-[#FFB03A]">
           <GraduationCap className="h-4 w-4" strokeWidth={2} />
           حصريًا لطلبة جامعة هليوبوليس
         </span>
@@ -84,7 +84,7 @@ export default function LandingPage() {
 
       <Reveal>
       <section className="mt-9" aria-labelledby="how-it-helps">
-        <p className="text-sm font-bold text-[#2563EB]">مشوار واحد، فايدة للطرفين</p>
+        <p className="text-sm font-bold text-[#FFB03A]">مشوار واحد، فايدة للطرفين</p>
         <h2 id="how-it-helps" className="mt-1 text-2xl font-bold">
           فير شير بيوفّر عليك إزاي؟
         </h2>
@@ -147,12 +147,12 @@ export default function LandingPage() {
               className="fs-card p-5"
             >
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#FFB03A]">
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
-                    "bg-[#0B63E5]"
+                    "bg-[#FF9605]"
                   }`}
                 >
                   خطوة {new Intl.NumberFormat("ar-EG").format(i + 1)}
@@ -181,7 +181,7 @@ export default function LandingPage() {
 
       <Reveal>
       <section className="mt-9 rounded-[20px] bg-[#E4EBFF] p-6 text-center">
-        <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#2563EB]">
+        <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#FFB03A]">
           <ShieldCheck className="h-5 w-5" strokeWidth={2} />
           أمانك أولويتنا
         </p>
@@ -192,7 +192,7 @@ export default function LandingPage() {
         </p>
         <div className="mx-auto mt-5 grid max-w-md gap-3 text-start">
           <div className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF3FF] text-[#2563EB]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.14)] text-[#FFB03A]">
               <AtSign className="h-5 w-5" strokeWidth={2} />
             </span>
             <p className="font-bold text-slate-800">إيميل الجامعة فقط</p>

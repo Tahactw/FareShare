@@ -348,22 +348,22 @@ export default function AdminVerificationsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F6F7F9] px-4 py-6 text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] px-4 py-6 text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] space-y-4">
         <header className="space-y-2">
           <div className="flex items-center justify-between gap-4">
-            <p className="font-bold text-[#3B82F6]">FareShare</p>
+            <p className="font-bold text-[#FFB03A]">FareShare</p>
             {phase === "ready" && (
-              <span className="rounded-full bg-[#EFF6FF] px-4 py-2 text-sm font-bold text-[#3B82F6]">
+              <span className="rounded-full bg-[#EFF6FF] px-4 py-2 text-sm font-bold text-[#FFB03A]">
                 لوحة الأدمن
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-extrabold text-[#111827]">
+          <h1 className="text-2xl font-extrabold text-[#F2F6F7]">
             مراجعة التوثيقات
           </h1>
-          <p className="text-[#6B7280]">
+          <p className="text-[#9BAEB3]">
             راجع مستندات الطلبة والسواقين قبل تفعيل حساباتهم.
           </p>
         </header>
@@ -373,7 +373,7 @@ export default function AdminVerificationsPage() {
             className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm"
             aria-busy="true"
           >
-            <p className="font-bold text-[#6B7280]">
+            <p className="font-bold text-[#9BAEB3]">
               بنحمّل طلبات التوثيق…
             </p>
           </section>
@@ -381,10 +381,10 @@ export default function AdminVerificationsPage() {
 
         {phase === "denied" && (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-xl font-extrabold text-[#111827]">
+            <h2 className="text-xl font-extrabold text-[#F2F6F7]">
               الصفحة دي للأدمن بس
             </h2>
-            <p className="mt-2 text-[#6B7280]">
+            <p className="mt-2 text-[#9BAEB3]">
               سجّل الدخول بحساب أدمن عشان تقدر تشوف الطلبات وتراجعها.
             </p>
           </section>
@@ -392,13 +392,13 @@ export default function AdminVerificationsPage() {
 
         {phase === "error" && (
           <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <p role="alert" className="font-bold text-[#DC2626]">
+            <p role="alert" className="font-bold text-[#F87171]">
               {loadError}
             </p>
             <button
               type="button"
               onClick={() => void load()}
-              className="min-h-[48px] w-full rounded-xl bg-[#3B82F6] py-3 font-bold text-white transition active:scale-[0.98]"
+              className="min-h-[48px] w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               حاول تاني
             </button>
@@ -418,14 +418,14 @@ export default function AdminVerificationsPage() {
             )}
 
             <div className="flex items-center justify-between gap-4">
-              <span className="rounded-full bg-white px-4 py-2 font-bold text-[#111827] shadow-sm">
+              <span className="rounded-full bg-white px-4 py-2 font-bold text-[#F2F6F7] shadow-sm">
                 {items.length} طلب مستني
               </span>
               <button
                 type="button"
                 onClick={() => void load()}
                 disabled={busyId !== null}
-                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:opacity-50"
+                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:opacity-50"
               >
                 تحديث
               </button>
@@ -434,7 +434,7 @@ export default function AdminVerificationsPage() {
             {actionError && (
               <p
                 role="alert"
-                className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 font-bold text-[#DC2626]"
+                className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 font-bold text-[#F87171]"
               >
                 {actionError}
               </p>
@@ -451,10 +451,10 @@ export default function AdminVerificationsPage() {
 
             {items.length === 0 ? (
               <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-                <h2 className="text-xl font-extrabold text-[#111827]">
+                <h2 className="text-xl font-extrabold text-[#F2F6F7]">
                   مفيش طلبات مستنية
                 </h2>
-                <p className="mt-2 text-[#6B7280]">
+                <p className="mt-2 text-[#9BAEB3]">
                   كل طلبات التوثيق الحالية اتمراجعت.
                 </p>
               </section>
@@ -471,7 +471,7 @@ export default function AdminVerificationsPage() {
                     >
                       <div className="space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h2 className="text-lg font-extrabold text-[#111827]">
+                          <h2 className="text-lg font-extrabold text-[#F2F6F7]">
                             {TYPE_LABELS[item.submission_type] ??
                               "مستند توثيق"}
                           </h2>
@@ -480,16 +480,16 @@ export default function AdminVerificationsPage() {
                           </span>
                         </div>
                         <div>
-                          <p className="font-bold text-[#111827]">
+                          <p className="font-bold text-[#F2F6F7]">
                             {profile?.full_name || "مستخدم بدون اسم"}
                           </p>
-                          <p className="text-[#6B7280]">
+                          <p className="text-[#9BAEB3]">
                             {profile?.faculty || "الكلية غير مسجلة"}
                           </p>
                           {profile?.university_email && (
                             <p
                               dir="ltr"
-                              className="break-all text-left text-[#6B7280]"
+                              className="break-all text-left text-[#9BAEB3]"
                             >
                               {profile.university_email}
                             </p>
@@ -497,14 +497,14 @@ export default function AdminVerificationsPage() {
                         </div>
                       </div>
 
-                      <dl className="space-y-2 rounded-xl bg-[#F6F7F9] p-4">
+                      <dl className="space-y-2 rounded-xl bg-[#232F33] p-4">
                         <div>
-                          <dt className="font-bold text-[#6B7280]">
+                          <dt className="font-bold text-[#9BAEB3]">
                             مفتاح المستند
                           </dt>
                           <dd
                             dir="ltr"
-                            className="break-all text-left font-mono text-xs text-[#111827]"
+                            className="break-all text-left font-mono text-xs text-[#F2F6F7]"
                           >
                             {item.s3_object_key || "—"}
                           </dd>
@@ -521,17 +521,17 @@ export default function AdminVerificationsPage() {
                                   setActionError("مش قادرين نجيب صورة المستند دلوقتي، جرّب تاني.");
                                 }
                               }}
-                              className="mt-2 rounded-lg bg-[#3B82F6] px-3 py-1.5 text-xs font-bold text-white"
+                              className="mt-2 rounded-lg bg-[#FF9605] px-3 py-1.5 text-xs font-bold text-[#171717]"
                             >
                               عرض المستند
                             </button>
                           ) : null}
                         </div>
                         <div>
-                          <dt className="font-bold text-[#6B7280]">
+                          <dt className="font-bold text-[#9BAEB3]">
                             تاريخ التقديم
                           </dt>
-                          <dd className="text-[#111827]">
+                          <dd className="text-[#F2F6F7]">
                             {formatDate(item.created_at)}
                           </dd>
                         </div>
@@ -542,7 +542,7 @@ export default function AdminVerificationsPage() {
                           type="button"
                           disabled={busyId !== null}
                           onClick={() => void review(item, "approved")}
-                          className="min-h-[48px] rounded-xl bg-[#3B82F6] py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          className="min-h-[48px] rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           {isBusy ? "بنحفظ…" : "موافقة"}
                         </button>
@@ -550,7 +550,7 @@ export default function AdminVerificationsPage() {
                           type="button"
                           disabled={busyId !== null}
                           onClick={() => void review(item, "rejected")}
-                          className="min-h-[48px] rounded-xl border border-[#DC2626] bg-white py-3 font-bold text-[#DC2626] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          className="min-h-[48px] rounded-xl border border-[#DC2626] bg-white py-3 font-bold text-[#F87171] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           رفض
                         </button>

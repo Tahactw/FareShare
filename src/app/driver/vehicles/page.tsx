@@ -78,11 +78,11 @@ type DocumentType = (typeof DOCUMENT_TYPES)[number]["type"];
 
 const PREVIEW_USER_ID = "preview-driver";
 const inputClassName =
-  "min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] text-[#111827] outline-none transition placeholder:text-gray-400 focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100";
+  "min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] text-[#F2F6F7] outline-none transition placeholder:text-gray-400 focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100";
 const primaryButtonClassName =
-  "flex min-h-[48px] items-center justify-center rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClassName =
-  "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
 const MOCK_VEHICLES: VehicleRow[] = [
   {
@@ -139,9 +139,9 @@ function createEmptyVehicleForm(): VehicleForm {
 
 function PreviewNotice() {
   return (
-    <aside className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#111827]">
-      <p className="font-extrabold text-[#3B82F6]">وضع المعاينة</p>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#6B7280]">
+    <aside className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#F2F6F7]">
+      <p className="font-extrabold text-[#FFB03A]">وضع المعاينة</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">
         مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي تعديل
         هنا مش هيتحفظ.
       </p>
@@ -154,9 +154,9 @@ function VehicleStatusBadge({ status }: { status: string }) {
     status === "verified"
       ? { label: "موثّقة", className: "bg-green-50 text-[#16A34A]" }
       : status === "rejected"
-        ? { label: "مرفوضة", className: "bg-red-50 text-[#DC2626]" }
+        ? { label: "مرفوضة", className: "bg-red-50 text-[#F87171]" }
         : status === "inactive"
-          ? { label: "غير نشطة", className: "bg-gray-100 text-[#6B7280]" }
+          ? { label: "غير نشطة", className: "bg-gray-100 text-[#9BAEB3]" }
           : {
               label: "قيد المراجعة",
               className: "bg-amber-50 text-[#D97706]",
@@ -176,9 +176,9 @@ function SubmissionStatusBadge({ status }: { status: string }) {
     status === "approved"
       ? { label: "مقبول", className: "bg-green-50 text-[#16A34A]" }
       : status === "rejected"
-        ? { label: "مرفوض", className: "bg-red-50 text-[#DC2626]" }
+        ? { label: "مرفوض", className: "bg-red-50 text-[#F87171]" }
         : status === "expired"
-          ? { label: "منتهي", className: "bg-gray-100 text-[#6B7280]" }
+          ? { label: "منتهي", className: "bg-gray-100 text-[#9BAEB3]" }
           : {
               label: "قيد المراجعة",
               className: "bg-amber-50 text-[#D97706]",
@@ -642,16 +642,16 @@ export default function DriverVehiclesPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
       data-campus-id={identity.campusId ?? ""}
     >
       <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
         <header>
-          <p className="font-bold text-[#3B82F6]">فير شير للسائقين</p>
-          <h1 className="mt-2 text-2xl font-extrabold text-[#111827]">
+          <p className="font-bold text-[#FFB03A]">فير شير للسائقين</p>
+          <h1 className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
             عربياتي وتوثيقي
           </h1>
-          <p className="mt-2 text-[#6B7280]">
+          <p className="mt-2 text-[#9BAEB3]">
             ظبّط عربيتك وبياناتك عشان تستقبل مشاوير وفلوسك من غير دوشة.
           </p>
         </header>
@@ -672,7 +672,7 @@ export default function DriverVehiclesPage() {
         ) : null}
 
         {error ? (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#DC2626]">
+          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#F87171]">
             {error}
           </div>
         ) : null}
@@ -685,22 +685,22 @@ export default function DriverVehiclesPage() {
 
         {loading ? (
           <div className="flex min-h-40 items-center justify-center rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <div className="flex flex-col items-center gap-4 text-[#6B7280]">
+            <div className="flex flex-col items-center gap-4 text-[#9BAEB3]">
               <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
               <span>بنحمّل بياناتك...</span>
             </div>
           </div>
         ) : !userId ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#111827]">
+            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
               محتاجين تسجيل الدخول
             </h2>
-            <p className="mt-2 text-[#6B7280]">
+            <p className="mt-2 text-[#9BAEB3]">
               سجّل دخولك الأول عشان تقدر تضيف عربياتك وتتابع مستحقاتك من الركّاب.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/driver/vehicles"
-              className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              className="mt-4 block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               تسجيل الدخول
             </Link>
@@ -710,10 +710,10 @@ export default function DriverVehiclesPage() {
             <section className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-[#111827]">
+                  <h2 className="text-xl font-extrabold text-[#F2F6F7]">
                     عربياتي
                   </h2>
-                  <p className="text-[#6B7280]">
+                  <p className="text-[#9BAEB3]">
                     {vehicles.length > 0
                       ? `${vehicles.length} عربية مسجّلة`
                       : "ضيف أول عربية ليك"}
@@ -734,10 +734,10 @@ export default function DriverVehiclesPage() {
                   className="flex flex-col gap-4 rounded-b-2xl rounded-t-3xl border border-gray-100 bg-white p-4 shadow-sm"
                 >
                   <div>
-                    <h3 className="text-lg font-extrabold text-[#111827]">
+                    <h3 className="text-lg font-extrabold text-[#F2F6F7]">
                       عربية جديدة
                     </h3>
-                    <p className="text-[#6B7280]">
+                    <p className="text-[#9BAEB3]">
                       اكتب البيانات زي ما هي في الرخصة.
                     </p>
                   </div>
@@ -844,7 +844,7 @@ export default function DriverVehiclesPage() {
                     </select>
                   </label>
 
-                  <label className="flex min-h-[48px] items-center justify-between gap-4 rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold">
+                  <label className="flex min-h-[48px] items-center justify-between gap-4 rounded-xl bg-[#232F33] px-4 py-3 font-bold">
                     <span>العربية فيها تكييف</span>
                     <input
                       type="checkbox"
@@ -871,10 +871,10 @@ export default function DriverVehiclesPage() {
 
               {vehicles.length === 0 ? (
                 <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-                  <p className="font-extrabold text-[#111827]">
+                  <p className="font-extrabold text-[#F2F6F7]">
                     لسه مفيش عربيات
                   </p>
-                  <p className="mt-2 text-[#6B7280]">
+                  <p className="mt-2 text-[#9BAEB3]">
                     دوس على «+ عربية» وابدأ جهّز حسابك كسائق.
                   </p>
                 </div>
@@ -887,16 +887,16 @@ export default function DriverVehiclesPage() {
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-lg font-extrabold text-[#111827]">
+                          <h3 className="text-lg font-extrabold text-[#F2F6F7]">
                             {vehicle.make} {vehicle.model}
                           </h3>
                           {vehicle.is_default ? (
-                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#3B82F6]">
+                            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#FFB03A]">
                               الافتراضية
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-2 text-[#6B7280]">
+                        <p className="mt-2 text-[#9BAEB3]">
                           موديل {vehicle.model_year} · {vehicle.color}
                         </p>
                       </div>
@@ -905,18 +905,18 @@ export default function DriverVehiclesPage() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F6F7F9] p-4">
+                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#232F33] p-4">
                       <div>
-                        <p className="text-xs text-[#6B7280]">اللوحة</p>
+                        <p className="text-xs text-[#9BAEB3]">اللوحة</p>
                         <p className="font-bold">{vehicle.plate_number}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-[#6B7280]">الأماكن</p>
+                        <p className="text-xs text-[#9BAEB3]">الأماكن</p>
                         <p className="font-bold">
                           {vehicle.max_passenger_seats} ركاب كحد أقصى
                         </p>
                       </div>
-                      <p className="col-span-2 text-[#6B7280]">
+                      <p className="col-span-2 text-[#9BAEB3]">
                         {vehicle.has_ac ? "تكييف متاح" : "من غير تكييف"}
                       </p>
                     </div>
@@ -943,10 +943,10 @@ export default function DriverVehiclesPage() {
               className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
             >
               <div>
-                <h2 className="text-xl font-extrabold text-[#111827]">
+                <h2 className="text-xl font-extrabold text-[#F2F6F7]">
                   بيانات استلام الفلوس
                 </h2>
-                <p className="mt-2 text-[#6B7280]">
+                <p className="mt-2 text-[#9BAEB3]">
                   اكتب وسيلة واحدة على الأقل. الركّاب هيحوّلوا عليها مستحقاتك.
                 </p>
               </div>
@@ -989,10 +989,10 @@ export default function DriverVehiclesPage() {
             <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-[#111827]">
+                  <h2 className="text-xl font-extrabold text-[#F2F6F7]">
                     توثيق السائق
                   </h2>
-                  <p className="mt-2 text-[#6B7280]">
+                  <p className="mt-2 text-[#9BAEB3]">
                     صوّر المستندين بكاميرا الموبايل عشان نراجع حسابك.
                   </p>
                 </div>
@@ -1011,14 +1011,14 @@ export default function DriverVehiclesPage() {
                 return (
                   <div
                     key={document.type}
-                    className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-[#F6F7F9] p-4"
+                    className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-[#232F33] p-4"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="font-extrabold text-[#111827]">
+                        <h3 className="font-extrabold text-[#F2F6F7]">
                           {document.title}
                         </h3>
-                        <p className="mt-2 text-sm text-[#6B7280]">
+                        <p className="mt-2 text-sm text-[#9BAEB3]">
                           {document.description}
                         </p>
                       </div>
@@ -1045,7 +1045,7 @@ export default function DriverVehiclesPage() {
                     />
                     <label
                       htmlFor={`driver-doc-${document.type}`}
-                      className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:opacity-50"
+                      className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:opacity-50"
                     >
                       <span className="break-all">
                         {latest
@@ -1055,7 +1055,7 @@ export default function DriverVehiclesPage() {
                     </label>
 
                     {isUploading ? (
-                      <p className="font-bold text-[#3B82F6]">
+                      <p className="font-bold text-[#FFB03A]">
                         بنسجّل المستند...
                       </p>
                     ) : null}
@@ -1063,7 +1063,7 @@ export default function DriverVehiclesPage() {
                     {latest ? (
                       <p
                         dir="ltr"
-                        className="break-all text-left text-xs text-[#6B7280]"
+                        className="break-all text-left text-xs text-[#9BAEB3]"
                       >
                         {latest.s3_object_key}
                       </p>
@@ -1072,7 +1072,7 @@ export default function DriverVehiclesPage() {
                 );
               })}
 
-              <p className="text-sm text-[#6B7280]">
+              <p className="text-sm text-[#9BAEB3]">
                 بإرسال مستند جديد، المستند بيروح للمراجعة؛ ولو حسابك لسه مش
                 موثّق، حالته بترجع «قيد المراجعة» لحد ما الأدمن يخلص
                 المراجعة.

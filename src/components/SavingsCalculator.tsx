@@ -49,22 +49,22 @@ function SliderField({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label
           htmlFor={id}
-          className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[#111827]"
+          className="flex min-w-0 items-center gap-2 text-sm font-semibold text-[#F2F6F7]"
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF3FF] text-[#3B82F6]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.14)] text-[#FFB03A]"
           >
             {icon}
           </span>
           <span>{label}</span>
         </label>
 
-        <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#EBF3FF] px-3 py-1.5">
-          <span className="min-w-8 text-center text-sm font-bold text-[#111827]">
+        <div className="flex shrink-0 items-center gap-2 rounded-full bg-[rgba(255,150,5,0.14)] px-3 py-1.5">
+          <span className="min-w-8 text-center text-sm font-bold text-[#F2F6F7]">
             {fmt(value)}
           </span>
-          <span className="whitespace-nowrap text-xs font-medium text-[#6B7280]">
+          <span className="whitespace-nowrap text-xs font-medium text-[#9BAEB3]">
             {unit}
           </span>
         </div>
@@ -86,7 +86,7 @@ function SliderField({
       <div
         dir="ltr"
         aria-hidden="true"
-        className="flex items-center justify-between text-xs font-medium text-[#6B7280]"
+        className="flex items-center justify-between text-xs font-medium text-[#9BAEB3]"
       >
         <span>{fmt(min)}</span>
         <span>{fmt(max)}</span>
@@ -115,20 +115,20 @@ export default function SavingsCalculator() {
       className="w-full rounded-3xl border border-[#E9EDF2] bg-white p-5 shadow-[0_18px_50px_rgba(17,24,39,0.06)] sm:p-8"
     >
       <div className="mb-7 flex items-start gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EBF3FF] text-[#3B82F6]">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,150,5,0.14)] text-[#FFB03A]">
           <Calculator className="h-6 w-6" aria-hidden="true" />
         </div>
         <div>
-          <p className="mb-1 text-sm font-semibold text-[#3B82F6]">
+          <p className="mb-1 text-sm font-semibold text-[#FFB03A]">
             حاسبة توفير شفافة للطلبة
           </p>
           <h2
             id="savings-calculator-title"
-            className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl"
+            className="text-2xl font-bold tracking-tight text-[#F2F6F7] sm:text-3xl"
           >
             احسب توفيرك في مشوار الجامعة
           </h2>
-          <p className="mt-2 leading-7 text-[#6B7280]">
+          <p className="mt-2 leading-7 text-[#9BAEB3]">
             ظبّط الأرقام على مشوارك وشوف هتوفر قد إيه لما تقسّموا تكلفة
             البنزين.
           </p>
@@ -136,7 +136,7 @@ export default function SavingsCalculator() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-6 rounded-2xl bg-[#F6F7F9] p-5 sm:p-6">
+        <div className="space-y-6 rounded-2xl bg-[#232F33] p-5 sm:p-6">
           <SliderField
             id="trip-distance"
             label="مسافة المشوار في اتجاه واحد"
@@ -192,28 +192,28 @@ export default function SavingsCalculator() {
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-              <p className="text-sm font-medium text-[#6B7280]">
+              <p className="text-sm font-medium text-[#9BAEB3]">
                 تكلفة يومك لوحدك
               </p>
-              <p className="mt-3 flex flex-wrap items-baseline gap-2 text-[#111827]">
+              <p className="mt-3 flex flex-wrap items-baseline gap-2 text-[#F2F6F7]">
                 <span className="text-2xl font-bold">
                   {formatWholeEgp(soloPerDay)}
                 </span>
-                <span className="text-sm font-semibold text-[#6B7280]">
+                <span className="text-sm font-semibold text-[#9BAEB3]">
                   ج.م
                 </span>
               </p>
             </div>
 
             <div className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-              <p className="text-sm font-medium text-[#6B7280]">
+              <p className="text-sm font-medium text-[#9BAEB3]">
                 نصيبك لما تقسّموا
               </p>
-              <p className="mt-3 flex flex-wrap items-baseline gap-2 text-[#111827]">
+              <p className="mt-3 flex flex-wrap items-baseline gap-2 text-[#F2F6F7]">
                 <span className="text-2xl font-bold">
                   {formatWholeEgp(sharePerDay)}
                 </span>
-                <span className="text-sm font-semibold text-[#6B7280]">
+                <span className="text-sm font-semibold text-[#9BAEB3]">
                   ج.م
                 </span>
               </p>
@@ -244,7 +244,7 @@ export default function SavingsCalculator() {
             </p>
           </div>
 
-          <p className="mt-auto text-xs leading-6 text-[#6B7280]">
+          <p className="mt-auto text-xs leading-6 text-[#9BAEB3]">
             الاستهلاك ٨ لتر/١٠٠كم، المشوار رايح جاي، الشهر ٤ أسابيع
           </p>
         </div>

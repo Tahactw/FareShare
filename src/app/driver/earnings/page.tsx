@@ -56,9 +56,9 @@ type Identity = {
 
 const PREVIEW_USER_ID = "preview-driver";
 const primaryButtonClassName =
-  "flex min-h-[48px] items-center justify-center rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClassName =
-  "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
 const MOCK_SETTLEMENTS: SettlementView[] = [
   {
@@ -128,8 +128,8 @@ function numericAmount(value: unknown): number {
 function PreviewNotice() {
   return (
     <aside className="rounded-2xl border border-blue-100 bg-blue-50 p-4">
-      <p className="font-extrabold text-[#3B82F6]">وضع المعاينة</p>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#6B7280]">
+      <p className="font-extrabold text-[#FFB03A]">وضع المعاينة</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">
         قاعدة البيانات مش متصلة دلوقتي. دي مستحقات تجريبية، وتأكيد الاستلام
         هنا مش هيتحفظ.
       </p>
@@ -144,7 +144,7 @@ function SettlementStatusBadge({ status }: { status: string }) {
       : status === "payer_sent"
         ? {
             label: "الفلوس اتبعتت",
-            className: "bg-blue-50 text-[#3B82F6]",
+            className: "bg-blue-50 text-[#FFB03A]",
           }
         : status === "pending"
           ? {
@@ -430,17 +430,17 @@ export default function DriverEarningsPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
       data-campus-id={identity.campusId ?? ""}
     >
       <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-bold text-[#3B82F6]">فير شير للسائقين</p>
-            <h1 className="mt-2 text-2xl font-extrabold text-[#111827]">
+            <p className="font-bold text-[#FFB03A]">فير شير للسائقين</p>
+            <h1 className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
               فلوسي ومستحقاتي
             </h1>
-            <p className="mt-2 text-[#6B7280]">
+            <p className="mt-2 text-[#9BAEB3]">
              تابع اللي استلمته واللي لسه في الطريق ليك.
             </p>
           </div>
@@ -459,7 +459,7 @@ export default function DriverEarningsPage() {
         {isPreview ? <PreviewNotice /> : null}
 
         {error ? (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#DC2626]">
+          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#F87171]">
             {error}
           </div>
         ) : null}
@@ -472,41 +472,41 @@ export default function DriverEarningsPage() {
 
         {loading ? (
           <div className="flex min-h-40 items-center justify-center rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <div className="flex flex-col items-center gap-4 text-[#6B7280]">
+            <div className="flex flex-col items-center gap-4 text-[#9BAEB3]">
               <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
               <span>بنحسب مستحقاتك...</span>
             </div>
           </div>
         ) : !userId ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#111827]">
+            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
               محتاجين تسجيل الدخول
             </h2>
-            <p className="mt-2 text-[#6B7280]">
+            <p className="mt-2 text-[#9BAEB3]">
               سجّل دخولك عشان تشوف التحويلات والمستحقات بتاعتك.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/driver/earnings"
-              className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              className="mt-4 block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               تسجيل الدخول
             </Link>
           </section>
         ) : driverGate ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#111827]">
+            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
               {driverGate === "pending"
                 ? "طلبك كسائق قيد المراجعة"
                 : "الصفحة دي للسائقين الموثّقين بس"}
             </h2>
-            <p className="mt-2 text-[#6B7280]">
+            <p className="mt-2 text-[#9BAEB3]">
               {driverGate === "pending"
                 ? "أرباحك ومساهمات الركّاب هتظهر هنا أول ما توثيقك كسائق يخلص."
                 : "الأرباح هنا ملخص مساهمات الركّاب في مشاوير السائقين الموثّقين. لو عندك عربية، سجّل كسائق وابدأ."}
             </p>
             <Link
               href="/driver/vehicles"
-              className="mt-4 block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              className="mt-4 block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               سجّل كسائق
             </Link>
@@ -518,8 +518,8 @@ export default function DriverEarningsPage() {
                 <span className="inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-[#16A34A]">
                   اتستلم
                 </span>
-                <p className="mt-4 text-sm text-[#6B7280]">إجمالي المستلم</p>
-                <p className="mt-2 text-xl font-extrabold text-[#111827]">
+                <p className="mt-4 text-sm text-[#9BAEB3]">إجمالي المستلم</p>
+                <p className="mt-2 text-xl font-extrabold text-[#F2F6F7]">
                   {formatMoney(totals.settled)}
                 </p>
               </div>
@@ -527,19 +527,19 @@ export default function DriverEarningsPage() {
                 <span className="inline-flex rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-[#D97706]">
                   في الانتظار
                 </span>
-                <p className="mt-4 text-sm text-[#6B7280]">المنتظر</p>
-                <p className="mt-2 text-xl font-extrabold text-[#111827]">
+                <p className="mt-4 text-sm text-[#9BAEB3]">المنتظر</p>
+                <p className="mt-2 text-xl font-extrabold text-[#F2F6F7]">
                   {formatMoney(totals.waiting)}
                 </p>
               </div>
               <div className="col-span-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-                <p className="text-sm text-[#6B7280]">
+                <p className="text-sm text-[#9BAEB3]">
                   رسوم المنصة (١٠٪):{" "}
-                  <span className="font-extrabold text-[#111827]">
+                  <span className="font-extrabold text-[#F2F6F7]">
                     {formatMoney(totals.feesSettled)}
                   </span>{" "}
                   على المستلم، و{" "}
-                  <span className="font-extrabold text-[#111827]">
+                  <span className="font-extrabold text-[#F2F6F7]">
                     {formatMoney(totals.feesWaiting)}
                   </span>{" "}
                   على المنتظر. — المبالغ اللي فوق هي صافي مستحقاتك بعد خصم الرسوم.
@@ -549,20 +549,20 @@ export default function DriverEarningsPage() {
 
             <section className="flex flex-col gap-4">
               <div>
-                <h2 className="text-xl font-extrabold text-[#111827]">
+                <h2 className="text-xl font-extrabold text-[#F2F6F7]">
                   تفاصيل التحويلات
                 </h2>
-                <p className="mt-2 text-[#6B7280]">
+                <p className="mt-2 text-[#9BAEB3]">
                   لو الراكب علّم إنه حوّل، اتأكد من حسابك وبعدين دوس «استلمت».
                 </p>
               </div>
 
               {settlements.length === 0 ? (
                 <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-                  <p className="font-extrabold text-[#111827]">
+                  <p className="font-extrabold text-[#F2F6F7]">
                     لسه مفيش مستحقات
                   </p>
-                  <p className="mt-2 text-[#6B7280]">
+                  <p className="mt-2 text-[#9BAEB3]">
                     أول ما تكمّل مشاوير، التحويلات هتظهر هنا.
                   </p>
                 </div>
@@ -574,30 +574,30 @@ export default function DriverEarningsPage() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm text-[#6B7280]">القيمة</p>
-                        <p className="mt-2 text-2xl font-extrabold text-[#111827]">
+                        <p className="text-sm text-[#9BAEB3]">القيمة</p>
+                        <p className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
                           {formatMoney(settlement.amount)}
                         </p>
                       </div>
                       <SettlementStatusBadge status={settlement.status} />
                     </div>
 
-                    <div className="flex flex-col gap-2 rounded-xl bg-[#F6F7F9] p-4">
+                    <div className="flex flex-col gap-2 rounded-xl bg-[#232F33] p-4">
                       <div className="flex items-start justify-between gap-4">
-                        <span className="text-[#6B7280]">الوجهة</span>
-                        <span className="text-left font-bold text-[#111827]">
+                        <span className="text-[#9BAEB3]">الوجهة</span>
+                        <span className="text-left font-bold text-[#F2F6F7]">
                           {settlement.destination}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <span className="text-[#6B7280]">الدافع</span>
-                        <span className="font-bold text-[#111827]">
+                        <span className="text-[#9BAEB3]">الدافع</span>
+                        <span className="font-bold text-[#F2F6F7]">
                           {settlement.payerName}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <span className="text-[#6B7280]">التاريخ</span>
-                        <span className="text-sm text-[#111827]">
+                        <span className="text-[#9BAEB3]">التاريخ</span>
+                        <span className="text-sm text-[#F2F6F7]">
                           {formatDate(settlement.createdAt)}
                         </span>
                       </div>
@@ -605,7 +605,7 @@ export default function DriverEarningsPage() {
 
                     {settlement.status === "payer_sent" ? (
                       <>
-                        <p className="rounded-xl bg-blue-50 p-4 text-sm text-[#3B82F6]">
+                        <p className="rounded-xl bg-blue-50 p-4 text-sm text-[#FFB03A]">
                           الراكب قال إنه حوّل. متأكدش الاستلام إلا بعد ما الفلوس
                           توصلك فعلاً.
                         </p>
@@ -653,11 +653,11 @@ export default function DriverEarningsPage() {
             <div>
               <h2
                 id="receipt-confirmation-title"
-                className="text-xl font-extrabold text-[#111827]"
+                className="text-xl font-extrabold text-[#F2F6F7]"
               >
                 متأكد إنك استلمت؟
               </h2>
-              <p className="mt-2 text-[#6B7280]">
+              <p className="mt-2 text-[#9BAEB3]">
                 هتأكد استلام {formatMoney(selectedSettlement.amount)} من{" "}
                 {selectedSettlement.payerName}. التأكيد ده بيقفل التسوية.
               </p>

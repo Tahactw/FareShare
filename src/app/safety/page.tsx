@@ -162,25 +162,25 @@ export default function SafetyPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
         <header className="mb-4">
           <Link
             href="/"
-            className="mb-2 inline-block text-sm font-bold text-[#3B82F6]"
+            className="mb-2 inline-block text-sm font-bold text-[#FFB03A]"
           >
             → الرئيسية
           </Link>
           <h1 className="text-2xl font-extrabold">الأمان والمساعدة</h1>
-          <p className="text-[#6B7280]">
+          <p className="text-[#9BAEB3]">
             لو في خطر دلوقتي، كلم الطوارئ فورًا. للمشاكل المتعلقة برحلة، ابعتلنا
             بلاغ بالتفاصيل.
           </p>
         </header>
 
         {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#3B82F6]">
+          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
             <strong>وضع المعاينة:</strong> تقدر تجرب الفورم ببيانات وهمية، لكن
             مفيش بلاغ حقيقي بيتسجل أو بيتبعت للمراجعة.
           </div>
@@ -188,10 +188,10 @@ export default function SafetyPage() {
 
         <section className="mb-4 rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center gap-2">
-            <Siren className="h-7 w-7 text-[#DC2626]" strokeWidth={2} />
+            <Siren className="h-7 w-7 text-[#F87171]" strokeWidth={2} />
             <div>
               <h2 className="text-lg font-extrabold">خطر دلوقتي؟</h2>
-              <p className="text-sm text-[#6B7280]">
+              <p className="text-sm text-[#9BAEB3]">
                 متستناش تملا فورم؛ اتصل بالطوارئ على طول.
               </p>
             </div>
@@ -225,7 +225,7 @@ export default function SafetyPage() {
         >
           <div className="mb-4">
             <h2 className="text-lg font-extrabold">اعمل بلاغ عن رحلة</h2>
-            <p className="text-sm text-[#6B7280]">
+            <p className="text-sm text-[#9BAEB3]">
               اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
               بطاقات الدفع.
             </p>
@@ -234,7 +234,7 @@ export default function SafetyPage() {
           <div className="space-y-4">
             <div>
               {tripId ? (
-                <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#3B82F6]">
+                <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#FFB03A]">
                   {tripSummary
                     ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
                     : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}
@@ -259,7 +259,7 @@ export default function SafetyPage() {
                     setSeverity("high");
                   }
                 }}
-                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
+                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#F2F6F7] outline-none focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100"
               >
                 {categoryOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -282,7 +282,7 @@ export default function SafetyPage() {
                   setSeverityTouched(true);
                   setSeverity(event.target.value as ReportSeverity);
                 }}
-                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#111827] outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
+                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#F2F6F7] outline-none focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100"
               >
                 {severityOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -308,9 +308,9 @@ export default function SafetyPage() {
                 rows={6}
                 maxLength={2000}
                 placeholder="مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
-                className="w-full resize-y rounded-xl border border-gray-200 bg-white p-4 text-[#111827] outline-none placeholder:text-gray-400 focus:border-[#3B82F6] focus:ring-2 focus:ring-blue-100"
+                className="w-full resize-y rounded-xl border border-gray-200 bg-white p-4 text-[#F2F6F7] outline-none placeholder:text-gray-400 focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100"
               />
-              <p className="mt-2 text-left text-xs text-[#6B7280]" dir="ltr">
+              <p className="mt-2 text-left text-xs text-[#9BAEB3]" dir="ltr">
                 {description.length}/2000
               </p>
             </div>
@@ -326,7 +326,7 @@ export default function SafetyPage() {
           )}
 
           {formError && (
-            <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-[#DC2626]">
+            <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-[#F87171]">
               {formError}
             </p>
           )}
@@ -348,7 +348,7 @@ export default function SafetyPage() {
             disabled={
               !ready || submitting || (!preview && reporterId === null)
             }
-            className="mt-4 min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+            className="mt-4 min-h-[48px] w-full rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
           >
             {submitting ? "بنبعت البلاغ..." : "ابعت البلاغ للمراجعة"}
           </button>
@@ -356,7 +356,7 @@ export default function SafetyPage() {
 
         <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="mb-2 font-extrabold">إزاي بنتعامل مع البلاغات؟</h2>
-          <p className="text-[#6B7280]">
+          <p className="text-[#9BAEB3]">
             كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، بنقيّد
             حساب المخالف أو بنوقفه خالص، حسب خطورة اللي عمله. وكمان تكرار
             عدم الحضور للرحلات من غير إلغاء مسبق بيأثر على حسابك وتقييمك.

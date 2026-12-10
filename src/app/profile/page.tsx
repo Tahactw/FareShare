@@ -65,17 +65,17 @@ function studentStatusMeta(status?: string | null): StatusMeta {
     case "rejected":
       return {
         label: "التوثيق مرفوض",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     case "expired":
       return {
         label: "التوثيق منتهي",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     default:
       return {
         label: "طالب غير موثّق",
-        className: `${chipBase} bg-gray-100 text-[#6B7280]`,
+        className: `${chipBase} bg-gray-100 text-[#9BAEB3]`,
       };
   }
 }
@@ -97,17 +97,17 @@ function driverStatusMeta(status?: string | null): StatusMeta {
     case "rejected":
       return {
         label: "توثيق السوّاق مرفوض",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     case "inactive":
       return {
         label: "حساب السوّاق غير نشط",
-        className: `${chipBase} bg-gray-100 text-[#6B7280]`,
+        className: `${chipBase} bg-gray-100 text-[#9BAEB3]`,
       };
     default:
       return {
         label: "مش مسجّل كسوّاق",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
   }
 }
@@ -122,12 +122,12 @@ function submissionStatusMeta(status: string): StatusMeta {
     case "rejected":
       return {
         label: "مرفوض",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     case "expired":
       return {
         label: "منتهي",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     default:
       return {
@@ -539,7 +539,7 @@ export default function ProfilePage() {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+        className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
           <h1 className="mb-4 text-2xl font-extrabold">بروفايلك</h1>
@@ -556,18 +556,18 @@ export default function ProfilePage() {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+        className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
             <User className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h1 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h1>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               محتاجين نعرف حسابك عشان نعرض بياناتك وتوثيقك.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/profile"
-              className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               تسجيل الدخول
             </Link>
@@ -581,18 +581,18 @@ export default function ProfilePage() {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+        className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
           <section className="rounded-2xl border border-red-100 bg-white p-4 text-center shadow-sm">
             <h1 className="mb-2 text-xl font-extrabold">مش قادرين نعرض البروفايل</h1>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               {loadError ?? "مفيش بيانات متاحة دلوقتي."}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98]"
+              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
               جرّب تاني
             </button>
@@ -684,18 +684,18 @@ export default function ProfilePage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
         <header className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-[#3B82F6]">FareShare</p>
+            <p className="text-sm font-bold text-[#FFB03A]">FareShare</p>
             <h1 className="text-2xl font-extrabold">بروفايلك</h1>
           </div>
         </header>
 
         {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#3B82F6]">
+          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
             <strong>وضع المعاينة:</strong> البيانات دي تجريبية، وأي توثيق من هنا
             مش بيترفع أو بيتسجل بشكل حقيقي.
           </div>
@@ -703,7 +703,7 @@ export default function ProfilePage() {
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-2xl font-extrabold text-[#3B82F6]">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-2xl font-extrabold text-[#FFB03A]">
               {displayName.trim().charAt(0) || "ف"}
             </div>
             <div className="min-w-0 flex-1">
@@ -715,15 +715,15 @@ export default function ProfilePage() {
                   </span>
                 )}
               </div>
-              <p className="text-[#6B7280]">
+              <p className="text-[#9BAEB3]">
                 {profile.faculty ?? "الكلية مش مضافة"}
               </p>
             </div>
           </div>
 
-          <div className="mb-4 flex items-center justify-between rounded-2xl bg-[#F6F7F9] p-4">
+          <div className="mb-4 flex items-center justify-between rounded-2xl bg-[#232F33] p-4">
             <div>
-              <p className="text-sm text-[#6B7280]">تقييمك من الرحلات</p>
+              <p className="text-sm text-[#9BAEB3]">تقييمك من الرحلات</p>
               <p className="text-xl font-extrabold">
                 {typeof profile.rating_count === "number" &&
                 profile.rating_count > 0 &&
@@ -735,23 +735,23 @@ export default function ProfilePage() {
             </div>
             {typeof profile.rating_count === "number" &&
             profile.rating_count > 0 ? (
-              <span className="text-sm text-[#6B7280]">
+              <span className="text-sm text-[#9BAEB3]">
                 {profile.rating_count} تقييم
               </span>
             ) : (
-              <span className="text-sm text-[#6B7280]">لسه مفيش تقييمات بعد</span>
+              <span className="text-sm text-[#9BAEB3]">لسه مفيش تقييمات بعد</span>
             )}
           </div>
 
           <dl className="space-y-4">
             <div>
-              <dt className="text-sm text-[#6B7280]">الإيميل</dt>
+              <dt className="text-sm text-[#9BAEB3]">الإيميل</dt>
               <dd dir="ltr" className="break-all text-right font-medium">
                 {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
               </dd>
             </div>
             <div>
-              <dt className="text-sm text-[#6B7280]">رقم الموبايل</dt>
+              <dt className="text-sm text-[#9BAEB3]">رقم الموبايل</dt>
               <dd dir="ltr" className="text-right font-medium">
                 {profile.phone_e164 ?? profile.phone ?? "مش مضاف"}
               </dd>
@@ -774,14 +774,14 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={openEditor}
-                className="tap rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-[#3B82F6]"
+                className="tap rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-[#FFB03A]"
               >
                 تعديل
               </button>
             ) : null}
           </div>
           {!editing ? (
-            <p className="text-[#6B7280]">
+            <p className="text-[#9BAEB3]">
               حدّث كليتك وسنة تخرجك ورقم موبايلك. الإيميل الجامعي والاسم مش
               بيتعدّلوا من هنا عشان التوثيق.
             </p>
@@ -828,7 +828,7 @@ export default function ProfilePage() {
                 />
               </div>
               {editError ? (
-                <p role="alert" className="text-[#DC2626]">
+                <p role="alert" className="text-[#F87171]">
                   {editError}
                 </p>
               ) : null}
@@ -836,7 +836,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="tap min-h-[48px] flex-1 rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white disabled:opacity-60"
+                  className="tap min-h-[48px] flex-1 rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] disabled:opacity-60"
                 >
                   {savingEdit ? "بنحفظ..." : "حفظ التعديلات"}
                 </button>
@@ -872,14 +872,14 @@ export default function ProfilePage() {
               طلبك قيد المراجعة. هنحدّث الحالة هنا بعد ما يتراجع.
             </div>
           ) : (
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               صوّر بطاقة الجامعة بشكل واضح، وبحيث الاسم والصورة والبيانات يكونوا
               ظاهرين.
             </p>
           )}
 
           {latestSubmission && profile.student_status !== "verified" && (
-            <div className="mt-4 rounded-2xl bg-[#F6F7F9] p-4">
+            <div className="mt-4 rounded-2xl bg-[#232F33] p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold">آخر طلب توثيق</span>
                 <span
@@ -891,7 +891,7 @@ export default function ProfilePage() {
                 </span>
               </div>
               {latestSubmission.rejection_reason && (
-                <p className="mt-2 text-[#DC2626]">
+                <p className="mt-2 text-[#F87171]">
                   سبب الرفض: {latestSubmission.rejection_reason}
                 </p>
               )}
@@ -901,7 +901,7 @@ export default function ProfilePage() {
           {showStudentUpload && (
             <form
               onSubmit={handleStudentVerification}
-              className="mt-4 rounded-t-3xl rounded-b-2xl border border-gray-100 bg-[#F6F7F9] p-4"
+              className="mt-4 rounded-t-3xl rounded-b-2xl border border-gray-100 bg-[#232F33] p-4"
             >
               <label
                 htmlFor="student-id-photo"
@@ -924,7 +924,7 @@ export default function ProfilePage() {
               />
               <label
                 htmlFor="student-id-photo"
-                className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white p-4 text-sm font-bold text-[#3B82F6] transition active:scale-[0.98]"
+                className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white p-4 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98]"
               >
                 <span className="break-all">
                   {selectedFile
@@ -933,14 +933,14 @@ export default function ProfilePage() {
                 </span>
               </label>
 
-              <p className="mt-2 text-sm text-[#6B7280]">
+              <p className="mt-2 text-sm text-[#9BAEB3]">
                 ارفع صورة واضحة لكارنيه جامعة هليوبوليس. الصورة بتترفع بشكل
                 خاص ومش بتظهر لأي طالب تاني، وبتتراجع من الإدارة خلال ٢٤ ساعة
                 عشان تفعيل الحجز والمطابقة.
               </p>
 
               {uploadError && (
-                <p role="alert" className="mt-4 text-[#DC2626]">
+                <p role="alert" className="mt-4 text-[#F87171]">
                   {uploadError}
                 </p>
               )}
@@ -948,12 +948,12 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={uploading || !selectedFile}
-                className="mt-4 min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-4 min-h-[48px] w-full rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
               </button>
               {!selectedFile && !uploading && (
-                <p className="mt-2 text-sm text-[#6B7280]">
+                <p className="mt-2 text-sm text-[#9BAEB3]">
                   اختار صورة الكارنيه الأول عشان يتفعّل زر الإرسال.
                 </p>
               )}
@@ -970,7 +970,7 @@ export default function ProfilePage() {
           )}
 
           {preview && generatedObjectKey && (
-            <div className="mt-4 rounded-2xl bg-gray-50 p-4 text-xs text-[#6B7280]">
+            <div className="mt-4 rounded-2xl bg-gray-50 p-4 text-xs text-[#9BAEB3]">
               <p className="mb-2 font-bold">مفتاح الملف التجريبي:</p>
               <p dir="ltr" className="break-all text-left">
                 {generatedObjectKey}
@@ -982,12 +982,12 @@ export default function ProfilePage() {
         {profile.driver_status === "verified" ? (
           <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <h2 className="mb-2 text-lg font-extrabold">عربياتك ورخصتك</h2>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               راجع عربياتك وحالة توثيقها، واعرض رحلاتك من هنا.
             </p>
             <Link
               href="/driver/vehicles"
-              className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#3B82F6] transition active:scale-[0.98]"
+              className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
               إدارة العربيات
             </Link>
@@ -997,7 +997,7 @@ export default function ProfilePage() {
             <h2 className="mb-2 text-lg font-extrabold text-amber-900">
               طلب التسجيل كسائق قيد المراجعة
             </h2>
-            <p className="text-[#6B7280]">
+            <p className="text-[#9BAEB3]">
               استلمنا بيانات عربيتك ورخصتك. أول ما المراجعة تخلص هتتفتح لك
               أدوات السائق هنا.
             </p>
@@ -1005,13 +1005,13 @@ export default function ProfilePage() {
         ) : (
           <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <h2 className="mb-2 text-lg font-extrabold">عندك عربية؟</h2>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
               مع طلبة زيك.
             </p>
             <Link
               href="/driver/vehicles"
-              className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
             >
               سجّل كسائق
             </Link>
@@ -1023,19 +1023,19 @@ export default function ProfilePage() {
           <div className="space-y-2">
             <Link
               href="/safety?type=data_request"
-              className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
+              className="tap block rounded-xl bg-[#232F33] px-4 py-3 font-bold text-slate-700"
             >
               طلب حذف أو تصدير بياناتي
             </Link>
             <Link
               href="/terms"
-              className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
+              className="tap block rounded-xl bg-[#232F33] px-4 py-3 font-bold text-slate-700"
             >
               الشروط والأحكام
             </Link>
             <Link
               href="/privacy"
-              className="tap block rounded-xl bg-[#F6F7F9] px-4 py-3 font-bold text-slate-700"
+              className="tap block rounded-xl bg-[#232F33] px-4 py-3 font-bold text-slate-700"
             >
               سياسة الخصوصية
             </Link>
@@ -1043,7 +1043,7 @@ export default function ProfilePage() {
 
           <div className="mt-4 border-t border-gray-100 pt-4">
             <h3 className="mb-1 font-extrabold">المستخدمون المحظورون</h3>
-            <p className="mb-3 text-xs leading-5 text-[#6B7280]">
+            <p className="mb-3 text-xs leading-5 text-[#9BAEB3]">
               المحظور مش هيظهر لك في المطابقات الجاية. تقدر تحظر حد من صفحة
               لوبي الرحلة.
             </p>
@@ -1056,20 +1056,20 @@ export default function ProfilePage() {
               </p>
             )}
             {blockedUsers.length === 0 ? (
-              <p className="text-sm text-[#6B7280]">مفيش حد محظور.</p>
+              <p className="text-sm text-[#9BAEB3]">مفيش حد محظور.</p>
             ) : (
               <ul className="space-y-2">
                 {blockedUsers.map((row) => (
                   <li
                     key={row.blocked_id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F6F7F9] px-4 py-3"
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#232F33] px-4 py-3"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-bold text-slate-800">
                         {row.full_name ?? "مستخدم محظور"}
                       </p>
                       {row.created_at && (
-                        <p className="text-xs text-[#6B7280]">
+                        <p className="text-xs text-[#9BAEB3]">
                           {new Date(row.created_at).toLocaleDateString(
                             "ar-EG",
                             {
@@ -1101,7 +1101,7 @@ export default function ProfilePage() {
         <button
           type="button"
           onClick={logout}
-          className="min-h-[48px] w-full rounded-xl border border-red-200 bg-white px-4 py-3 font-bold text-[#DC2626] transition active:scale-[0.98]"
+          className="min-h-[48px] w-full rounded-xl border border-red-200 bg-white px-4 py-3 font-bold text-[#F87171] transition active:scale-[0.98]"
         >
           تسجيل الخروج
         </button>

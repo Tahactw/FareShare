@@ -113,13 +113,13 @@ function AuthForm() {
   }
 
   const inputCls =
-    "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] outline-none focus:border-[#3B82F6] min-h-[48px]";
-  const labelCls = "mb-1.5 block text-sm font-bold text-[#111827]";
+    "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] outline-none focus:border-[#FFB03A] min-h-[48px]";
+  const labelCls = "mb-1.5 block text-sm font-bold text-[#F2F6F7]";
 
   return (
     <main className="mx-auto w-full max-w-[430px] px-4 py-8">
-      <h1 className="text-2xl font-bold text-[#111827]">أهلاً بيك في فير شير</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#6B7280]">
+      <h1 className="text-2xl font-bold text-[#F2F6F7]">أهلاً بيك في فير شير</h1>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">
         سجّل بإيميلك الجامعي (@hu.edu.eg) عشان توصل لشبكة طلبة هليوبوليس
         الموثّقة.
       </p>
@@ -137,7 +137,7 @@ function AuthForm() {
             type="button"
             onClick={() => { setMode(m); setError(null); setNotice(null); }}
             className={`rounded-xl py-2.5 font-bold transition ${
-              mode === m ? "bg-white text-[#3B82F6] shadow-sm" : "text-[#6B7280]"
+              mode === m ? "bg-white text-[#FFB03A] shadow-sm" : "text-[#9BAEB3]"
             }`}
           >
             {m === "signin" ? "تسجيل الدخول" : "حساب جديد"}
@@ -175,7 +175,7 @@ function AuthForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <p className="mt-1.5 text-xs leading-5 text-[#6B7280]">
+          <p className="mt-1.5 text-xs leading-5 text-[#9BAEB3]">
             لازم الإيميل ينتهي بـ @hu.edu.eg — ده إثبات إنك طالب في جامعة
             هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
           </p>
@@ -196,7 +196,7 @@ function AuthForm() {
             minLength={8}
           />
           {mode === "signup" && (
-            <p className="mt-1.5 text-xs leading-5 text-[#6B7280]">
+            <p className="mt-1.5 text-xs leading-5 text-[#9BAEB3]">
               كلمة السر لازم تكون ٨ حروف على الأقل.
             </p>
           )}
@@ -204,7 +204,7 @@ function AuthForm() {
             <button
               type="button"
               onClick={handleForgotPassword}
-              className="mt-2 text-sm font-bold text-[#3B82F6]"
+              className="mt-2 text-sm font-bold text-[#FFB03A]"
             >
               نسيت كلمة السر؟
             </button>
@@ -229,7 +229,7 @@ function AuthForm() {
           </div>
         )}
         {error && (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#DC2626]">
+          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#F87171]">
             {error}
           </p>
         )}
@@ -239,7 +239,7 @@ function AuthForm() {
           </p>
         )}
         {mode === "signup" && (
-          <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-[#1D4ED8]">
+          <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-[#FFB03A]">
             بعد إنشاء الحساب هتقدر تدخل فورًا وتكمّل بياناتك. توثيق الطالب
             بيتراجع يدويًا من الإدارة، وهو اللي بيفعّل الحجز والمطابقة.
           </p>
@@ -247,27 +247,27 @@ function AuthForm() {
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-[#3B82F6] py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50 min-h-[48px]"
+          className="w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50 min-h-[48px]"
         >
           {busy ? "لحظة…" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
       {mode === "signup" && (
-        <p className="mt-6 text-center text-sm leading-6 text-[#6B7280]">
+        <p className="mt-6 text-center text-sm leading-6 text-[#9BAEB3]">
           بالتسجيل انت موافق على{" "}
-        <Link href="/terms" className="font-bold text-[#3B82F6]">
+        <Link href="/terms" className="font-bold text-[#FFB03A]">
           شروط الاستخدام
         </Link>{" "}
         و
-          <Link href="/privacy" className="font-bold text-[#3B82F6]">
+          <Link href="/privacy" className="font-bold text-[#FFB03A]">
             سياسة الخصوصية
           </Link>
           .
         </p>
       )}
       <p className="mt-4 text-center text-sm">
-        <Link href="/" className="font-bold text-[#3B82F6]">
+        <Link href="/" className="font-bold text-[#FFB03A]">
           ارجع للرئيسية
         </Link>
       </p>
