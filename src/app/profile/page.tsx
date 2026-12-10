@@ -390,7 +390,7 @@ export default function ProfilePage() {
           .from("user_profiles")
           .update({ student_status: "pending_review" })
           .eq("user_id", userId)
-          .select("id");
+          .select("user_id");
 
         if (profileError) throw profileError;
         if (!profileData || profileData.length === 0) {
@@ -575,7 +575,7 @@ export default function ProfilePage() {
         .from("user_profiles")
         .update(updates)
         .eq("user_id", userId)
-        .select("id");
+        .select("user_id");
       if (error) throw error;
       if (!data || data.length === 0) {
         throw new Error("Profile update matched no rows");
