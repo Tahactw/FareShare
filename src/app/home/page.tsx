@@ -278,14 +278,14 @@ export default function HomePage() {
   return (
     <div className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
       <section>
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#0A192F]">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#F2F6F7]">
           <MapPin className="h-4 w-4" aria-hidden="true" />
           <span>من: جامعة هليوبوليس</span>
         </div>
         <p className="text-sm font-bold text-sky-700">
           أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
         </p>
-        <h1 className="mt-1 text-[20px] font-bold text-[#0A192F]">رايح فين؟</h1>
+        <h1 className="mt-1 text-[20px] font-bold text-[#F2F6F7]">رايح فين؟</h1>
         <p className="mt-2 text-sm leading-7 text-slate-600">
           اختار اللي يناسبك، وهنقرّبلك المشاوير اللي على نفس خطك.
         </p>
@@ -492,7 +492,7 @@ export default function HomePage() {
             aria-label="ابحث عن منطقتك"
             placeholder="رايح فين بعد الجامعة؟"
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#0A192F] outline-none placeholder:text-[#64748B]"
+            className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#F2F6F7] outline-none placeholder:text-[#7E939A]"
           />
         </div>
         <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1">

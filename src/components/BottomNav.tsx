@@ -38,7 +38,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-[var(--fs-border)] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-[var(--fs-border)] bg-[#161E21]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       aria-label="التنقل الرئيسي"
     >
       <div className="grid grid-cols-4 px-1 pt-1">
@@ -56,7 +56,7 @@ export default function BottomNav() {
                 <motion.span
                   whileTap={{ scale: 0.88 }}
                   transition={{ type: "spring", stiffness: 500, damping: 22 }}
-                  className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full text-[#171717] shadow-lg shadow-[#FF9605]/40 ring-4 ring-white"
+                  className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full text-[#171717] shadow-lg shadow-[#FF9605]/40 ring-4 ring-[#161E21]"
                   style={{ background: "var(--fs-brand-grad)" }}
                 >
                   <Plus className="h-6 w-6" strokeWidth={2.4} />
@@ -78,7 +78,7 @@ export default function BottomNav() {
                 <motion.span
                   layoutId="bottomNavPill"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-xl bg-[#FFF1DB]"
+                  className="absolute inset-0 rounded-xl bg-[rgba(255,150,5,0.16)]"
                 />
               ) : null}
               <Icon className="relative h-5 w-5" strokeWidth={2} />

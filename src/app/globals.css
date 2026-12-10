@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 * {
@@ -9,14 +9,14 @@
 }
 
 html {
-  background: #f6f7f9;
+  background: #12181a;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: #f6f7f9;
-  color: #0f172a;
+  background: #12181a;
+  color: #f2f6f7;
   font-family:
     var(--font-plex-arabic),
     system-ui,
@@ -77,34 +77,38 @@ a {
   --fs-success: #0D9488;
   --fs-warning: #D97706;
   --fs-danger: #DC2626;
-  --fs-text: #0A192F;
-  --fs-muted: #475569;
-  --fs-bg: #F6F7F9;
-  --fs-surface: #FFFFFF;
+  --fs-text: #F2F6F7;
+  --fs-muted: #9BAEB3;
+  --fs-bg: #12181A;
+  --fs-surface: #1A2326;
   /* Redesign tokens (Gemini spec, 2026-12-10 — Taha's priority #1) */
   --fs-brand: #FF9605;
   --fs-brand-grad: linear-gradient(135deg, #FF9605 0%, #FFB03A 55%, #FF8F06 100%);
-  --fs-navy: #22333A;
+  --fs-navy: #F2F6F7;
+  --fs-nav: #161E21;
+  --fs-hero-slate: #3B5259;
+  --fs-accent: #FFB03A;
+  --fs-danger: #F87171;
   --fs-slate: #4C6971;
   --fs-ink: #171717;
   --fs-orange: #FF9605;
-  --fs-orange-soft: #FFF1DB;
-  --fs-surface-alt: #EFF2F6;
-  --fs-teal: #0D9488;
-  --fs-teal-soft: #CCFBF1;
-  --fs-text-muted: #475569;
-  --fs-text-subtle: #64748B;
-  --fs-border: #E2E8F0;
-  --fs-border-focus: #FF9605;
+  --fs-orange-soft: rgba(255, 150, 5, 0.16);
+  --fs-surface-alt: #232F33;
+  --fs-teal: #34D399;
+  --fs-teal-soft: rgba(52, 211, 153, 0.14);
+  --fs-text-muted: #9BAEB3;
+  --fs-text-subtle: #7E939A;
+  --fs-border: #2F3F44;
+  --fs-border-focus: #FFB03A;
   --fs-radius-card: 16px;
   --fs-radius-panel: 20px;
   --fs-radius-btn: 12px;
   --fs-radius-input: 12px;
   --fs-radius-badge: 8px;
-  --fs-shadow-card: 0 1px 2px rgba(10, 25, 47, 0.05), 0 4px 12px rgba(10, 25, 47, 0.04);
-  --fs-shadow-elevated: 0 8px 24px -4px rgba(10, 25, 47, 0.08), 0 2px 6px rgba(10, 25, 47, 0.04);
+  --fs-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.30);
+  --fs-shadow-elevated: 0 8px 24px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
   --fs-shadow-btn: 0 4px 12px rgba(255, 150, 5, 0.35);
-  --fs-shadow-focus: 0 0 0 3px rgba(255, 150, 5, 0.25);
+  --fs-shadow-focus: 0 0 0 3px rgba(255, 176, 58, 0.25);
 }
 body { background: var(--fs-bg); color: var(--fs-text); }
 
@@ -269,3 +273,24 @@ body { background: var(--fs-bg); color: var(--fs-text); }
     }
   }
 }
+
+/* Dark-theme remap (Gemini palette, 2026-12-10): the app was built with light
+   Tailwind utilities; these UNLAYERED rules beat the utilities layer and map
+   the common light surfaces/texts onto the dark tokens site-wide. */
+.bg-white { background-color: var(--fs-surface); }
+.bg-slate-50, .bg-slate-100, .bg-slate-900 { background-color: var(--fs-surface-alt); }
+.bg-blue-50, .bg-sky-50 { background-color: rgba(76, 105, 113, 0.28); }
+.bg-emerald-50 { background-color: rgba(52, 211, 153, 0.12); }
+.bg-amber-50 { background-color: rgba(255, 150, 5, 0.12); }
+.bg-red-50, .bg-rose-50 { background-color: rgba(248, 113, 113, 0.12); }
+.text-slate-900, .text-slate-800 { color: var(--fs-text); }
+.text-slate-700 { color: #C9D6D9; }
+.text-slate-600 { color: #A9BCC0; }
+.text-slate-500, .text-slate-400 { color: var(--fs-text-muted); }
+.border-slate-100, .border-slate-200, .border-slate-300 { border-color: var(--fs-border); }
+.text-blue-600, .text-blue-700, .text-sky-600, .text-sky-700 { color: var(--fs-accent); }
+.text-emerald-600, .text-emerald-700 { color: #34D399; }
+.text-amber-600, .text-amber-700, .text-amber-800 { color: #FFB03A; }
+.text-red-600, .text-red-700, .text-rose-600, .text-rose-700 { color: #F87171; }
+input, textarea, select { color-scheme: dark; }
+::placeholder { color: #7E939A; opacity: 1; }

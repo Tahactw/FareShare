@@ -48,8 +48,8 @@ export default function RootLayout({
         <MotionProvider>
         <SmoothScroll />
         <ScrollProgress />
-        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#F6F7F9] md:max-w-4xl lg:max-w-7xl">
-          <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
+          <header className="sticky top-0 z-40 border-b border-[#2F3F44] bg-[#161E21]/95 backdrop-blur">
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
@@ -91,7 +91,7 @@ export default function RootLayout({
             fallback={
               <div
                 aria-hidden="true"
-                className="fixed inset-x-0 bottom-0 z-50 mx-auto h-16 w-full max-w-[430px] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+                className="fixed inset-x-0 bottom-0 z-50 mx-auto h-16 w-full max-w-[430px] border-t border-[#2F3F44] bg-[#161E21]/95 pb-[env(safe-area-inset-bottom)] md:hidden"
               />
             }
           >

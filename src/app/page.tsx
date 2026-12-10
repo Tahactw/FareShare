@@ -66,14 +66,14 @@ export default function LandingPage() {
           <GraduationCap className="h-4 w-4" strokeWidth={2} />
           حصريًا لطلبة جامعة هليوبوليس
         </span>
-        <h1 className="mt-4 max-w-xl text-[32px] font-extrabold leading-[1.3] tracking-tight text-[#0A192F]">
+        <h1 className="mt-4 max-w-xl text-[32px] font-extrabold leading-[1.3] tracking-tight text-[#F2F6F7]">
           رايح فين من الجامعة؟
         </h1>
         <p className="mt-3 max-w-lg text-[15px] leading-7 text-[#475569]">
           اتجمّع مع طلبة رايحين نفس منطقتك في غرفة واحدة: اتكلموا، اختاروا
           نقطة التجمع، واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة.
         </p>
-        <div className="mt-5 overflow-hidden rounded-[20px] bg-[#4C6971] px-4 py-5">
+        <div className="mt-5 overflow-hidden rounded-[20px] bg-[#3B5259] px-4 py-5">
           <LottiePlayer src="/lottie/group.lottie" className="mx-auto h-52 w-52" />
           <p className="pb-1 text-center text-sm font-bold text-white/90">
             طلبة زيك، على نفس الخط
