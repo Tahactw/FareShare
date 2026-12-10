@@ -367,6 +367,7 @@ export default function ProfilePage() {
 
     try {
       const db = getDb();
+      let storedStatus: string | null = null;
 
       if (db) {
         await uploadVerificationFile(selectedFile, objectKey);
@@ -390,19 +391,28 @@ export default function ProfilePage() {
           .from("user_profiles")
           .update({ student_status: "pending_review" })
           .eq("user_id", userId)
-          .select("user_id");
+          .select("user_id, student_status");
 
         if (profileError) throw profileError;
         if (!profileData || profileData.length === 0) {
           setUploadError("الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.");
           return;
         }
+        storedStatus = profileData[0]?.student_status ?? null;
       }
 
       const now = new Date().toISOString();
 
       setProfile((current) =>
-        current ? { ...current, student_status: "pending_review" } : current,
+        current
+          ? {
+              ...current,
+              student_status:
+                db && storedStatus !== "pending_review"
+                  ? storedStatus
+                  : "pending_review",
+            }
+          : current,
       );
       setLatestSubmission({
         id: db ? "submitted" : "preview-submission",
@@ -415,9 +425,11 @@ export default function ProfilePage() {
       if (fileInputRef.current) fileInputRef.current.value = "";
 
       setUploadSuccess(
-        db
-          ? "طلب التوثيق اتسجل وهنراجعه. هتلاقي الحالة هنا أول ما تتغيّر."
-          : "الفلو اتجرب بنجاح في وضع المعاينة؛ مفيش ملف اترفع أو طلب حقيقي اتسجل.",
+        !db
+          ? "الفلو اتجرب بنجاح في وضع المعاينة؛ مفيش ملف اترفع أو طلب حقيقي اتسجل."
+          : storedStatus === "pending_review"
+            ? "طلب التوثيق اتسجل وهنراجعه. هتلاقي الحالة هنا أول ما تتغيّر."
+            : "طلب التوثيق الجديد اتسجل وهنراجعه. حالتك لسه مرفوضة لحد ما يتراجع الطلب الجديد.",
       );
     } catch {
       setUploadError(
