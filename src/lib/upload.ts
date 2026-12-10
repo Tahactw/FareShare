@@ -49,6 +49,23 @@ export async function deleteVerificationFile(key: string): Promise<void> {
   }
 }
 
+// Best-effort orphan cleanup for a just-uploaded avatar whose profile save
+// failed; never throws.
+export async function deleteAvatarFile(key: string): Promise<void> {
+  try {
+    const res = await fetch("/api/delete-object", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+    if (!res.ok) {
+      console.warn("delete_object_failed", res.status);
+    }
+  } catch (error) {
+    console.warn("delete_object_failed", error);
+  }
+}
+
 // Profile photos (Taha, 2026-12-10): same presigned flow, avatars/ prefix.
 export async function uploadAvatar(file: File, userId: string): Promise<string> {
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";

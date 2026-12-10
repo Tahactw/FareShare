@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import {
+  avatarKeyReference,
   getServerSession,
   verificationKeyReference,
 } from "@/lib/server-auth";
 
 // Orphan cleanup: deletes a verification file whose submission insert failed
-// (profile / vehicles, stage "insert"). Only the document owner may delete,
-// and only under their own verifications/<userId>/ prefix — same auth shape
-// as /api/upload-url. Never called when a submission row references the key:
-// on profile-stage failure the row exists, so the file must stay.
+// (profile / vehicles, stage "insert") or an avatar whose profile save failed.
+// Only the owner may delete, and only under their own verifications/<userId>/
+// or avatars/<userId>/ prefix — same auth shape as /api/upload-url.
+// verifications/ keys are checked against verification_submissions.s3_object_key;
+// avatars/ keys against user_profiles.avatar_key. The avatar check also guards
+// the TOCTOU case where the profile update committed but the client saw a
+// network error: the route returns 409 and keeps the live avatar.
 export async function POST(request: Request) {
   const bucket = process.env.BUCKET_NAME;
   const region = process.env.BUCKET_REGION ?? "eu-north-1";
@@ -24,17 +28,24 @@ export async function POST(request: Request) {
     key?: string;
   } | null;
   const key = body?.key ?? "";
-  const match = /^verifications\/([A-Za-z0-9_-]+)\/[A-Za-z0-9_.-]+$/.exec(key);
+  const match =
+    /^(?:verifications|avatars)\/([A-Za-z0-9_-]+)\/[A-Za-z0-9_.-]+$/.exec(key);
   if (!match) {
     return NextResponse.json({ error: "invalid_key" }, { status: 400 });
   }
   if (match[1] !== session.userId) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  // Never delete a key a submission row references — covers a direct API
-  // call against a pending/approved document and the ambiguous insert
-  // failure (row committed, client saw an error). Fail closed on "unknown".
-  const reference = await verificationKeyReference(session, key);
+  // Never delete a referenced key: verifications/ keys are checked against
+  // verification_submissions.s3_object_key and avatars/ keys against
+  // user_profiles.avatar_key. This covers direct API calls against a
+  // pending/approved document or live avatar and ambiguous writes that
+  // committed despite a client error. For avatars, the TOCTOU case where the
+  // profile update committed but the client saw a network error returns 409,
+  // keeping the live avatar. Fail closed on "unknown".
+  const reference = await (key.startsWith("avatars/")
+    ? avatarKeyReference(session, key)
+    : verificationKeyReference(session, key));
   if (reference === "referenced") {
     return NextResponse.json({ error: "key_referenced" }, { status: 409 });
   }

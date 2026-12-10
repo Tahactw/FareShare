@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile } from "@/lib/upload";
+import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 
 type ProfileRow = {
@@ -209,8 +209,10 @@ export default function ProfilePage() {
     }
     setAvatarBusy(true);
     setAvatarError(null);
+    let uploadedKey: string | null = null;
     try {
       const key = await uploadAvatar(file, userId);
+      uploadedKey = key;
       const db = getDb();
       if (!db) throw new Error("no_db");
       const { data, error } = await db
@@ -221,6 +223,13 @@ export default function ProfilePage() {
       if (error || !data || data.length === 0) throw new Error("save_failed");
       setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
     } catch {
+      // The upload succeeded but the profile save failed (0 rows / error):
+      // the fresh avatar key is orphaned in S3 with no row referencing it
+      // (PR #49 pattern for verification files). Best-effort only — if the
+      // session expired the delete call 401s and the orphan stays, same
+      // limitation as PR #49. Never delete when the upload itself failed
+      // (uploadedKey stays null — nothing was uploaded).
+      if (uploadedKey) void deleteAvatarFile(uploadedKey);
       setAvatarError("مش قادرين نرفع الصورة دلوقتي. جرّب تاني.");
     } finally {
       setAvatarBusy(false);
