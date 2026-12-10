@@ -164,11 +164,17 @@ export default function SafetyPage() {
       // ?trip_id= in the URL fails the safety_reports.trip_id FK — but
       // the Data API surfaces it as code WRITE_CONFLICT with a generic
       // message (never 23503, never "foreign key"; live-proven by Remy's
-      // SDK probe), so match that shape. Gated on tripId being set: with
-      // no trip link the only WRITE_CONFLICT sources are the reporter FK
-      // / RLS, unreachable from this page, so the generic message stays
-      // correct there. Retrying a bogus trip link can never help, so say
-      // so honestly instead of the generic "try again later" message.
+      // SDK probe), so match that shape. With tripId set, that conflict is
+      // the bogus trip FK; retrying can never help, so say so honestly
+      // instead of using the generic "try again later" message. With no
+      // trip link, the reporter FK is unreachable in practice because
+      // user_profiles rows are never deleted, leaving RLS as the only
+      // reachable cause. reporterId is resolved once at mount, so a session
+      // expiring later or an account switch leaves it stale. Re-read the
+      // reporter profile as an oracle: no row and no read error means RLS
+      // makes it unreadable, proving expiry-or-switch (not expiry alone),
+      // so show the session message and the existing sign-in path. A row or
+      // a failed oracle read leaves the generic message in place.
       const rawError =
         typeof caughtError === "object" && caughtError !== null
           ? (caughtError as { code?: string })
@@ -179,6 +185,31 @@ export default function SafetyPage() {
         setFormError(
           "الرحلة المرتبطة بالبلاغ ده مش موجودة — ممكن تكون اتحذفت. البلاغ ما اتسجّلش؛ افتح صفحة الأمان من غير رابط رحلة وجرّب تاني.",
         );
+      } else if (errorCode === "WRITE_CONFLICT" && tripId == null) {
+        let revealSignIn = false;
+
+        try {
+          const db = getDb();
+          if (db && reporterId) {
+            const { data: reporterRow, error: oracleError } = await db
+              .from("user_profiles")
+              .select("user_id")
+              .eq("user_id", reporterId)
+              .maybeSingle();
+            revealSignIn = !oracleError && reporterRow === null;
+          }
+        } catch {
+          // A failed oracle read cannot prove expiry or an account switch.
+        }
+
+        if (revealSignIn) {
+          setFormError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+          setReporterId(null);
+        } else {
+          setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
+        }
       } else {
         setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
       }
