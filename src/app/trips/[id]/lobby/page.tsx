@@ -1231,29 +1231,7 @@ export default function TripLobbyPage() {
             <h1 className="min-w-0 flex-1 truncate text-center text-lg font-black">
               رايحين {destination}
             </h1>
-            <span className="shrink-0 rounded-full bg-[rgba(255,150,5,0.16)] px-2.5 py-1 text-[11px] font-black text-[#FFB03A]">
-              {statusLabel(status)}
-            </span>
           </div>
-          <p className="mt-1.5 text-center text-[13px] font-bold text-[#9BAEB3]">
-            التجمع من <span className="text-[#F2F6F7]">{meetupName}</span>
-            {' • '}
-            {formatDepartureWindow(departureStart, tripRow.departure_window_end)}
-            {isDriverCarpool && pricePerSeat > 0
-              ? ` • المقعد بـ ${formatNumber(pricePerSeat)} ج.م`
-              : ''}
-          </p>
-          {meetupHint ? (
-            <p className="mt-0.5 text-center text-[11px] text-[#9BAEB3]">{meetupHint}</p>
-          ) : null}
-          {isDriverCarpool && vehicle && vehicleName ? (
-            <p className="mt-0.5 text-center text-[11px] font-bold text-[#9BAEB3]">
-              العربية: {vehicleName}
-              {vehicle.color ? ` • ${vehicle.color}` : ''}
-              {vehicle.plate_number ? ` • ${vehicle.plate_number}` : ''}
-            </p>
-          ) : null}
-
           {/* Members: 4 avatar slots max + names. */}
           <div className="mt-3 flex items-center justify-center gap-3">
             <div className="flex items-center">
@@ -1286,9 +1264,6 @@ export default function TripLobbyPage() {
                 {emptySlots > 0
                   ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'} من ${formatNumber(slotCount)}`
                   : 'المجموعة كملت'}
-                {status === 'matching' || status === 'locked'
-                  ? ` • فاضل على التحرك ${countdownText(departureStart, now)}`
-                  : ''}
               </p>
             </div>
           </div>

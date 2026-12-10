@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Plus, Search, Users } from "lucide-react";
+import { ArrowRight, Plus, Search, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
@@ -52,6 +53,91 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const router = useRouter();
+
+  // Trip card (Taha, 2026-12-10): tapping a sonar bubble does NOT enter
+  // the chat — it opens a card with all the trip info + members, join
+  // button below; joining takes you into the chat.
+  type CardMember = {
+    user_id: string;
+    full_name: string;
+    role: string;
+    seats_reserved: number;
+  };
+  const [cardTrip, setCardTrip] = useState<Trip | null>(null);
+  const [cardMembers, setCardMembers] = useState<CardMember[] | null>(null);
+  const [cardMeetup, setCardMeetup] = useState<string | null>(null);
+  const [cardJoining, setCardJoining] = useState(false);
+  const [cardError, setCardError] = useState<string | null>(null);
+
+  async function openTripCard(trip: Trip) {
+    setCardTrip(trip);
+    setCardMembers(null);
+    setCardMeetup(null);
+    setCardError(null);
+    const db = getDb();
+    if (!db) {
+      setCardMembers([]);
+      return;
+    }
+    const [membersResult, meetupResult] = await Promise.all([
+      db.rpc("get_trip_members", { p_trip_id: trip.id }),
+      trip.meetup_point_id
+        ? db
+            .from("campus_meetup_points")
+            .select("name")
+            .eq("id", trip.meetup_point_id)
+            .maybeSingle()
+        : Promise.resolve(null),
+    ]);
+    setCardMembers(
+      !membersResult.error && Array.isArray(membersResult.data)
+        ? (membersResult.data as CardMember[])
+        : [],
+    );
+    setCardMeetup(
+      meetupResult && !meetupResult.error && meetupResult.data
+        ? String((meetupResult.data as { name?: unknown }).name ?? "") || null
+        : null,
+    );
+  }
+
+  async function joinFromCard() {
+    if (!cardTrip || cardJoining) return;
+    const db = getDb();
+    if (!db) return;
+    setCardJoining(true);
+    setCardError(null);
+    try {
+      const { error } = await db.rpc("reserve_trip_seat", {
+        p_trip_id: cardTrip.id,
+        p_seats: 1,
+        p_intent_id: null,
+        p_dropoff_label: cardTrip.destination_label ?? null,
+      });
+      if (error) throw error;
+      router.push(`/trips/${cardTrip.id}/lobby`);
+    } catch (e) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e !== null && "message" in e
+            ? String((e as { message?: unknown }).message ?? "")
+            : String(e ?? "");
+      setCardError(
+        /not verified|temporarily restricted/i.test(message)
+          ? "لازم توثّق حسابك الأول عشان تنضم لرحلة."
+          : /no longer accepting|Insufficient seats/i.test(message)
+            ? "الرحلة دي اكتملت أو قفلت خلاص."
+            : /departure window has ended/i.test(message)
+              ? "وقت حجز المشوار ده خلص."
+              : /own trip/i.test(message)
+                ? "دي رحلتك إنت — ادخل الشات على طول."
+                : "معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.",
+      );
+      setCardJoining(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -78,7 +164,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         const tripsQuery = db
           .from("trips")
           .select(
-            "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
+            "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,total_seats,meetup_point_id,price_per_seat_egp,destination_label",
           )
           .eq("status", "matching")
           // Round 17: hide trips that can't take riders any more (full) or
@@ -325,9 +411,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 const top = 50 + Math.sin(angle) * radius * 50;
                 const isDriverTrip = trip.trip_mode === "driver_carpool";
                 return (
-                  <Link
+                  <button
+                    type="button"
                     key={trip.id}
-                    href={`/trips/${trip.id}/lobby`}
+                    onClick={() => void openTripCard(trip)}
                     className="fs-radar-bubble tap"
                     style={{
                       left: `${left}%`,
@@ -355,7 +442,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     >
                       {isDriverTrip ? "رحلة سائق" : "غرفة تجمع"}
                     </span>
-                  </Link>
+                  </button>
                 );
               })}
           </div>
@@ -396,6 +483,168 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </p>
             ) : null}
           </div>
+        {cardTrip ? (
+          <div
+            className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`رحلة ${cardTrip.destination_label ?? ""}`}
+            onClick={() => setCardTrip(null)}
+          >
+            <div
+              className="fs-pop-in w-full max-w-[430px] rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-[22px] font-black leading-snug text-[#F2F6F7]">
+                    رايحين {cardTrip.destination_label ?? "مشوار من الجامعة"}
+                  </h2>
+                  <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
+                    {cardMeetup ? `التجمع من ${cardMeetup} • ` : ""}
+                    {formatDeparture(cardTrip.departure_window_start)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCardTrip(null)}
+                  aria-label="اقفل الكارت"
+                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[#F2F6F7]"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-black ${
+                    cardTrip.trip_mode === "driver_carpool"
+                      ? "bg-[rgba(255,150,5,0.16)] text-[#FFB03A]"
+                      : "bg-[rgba(52,211,153,0.16)] text-[#34D399]"
+                  }`}
+                >
+                  {cardTrip.trip_mode === "driver_carpool" ? "رحلة سائق" : "غرفة تجمع"}
+                </span>
+                {cardTrip.trip_mode === "driver_carpool" &&
+                cardTrip.price_per_seat_egp ? (
+                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                    المقعد بـ {numberFormatter.format(cardTrip.price_per_seat_egp)} ج.م
+                  </span>
+                ) : null}
+                <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                  {seatsLabel(cardTrip.seats_available)}
+                </span>
+              </div>
+
+              {/* Members: 4 slots exactly, filled with avatar + name. */}
+              <div className="mt-5 flex items-start justify-center gap-4">
+                {cardMembers === null ? (
+                  <p className="py-4 text-sm font-bold text-[#9BAEB3]">
+                    بنجيب الأعضاء…
+                  </p>
+                ) : (
+                  <>
+                    {cardMembers.flatMap((member, memberIndex) =>
+                      Array.from({
+                        length: Math.max(1, member.seats_reserved || 1),
+                      }).map((_, seatIndex) => (
+                        <div
+                          key={`${member.user_id}-${seatIndex}`}
+                          className="flex w-[68px] flex-col items-center text-center"
+                        >
+                          <div
+                            className={`flex h-16 w-16 items-center justify-center rounded-full text-[22px] font-black ring-2 ring-[rgba(255,150,5,0.35)] ${
+                              [
+                                "bg-[#FF9605] text-[#171717]",
+                                "bg-[#34D399] text-[#0B2E22]",
+                                "bg-[#FFB03A] text-[#171717]",
+                                "bg-[#4C6971] text-[#F2F6F7]",
+                              ][memberIndex % 4]
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {seatIndex > 0
+                              ? "+"
+                              : member.full_name?.trim().charAt(0) || "؟"}
+                          </div>
+                          <p className="mt-1.5 w-full truncate text-xs font-black text-[#F2F6F7]">
+                            {seatIndex > 0
+                              ? "معاه حد"
+                              : (member.full_name || "طالب معانا").split(" ")[0]}
+                          </p>
+                          {seatIndex === 0 &&
+                          (member.role === "split_host" || member.role === "driver") ? (
+                            <span className="mt-0.5 rounded-full bg-[rgba(255,150,5,0.16)] px-2 py-px text-[10px] font-black text-[#FFB03A]">
+                              {member.role === "driver" ? "السائق" : "المنشئ"}
+                            </span>
+                          ) : null}
+                        </div>
+                      )),
+                    )}
+                    {Array.from({
+                      length: Math.max(
+                        0,
+                        (cardTrip.total_seats > 0 ? cardTrip.total_seats : 4) -
+                          cardMembers.reduce(
+                            (sum, member) =>
+                              sum + Math.max(1, member.seats_reserved || 1),
+                            0,
+                          ),
+                      ),
+                    }).map((_, index) => (
+                      <div
+                        key={`card-empty-${index}`}
+                        className="flex w-[68px] flex-col items-center text-center"
+                      >
+                        <div
+                          className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-lg font-black text-[#9BAEB3]"
+                          aria-hidden="true"
+                        >
+                          ؟
+                        </div>
+                        <p className="mt-1.5 text-xs font-bold text-[#9BAEB3]">
+                          مكان فاضي
+                        </p>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+
+              {cardError ? (
+                <p className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
+                  {cardError}
+                </p>
+              ) : null}
+
+              {profile?.user_id &&
+              cardMembers?.some((member) => member.user_id === profile.user_id) ? (
+                <Link
+                  href={`/trips/${cardTrip.id}/lobby`}
+                  className="tap mt-5 block w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-center text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                >
+                  إنت في المجموعة — ادخل الشات
+                </Link>
+              ) : profile?.user_id ? (
+                <button
+                  type="button"
+                  onClick={() => void joinFromCard()}
+                  disabled={cardJoining}
+                  className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99] disabled:opacity-60"
+                >
+                  {cardJoining ? "بنضمّك…" : "انضم للرحلة"}
+                </button>
+              ) : (
+                <Link
+                  href="/auth?mode=signin"
+                  className="tap mt-5 block w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-center text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                >
+                  سجّل دخول وانضم
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : null}
         </section>
       ) : null}
     </div>
