@@ -1271,73 +1271,79 @@ function classifyMeetupPointZeroRows(args: {
       <div className="mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col">
         {isPreview && <PreviewNotice />}
 
-        {/* Top info bar: destination, meetup, time, members — then chat. */}
+        {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
+            one clean card — title row, member slots with names, actions. */}
         <section
           aria-label="معلومات الرحلة"
-          className="shrink-0 rounded-3xl border border-[rgba(255,150,5,0.25)] bg-gradient-to-b from-[rgba(255,150,5,0.08)] to-[var(--fs-surface)] px-4 py-3 shadow-lg shadow-black/20"
+          className="shrink-0 overflow-hidden rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-lg shadow-black/20"
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 px-4 pb-3 pt-3.5">
             <Link
               href="/home?browse=1"
-              className="tap shrink-0 text-sm font-bold text-[#FFB03A]"
+              className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-base font-black text-[#FFB03A]"
               aria-label="رجوع للسونار"
             >
-              → رجوع
+              →
             </Link>
-            <div className="min-w-0 flex-1 text-center">
-              <h1 className="truncate text-xl font-black leading-7">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-lg font-black leading-6">
                 رايحين {destination}
               </h1>
-              <p className="text-xs font-bold text-[#9BAEB3]">
-                {meetup?.name ? `التجمع عند ${meetup.name} · ` : ''}
-                {emptySlots > 0
-                  ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'}`
-                  : 'المجموعة كملت ✅'}
+              <p className="truncate text-xs font-bold text-[#9BAEB3]">
+                {meetup?.name ? `📍 التجمع عند ${meetup.name}` : 'نقطة التجمع هتتأكد في الشات'}
               </p>
             </div>
-            <span className="w-12 shrink-0" aria-hidden="true" />
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${
+                emptySlots > 0
+                  ? 'bg-[rgba(52,211,153,0.15)] text-[#34D399]'
+                  : 'bg-[rgba(255,150,5,0.15)] text-[#FFB03A]'
+              }`}
+            >
+              {emptySlots > 0
+                ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'}`
+                : 'اكتمل ✅'}
+            </span>
           </div>
-          {/* Members: 4 avatar slots max + names. */}
-          <div className="mt-1.5 flex items-center justify-center gap-3">
-            <div className="flex items-center">
-              {memberSlots.map((slot, index) => (
-                <div
-                  key={slot.key}
-                  title={slot.extra ? 'معاه حد' : slot.name}
-                  className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full text-sm font-black ring-2 ring-[var(--fs-surface)] ${index > 0 ? '-ms-2' : ''} ${avatarColors[index % avatarColors.length]}`}
-                  aria-hidden="true"
-                >
-                  {slot.extra ? (
-                    '+'
-                  ) : avatarUrls[slot.userId] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatarUrls[slot.userId]} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                    slot.name.trim().charAt(0) || '؟'
-                  )}
+
+          <div className="grid grid-cols-4 gap-1 border-t border-[var(--fs-border)] px-3 py-3">
+            {memberSlots.map((slot, index) => (
+              <div key={slot.key} className="flex min-w-0 flex-col items-center gap-1">
+                <div className="relative">
+                  <div
+                    className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-base font-black ${avatarColors[index % avatarColors.length]}`}
+                    aria-hidden="true"
+                  >
+                    {slot.extra ? (
+                      '+'
+                    ) : avatarUrls[slot.userId] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarUrls[slot.userId]} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      slot.name.trim().charAt(0) || '؟'
+                    )}
+                  </div>
+                  {slot.isHost ? (
+                    <span className="absolute -top-1.5 start-1/2 -translate-x-1/2 text-[13px] leading-none" aria-label="أدمن الجروب">👑</span>
+                  ) : null}
                 </div>
-              ))}
-              {Array.from({ length: emptySlots }).map((_, index) => (
+                <span className="w-full truncate text-center text-[11px] font-bold text-[#F2F6F7]">
+                  {slot.extra ? 'معاه حد' : slot.name.split(' ')[0]}
+                </span>
+              </div>
+            ))}
+            {Array.from({ length: emptySlots }).map((_, index) => (
+              <div key={`empty-${index}`} className="flex min-w-0 flex-col items-center gap-1">
                 <div
-                  key={`empty-${index}`}
-                  title="مكان فاضي"
-                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] bg-[var(--fs-surface)] text-xs font-black text-[#9BAEB3] ${memberSlots.length + index > 0 ? '-ms-2' : ''}`}
+                  className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-sm font-black text-[#9BAEB3]"
                   aria-hidden="true"
                 >
                   ؟
                 </div>
-              ))}
-            </div>
-            <div className="min-w-0 text-start">
-              <p className="truncate text-[13px] font-black">
-                {memberNamesLine || 'لسه مفيش أعضاء'}
-              </p>
-              <p className="text-[11px] font-bold text-[#34D399]">
-                {emptySlots > 0 ? '● الجروب مفتوح للي عايز ينضم' : '● الجروب اكتمل'}
-              </p>
-            </div>
+                <span className="text-[11px] font-bold text-[#9BAEB3]">مكان فاضي</span>
+              </div>
+            ))}
           </div>
-
           {/* Block toggles stay reachable but tiny, under the bar info. */}
           {memberSlots.some(
             (slot) =>
@@ -1471,7 +1477,7 @@ function classifyMeetupPointZeroRows(args: {
                   setLeaveArmed(true);
                 }
               }}
-              className="tap text-[13px] font-bold text-[#FFB03A] underline-offset-4 hover:underline disabled:opacity-60"
+              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-black text-[#F87171] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنخرجك…'
@@ -1504,7 +1510,7 @@ function classifyMeetupPointZeroRows(args: {
                   setLeaveArmed(true);
                 }
               }}
-              className="tap text-[13px] font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
+              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-black text-[#F87171] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنلغي حجزك…'
