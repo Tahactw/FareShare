@@ -1,12 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import BottomNav from "@/components/BottomNav";
-import LottiePlayer from "@/components/LottiePlayer";
+import LogoMark from "@/components/LogoMark";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
@@ -53,20 +52,14 @@ export default function RootLayout({
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
-                className="tap inline-flex items-center gap-2 rounded-xl px-1 text-xl font-bold text-[#F2F6F7]"
+                className="tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-xl">
-                  <Image
-                    src="/icons/icon-512.png"
-                    alt=""
-                    width={72}
-                    height={72}
-                    priority
-                    className="h-full w-full scale-110 object-cover"
-                  />
-                </span>
-                فير شير
+                <LogoMark
+                  variant="scroll"
+                  zoom={2.2}
+                  className="h-12 w-12 shrink-0 rounded-[14px] bg-[#F2F6F7]"
+                />
               </Link>
               <HeaderNav />
               <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
@@ -79,7 +72,11 @@ export default function RootLayout({
             <Suspense
               fallback={
                 <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
-                  <LottiePlayer src="/lottie/logo-loading.json" className="h-20 w-20" />
+                  <LogoMark
+                    variant="still"
+                    zoom={1.7}
+                    className="h-20 w-20 rounded-[24px] bg-[#F2F6F7]"
+                  />
                 </div>
               }
             >
