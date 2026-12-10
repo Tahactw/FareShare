@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import BottomNav from "@/components/BottomNav";
 import SmoothScroll from "@/components/SmoothScroll";
@@ -14,6 +14,14 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-plex-arabic",
+  display: "swap",
+});
+
+// Fredoka draws the "Fare Share" lettering inside Taha's Main Button logo.
+const fredoka = Fredoka({
+  subsets: ["latin"],
+  weight: ["700"],
+  variable: "--font-fredoka",
   display: "swap",
 });
 
@@ -42,7 +50,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={plexArabic.variable}>
+    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable}`}>
       <body>
         <MotionProvider>
         <SmoothScroll />

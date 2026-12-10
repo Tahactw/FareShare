@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useUserRole } from "@/lib/useUserRole";
+import MainButton from "@/components/MainButton";
 
 export default function BottomNav() {
   const { role, profile } = useUserRole();
@@ -39,11 +40,11 @@ export default function BottomNav() {
   }
 
   // Taha (2026-12-10): the bottom bar is THREE buttons only. The middle
-  // one is the centre of attention — raised and coloured — and it is
-  // «الرئيسية», shown as OUR LOGO (not the word, not an icon) with a
-  // professional spring press animation. «القائمة» moved to the side and
-  // still opens the main menu sheet; everything that used to crowd the
-  // bar (رحلاتي, driver surfaces, create) lives in that menu.
+  // one is the centre of attention — raised — and it is «الرئيسية», shown
+  // as Taha's own Main Button design (the logo as a tactile push-button:
+  // the face sinks into its charcoal lip when pressed). «القائمة» moved
+  // to the side and still opens the main menu sheet; everything that
+  // used to crowd the bar (رحلاتي, driver surfaces, create) lives there.
   const isDriver = role === "driver_verified";
   const isAdmin = profile?.role_flags?.includes("admin") ?? false;
 
@@ -123,24 +124,14 @@ export default function BottomNav() {
             href="/home"
             aria-label="الرئيسية"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="tap relative flex items-start justify-center px-1"
+            className="fs-mainbtn tap relative flex items-start justify-center px-1"
           >
             <motion.span
-              whileTap={{ scale: 0.84, rotate: -4 }}
-              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.9 }}
               transition={{ type: "spring", stiffness: 480, damping: 17 }}
-              className={`-mt-7 block h-14 w-14 overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-[#161E21] ${
-                pathname === "/home"
-                  ? "shadow-[#FF9605]/60"
-                  : "shadow-[#FF9605]/30"
-              }`}
+              className="-mt-8 block h-16 w-16 drop-shadow-[0_8px_16px_rgba(0,0,0,0.55)]"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/icons/logo.svg"
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <MainButton className="h-full w-full" />
             </motion.span>
           </Link>
           {renderSideItem(profileItem)}
