@@ -592,28 +592,6 @@ export default function MyTripsPage() {
 
                   </div>
 
-                  {isCreator &&
-                  (trip.status === "matching" || trip.status === "locked") ? (
-                    <button
-                      type="button"
-                      disabled={cancellingId === trip.id}
-                      onClick={() => {
-                        if (cancelArmedId === trip.id) {
-                          void cancelOwnTrip(trip.id, trip.status ?? "matching");
-                        } else {
-                          setCancelArmedId(trip.id);
-                        }
-                      }}
-                      className="tap mt-3 block w-full text-center text-sm font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
-                    >
-                      {cancellingId === trip.id
-                        ? "بنلغي…"
-                        : cancelArmedId === trip.id
-                          ? "متأكد؟ دوس تاني للإلغاء"
-                          : "إلغاء الرحلة"}
-                    </button>
-                  ) : null}
-
                   <Link
                     href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
                     className="mt-3 block text-center text-sm font-bold text-slate-500 underline-offset-4 hover:underline"

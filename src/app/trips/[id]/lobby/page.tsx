@@ -1457,29 +1457,10 @@ function classifyMeetupPointZeroRows(args: {
           </div>
         ) : null}
 
-        {/* Creator cancel (Taha, 2026-12-10): the controls section is
-            gone, but the creator can still cancel from the lobby. */}
+        {/* Creator leave only (Taha, 2026-12-10: «شيل فكرة الغاء الرحلة») —
+            leaving transfers admin to the earliest member. */}
         {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
           <div className="mt-2 shrink-0 text-center">
-            <button
-              type="button"
-              disabled={actionPending}
-              onClick={() => {
-                if (cancelArmed) {
-                  void cancelTrip();
-                } else {
-                  setCancelArmed(true);
-                }
-              }}
-              className="tap text-[13px] font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
-            >
-              {actionPending
-                ? 'بنلغي…'
-                : cancelArmed
-                  ? 'متأكد؟ دوس تاني للإلغاء'
-                  : 'إلغاء الرحلة'}
-            </button>
-            <span className="mx-2 text-[#9BAEB3]">·</span>
             <button
               type="button"
               disabled={leavePending}
