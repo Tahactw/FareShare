@@ -93,7 +93,7 @@ export default function HomePage() {
         const tripsQuery = db
           .from("trips")
           .select(
-            "id,creator_id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
+            "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
           )
           .eq("status", "matching")
           // Round 17: hide trips that can't take riders any more (full) or
@@ -569,11 +569,27 @@ export default function HomePage() {
                       <p className="mt-1 text-xs leading-5 text-slate-500">
                         من نقطة تجمّع الجامعة
                       </p>
+                      {trip.trip_mode === "rider_split" ? (
+                        <span className="mt-2 inline-block rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">
+                          تقاسم أوبر — بتتجمعوا وتطلبوا مع بعض
+                        </span>
+                      ) : (
+                        <span className="mt-2 inline-block rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">
+                          رحلة سائق
+                        </span>
+                      )}
                     </div>
-                    <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
-                      {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
-                      <span className="block text-[10px] font-semibold">للمقعد</span>
-                    </span>
+                    {trip.trip_mode === "rider_split" ? (
+                      <span className="shrink-0 rounded-xl bg-teal-50 px-3 py-2 text-center text-xs font-black leading-5 text-teal-700">
+                        الأجرة
+                        <span className="block text-[10px] font-semibold">بتتقسم على العدد</span>
+                      </span>
+                    ) : (
+                      <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
+                        {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
+                        <span className="block text-[10px] font-semibold">للمقعد</span>
+                      </span>
+                    )}
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">

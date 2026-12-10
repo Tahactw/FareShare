@@ -356,6 +356,8 @@ export default function TripLobbyPage() {
   const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
   const [blockPendingId, setBlockPendingId] = useState<string | null>(null);
   const [blockError, setBlockError] = useState<string | null>(null);
@@ -612,6 +614,37 @@ export default function TripLobbyPage() {
       behavior: messages.length > 1 ? 'smooth' : 'auto',
     });
   }, [messages.length]);
+
+  async function handleJoinTrip() {
+    if (!db || joining || !routeId) return;
+    setJoining(true);
+    setJoinError(null);
+    try {
+      // Joining straight from the trip page (e.g. arriving from a /home
+      // card): no commute intent is required — reserve_trip_seat accepts
+      // a null intent and enforces verification + seat availability.
+      const tripRowNow = trip ? asRecord(trip) : {};
+      const { error } = await db.rpc('reserve_trip_seat', {
+        p_trip_id: routeId,
+        p_seats: 1,
+        p_intent_id: null,
+        p_dropoff_label: asText(tripRowNow.destination_label) || null,
+      });
+      if (error) throw error;
+      await fetchLobby(false);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      setJoinError(
+        /not verified|restricted/i.test(message)
+          ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
+          : /no longer accepting|Insufficient seats/i.test(message)
+            ? 'الرحلة دي اكتملت أو قفلت خلاص.'
+            : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
+      );
+    } finally {
+      setJoining(false);
+    }
+  }
 
   async function sendMessage(
     body: string,
@@ -1008,6 +1041,15 @@ export default function TripLobbyPage() {
       : reservedByParticipants;
   const seatFillPercent =
     totalSeats > 0 ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
+  // Joining from the trip page itself: /home cards link here, and
+  // reserve_trip_seat used to be reachable only through /matches — the
+  // lobby was a dead end for a verified student who had not joined yet.
+  const canJoin =
+    !isPreview &&
+    currentUserId !== '' &&
+    ownActiveParticipant === null &&
+    status === 'matching' &&
+    availableSeats > 0;
 
   const pricePerSeat = asNumber(tripRow.price_per_seat_egp, 0);
   const maxWaitMinutes = Math.max(
@@ -1040,6 +1082,32 @@ export default function TripLobbyPage() {
             )}
           </div>
         )}
+
+        {canJoin ? (
+          <section className="mb-6 rounded-3xl border border-teal-200 bg-teal-50 p-5 shadow-sm">
+            <h2 className="font-black text-teal-900">
+              {isDriverCarpool ? 'الرحلة دي لسه بتقبل ركّاب' : 'مجموعة التقسيم دي لسه بتتجمّع'}
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-teal-800">
+              {isDriverCarpool
+                ? 'احجز كرسيك وانضم للمجموعة عشان تتابعوا اللوبي ونقطة التجمّع.'
+                : 'انضم للمجموعة، اتقابلوا عند نقطة التجمّع، واطلبوا أوبر مع بعض واقسموا الأجرة.'}
+            </p>
+            {joinError ? (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                {joinError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void handleJoinTrip()}
+              disabled={joining}
+              className="tap mt-4 w-full rounded-2xl bg-teal-600 px-5 py-3.5 font-black text-white transition hover:bg-teal-700 disabled:opacity-60"
+            >
+              {joining ? 'بنضمّك…' : 'انضم للرحلة'}
+            </button>
+          </section>
+        ) : null}
 
         <section className="mb-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="h-1.5 bg-gradient-to-l from-emerald-500 via-teal-500 to-emerald-300" />

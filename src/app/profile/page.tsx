@@ -404,7 +404,14 @@ export default function ProfilePage() {
           });
 
         if (submissionError) {
-          if ((submissionError as { code?: string }).code === "23505") {
+          // The Data API surfaces the unique-index violation as
+          // WRITE_CONFLICT (no SQLSTATE), so match code + message.
+          const subErr = submissionError as { code?: string; message?: string };
+          if (
+            subErr.code === "23505" ||
+            subErr.code === "WRITE_CONFLICT" ||
+            /duplicate|unique|conflict/i.test(subErr.message ?? "")
+          ) {
             setUploadError(
               "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
             );

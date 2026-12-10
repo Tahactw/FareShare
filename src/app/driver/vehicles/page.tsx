@@ -584,7 +584,14 @@ export default function DriverVehiclesPage() {
           .single();
 
         if (insertResult.error) {
-          if ((insertResult.error as { code?: string }).code === "23505") {
+          // The Data API surfaces the unique-index violation as
+          // WRITE_CONFLICT (no SQLSTATE), so match code + message.
+          const insErr = insertResult.error as { code?: string; message?: string };
+          if (
+            insErr.code === "23505" ||
+            insErr.code === "WRITE_CONFLICT" ||
+            /duplicate|unique|conflict/i.test(insErr.message ?? "")
+          ) {
             setError(
               "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
             );
