@@ -62,7 +62,7 @@ type ProfileRow = {
 
 type DbResult<T> = {
   data: T | null;
-  error: { message: string } | null;
+  error: { message: string; code?: string | null } | null;
 };
 
 const CARD = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
@@ -190,7 +190,11 @@ function shareBreakdown(
 }
 
 function requiredData<T>(result: DbResult<T>): T {
-  if (result.error) throw new Error(result.error.message);
+  if (result.error) {
+    const error: Error & { code?: string } = new Error(result.error.message);
+    if (result.error.code != null) error.code = result.error.code;
+    throw error;
+  }
   if (result.data == null) throw new Error("Empty database response");
   return result.data;
 }
@@ -709,11 +713,25 @@ export default function TripSummaryPage() {
         text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
       });
     } catch (caughtError) {
+      // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
+      // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
+      // والرسالة — نفس النمط المعتمد في profile وvehicles (PRs رقم 24/25/26).
+      const code =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError &&
+        typeof (caughtError as { code?: unknown }).code === "string"
+          ? (caughtError as { code: string }).code
+          : undefined;
       const message =
         caughtError instanceof Error
           ? caughtError.message
           : String(caughtError ?? "");
-      if (/23505|duplicate key/i.test(message)) {
+      if (
+        code === "23505" ||
+        code === "WRITE_CONFLICT" ||
+        /duplicate|unique|conflict/i.test(message)
+      ) {
         await load();
         setFeedback({
           type: "error",
