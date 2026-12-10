@@ -616,10 +616,56 @@ function MatchesContent() {
       if (/already have an active trip/i.test(caughtMessage)) {
         setError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين ابدأ لوبي جديد.');
       } else {
-        // Round 21: a trip insert is RLS-denied for unverified students and
-        // PostgREST gives no distinguishable message, so interpret a failure
-        // with the loaded profile — the server result already decided it.
-        if (profile && profile.student_status !== "verified") {
+        // Session-expiry oracle (PR #55/#56 pattern, same as
+        // startDriverOffer PR #70): the button renders from mount-time
+        // intent/profile state, so a session expiring while the tab stays
+        // open leaves the button visible and the trips insert fails RLS —
+        // the stale verified snapshot then skips the verification branch
+        // and the generic lies. Re-read the profile row first (a
+        // successful round-trip proves the network works); only then
+        // split on the live session id. The live-session read runs only
+        // after a successful oracle round-trip that returned no row —
+        // never a bare session check on a network error (PR #52). The
+        // oracle also reads student_status live, so a re-upload after
+        // mount still lands on the verification block.
+        let outcome: SplitLobbyFailureOutcome = 'generic';
+        const db = getDb();
+        if (db) {
+          try {
+            const { data: oracle, error: oracleError } = await db
+              .from('user_profiles')
+              .select('user_id,student_status')
+              .eq('user_id', intent.user_id)
+              .maybeSingle();
+            const oracleRow = oracle as {
+              user_id?: string;
+              student_status?: string | null;
+            } | null;
+            const oracleFailed = !!oracleError;
+            const oracleRowExists = !!oracleRow;
+            const liveSessionUserId =
+              oracleFailed || oracleRowExists
+                ? null
+                : await getLiveSessionUserId();
+            outcome = classifySplitLobbyFailure({
+              oracleFailed,
+              oracleRowExists,
+              oracleStudentVerified: oracleRowExists
+                ? oracleRow?.student_status === 'verified'
+                : null,
+              liveId: liveSessionUserId,
+              mountId: intent.user_id,
+              mountProfileNotVerified: Boolean(
+                profile && profile.student_status !== 'verified'
+              ),
+            });
+          } catch {
+            outcome = 'generic';
+          }
+        }
+        if (outcome === 'session') {
+          setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+        } else if (outcome === 'verification') {
           setVerificationBlock(true);
         } else {
           setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
@@ -629,6 +675,38 @@ function MatchesContent() {
       setStartingLobby(false);
     }
   }
+
+type SplitLobbyFailureOutcome = 'session' | 'verification' | 'generic';
+
+// Pure classifier for the startSplitLobby catch (oracle pattern,
+// PRs #55/#56/#57, same as startDriverOffer PR #70): the trips insert
+// fails RLS both when the caller is genuinely unverified AND when the
+// session expired after mount (the button renders from mount-time
+// intent/profile state, no focus re-check of the intent). The oracle
+// re-read distinguishes them only together with the live session: an
+// expired session cannot read its own profile row, so a missing row +
+// a live session that is null/different from the mount-time id means
+// the session is gone. Refinement over PR #70: the oracle also reads
+// student_status live, so a re-upload after mount (live status
+// pending_review, mount-time snapshot still 'verified') still lands on
+// the verification block instead of the generic.
+function classifySplitLobbyFailure(args: {
+  oracleFailed: boolean;
+  oracleRowExists: boolean;
+  oracleStudentVerified: boolean | null;
+  liveId: string | null;
+  mountId: string;
+  mountProfileNotVerified: boolean;
+}): SplitLobbyFailureOutcome {
+  if (args.oracleRowExists) {
+    return args.oracleStudentVerified ? 'generic' : 'verification';
+  }
+  if (args.oracleFailed) return 'generic';
+  if (args.liveId !== null && args.liveId === args.mountId) {
+    return args.mountProfileNotVerified ? 'verification' : 'generic';
+  }
+  return 'session';
+}
 
 type DriverOfferFailureOutcome = 'session' | 'verification' | 'generic';
 
