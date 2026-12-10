@@ -381,9 +381,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <p className="text-[15px] font-black text-[#F2F6F7]">
                   لسه مفيش رحلات طالعة
                 </p>
-                <p className="mx-auto mt-1 max-w-[300px] text-[13px] leading-6 text-[#9BAEB3]">
-                  السونار شغال وبيدوّر — أول ما رحلة تطلع هتظهر هنا على طول.
-                </p>
               </>
             ) : (
               <p className="text-[15px] font-black text-[#F2F6F7]">

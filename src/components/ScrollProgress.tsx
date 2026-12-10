@@ -1,10 +1,18 @@
 "use client";
 
 import { motion, useScroll, useSpring } from "motion/react";
+import { useEffect, useRef } from "react";
 
-/** Thin gradient progress bar tracking page scroll (transform-only). */
+/** Thin gradient progress bar tracking the app shell's internal scroller
+ * (#app-scroll) — the window itself no longer scrolls. */
 export default function ScrollProgress() {
-  const { scrollYProgress } = useScroll();
+  const containerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    containerRef.current = document.getElementById("app-scroll");
+  }, []);
+
+  const { scrollYProgress } = useScroll({ container: containerRef });
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 120,
     damping: 26,

@@ -56,10 +56,10 @@ export default function RootLayout({
     <html lang="ar" dir="rtl" className={`${chewy.variable} ${playpen.variable}`}>
       <body>
         <MotionProvider>
-        <SmoothScroll />
+        <Suspense fallback={null}><SmoothScroll /></Suspense>
         <ScrollProgress />
-        <div className="mx-auto min-h-svh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
-          <header className="sticky top-0 z-40 border-b border-[#2F3F44] bg-[#161E21]/95 backdrop-blur">
+        <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
+          <header className="z-40 shrink-0 border-b border-[#2F3F44] bg-[#161E21]">
             <div className="flex h-[72px] items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
@@ -75,7 +75,7 @@ export default function RootLayout({
             </div>
           </header>
 
-          <main className="min-h-[calc(100svh-9rem)] pb-24 md:pb-10">
+          <main id="app-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-10">
             <Suspense
               fallback={
                 <div className="flex min-h-[50svh] items-center justify-center" aria-label="بنحمّل الصفحة">
@@ -91,7 +91,7 @@ export default function RootLayout({
             fallback={
               <div
                 aria-hidden="true"
-                className="fixed inset-x-0 bottom-0 z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] border-t border-[#2F3F44] bg-[#161E21] md:hidden"
+                className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[#2F3F44] bg-[#161E21] md:hidden"
               />
             }
           >
