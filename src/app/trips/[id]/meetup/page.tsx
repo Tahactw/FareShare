@@ -492,23 +492,49 @@ export default function MeetupPage() {
       // this round: boarding → in_progress). So attempt the auto-start only
       // when the actor is the creator; otherwise tell the rider plainly
       // that the captain starts the trip from the lobby.
+      //
+      // Auto-start only from "boarding": the lobby enforces sequential
+      // transitions (matching -> locked -> boarding -> in_progress) and the
+      // auto-start used to skip them, flipping a still-'matching'/'locked'
+      // trip straight to 'in_progress'. The page loads the trip once on
+      // mount, so the status is re-read live first — the creator may have
+      // pressed "ابدأ التجمع" from the lobby in another tab since mount.
+      // The update's own status predicate is the real enforcement; a 0-row
+      // result still flows into the startWarning branch below. When the
+      // trip is not in 'boarding' yet, no update is attempted and no
+      // warning is set — the everyoneBoarded message below already tells
+      // the user the captain starts the trip from the lobby.
       if (everyoneBoarded && !tripStarted) {
         if (!db) {
           tripStarted = true;
         } else if (actorId != null && actorId === currentTrip.creator_id) {
-          // Verify the row actually changed: a bare update returns no
-          // error even when RLS matches zero rows.
-          const { data, error } = await db
+          const { data: statusRow, error: statusError } = await db
             .from("trips")
-            .update({ status: "in_progress" })
+            .select("status")
             .eq("id", currentTrip.id)
-            .select("id");
+            .maybeSingle();
 
-          if (error || (data?.length ?? 0) !== 1) {
-            startWarning =
-              "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من اللوبي.";
-          } else {
-            tripStarted = true;
+          const liveStatus: string = statusError
+            ? currentTrip.status
+            : ((statusRow as { status?: string } | null)?.status ??
+              currentTrip.status);
+
+          if (liveStatus === "boarding") {
+            // Verify the row actually changed: a bare update returns no
+            // error even when RLS matches zero rows.
+            const { data, error } = await db
+              .from("trips")
+              .update({ status: "in_progress" })
+              .eq("id", currentTrip.id)
+              .eq("status", "boarding")
+              .select("id");
+
+            if (error || (data?.length ?? 0) !== 1) {
+              startWarning =
+                "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من اللوبي.";
+            } else {
+              tripStarted = true;
+            }
           }
         }
 
