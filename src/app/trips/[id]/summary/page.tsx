@@ -521,6 +521,16 @@ export default function TripSummaryPage() {
 
   const isPayee = Boolean(currentUserId && currentUserId === payeeId);
   const isRider = Boolean(myParticipant && currentUserId) && !isPayee;
+  // Rating is participant-only by RLS (trip_ratings_insert_participant):
+  // the rater must be a participant with status in this set. Gate the
+  // widget on the same rule, otherwise guests get a dead submit button
+  // (submitRating returns silently) and non-participants get a misleading
+  // generic error when RLS rejects the insert.
+  const canRate =
+    isRider &&
+    ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+      myParticipant?.status ?? "",
+    );
   const payeeProfile = profiles[payeeId];
   const payeeInstapay = payeeProfile?.instapay_handle ?? null;
   const payeeWallet = payeeProfile?.wallet_phone ?? null;
@@ -1171,7 +1181,7 @@ export default function TripSummaryPage() {
             <p className="mt-4 text-center text-sm font-bold text-slate-500">
               دي رحلتك — الركّاب بيقيّموك من نفس الشاشة دي بعد المشوار.
             </p>
-          ) : (
+          ) : canRate ? (
             <>
           <div dir="ltr" className="mt-4 flex justify-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -1217,6 +1227,10 @@ export default function TripSummaryPage() {
             </p>
           )}
             </>
+          ) : (
+            <p className="mt-4 text-center text-sm font-bold text-slate-500">
+              التقييم متاح للمشاركين في المشوار بس.
+            </p>
           )}
         </section>
       </div>
