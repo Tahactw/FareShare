@@ -398,15 +398,8 @@ export default function NewCommutePage() {
         return;
       }
 
-      const cleanDestination = destination.trim();
-      if (!cleanDestination) {
-        setError(
-          isGoingToCampus
-            ? 'اكتب مكان الركوب بالظبط الأول.'
-            : 'اكتب مكان النزول بالظبط الأول.',
-        );
-        return;
-      }
+      // Taha (2026-12-10): «شيل هتنزل فين بالضبط» — zone only.
+      const cleanDestination = selectedCorridor ?? '';
 
       let start: Date;
 
@@ -615,7 +608,7 @@ export default function NewCommutePage() {
 
       // The current intent payload has no direction column, so the complete
       // route is encoded in destination_label without adding any DB fields.
-      const encodedDestinationLabel = `${finalDestinationLabel} (من ${originLabel} — ${exactDetailLabel}: ${cleanDestination})`;
+      const encodedDestinationLabel = `${finalDestinationLabel} (من ${originLabel})`;
 
       const payload = {
         campus_id: campusId ?? 'preview-campus',
@@ -742,7 +735,7 @@ export default function NewCommutePage() {
         <div className="mb-5 text-center">
           <h1 className="text-3xl font-black">مشوار جديد</h1>
           <p className="mt-1.5 text-sm font-bold text-[#9BAEB3]">
-            ٣ خطوات وهنفتح لك جروب على خطك تستنى فيه الناس
+            اختار التفاصيل وهنفتح لك جروب على خطك تستنى فيه الناس
           </p>
         </div>
 
@@ -854,230 +847,69 @@ export default function NewCommutePage() {
             </section>
           ) : null}
 
+          {/* Taha (2026-12-10): everything in ONE «تفاصيل الجروب» card,
+              choices open a dropdown list, no «هتتحرك إمتى» — departure
+              is now. */}
           <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
-            <div className="mb-3 flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9605] text-sm font-black text-[#171717]">١</span>
-              <h2 className="text-lg font-black">رايح فين؟</h2>
-              <span className="rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-0.5 text-[11px] font-black text-[#FFB03A]">مطلوب</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {CORRIDORS.map((corridor) => (
-                <button
-                  key={corridor.label}
-                  type="button"
-                  onClick={() => chooseCorridor(corridor)}
-                  aria-pressed={selectedCorridor === corridor.label}
-                  className={`tap min-h-[44px] rounded-full border px-4 py-2 text-[15px] font-black transition ${
-                    selectedCorridor === corridor.label
-                      ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
-                      : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
-                  }`}
-                >
-                  {selectedCorridor === corridor.label ? '✓ ' : ''}{corridor.label}
-                </button>
-              ))}
-            </div>
-            <label htmlFor="destination" className="mb-2 mt-4 block text-sm font-bold text-[#9BAEB3]">
-              هتنزل فين بالظبط؟ <span className="font-semibold">(اختياري)</span>
-            </label>
-            <input
-              id="destination"
-              type="text"
-              value={destination}
-              onChange={(event) => setDestination(event.target.value)}
-              placeholder="مثلاً: اسم الشارع أو أقرب علامة مميزة"
-              className="min-h-[52px] w-full rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 font-bold text-[#F2F6F7] outline-none transition placeholder:text-[#9BAEB3] focus:border-[#FFB03A]"
-            />
-          </section>
-
-          <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
-            <div className="mb-3 flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9605] text-sm font-black text-[#171717]">٢</span>
-              <h2 className="text-lg font-black">هتتحرك إمتى؟</h2>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DEPARTURE_OPTIONS.map((option) => {
-                const isActive =
-                  !useCustomDeparture &&
-                  departureAfterMinutes === option.minutes;
-
-                return (
-                  <button
-                    key={option.minutes}
-                    type="button"
-                    onClick={() => {
-                      setUseCustomDeparture(false);
-                      setDepartureAfterMinutes(option.minutes);
-                    }}
-                    aria-pressed={isActive}
-                    className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
-                      isActive
-                        ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
-                        : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
+            <h2 className="mb-4 text-lg font-black">تفاصيل الجروب</h2>
+            <label htmlFor="zone" className="mb-2 block font-black">رايح فين؟</label>
+            <select
+              id="zone"
+              value={selectedCorridor ?? ''}
+              onChange={(event) => {
+                const corridor = CORRIDORS.find(
+                  (item) => item.label === event.target.value,
                 );
-              })}
-              <button
-                type="button"
-                onClick={() => setUseCustomDeparture(true)}
-                aria-pressed={useCustomDeparture}
-                className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
-                  useCustomDeparture
-                    ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
-                    : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
-                }`}
-              >
-                وقت تاني
-              </button>
-            </div>
-
-            {useCustomDeparture && (
-              <div className="mt-3 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-4">
-                <label
-                  htmlFor="custom-departure"
-                  className="mb-2 block text-sm font-bold"
-                >
-                  اختار اليوم ومعاد الحركة
-                </label>
-                <input
-                  id="custom-departure"
-                  type="datetime-local"
-                  lang="ar-EG"
-                  dir="ltr"
-                  value={customDepartureAt}
-                  onChange={(event) =>
-                    setCustomDepartureAt(event.target.value)
-                  }
-                  className="min-h-[52px] w-full rounded-2xl border border-[#2F3F44] bg-[#1A2326] px-4 py-3 text-left font-bold text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
-                />
-                <p className="mt-2 text-xs font-bold leading-5 text-[#9BAEB3]">
-                  ينفع تختار معاد محاضرة أو أي معاد جاي يناسب مشوارك.
-                </p>
-                {customDepartureAt &&
-                  !Number.isNaN(new Date(customDepartureAt).getTime()) &&
-                  new Date(customDepartureAt).getTime() > Date.now() && (
-                  <p className="mt-2 text-sm font-bold text-[#FFB03A]">
-                    المعاد اللي اخترته:{" "}
-                    {new Intl.DateTimeFormat("ar-EG", {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    }).format(new Date(customDepartureAt))}
-                  </p>
-                )}
-              </div>
-            )}
-
-            <p className="mt-2 text-xs font-bold text-[#9BAEB3]">
-              هندوّر في فترة نص ساعة من المعاد اللي اخترته.
-            </p>
-          </section>
-
-          <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
-            <div className="mb-3 flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF9605] text-sm font-black text-[#171717]">٣</span>
-              <h2 className="text-lg font-black">تفاصيل الجروب</h2>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <label className="font-black">محتاج كام مكان؟</label>
-              <div className="flex items-center gap-3 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSeatsNeeded((current) => Math.max(1, current - 1))
-                  }
-                  disabled={seatsNeeded === 1}
-                  aria-label="قلل عدد الأماكن"
-                  className="tap h-11 w-11 rounded-xl bg-[#1A2326] text-2xl font-black text-[#FFB03A] disabled:opacity-30"
-                >
-                  −
-                </button>
-                <span className="min-w-6 text-center text-xl font-black">{seatsNeeded}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSeatsNeeded((current) => Math.min(3, current + 1))
-                  }
-                  disabled={seatsNeeded === 3}
-                  aria-label="زود عدد الأماكن"
-                  className="tap h-11 w-11 rounded-xl bg-[#1A2326] text-2xl font-black text-[#FFB03A] disabled:opacity-30"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-            <label className="mb-2 mt-5 block font-black">الجروب لمين؟</label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setGenderPolicy('any')}
-                aria-pressed={genderPolicy === 'any'}
-                className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
-                  genderPolicy === 'any'
-                    ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
-                    : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
-                }`}
-              >
-                أي حد
-              </button>
+                if (corridor) chooseCorridor(corridor);
+              }}
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+            >
+              <option value="" disabled>اختار المنطقة</option>
+              {CORRIDORS.map((corridor) => (
+                <option key={corridor.label} value={corridor.label}>
+                  {corridor.label}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="seats" className="mb-2 mt-5 block font-black">محتاج كام مكان؟</label>
+            <select
+              id="seats"
+              value={seatsNeeded}
+              onChange={(event) => setSeatsNeeded(Number(event.target.value))}
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+            >
+              <option value={1}>مكان واحد</option>
+              <option value={2}>مكانين</option>
+              <option value={3}>٣ أماكن</option>
+            </select>
+            <label htmlFor="gender-policy" className="mb-2 mt-5 block font-black">الجروب لمين؟</label>
+            <select
+              id="gender-policy"
+              value={genderPolicy}
+              onChange={(event) => setGenderPolicy(event.target.value)}
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+            >
+              <option value="any">أي حد</option>
               {profile?.gender === 'female' ? (
-                <button
-                  type="button"
-                  onClick={() => setGenderPolicy('female_only')}
-                  aria-pressed={genderPolicy === 'female_only'}
-                  className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
-                    genderPolicy === 'female_only'
-                      ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
-                      : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
-                  }`}
-                >
-                  بنات بس
-                </button>
+                <option value="female_only">بنات بس</option>
               ) : null}
               {profile?.gender === 'male' ? (
-                <button
-                  type="button"
-                  onClick={() => setGenderPolicy('male_only')}
-                  aria-pressed={genderPolicy === 'male_only'}
-                  className={`tap min-h-[52px] rounded-2xl border px-3 py-3 text-[15px] font-black transition ${
-                    genderPolicy === 'male_only'
-                      ? 'border-[#FFB03A] bg-[#FF9605] text-[#171717]'
-                      : 'border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]'
-                  }`}
-                >
-                  ولاد بس
-                </button>
+                <option value="male_only">ولاد بس</option>
               ) : null}
-            </div>
-            <div className="mb-2 mt-5 flex items-center justify-between gap-3">
-              <label htmlFor="max-wait" className="font-black">
-                تستنى قد إيه؟
-              </label>
-              <span className="rounded-full bg-[#232F33] px-3 py-1 text-sm font-black text-[#FFB03A]">
-                {maxWaitMinutes} دقيقة
-              </span>
-            </div>
-            <input
+            </select>
+            <label htmlFor="max-wait" className="mb-2 mt-5 block font-black">تستنى قد إيه؟</label>
+            <select
               id="max-wait"
-              type="range"
-              min={5}
-              max={30}
-              step={5}
               value={maxWaitMinutes}
-              onChange={(event) =>
-                setMaxWaitMinutes(Number(event.target.value))
-              }
-              className="w-full accent-[#FF9605]"
-            />
-            <div className="mt-1 flex justify-between text-xs font-bold text-[#9BAEB3]">
-              <span>٥ دقائق</span>
-              <span>٣٠ دقيقة</span>
-            </div>
+              onChange={(event) => setMaxWaitMinutes(Number(event.target.value))}
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+            >
+              <option value={5}>٥ دقائق</option>
+              <option value={10}>١٠ دقائق</option>
+              <option value={15}>١٥ دقيقة</option>
+              <option value={20}>٢٠ دقيقة</option>
+              <option value={30}>٣٠ دقيقة</option>
+            </select>
           </section>
 
           {error && (
