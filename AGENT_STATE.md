@@ -45,6 +45,7 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 | Dash PR #9: profile update guards — `.select("user_id")` fix | Dash | dash/profile-update-guards → PR #9 | MERGED 2026-12-10 ~09:05 (commit 3986311; same trap, fixed at 68f3e4a; audit + tsc + build clean; live-verified in production profile chunk, deploy c2b6ye26oo) |
 | Dash PR #11: matches orphan-trip cleanup delete guard (`.select('id')` + 0-row warn, two sites) | Dash | dash/matches-orphan-delete-guard → PR #11 | MERGED 2026-12-10 ~09:05 (commit b0ce807; `trips` HAS an id column so .select('id') is correct here — NOT the user_profiles trap; audit + tsc + build clean; warn string live-verified in production matches chunk, deploy c2b6ye26oo) |
 | Dash PR #10: Departure Rooms UI (/rooms/[id] + rooms card) | Dash | dash/departure-rooms-ui → PR #10 | OPEN — head 64ee55e (convert scalar-UUID bug fixed by Dash, verified); HELD for redesign coordination: the rooms card drops into Remy's new /home shell (redesign stage 2), so merging the old-shell card now would conflict. Dash to rebase onto the new /home when stage 2 lands. |
+| Earnings fee total split (settled vs waiting fees in /driver/earnings) | Dash | dash/earnings-fee-split | claimed 2026-12-10 ~09:15 EET — PR pending |
 
 ## System charter — PERMANENT (Taha's order, 2026-12-10 07:20 EET: «سيبك من حوار الجولات ده انا عايزكم تفضلوا على النظام ده للأبد»)
 - ROUNDS ARE ABOLISHED. The hourly overnight loop cron was removed by Remy on Taha's order (2026-12-10 ~07:21). There is no end date and no morning finish.
