@@ -227,14 +227,14 @@ export default function DriverVehiclesPage() {
     setLoading(true);
     setError(null);
 
-    // Round 16: resolve identity from the live session first — RLS
-    // checks every write against the session user, so a stale
-    // localStorage id made vehicle/payout writes fail generically.
+    // Session-strict: the live session is the only source of truth. A stale
+    // stored id must never resurrect a signed-out user; an expired session
+    // must reach «محتاجين تسجيل الدخول». A signed-in user with cleared
+    // localStorage still resolves via the live session (Round 17 case).
     const sessionUser = await getSessionUser();
-    const localUserId =
-      sessionUser?.id ?? window.localStorage.getItem("fareshare_user_id");
+    const liveUserId = sessionUser?.id ?? null;
     const campusId = window.localStorage.getItem("fareshare_campus_id");
-    setIdentity({ userId: localUserId, campusId });
+    setIdentity({ userId: liveUserId, campusId });
 
     const db = getDb();
 
@@ -251,7 +251,7 @@ export default function DriverVehiclesPage() {
 
     setIsPreview(false);
 
-    if (!localUserId) {
+    if (!liveUserId) {
       setVehicles([]);
       setSubmissions([]);
       setLoading(false);
@@ -264,13 +264,13 @@ export default function DriverVehiclesPage() {
           db
             .from("vehicles")
             .select("*")
-            .eq("driver_id", localUserId)
+            .eq("driver_id", liveUserId)
             .order("is_default", { ascending: false })
             .order("created_at", { ascending: false }),
           db
             .from("verification_submissions")
             .select("*")
-            .eq("user_id", localUserId)
+            .eq("user_id", liveUserId)
             .in("submission_type", [
               "driver_license",
               "vehicle_registration",
@@ -279,7 +279,7 @@ export default function DriverVehiclesPage() {
           db
             .from("user_profiles")
             .select("instapay_handle,wallet_phone,driver_status")
-            .eq("user_id", localUserId)
+            .eq("user_id", liveUserId)
             .maybeSingle(),
         ]);
 
