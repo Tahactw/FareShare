@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Baloo_Bhaijaan_2, Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
@@ -23,6 +23,14 @@ const fredoka = Fredoka({
   subsets: ["latin"],
   weight: ["700"],
   variable: "--font-fredoka",
+  display: "swap",
+});
+
+// Baloo Bhaijaan 2 is the lettering of Taha's flat doodly CTA buttons.
+const baloo = Baloo_Bhaijaan_2({
+  subsets: ["arabic"],
+  weight: ["800"],
+  variable: "--font-baloo",
   display: "swap",
 });
 
@@ -51,7 +59,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable}`}>
+    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable} ${baloo.variable}`}>
       <body>
         <MotionProvider>
         <SmoothScroll />

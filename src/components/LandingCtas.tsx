@@ -61,86 +61,94 @@ export default function LandingCtas() {
   // Signed-in: the redirect above is already taking them to /home.
   if (signedIn) return null;
 
-  // Taha's interactive pill buttons (2026-12-10, «استخدم دول بدل دول»):
-  // tactile white-lip pills — citrus primary with a sliding arrow badge,
-  // dark secondary with a spinning perimeter glow and rolling label.
-  // Styles live in globals.css (.fs-pill-*).
-  const tapAnim = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    const el = e.currentTarget;
-    el.classList.add("is-animating");
-    window.setTimeout(() => el.classList.remove("is-animating"), 600);
-    navigator.vibrate?.(12);
-  };
+  // Taha's flat 2D doodly buttons (2026-12-10, final CTA design):
+  // hand-drawn boiling white borders, citrus primary with outlined
+  // lettering and a wiggling doodle arrow, transparent secondary with an
+  // orange squiggle that draws itself on hover. Styles: globals.css
+  // (.fs-flat-*); the boil filter def is inlined below.
+  const vibrate = () => navigator.vibrate?.(12);
 
   return (
-    <div className="fs-mobile-stack mt-7">
+    <div className="fs-flat-stack mt-7">
+      <svg
+        width="0"
+        height="0"
+        style={{ position: "absolute", pointerEvents: "none" }}
+        aria-hidden="true"
+      >
+        <defs>
+          <filter id="fsFlatBoil" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.03"
+              numOctaves="2"
+              seed="1"
+              result="n"
+            >
+              <animate
+                attributeName="seed"
+                values="1;2;3;4;1"
+                dur="0.8s"
+                calcMode="discrete"
+                repeatCount="indefinite"
+              />
+            </feTurbulence>
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="n"
+              scale="1.8"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
       <Link
         href="/auth?mode=signup"
-        className="fs-pill fs-pill-primary"
-        onClick={tapAnim}
+        className="fs-flat-btn fs-flat-primary"
+        onClick={vibrate}
       >
-        <span className="fs-pill-lip" aria-hidden="true" />
-        <span className="fs-pill-face">
-          <span className="fs-pill-gloss" aria-hidden="true" />
-          <span>ابدأ الآن</span>
-          <span className="fs-arrow-badge" aria-hidden="true">
-            <svg
-              className="fs-arrow-svg fs-arrow-main"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 12H5" />
-              <path d="M12 19l-7-7 7-7" />
-            </svg>
-            <svg
-              className="fs-arrow-svg fs-arrow-clone"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M19 12H5" />
-              <path d="M12 19l-7-7 7-7" />
-            </svg>
-          </span>
-        </span>
+        <svg
+          className="fs-flat-border"
+          preserveAspectRatio="none"
+          viewBox="0 0 340 68"
+          aria-hidden="true"
+        >
+          <rect x="3" y="3" width="334" height="62" rx="31" ry="31" />
+        </svg>
+        <span>ابدأ الآن</span>
+        <svg className="fs-flat-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M 19 12.2 C 14.5 11.7 10 12.4 5.5 12" stroke="#1A1A1A" strokeWidth="5.2" strokeLinecap="round" />
+          <path d="M 10.5 7 C 8.5 9.2 6.8 10.8 5 12 C 7 13.5 8.8 15 10.8 17" stroke="#1A1A1A" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M 19 12.2 C 14.5 11.7 10 12.4 5.5 12" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M 10.5 7 C 8.5 9.2 6.8 10.8 5 12 C 7 13.5 8.8 15 10.8 17" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </Link>
       <Link
         href="/auth?mode=signin"
-        className="fs-pill fs-pill-secondary"
-        onClick={tapAnim}
+        className="fs-flat-btn fs-flat-secondary"
+        onClick={vibrate}
       >
-        <span className="fs-pill-lip" aria-hidden="true" />
-        <span className="fs-pill-face">
-          <span className="fs-pill-gloss" aria-hidden="true" />
-          <span className="fs-perimeter-glow" aria-hidden="true" />
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-            <polyline points="10 17 15 12 10 7" />
-            <line x1="15" y1="12" x2="3" y2="12" />
+        <svg
+          className="fs-flat-border"
+          preserveAspectRatio="none"
+          viewBox="0 0 340 68"
+          aria-hidden="true"
+        >
+          <rect x="3" y="3" width="334" height="62" rx="31" ry="31" />
+        </svg>
+        <span
+          style={{
+            display: "inline-flex",
+            flexDirection: "column",
+            alignItems: "center",
+            lineHeight: 1.25,
+          }}
+        >
+          <span>تسجيل الدخول</span>
+          <svg className="fs-flat-squiggle" viewBox="0 0 110 10" fill="none" aria-hidden="true">
+            <path d="M 4 6 Q 22 2 40 6 T 76 5 T 106 6" />
           </svg>
-          <span className="fs-text-slot">
-            <span className="fs-text-line">تسجيل الدخول</span>
-            <span className="fs-text-line fs-text-clone" aria-hidden="true">
-              تسجيل الدخول
-            </span>
-          </span>
         </span>
       </Link>
     </div>
