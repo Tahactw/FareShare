@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Baloo_Bhaijaan_2, Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Fredoka, IBM_Plex_Sans_Arabic, Playpen_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
@@ -26,11 +26,11 @@ const fredoka = Fredoka({
   display: "swap",
 });
 
-// Baloo Bhaijaan 2 is the lettering of Taha's flat doodly CTA buttons.
-const baloo = Baloo_Bhaijaan_2({
+// Playpen Sans Arabic is the lettering of Taha's ink-edged CTA buttons.
+const playpen = Playpen_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["800"],
-  variable: "--font-baloo",
+  variable: "--font-playpen",
   display: "swap",
 });
 
@@ -59,7 +59,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable} ${baloo.variable}`}>
+    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable} ${playpen.variable}`}>
       <body>
         <MotionProvider>
         <SmoothScroll />
