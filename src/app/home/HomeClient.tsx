@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { ArrowRight, Plus, Search, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
 import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { useUserRole } from "@/lib/useUserRole";
@@ -131,15 +132,22 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     avatar_key?: string | null;
   };
   const [cardTrip, setCardTrip] = useState<Trip | null>(null);
+  const cardRequestRef = useRef(0);
   const [cardMembers, setCardMembers] = useState<CardMember[] | null>(null);
+  const [cardMembersError, setCardMembersError] = useState(false);
   const [cardMeetup, setCardMeetup] = useState<string | null>(null);
   const [cardJoining, setCardJoining] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [cardAvatarUrls, setCardAvatarUrls] = useState<Record<string, string>>({});
 
+
+  // رقم الطلب بيمنع رد قديم من إنه يغيّر بيانات كارت رحلة اتفتحت بعده.
+  // ولو تحميل الأعضاء فشل، بنظهر خطأ ومحاولة تانية بدل ما نوهم المستخدم إن مفيش أعضاء.
   async function openTripCard(trip: Trip) {
+    const requestId = ++cardRequestRef.current;
     setCardTrip(trip);
     setCardMembers(null);
+    setCardMembersError(false);
     setCardMeetup(null);
     setCardError(null);
     const db = getDb();
@@ -157,15 +165,22 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             .maybeSingle()
         : Promise.resolve(null),
     ]);
+    if (requestId !== cardRequestRef.current) return;
     const members =
       !membersResult.error && Array.isArray(membersResult.data)
         ? (membersResult.data as CardMember[])
         : [];
-    setCardMembers(members);
+    if (membersResult.error || !Array.isArray(membersResult.data)) {
+      setCardMembersError(true);
+      setCardMembers([]);
+    } else {
+      setCardMembers(members);
+    }
     setCardAvatarUrls({});
     for (const member of members) {
       if (member.avatar_key) {
         void getAvatarUrl(member.avatar_key).then((url) => {
+          if (requestId !== cardRequestRef.current) return;
           if (url) {
             setCardAvatarUrls((prev) => ({ ...prev, [member.user_id]: url }));
           }
@@ -178,6 +193,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         : null,
     );
   }
+
 
   async function joinFromCard() {
     if (!cardTrip || cardJoining) return;
@@ -698,7 +714,26 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
               {/* Members: 4 slots exactly, filled with avatar + name. */}
               <div className="mt-5 flex items-start justify-center gap-4">
-                {cardMembers === null ? (
+                {cardMembersError ? (
+                  profile?.user_id ? (
+                    <div className="flex w-full flex-col items-center justify-center text-center">
+                      <p className="py-4 text-sm font-bold text-[#9BAEB3]">
+                        معرفناش نجيب أعضاء المجموعة دلوقتي.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => void openTripCard(cardTrip)}
+                        className="tap mt-1 rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]"
+                      >
+                        جرّب تاني
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="py-4 text-sm font-bold text-[#9BAEB3]">
+                      سجّل دخول عشان تشوف مين في المجموعة.
+                    </p>
+                  )
+                ) : cardMembers === null ? (
                   <p className="py-4 text-sm font-bold text-[#9BAEB3]">
                     بنجيب الأعضاء…
                   </p>
