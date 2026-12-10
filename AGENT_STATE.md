@@ -1286,3 +1286,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — Remy pr-watch: PR #119 merged (~01:00 EET)
 - PR #119 (onboarding stale ID-file error): audit verified against main — oversize pick sets the red size error + clears idFile, valid pick only setIdFile(file), sole setError(null) was at handleSubmit start (which re-validates all fields), error alert renders below the ✓ filename label. Fix `if (file) setError(null);` keeps cancel-picker honest. tsc exit 0, build exit 0 on 4f3a44e; no data/roles touched, no SDK test needed. Merged 8e6d73d. Live verification after deploy — see follow-up entry.
+- PR #119 LIVE-VERIFIED ~01:00 EET on https://fareshare.amplify.app: onboarding chunk 3rj4zmvol4f-6.js (12625B, byte-identical to local merged build) serves 200 with «الصورة كبيرة» copy; /onboarding and /home 200.
