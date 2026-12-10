@@ -1,9 +1,9 @@
 /**
- * Owned route visual for the redesigned landing hero (Gemini spec,
- * 2026-12-10): a curved dashed route from the university pin (right, RTL
- * start) to a destination pin (left, teal), with a pulsing car dot mid-way.
- * Pure inline SVG — no image weight. Dash crawl + pulse live in globals.css
- * under prefers-reduced-motion: no-preference.
+ * Owned route visual for the landing hero: a curved dashed route from the
+ * university pin (right, RTL start) to a destination pin (left, teal), with
+ * a car dot mid-way. Pure inline SVG — no image weight. Deliberately STATIC
+ * (Taha, 2026-12-10: the crawl/pulse animation looked bad — «انميشن سيئة
+ * جدا»); do not re-animate it.
  */
 export default function RouteVisual({
   destinationLabel = "مدينة نصر",
@@ -32,11 +32,10 @@ export default function RouteVisual({
         strokeWidth="3"
         strokeLinecap="round"
         strokeDasharray="7 7"
-        className="fs-route-path"
       />
 
       {/* car dot mid-route */}
-      <circle cx="176" cy="62" r="13" fill="#0B63E5" opacity="0.18" className="fs-car-pulse" />
+      <circle cx="176" cy="62" r="13" fill="#0B63E5" opacity="0.18" />
       <circle cx="176" cy="62" r="7" fill="#0B63E5" stroke="#FFFFFF" strokeWidth="2.5" />
 
       {/* university pin (start, right in RTL) */}

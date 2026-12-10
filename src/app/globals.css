@@ -222,38 +222,6 @@ body { background: var(--fs-bg); color: var(--fs-text); }
       animation: fs-pop-in 320ms ease both;
     }
 
-    /* Route visual (redesign): dashes crawl slowly along the route path. */
-    @keyframes fs-route-crawl {
-      to {
-        stroke-dashoffset: -28;
-      }
-    }
-
-    .fs-route-path {
-      animation: fs-route-crawl 2.8s linear infinite;
-    }
-
-    @keyframes fs-car-pulse {
-      0% {
-        opacity: 0.55;
-        transform: scale(0.6);
-      }
-      70% {
-        opacity: 0;
-        transform: scale(1.9);
-      }
-      100% {
-        opacity: 0;
-        transform: scale(1.9);
-      }
-    }
-
-    .fs-car-pulse {
-      transform-origin: center;
-      transform-box: fill-box;
-      animation: fs-car-pulse 2.4s ease-out infinite;
-    }
-
     details[open ] .faq-chevron {
       transform: rotate(180deg);
     }

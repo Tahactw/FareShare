@@ -30,8 +30,8 @@ const steps = [
   },
   {
     Icon: MessagesSquare,
-    title: "اتفقوا واقسموا التكلفة",
-    text: "اتكلموا في لوبي الرحلة، اتقابلوا عند النقطة، وكل واحد يدفع نصيبه كاش أو InstaPay.",
+    title: "اتكلموا واتقابلوا",
+    text: "اتكلموا في غرفة الرحلة، اختاروا نقطة التجمع اللي تناسبكم، واتقابلوا هناك واتحركوا مع بعض.",
   },
 ] as const;
 
@@ -70,8 +70,8 @@ export default function LandingPage() {
           رايح فين من الجامعة؟
         </h1>
         <p className="mt-3 max-w-lg text-[15px] leading-7 text-[#475569]">
-          متدفعش تمن المشوار لوحدك — قسّم أوبر أو اركب مع سائق موثّق لنفس
-          منطقتك، وفلوسك تفضل في جيبك.
+          اتجمّع مع طلبة رايحين نفس منطقتك في غرفة واحدة: اتكلموا، اختاروا
+          نقطة التجمع، واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة.
         </p>
         <div className="fs-panel mt-5 px-4 pb-2 pt-4">
           <RouteVisual />
@@ -96,16 +96,16 @@ export default function LandingPage() {
                 <Users className="h-6 w-6" strokeWidth={2} />
               </span>
               <div>
-                <h3 className="text-lg font-bold">اركب وقسّم التكلفة</h3>
+                <h3 className="text-lg font-bold">اتجمّع مع طلبة على خطك</h3>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  اختار منطقتك، شوف رحلات طلبة على خطك، واحجز كرسي. السعر واضح
-                  قبل ما تركب وكل واحد بيدفع نصيبه بس.
+                  اختار منطقتك، ادخل غرفة طلبة رايحين نفس الاتجاه، واتفقوا في
+                  الشات على نقطة التجمع والميعاد.
                 </p>
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">سعر واضح مقدمًا</span>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">مواعيد مظبوطة</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">غرف تجمع فورية</span>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">نقاط تجمع عند الجامعة</span>
             </div>
           </article>
 
