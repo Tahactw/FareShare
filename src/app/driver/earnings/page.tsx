@@ -343,17 +343,17 @@ export default function DriverEarningsPage() {
       (result, settlement) => {
         if (settlement.status === "settled") {
           result.settled += settlement.amount;
-          result.fees += settlement.fee;
+          result.feesSettled += settlement.fee;
         } else if (
           settlement.status === "pending" ||
           settlement.status === "payer_sent"
         ) {
           result.waiting += settlement.amount;
-          result.fees += settlement.fee;
+          result.feesWaiting += settlement.fee;
         }
         return result;
       },
-      { settled: 0, waiting: 0, fees: 0 },
+      { settled: 0, waiting: 0, feesSettled: 0, feesWaiting: 0 },
     );
   }, [settlements]);
 
@@ -524,11 +524,15 @@ export default function DriverEarningsPage() {
               </div>
               <div className="col-span-2 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
                 <p className="text-sm text-[#6B7280]">
-                  رسوم المنصة (١٠٪) من مشاويرك:{" "}
+                  رسوم المنصة (١٠٪):{" "}
                   <span className="font-extrabold text-[#111827]">
-                    {formatMoney(totals.fees)}
+                    {formatMoney(totals.feesSettled)}
                   </span>{" "}
-                  — المبالغ اللي فوق هي صافي مستحقاتك بعد خصم الرسوم.
+                  على المستلم، و{" "}
+                  <span className="font-extrabold text-[#111827]">
+                    {formatMoney(totals.feesWaiting)}
+                  </span>{" "}
+                  على المنتظر. — المبالغ اللي فوق هي صافي مستحقاتك بعد خصم الرسوم.
                 </p>
               </div>
             </section>
