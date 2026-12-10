@@ -26,16 +26,29 @@ export default function BottomNav() {
   const { role, profile } = useUserRole();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Optimistic shell (Taha, 2026-12-10: «اول ما بخش الزراير مبتظهرش»):
+  // waiting for the live session + profile roundtrips left signed-in
+  // users staring at a missing bar. A stored user id is only a HINT that
+  // a session probably exists — it renders the generic bar (no driver or
+  // admin items) while the role resolves, and the bar disappears if the
+  // live session turns out to be a guest. Identity/authorization still
+  // come from the live session alone.
+  const [hasSessionHint, setHasSessionHint] = useState(false);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    setHasSessionHint(
+      Boolean(window.localStorage.getItem("fareshare_user_id")),
+    );
+  }, []);
+
   // Guests get NO app shell (Taha, 2026-12-10: «مفيش حساب مسجل يكون التطبيق
   // مختلف تمامًا»): the bottom navigation exists only inside the signed-in
-  // app. While the role resolves we render nothing rather than flashing a
-  // default tab set.
-  if (role === "guest" || role === "loading") {
+  // app.
+  if (role === "guest" || (role === "loading" && !hasSessionHint)) {
     return null;
   }
 

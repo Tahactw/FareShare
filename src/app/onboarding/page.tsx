@@ -314,7 +314,7 @@ export default function OnboardingPage() {
     const firstName = fullName.trim().split(/\s+/)[0];
 
     return (
-      <div className="flex min-h-[70dvh] items-center px-5 py-8">
+      <div className="flex min-h-[70svh] items-center px-5 py-8">
         <section className="w-full rounded-[2rem] border border-emerald-100 bg-white p-7 text-center shadow-sm">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-11 w-11" strokeWidth={2.2} aria-hidden="true" />

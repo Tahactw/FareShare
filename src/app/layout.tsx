@@ -64,7 +64,7 @@ export default function RootLayout({
         <MotionProvider>
         <SmoothScroll />
         <ScrollProgress />
-        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
+        <div className="mx-auto min-h-svh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
           <header className="sticky top-0 z-40 border-b border-[#2F3F44] bg-[#161E21]/95 backdrop-blur">
             <div className="flex h-[72px] items-center justify-between px-4 md:px-6">
               <Link
@@ -81,10 +81,10 @@ export default function RootLayout({
             </div>
           </header>
 
-          <main className="min-h-[calc(100dvh-9rem)] pb-24 md:pb-10">
+          <main className="min-h-[calc(100svh-9rem)] pb-24 md:pb-10">
             <Suspense
               fallback={
-                <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
+                <div className="flex min-h-[50svh] items-center justify-center" aria-label="بنحمّل الصفحة">
                   <Logo className="h-20 w-20" />
                 </div>
               }
