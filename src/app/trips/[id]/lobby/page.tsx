@@ -66,33 +66,6 @@ function asText(value: unknown): string {
   return '';
 }
 
-// 0-row oracle for lobby cancel (PR #55/#56/#57 family): decides the
-// honest message from the re-read trip row + the live session.
-// - oracleFailed => 'status' (oracle unreadable: keep the existing message)
-// - row returned with a different status => 'status' (it really changed)
-// - otherwise (row present with the same status, or row unreadable): only
-//   the live session can split "session expired / account changed" from
-//   "status changed to a value unreadable under the trips SELECT policies"
-//   ('cancelled' is in NO select policy; a non-matching status is visible
-//   only to verified students). Null/different live id => 'session';
-//   same live id => 'status' (includes the TOCTOU case where the session
-//   was restored between the failed update and the oracle read — retry
-//   works again, so the existing message stays).
-function classifyLobbyCancelZeroRows(input: {
-  oracleStatus: string | null;
-  oracleFailed: boolean;
-  liveUserId: string | null;
-  currentUserId: string;
-  currentStatus: string;
-}): 'session' | 'status' {
-  if (input.oracleFailed) return 'status';
-  if (input.oracleStatus !== null && input.oracleStatus !== input.currentStatus)
-    return 'status';
-  if (input.liveUserId === null || input.liveUserId !== input.currentUserId)
-    return 'session';
-  return 'status';
-}
-
 function asNumber(value: unknown, fallback = 0): number {
   const parsed =
     typeof value === 'number'
@@ -345,13 +318,8 @@ export default function TripLobbyPage() {
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
 
-  const [actionPending, setActionPending] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  // Round 20: creator cancel + rider leave (two-tap confirm, no RPC for
-  // cancel — trips_update_creator allows it; leave goes through the
+  // Round 20: rider leave (two-tap confirm; leave goes through the
   // cancel_trip_reservation RPC because only it can restore seats).
-  const [cancelArmed, setCancelArmed] = useState(false);
   const [leaveArmed, setLeaveArmed] = useState(false);
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
@@ -923,113 +891,6 @@ function classifyMeetupPointZeroRows(args: {
     }
   }
 
-  // Round 20: the creator had no way to cancel a trip — a changed plan
-  // left a "matching" trip visible on /home until its window ended, and
-  // riders kept waiting. Cancel is allowed while matching/locked only;
-  // once boarding starts people are already at the meetup point.
-  // Direct update: trips_update_creator RLS allows it, 'cancelled' is a
-  // valid CHECK value. Same 0-row guard pattern.
-  async function cancelTrip() {
-    if (!trip || actionPending) return;
-
-    const tripRow = asRecord(trip);
-    const currentStatus = asText(tripRow.status);
-    const currentTripId = asText(tripRow.id) || routeId;
-
-    if (currentStatus !== 'matching' && currentStatus !== 'locked') return;
-
-    setActionPending(true);
-    setActionError(null);
-
-    try {
-      if (isPreview || !db) {
-        setTrip(
-          (current) =>
-            ({ ...asRecord(current), status: 'cancelled' }) as unknown as Trip,
-        );
-        setMessages((current) => [
-          ...current,
-          makeLocalMessage(
-            currentTripId,
-            asText(tripRow.creator_id) || 'preview-host',
-            'system',
-            'صاحب الرحلة لغى الرحلة.',
-          ),
-        ]);
-      } else {
-        const { data: updatedRows, error: updateError } = await db
-          .from('trips')
-          .update({ status: 'cancelled' })
-          .eq('id', currentTripId)
-          .eq('status', currentStatus)
-          .select('id');
-
-        if (updateError) throw updateError;
-        if (!updatedRows || updatedRows.length !== 1) {
-          // 0 rows, no error: either the status changed since load, or the
-          // session expired after mount (trips_update_creator RLS fails with
-          // 0 rows, no error; identity is mount-only — currentUserId is set
-          // once at mount and fetchLobby never re-resolves it). Re-read the
-          // trip row (status only) as an oracle (PR #63 pattern) and split
-          // the two causes with the live session (PR #56 pattern).
-          const oracle = await db
-            .from('trips')
-            .select('status')
-            .eq('id', currentTripId)
-            .maybeSingle();
-          const oracleStatus =
-            !oracle.error && oracle.data
-              ? asText(asRecord(oracle.data).status)
-              : null;
-          // The oracle query itself succeeded, so the network is proven
-          // working — a live-session read is meaningful here, unlike a bare
-          // session check inside a catch (PR #52 rule: getSessionUser()
-          // returns null on any error, including network failure).
-          const liveUser = await getSessionUser();
-          if (
-            classifyLobbyCancelZeroRows({
-              oracleStatus,
-              oracleFailed: !!oracle.error,
-              liveUserId: liveUser?.id ?? null,
-              currentUserId,
-              currentStatus,
-            }) === 'session'
-          ) {
-            setActionError(
-              'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
-            );
-            return;
-          }
-          throw new Error('status did not change');
-        }
-
-        if (currentUserId) {
-          try {
-            await db.from('trip_messages').insert({
-              trip_id: currentTripId,
-              sender_id: currentUserId,
-              message_type: 'system',
-              body: 'صاحب الرحلة لغى الرحلة.',
-            });
-          } catch {
-            // Chat announcement is a nicety; the cancellation stands.
-          }
-        }
-
-        setTrip(
-          (current) =>
-            ({ ...asRecord(current), status: 'cancelled' }) as unknown as Trip,
-        );
-        await fetchLobby(false);
-      }
-    } catch {
-      setActionError('الإلغاء متحفظش. ممكن تكون الحالة اتغيرت، حدّث وحاول تاني.');
-    } finally {
-      setActionPending(false);
-      setCancelArmed(false);
-    }
-  }
-
   // Round 20: a rider who changes plans had no way out — the seat stayed
   // reserved (and counted) forever. The RPC restores the seat while the
   // trip is still matching and re-opens the rider's intent for matching.
@@ -1159,7 +1020,7 @@ function classifyMeetupPointZeroRows(args: {
     isPreview ||
     (currentUserId !== '' && ownActiveParticipant !== null);
   // Round 20: leave is for riders only, while the trip can still change
-  // (matching/locked). The creator cancels instead (button below).
+  // (matching/locked). The creator leaves instead (admin transfers).
   const canLeave =
     !isPreview &&
     !isCreator &&
@@ -1488,11 +1349,6 @@ function classifyMeetupPointZeroRows(args: {
             {leaveError && (
               <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
                 {leaveError}
-              </p>
-            )}
-            {actionError && (
-              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
-                {actionError}
               </p>
             )}
           </div>
