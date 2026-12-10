@@ -1075,6 +1075,12 @@ export default function DriverVehiclesPage() {
                     submission.submission_type === document.type,
                 );
                 const isUploading = uploadingType === document.type;
+                // Taha's one-active-request rule blocks replacing a pending
+                // submission (the pre-check in handleDocumentSelected stays
+                // the backstop); preview skips the pre-check, so it keeps
+                // the demo working.
+                const pendingLocked =
+                  latest?.status === "pending" && !isPreview;
 
                 return (
                   <div
@@ -1105,7 +1111,7 @@ export default function DriverVehiclesPage() {
                       type="file"
                       accept="image/*,.pdf"
                       capture="environment"
-                      disabled={uploadingType !== null}
+                      disabled={uploadingType !== null || pendingLocked}
                       onChange={(event) =>
                         void handleDocumentSelected(document.type, event)
                       }
@@ -1113,11 +1119,17 @@ export default function DriverVehiclesPage() {
                     />
                     <label
                       htmlFor={`driver-doc-${document.type}`}
-                      className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:opacity-50"
+                      className={`tap flex min-h-[48px] w-full ${
+                        pendingLocked
+                          ? "pointer-events-none cursor-not-allowed opacity-50"
+                          : "cursor-pointer"
+                      } items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98]`}
                     >
                       <span className="break-all">
                         {latest
-                          ? `تم الرفع — اختار ملف جديد للاستبدال`
+                          ? pendingLocked
+                            ? "قيد المراجعة"
+                            : `تم الرفع — اختار ملف جديد للاستبدال`
                           : "اختار صورة أو ملف PDF"}
                       </span>
                     </label>
