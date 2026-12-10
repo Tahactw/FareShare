@@ -468,14 +468,24 @@ export default function TripLobbyPage() {
         setBlockedIds((current) => new Set(current).add(targetUserId));
       }
     } catch (caughtError) {
-      const errorCode = (caughtError as { code?: unknown } | null)?.code;
+      const errorObject =
+        typeof caughtError === 'object' && caughtError !== null
+          ? (caughtError as { code?: unknown; message?: unknown })
+          : null;
+      const errorCode =
+        typeof errorObject?.code === 'string' ? errorObject.code : '';
       const errorMessage =
-        caughtError instanceof Error ? caughtError.message : '';
+        typeof errorObject?.message === 'string' ? errorObject.message : '';
       // سباق تبويبين: لو نفس الحظر اتعمل من تبويب/جهاز تاني في نفس اللحظة،
-      // الإدراج التاني يصطدم بالمفتاح المركب (blocker_id, blocked_id) → 23505،
-      // مع إن الحظر فعّال أصلًا في قاعدة البيانات. نعتبره «محظور بالفعل» بدل
-      // رسالة فشل كاذبة، ونحدّث الحالة المحلية.
-      if (errorCode === '23505' || /duplicate key/i.test(errorMessage)) {
+      // الإدراج التاني يصطدم بالمفتاح المركب (blocker_id, blocked_id).
+      // Data API يعرض الانتهاك بـ WRITE_CONFLICT (بلا SQLSTATE 23505)، وكائن
+      // الخطأ الخام ليس Error instance فلا تقرأ الرسالة عبر instanceof.
+      // نعتبره «محظور بالفعل» بدل رسالة فشل كاذبة، ونحدّث الحالة المحلية.
+      if (
+        errorCode === '23505' ||
+        errorCode === 'WRITE_CONFLICT' ||
+        /duplicate|unique|conflict/i.test(errorMessage)
+      ) {
         setBlockedIds((current) => new Set(current).add(targetUserId));
       } else {
         setBlockError('معرفناش نحدّث الحظر دلوقتي. جرّب تاني.');
