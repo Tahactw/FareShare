@@ -17,6 +17,8 @@ body {
   margin: 0;
   background: #12181a;
   color: #f2f6f7;
+  /* Taha (2026-12-10): Playpen thick and clear, site-wide. */
+  font-weight: 700;
   font-family:
     var(--font-playpen),
     system-ui,
