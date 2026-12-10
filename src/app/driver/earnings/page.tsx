@@ -399,8 +399,38 @@ export default function DriverEarningsPage() {
         // The update matches zero rows when the settlement was already
         // confirmed or its status changed (e.g. a second tab confirmed
         // it). Without .select() that silent no-op looked like success.
+        // But 0 rows with NO error ALSO happens when the RLS USING clause
+        // fails — session expired / account switched, so
+        // current_auth_user_id() is NULL / not the payee — and the old
+        // message always claimed "already confirmed", which lies in that
+        // case. Re-read the row (status only) as the oracle: a visible
+        // status change proves the first case; an unreadable row proves
+        // the caller lost RLS access (settlements are never deleted);
+        // a still-payer_sent row is the unreachable-in-practice
+        // remainder, so stay neutral. No session check here
+        // (getSessionUser() returns null on any error, incl. network).
+        // In the session case also reload the page so the existing
+        // needs-sign-in screen (with the /auth link) shows.
         if (!result.data || result.data.length === 0) {
-          setError("التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة.");
+          const reReadResult = await db
+            .from("settlements")
+            .select("status")
+            .eq("id", settlementId);
+
+          if (reReadResult.error) throw reReadResult.error;
+
+          if ((reReadResult.data ?? []).length === 0) {
+            await loadPage();
+            setError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+          } else if (
+            (reReadResult.data ?? [])[0]?.status !== "payer_sent"
+          ) {
+            setError("التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة.");
+          } else {
+            setError("مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.");
+          }
           setSelectedSettlement(null);
           return;
         }
