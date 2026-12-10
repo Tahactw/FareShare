@@ -593,11 +593,20 @@ export default function ProfilePage() {
             ? "طلب التوثيق اتسجل وهنراجعه. هتلاقي الحالة هنا أول ما تتغيّر."
             : "طلب التوثيق الجديد اتسجل وهنراجعه. حالتك لسه مرفوضة لحد ما يتراجع الطلب الجديد.",
       );
-    } catch {
+    } catch (caughtError: unknown) {
+      const err = caughtError as { code?: unknown; message?: unknown } | null;
+      const details =
+        typeof err?.message === "string" ? err.message.toLowerCase() : "";
       if (stage === "upload") {
-        setUploadError(
-          "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
-        );
+        if (/upload_url_failed:(401|403)/.test(details)) {
+          setUploadError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+        } else {
+          setUploadError(
+            "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
+          );
+        }
       } else if (stage === "insert") {
         // The insert failed, so the just-uploaded file is orphaned — clean
         // it up best-effort (never on profile-stage: the row exists there).
