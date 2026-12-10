@@ -394,12 +394,13 @@ CREATE OR REPLACE FUNCTION public.convert_room_to_trip(p_room_id UUID, p_offer_m
 RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+-- PostGIS types/functions live in the extensions schema on this backend.
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_up public.user_profiles := public.departure_room_caller();
   v_room public.departure_rooms;
-  v_dest public.geography;
+  v_dest geography;
   v_trip_id UUID;
   v_pin TEXT;
   v_vehicle_id UUID;
