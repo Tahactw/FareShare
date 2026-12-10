@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPinOff } from "lucide-react";
+import { MapPin, MapPinOff } from "lucide-react";
 
 
 import Link from "next/link";
@@ -722,7 +722,7 @@ export default function MeetupPage() {
             <section className="overflow-hidden rounded-3xl bg-[#173f38] text-white shadow-lg shadow-emerald-950/10">
               <div className="p-6 sm:p-7">
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-2xl">
-                  
+                  <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <p className="mb-1 text-sm text-emerald-100">
                   مكان التجمع المتفق عليه
