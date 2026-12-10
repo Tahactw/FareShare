@@ -135,7 +135,9 @@ export default function SafetyPage() {
         const { error } = await db.from("safety_reports").insert({
           reporter_id: reporterId,
           category,
-          severity,
+          // Severity has no UI for data_request, so a "high"/"critical"
+          // left over from a previous category must not leak into the row.
+          severity: category === "data_request" ? "medium" : severity,
           description: cleanDescription,
           status: "open",
           ...(tripId ? { trip_id: tripId } : {}),
