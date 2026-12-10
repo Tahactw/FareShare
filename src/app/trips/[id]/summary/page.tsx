@@ -758,13 +758,37 @@ export default function TripSummaryPage() {
       setExistingRating(rating);
       setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
     } catch (caughtError) {
-      const message =
-        caughtError instanceof Error ? caughtError.message.toLowerCase() : "";
-      setRatingMessage(
-        message.includes("duplicate") || message.includes("unique")
-          ? "انت قيّمت المشوار ده قبل كده."
-          : "مقدرناش نسجّل تقييمك. جرّب تاني.",
-      );
+      // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
+      // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
+      // والرسالة — نفس النمط المعتمد في handlePaid (PR #27) في نفس الملف.
+      const code =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError &&
+        typeof (caughtError as { code?: unknown }).code === "string"
+          ? (caughtError as { code: string }).code
+          : undefined;
+      const message = (
+        caughtError instanceof Error
+          ? caughtError.message
+          : typeof caughtError === "object" &&
+              caughtError !== null &&
+              "message" in caughtError
+            ? String(
+                (caughtError as { message?: unknown }).message ?? "",
+              )
+            : String(caughtError ?? "")
+      ).toLowerCase();
+      if (
+        code === "23505" ||
+        code === "WRITE_CONFLICT" ||
+        /duplicate|unique|conflict/i.test(message)
+      ) {
+        await load();
+        setRatingMessage("انت قيّمت المشوار ده قبل كده.");
+      } else {
+        setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+      }
     } finally {
       setRatingSubmitting(false);
     }
