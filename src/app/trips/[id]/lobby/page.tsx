@@ -1340,7 +1340,6 @@ setLeaveError(
           {/* Block toggles stay reachable but tiny, under the bar info. */}
           {memberSlots.some(
             (slot) =>
-              !slot.isHost &&
               !slot.extra &&
               slot.userId !== '' &&
               slot.userId !== currentUserId &&
@@ -1350,7 +1349,6 @@ setLeaveError(
               {memberSlots
                 .filter(
                   (slot) =>
-                    !slot.isHost &&
                     !slot.extra &&
                     slot.userId !== '' &&
                     slot.userId !== currentUserId &&
