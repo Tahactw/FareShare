@@ -523,6 +523,28 @@ export default function DriverVehiclesPage() {
 
         if (result.error) throw result.error;
         if (!result.data || result.data.length !== 1) {
+          // صفر صفوف من غير خطأ معناه إن RLS منع التعديل (الجلسة انتهت أو
+          // الحساب اتغيّر) أو إن صف التعريف مش موجود؛ إعادة القراءة وفحص
+          // الجلسة الحية بيفرّقوا بينهم، وقراءة الجلسة آمنة هنا لأن طلبات
+          // السيرفر نجحت للتو.
+          const reRead = await db
+            .from("user_profiles")
+            .select("user_id")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (!reRead.error && !reRead.data) {
+            const live = await getSessionUser();
+            if (!live || live.id !== userId) {
+              setError(
+                "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+              );
+              return;
+            }
+            setError(
+              "محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.",
+            );
+            return;
+          }
           throw new Error("payout profile row did not change");
         }
       }
