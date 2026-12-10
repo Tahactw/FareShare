@@ -671,7 +671,9 @@ export default function NewCommutePage() {
         code === "23505" ||
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message);
-      if (isConflict && isDriverOffer) {
+      if (/already have an active trip/i.test(message)) {
+        setError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين اعمل واحدة جديدة.');
+      } else if (isConflict && isDriverOffer) {
         if (activeUserId) {
           const found = await loadExistingIntent(activeUserId);
           if (found) setExistingIntent(found);
