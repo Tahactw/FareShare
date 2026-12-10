@@ -13,7 +13,6 @@ import type {
   UserProfile,
 } from '@/lib/backend';
 
-const QUICK_CHIPS = ['أنا جاي في الطريق', 'فاضل ٥ دقايق', 'أنا عند البوابة'] as const;
 
 type ProfileRow = Pick<UserProfile, 'full_name' | 'faculty' | 'rating_avg'> & {
   avatar_key?: string | null;
@@ -1044,7 +1043,7 @@ function classifyMeetupPointZeroRows(args: {
     setLeaveError(null);
 
     try {
-      const { error: rpcError } = await db.rpc('cancel_trip_reservation', {
+      const { error: rpcError } = await db.rpc('leave_trip', {
         p_trip_id: currentTripId,
       });
 
@@ -1267,7 +1266,7 @@ function classifyMeetupPointZeroRows(args: {
   return (
     <main
       dir="rtl"
-      className="flex h-[calc(100svh-8.5rem)] flex-col px-4 pb-3 pt-4 text-[#F2F6F7] md:h-[calc(100svh-4.5rem)]"
+      className="flex h-full min-h-0 flex-col px-4 pb-3 pt-3 text-[#F2F6F7]"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col">
         {isPreview && <PreviewNotice />}
@@ -1275,7 +1274,7 @@ function classifyMeetupPointZeroRows(args: {
         {/* Top info bar: destination, meetup, time, members — then chat. */}
         <section
           aria-label="معلومات الرحلة"
-          className="shrink-0 rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-3"
+          className="shrink-0 rounded-3xl border border-[rgba(255,150,5,0.25)] bg-gradient-to-b from-[rgba(255,150,5,0.08)] to-[var(--fs-surface)] px-4 py-3 shadow-lg shadow-black/20"
         >
           <div className="flex items-center justify-between gap-3">
             <Link
@@ -1285,18 +1284,27 @@ function classifyMeetupPointZeroRows(args: {
             >
               → رجوع
             </Link>
-            <h1 className="min-w-0 flex-1 truncate text-center text-lg font-black">
-              رايحين {destination}
-            </h1>
+            <div className="min-w-0 flex-1 text-center">
+              <h1 className="truncate text-xl font-black leading-7">
+                رايحين {destination}
+              </h1>
+              <p className="text-xs font-bold text-[#9BAEB3]">
+                {meetup?.name ? `التجمع عند ${meetup.name} · ` : ''}
+                {emptySlots > 0
+                  ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'}`
+                  : 'المجموعة كملت ✅'}
+              </p>
+            </div>
+            <span className="w-12 shrink-0" aria-hidden="true" />
           </div>
           {/* Members: 4 avatar slots max + names. */}
-          <div className="mt-3 flex items-center justify-center gap-3">
+          <div className="mt-1.5 flex items-center justify-center gap-3">
             <div className="flex items-center">
               {memberSlots.map((slot, index) => (
                 <div
                   key={slot.key}
                   title={slot.extra ? 'معاه حد' : slot.name}
-                  className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full text-base font-black ring-2 ring-[var(--fs-surface)] ${index > 0 ? '-ms-2.5' : ''} ${avatarColors[index % avatarColors.length]}`}
+                  className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full text-sm font-black ring-2 ring-[var(--fs-surface)] ${index > 0 ? '-ms-2' : ''} ${avatarColors[index % avatarColors.length]}`}
                   aria-hidden="true"
                 >
                   {slot.extra ? (
@@ -1313,7 +1321,7 @@ function classifyMeetupPointZeroRows(args: {
                 <div
                   key={`empty-${index}`}
                   title="مكان فاضي"
-                  className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] bg-[var(--fs-surface)] text-sm font-black text-[#9BAEB3] ${memberSlots.length + index > 0 ? '-ms-2.5' : ''}`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] bg-[var(--fs-surface)] text-xs font-black text-[#9BAEB3] ${memberSlots.length + index > 0 ? '-ms-2' : ''}`}
                   aria-hidden="true"
                 >
                   ؟
@@ -1324,10 +1332,8 @@ function classifyMeetupPointZeroRows(args: {
               <p className="truncate text-[13px] font-black">
                 {memberNamesLine || 'لسه مفيش أعضاء'}
               </p>
-              <p className="text-[11px] font-bold text-[#9BAEB3]">
-                {emptySlots > 0
-                  ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'} من ${formatNumber(slotCount)}`
-                  : 'المجموعة كملت'}
+              <p className="text-[11px] font-bold text-[#34D399]">
+                {emptySlots > 0 ? '● الجروب مفتوح للي عايز ينضم' : '● الجروب اكتمل'}
               </p>
             </div>
           </div>
@@ -1406,9 +1412,9 @@ function classifyMeetupPointZeroRows(args: {
                 <button
                   type="button"
                   onClick={() => void openMeetupPicker()}
-                  className="tap text-[13px] font-black text-[#FFB03A] underline underline-offset-4"
+                  className="tap rounded-full border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.1)] px-3.5 py-1.5 text-[13px] font-black text-[#FFB03A]"
                 >
-                  غيّر نقطة التجمع
+                  📍 غيّر نقطة التجمع
                 </button>
               )}
               {meetupMsg ? (
@@ -1473,6 +1479,30 @@ function classifyMeetupPointZeroRows(args: {
                   ? 'متأكد؟ دوس تاني للإلغاء'
                   : 'إلغاء الرحلة'}
             </button>
+            <span className="mx-2 text-[#9BAEB3]">·</span>
+            <button
+              type="button"
+              disabled={leavePending}
+              onClick={() => {
+                if (leaveArmed) {
+                  void leaveTrip();
+                } else {
+                  setLeaveArmed(true);
+                }
+              }}
+              className="tap text-[13px] font-bold text-[#FFB03A] underline-offset-4 hover:underline disabled:opacity-60"
+            >
+              {leavePending
+                ? 'بنخرجك…'
+                : leaveArmed
+                  ? 'متأكد؟ أقرب عضو هيبقى الأدمن'
+                  : 'مغادرة الجروب'}
+            </button>
+            {leaveError && (
+              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
+                {leaveError}
+              </p>
+            )}
             {actionError && (
               <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
                 {actionError}
@@ -1513,7 +1543,7 @@ function classifyMeetupPointZeroRows(args: {
         <section aria-label="شات الرحلة" className="mt-3 flex min-h-0 flex-1 flex-col">
           <div
             ref={chatScrollRef}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-4"
+            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto rounded-3xl border border-[var(--fs-border)] bg-[rgba(26,35,38,0.6)] px-3.5 py-4"
             aria-live="polite"
           >
             {visibleMessages.length === 0 ? (
@@ -1597,26 +1627,13 @@ function classifyMeetupPointZeroRows(args: {
 
           {canChat ? (
             <div className="shrink-0">
-              <div className="mt-3 flex flex-wrap gap-2">
-                {QUICK_CHIPS.map((chip) => (
-                  <button
-                    key={chip}
-                    type="button"
-                    disabled={sending}
-                    onClick={() => void sendMessage(chip, 'quick_status')}
-                    className="tap rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-bold text-[#FFB03A] transition hover:border-[#FF9605] disabled:opacity-50"
-                  >
-                    {chip}
-                  </button>
-                ))}
-              </div>
               {chatError && (
                 <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-xs leading-5 text-[#FCA5A5]">
                   {chatError}
                 </p>
               )}
               <form
-                className="mt-3 flex items-center gap-2"
+                className="mt-3 flex items-center gap-2 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] p-1.5 shadow-lg shadow-black/20 focus-within:border-[#FF9605]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -1629,12 +1646,12 @@ function classifyMeetupPointZeroRows(args: {
                   disabled={sending}
                   placeholder="اكتب رسالة للمجموعة…"
                   aria-label="رسالتك للمجموعة"
-                  className="min-w-0 flex-1 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-3 text-sm outline-none transition placeholder:text-[#7E939A] focus:border-[#FF9605] disabled:opacity-60"
+                  className="min-w-0 flex-1 bg-transparent px-3.5 py-2 text-[15px] outline-none placeholder:text-[#7E939A] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
-                  className="tap shrink-0 rounded-2xl bg-[#FF9605] px-5 py-3 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-50"
+                  className="tap shrink-0 rounded-full bg-[#FF9605] px-5 py-2.5 font-black text-[#171717] shadow-md shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-50"
                 >
                   {sending ? '…' : 'ابعت'}
                 </button>
