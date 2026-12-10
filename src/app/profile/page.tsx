@@ -237,7 +237,9 @@ export default function ProfilePage() {
         if (!active) return;
 
         if (!data) {
-          setLoadError("مش لاقيين بروفايل للحساب ده. جرّب تسجّل دخول من الأول.");
+          // Signed in but onboarding never finished (Taha, 2026-12-10:
+          // dead-end error screen) — send them to complete their data.
+          router.replace("/onboarding");
           return;
         }
 
