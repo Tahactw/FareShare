@@ -44,6 +44,11 @@ export default function ErrorPage({
             ? "ثواني والصفحة هتتفتح لوحدها."
             : "الصفحة ماتفتحتش. جرّب تاني، ولو المشكلة فضلت موجودة اقفل التبويب وافتحه من الأول."}
         </p>
+        {!isChunkError && error.message ? (
+          <p dir="ltr" className="mt-3 break-words text-[11px] font-semibold text-[#9BAEB3]">
+            {error.message}
+          </p>
+        ) : null}
         {!isChunkError ? (
           <button
             type="button"
