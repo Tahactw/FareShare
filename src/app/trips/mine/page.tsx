@@ -152,6 +152,49 @@ export default function MyTripsPage() {
   const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [cancelArmedId, setCancelArmedId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  // Creator cancel from رحلاتي (Taha, 2026-12-10).
+  async function cancelOwnTrip(tripId: string, currentStatus: string) {
+    const db = getDb();
+    if (!db || cancellingId) return;
+    setCancellingId(tripId);
+    setCancelError(null);
+    try {
+      const { data, error } = await db
+        .from("trips")
+        .update({ status: "cancelled" })
+        .eq("id", tripId)
+        .eq("status", currentStatus)
+        .select("id");
+      if (error) throw error;
+      if (!data || data.length !== 1) throw new Error("status did not change");
+      if (userId) {
+        try {
+          await db.from("trip_messages").insert({
+            trip_id: tripId,
+            sender_id: userId,
+            message_type: "system",
+            body: "صاحب الرحلة لغى الرحلة.",
+          });
+        } catch {
+          // Announcement is a nicety; cancellation stands.
+        }
+      }
+      setTrips((current) =>
+        current.map((trip) =>
+          trip.id === tripId ? { ...trip, status: "cancelled" } : trip,
+        ),
+      );
+      setCancelArmedId(null);
+    } catch {
+      setCancelError("معرفناش نلغي الرحلة دلوقتي. جرّب تاني.");
+    } finally {
+      setCancellingId(null);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -388,6 +431,11 @@ export default function MyTripsPage() {
             <p className="text-sm text-[#9BAEB3]">
               عندك {trips.length} رحلة مسجّلة
             </p>
+            {cancelError ? (
+              <p role="alert" className="rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
+                {cancelError}
+              </p>
+            ) : null}
 
             <div
               className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5"
@@ -557,6 +605,28 @@ export default function MyTripsPage() {
                       </Link>
                     )}
                   </div>
+
+                  {isCreator &&
+                  (trip.status === "matching" || trip.status === "locked") ? (
+                    <button
+                      type="button"
+                      disabled={cancellingId === trip.id}
+                      onClick={() => {
+                        if (cancelArmedId === trip.id) {
+                          void cancelOwnTrip(trip.id, trip.status ?? "matching");
+                        } else {
+                          setCancelArmedId(trip.id);
+                        }
+                      }}
+                      className="tap mt-3 block w-full text-center text-sm font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
+                    >
+                      {cancellingId === trip.id
+                        ? "بنلغي…"
+                        : cancelArmedId === trip.id
+                          ? "متأكد؟ دوس تاني للإلغاء"
+                          : "إلغاء الرحلة"}
+                    </button>
+                  ) : null}
 
                   <Link
                     href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}

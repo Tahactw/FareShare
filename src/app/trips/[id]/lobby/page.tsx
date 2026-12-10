@@ -1398,6 +1398,36 @@ export default function TripLobbyPage() {
           </div>
         ) : null}
 
+        {/* Creator cancel (Taha, 2026-12-10): the controls section is
+            gone, but the creator can still cancel from the lobby. */}
+        {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+          <div className="mt-2 shrink-0 text-center">
+            <button
+              type="button"
+              disabled={actionPending}
+              onClick={() => {
+                if (cancelArmed) {
+                  void cancelTrip();
+                } else {
+                  setCancelArmed(true);
+                }
+              }}
+              className="tap text-[13px] font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
+            >
+              {actionPending
+                ? 'بنلغي…'
+                : cancelArmed
+                  ? 'متأكد؟ دوس تاني للإلغاء'
+                  : 'إلغاء الرحلة'}
+            </button>
+            {actionError && (
+              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
+                {actionError}
+              </p>
+            )}
+          </div>
+        ) : null}
+
         {canLeave && (
           <div className="mt-2 shrink-0 text-center">
             <button
