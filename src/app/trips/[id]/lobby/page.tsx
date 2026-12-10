@@ -787,6 +787,11 @@ export default function TripLobbyPage() {
     (sum, participant) => sum + participantSeats(participant),
     0,
   );
+  // Round 18: the driver is a participant row too (role 'driver') — the
+  // "riders in the lobby" count must not count them as a rider.
+  const riderCount = participants.filter(
+    (participant) => asText(asRecord(participant).role) !== 'driver',
+  ).length;
   const occupiedSeats =
     totalSeats > 0
       ? Math.min(
@@ -907,8 +912,8 @@ export default function TripLobbyPage() {
                   />
                 </div>
                 <p className="mt-3 text-xs leading-5 text-slate-500">
-                  {participants.length > 0
-                    ? `${formatNumber(participants.length)} من الركاب موجودين في اللوبي`
+                  {riderCount > 0
+                    ? `${formatNumber(riderCount)} من الركاب موجودين في اللوبي`
                     : 'لسه مفيش ركاب ظاهرين في اللوبي'}
                 </p>
               </section>

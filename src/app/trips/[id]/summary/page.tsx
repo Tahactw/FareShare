@@ -106,11 +106,16 @@ function hasBoardingMetadata(participant: ParticipantRow): boolean {
 }
 
 function totalBoardedSeats(participants: ParticipantRow[]): number {
+  // Round 18: the driver is a participant row too (role 'driver', since R18)
+  // but never a paying rider — their seat must not count as a boarded seat.
+  const riders = participants.filter(
+    (participant) => participant.role !== "driver",
+  );
   // Older trips without boarding metadata treat all reserved seats as boarded.
   const assumeAllBoarded =
-    participants.length > 0 && !participants.some(hasBoardingMetadata);
+    riders.length > 0 && !riders.some(hasBoardingMetadata);
 
-  return participants.reduce((total, participant) => {
+  return riders.reduce((total, participant) => {
     const explicitSeats = participant.seats_boarded ?? participant.boarded_seats;
     if (explicitSeats != null) {
       return total + Math.max(0, Math.trunc(toNumber(explicitSeats)));
@@ -479,10 +484,12 @@ export default function TripSummaryPage() {
   const participantShares = useMemo(
     () =>
       trip
-        ? participants.map((participant) => ({
-            participant,
-            share: calculateShare(trip, participant, boardedSeats),
-          }))
+        ? participants
+            .filter((participant) => participant.role !== "driver")
+            .map((participant) => ({
+              participant,
+              share: calculateShare(trip, participant, boardedSeats),
+            }))
         : [],
     [boardedSeats, participants, trip],
   );

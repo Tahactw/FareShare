@@ -499,6 +499,11 @@ function MatchesContent() {
         });
 
       if (participantError) {
+        // Round 18: never leave an orphaned trip behind when the host row
+        // cannot be created — before the R18 migration added the missing
+        // trip_participants INSERT policy, this failed for every rider and
+        // the hostless trip stayed visible on /home.
+        await db.from('trips').delete().eq('id', createdTrip.id);
         throw participantError;
       }
 
@@ -597,10 +602,12 @@ function MatchesContent() {
         return;
       }
 
-      // The trips insert policy requires a verified driver — the UI only
-      // shows this offer to driver_verified users, so RLS accepts it
-      // (unlike rider_split creation, which is blocked for non-drivers
-      // until the pending migration is applied).
+      // Round 18: the trips insert policy requires a verified driver — the
+      // UI only shows this offer to driver_verified users, so RLS accepts
+      // it. The driver is also inserted as a participant row (role
+      // 'driver'): without it the driver cannot read/send lobby chat and
+      // has no ownParticipant in /meetup, because the chat policies require
+      // an active participant row (live-proven in R18).
       const { data: tripData, error: tripError } = await db
         .from('trips')
         .insert({
@@ -634,6 +641,23 @@ function MatchesContent() {
       const createdTrip = tripData as { id: string } | null;
       if (!createdTrip?.id) {
         throw new Error('Missing trip id');
+      }
+
+      const { error: driverParticipantError } = await db
+        .from('trip_participants')
+        .insert({
+          trip_id: createdTrip.id,
+          user_id: intent.user_id,
+          role: 'driver',
+          status: 'confirmed',
+          seats_reserved: 1,
+          dropoff_label: intent.destination_label,
+        });
+
+      if (driverParticipantError) {
+        // Same orphan guard as the split lobby: no driver row, no trip.
+        await db.from('trips').delete().eq('id', createdTrip.id);
+        throw driverParticipantError;
       }
 
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);

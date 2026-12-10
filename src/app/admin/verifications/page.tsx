@@ -233,7 +233,7 @@ export default function AdminVerificationsPage() {
         shouldVerifyDriver = Array.isArray(otherData) && otherData.length > 0;
       }
 
-      const { error: reviewError } = await db
+      const { data: reviewedRows, error: reviewError } = await db
         .from("verification_submissions")
         .update({
           status: decision,
@@ -243,9 +243,19 @@ export default function AdminVerificationsPage() {
             decision === "rejected" ? rejectionReason : null,
         })
         .eq("id", item.id)
-        .eq("status", "pending");
+        .eq("status", "pending")
+        .select("id");
 
       if (reviewError) throw reviewError;
+
+      // Round 18: verify a row actually changed — without .select() a
+      // 0-row update (already reviewed) silently "succeeded" and the code
+      // below still flipped the user's status and showed a false success.
+      if (!reviewedRows || reviewedRows.length === 0) {
+        setItems((current) => current.filter((row) => row.id !== item.id));
+        setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
+        return;
+      }
 
       if (decision === "approved" && item.submission_type === "student_id") {
         const { error: studentError } = await db
