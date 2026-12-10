@@ -287,6 +287,46 @@ export default function AdminVerificationsPage() {
         }
       }
 
+      // Rejection must flip the profile to "rejected": the profile
+      // re-upload form is gated on "rejected", so without this the user
+      // stays "pending_review" forever — the chip keeps saying "قيد
+      // المراجعة" while the rejection reason is shown and no re-apply
+      // path exists. Only pending_review rows flip, so a verified driver
+      // whose re-uploaded doc is rejected keeps "verified".
+      if (decision === "rejected" && item.submission_type === "student_id") {
+        const { data: rejectRows, error: rejectError } = await db
+          .from("user_profiles")
+          .update({ student_status: "rejected" })
+          .eq("user_id", item.user_id)
+          .eq("student_status", "pending_review")
+          .select("user_id");
+        if (rejectError) throw rejectError;
+        if (!rejectRows || rejectRows.length === 0) {
+          console.warn(
+            `Rejection status flip matched 0 rows for user ${item.user_id}`,
+          );
+        }
+      }
+
+      if (
+        decision === "rejected" &&
+        (item.submission_type === "driver_license" ||
+          item.submission_type === "vehicle_registration")
+      ) {
+        const { data: rejectRows, error: rejectError } = await db
+          .from("user_profiles")
+          .update({ driver_status: "rejected" })
+          .eq("user_id", item.user_id)
+          .eq("driver_status", "pending_review")
+          .select("user_id");
+        if (rejectError) throw rejectError;
+        if (!rejectRows || rejectRows.length === 0) {
+          console.warn(
+            `Rejection status flip matched 0 rows for user ${item.user_id}`,
+          );
+        }
+      }
+
       setItems((current) => current.filter((row) => row.id !== item.id));
       setNotice(
         decision === "approved"
