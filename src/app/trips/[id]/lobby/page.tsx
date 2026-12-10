@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getSessionUser } from '@/lib/backend';
+import { getAvatarUrl } from '@/lib/upload';
 import type {
   MeetupPoint,
   Trip,
@@ -14,7 +15,9 @@ import type {
 
 const QUICK_CHIPS = ['أنا جاي في الطريق', 'فاضل ٥ دقايق', 'أنا عند البوابة'] as const;
 
-type ProfileRow = Pick<UserProfile, 'full_name' | 'faculty' | 'rating_avg'>;
+type ProfileRow = Pick<UserProfile, 'full_name' | 'faculty' | 'rating_avg'> & {
+  avatar_key?: string | null;
+};
 
 type ParticipantRow = TripParticipant & {
   user_profiles?: ProfileRow | ProfileRow[] | null;
@@ -525,7 +528,7 @@ export default function TripLobbyPage() {
         if (!mountedRef.current) return;
 
         setTrip(nextTrip);
-        const memberNames = new Map<string, { full_name: string; faculty: string }>();
+        const memberNames = new Map<string, { full_name: string; faculty: string; avatar_key: string }>();
         if (membersResponse && !membersResponse.error && Array.isArray(membersResponse.data)) {
           for (const member of membersResponse.data as Array<Record<string, unknown>>) {
             const memberId = asText(member.user_id);
@@ -533,6 +536,7 @@ export default function TripLobbyPage() {
               memberNames.set(memberId, {
                 full_name: asText(member.full_name),
                 faculty: asText(member.faculty),
+                avatar_key: asText(member.avatar_key),
               });
             }
           }
@@ -550,6 +554,7 @@ export default function TripLobbyPage() {
                   ...existing,
                   full_name: member.full_name,
                   faculty: member.faculty || existing.faculty,
+                  avatar_key: member.avatar_key || existing.avatar_key,
                 },
               } as unknown as ParticipantRow;
             },
@@ -1213,6 +1218,27 @@ export default function TripLobbyPage() {
       });
     }
   }
+  const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let active = true;
+    for (const participant of activeParticipants) {
+      const row = asRecord(participant);
+      const userId = asText(row.user_id);
+      const key = asText(participantProfile(participant).avatar_key);
+      if (userId && key && !avatarUrls[userId]) {
+        void getAvatarUrl(key).then((url) => {
+          if (active && url) {
+            setAvatarUrls((prev) => (prev[userId] ? prev : { ...prev, [userId]: url }));
+          }
+        });
+      }
+    }
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeParticipants]);
+
   const emptySlots = Math.max(0, slotCount - memberSlots.length);
   const avatarColors = [
     'bg-[#FF9605] text-[#171717]',
@@ -1259,10 +1285,17 @@ export default function TripLobbyPage() {
                 <div
                   key={slot.key}
                   title={slot.extra ? 'معاه حد' : slot.name}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-black ring-2 ring-[var(--fs-surface)] ${index > 0 ? '-ms-2.5' : ''} ${avatarColors[index % avatarColors.length]}`}
+                  className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full text-base font-black ring-2 ring-[var(--fs-surface)] ${index > 0 ? '-ms-2.5' : ''} ${avatarColors[index % avatarColors.length]}`}
                   aria-hidden="true"
                 >
-                  {slot.extra ? '+' : slot.name.trim().charAt(0) || '؟'}
+                  {slot.extra ? (
+                    '+'
+                  ) : avatarUrls[slot.userId] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarUrls[slot.userId]} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    slot.name.trim().charAt(0) || '؟'
+                  )}
                 </div>
               ))}
               {Array.from({ length: emptySlots }).map((_, index) => (

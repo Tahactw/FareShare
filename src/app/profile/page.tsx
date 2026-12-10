@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteVerificationFile, uploadVerificationFile } from "@/lib/upload";
+import { deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 
 type ProfileRow = {
@@ -26,6 +26,7 @@ type ProfileRow = {
   student_status?: string | null;
   driver_status?: string | null;
   role_flags?: string[] | null;
+  avatar_key?: string | null;
 };
 
 type SubmissionRow = {
@@ -173,14 +174,58 @@ export default function ProfilePage() {
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editFaculty, setEditFaculty] = useState("");
-  const [editYear, setEditYear] = useState("");
-  const [editPhone, setEditPhone] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editSuccess, setEditSuccess] = useState<string | null>(null);
   const [generatedObjectKey, setGeneratedObjectKey] = useState<string | null>(
     null,
   );
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (profile?.avatar_key) {
+      void getAvatarUrl(profile.avatar_key).then((url) => {
+        if (active) setAvatarUrl(url);
+      });
+    } else {
+      setAvatarUrl(null);
+    }
+    return () => {
+      active = false;
+    };
+  }, [profile?.avatar_key]);
+
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !userId) return;
+    if (!file.type.startsWith("image/")) {
+      setAvatarError("اختار صورة (JPG أو PNG).");
+      return;
+    }
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const key = await uploadAvatar(file, userId);
+      const db = getDb();
+      if (!db) throw new Error("no_db");
+      const { data, error } = await db
+        .from("user_profiles")
+        .update({ avatar_key: key })
+        .eq("user_id", userId)
+        .select("user_id");
+      if (error || !data || data.length === 0) throw new Error("save_failed");
+      setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
+    } catch {
+      setAvatarError("مش قادرين نرفع الصورة دلوقتي. جرّب تاني.");
+    } finally {
+      setAvatarBusy(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -619,10 +664,6 @@ export default function ProfilePage() {
 
   const openEditor = () => {
     setEditFaculty(profile?.faculty ?? "");
-    setEditYear(
-      profile?.graduation_year ? String(profile.graduation_year) : "",
-    );
-    setEditPhone(profile?.phone_e164 ?? "");
     setEditError(null);
     setEditSuccess(null);
     setEditing(true);
@@ -631,30 +672,9 @@ export default function ProfilePage() {
   const saveProfileEdits = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!userId) return;
-    const year = editYear.trim() ? Number(editYear) : null;
-    if (
-      year !== null &&
-      (!Number.isFinite(year) || year < 2020 || year > 2035)
-    ) {
-      setEditError("سنة التخرج مش مظبوطة.");
-      return;
-    }
-    // Round 16: faculty and phone_e164 are NOT NULL in the DB — the old
-    // code sent null when the fields were cleared, so the update failed
-    // with a generic error. Validate here, and normalize the phone to
-    // +20 + 10 digits (same rule as onboarding).
     const cleanFaculty = editFaculty.trim();
     if (!cleanFaculty) {
       setEditError("الكلية مطلوبة — اختار كليتك قبل الحفظ.");
-      return;
-    }
-    const compactPhone = editPhone.trim().replace(/[\s()-]/g, "");
-    const localPhone = compactPhone.startsWith("+20")
-      ? compactPhone.slice(3)
-      : compactPhone;
-    const normalizedPhone = `+20${localPhone.replace(/^0/, "")}`;
-    if (!/^\+20[0-9]{10}$/.test(normalizedPhone)) {
-      setEditError("اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).");
       return;
     }
     setSavingEdit(true);
@@ -662,11 +682,7 @@ export default function ProfilePage() {
     try {
       const db = getDb();
       if (!db) throw new Error("preview");
-      const updates = {
-        faculty: cleanFaculty,
-        graduation_year: year,
-        phone_e164: normalizedPhone,
-      };
+      const updates = { faculty: cleanFaculty };
       const { data, error } = await db
         .from("user_profiles")
         .update(updates)
@@ -706,7 +722,6 @@ export default function ProfilePage() {
 
   const displayName =
     profile.full_name ?? profile.name ?? "طالب في FareShare";
-  const rating = profile.rating ?? profile.rating_avg;
   const studentStatus = studentStatusMeta(profile.student_status);
   const driverStatus = driverStatusMeta(profile.driver_status);
   const isAdmin = profile.role_flags?.includes("admin") ?? false;
@@ -736,9 +751,30 @@ export default function ProfilePage() {
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-blue-100 text-2xl font-extrabold text-[#FFB03A]">
-              {displayName.trim().charAt(0) || "ف"}
-            </div>
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={avatarBusy}
+              aria-label="غيّر صورة البروفايل"
+              className="tap relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-2xl font-extrabold text-[#FFB03A] disabled:opacity-60"
+            >
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                displayName.trim().charAt(0) || "ف"
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[10px] font-bold text-white">
+                {avatarBusy ? "..." : "غيّر الصورة"}
+              </span>
+            </button>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleAvatarChange}
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-xl font-extrabold">{displayName}</h2>
@@ -751,29 +787,10 @@ export default function ProfilePage() {
               <p className="text-[#9BAEB3]">
                 {profile.faculty ?? "الكلية مش مضافة"}
               </p>
+              {avatarError ? (
+                <p role="alert" className="mt-1 text-sm text-[#F87171]">{avatarError}</p>
+              ) : null}
             </div>
-          </div>
-
-          <div className="mb-4 flex items-center justify-between rounded-2xl bg-[#232F33] p-4">
-            <div>
-              <p className="text-sm text-[#9BAEB3]">تقييمك من الرحلات</p>
-              <p className="text-xl font-extrabold">
-                {typeof profile.rating_count === "number" &&
-                profile.rating_count > 0 &&
-                typeof rating === "number" &&
-                Number.isFinite(rating)
-                  ? `${rating.toFixed(1)} ★`
-                  : "عضو جديد"}
-              </p>
-            </div>
-            {typeof profile.rating_count === "number" &&
-            profile.rating_count > 0 ? (
-              <span className="text-sm text-[#9BAEB3]">
-                {profile.rating_count} تقييم
-              </span>
-            ) : (
-              <span className="text-sm text-[#9BAEB3]">لسه مفيش تقييمات بعد</span>
-            )}
           </div>
 
           <dl className="space-y-4">
@@ -781,12 +798,6 @@ export default function ProfilePage() {
               <dt className="text-sm text-[#9BAEB3]">الإيميل</dt>
               <dd dir="ltr" className="break-all text-right font-medium">
                 {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-[#9BAEB3]">رقم الموبايل</dt>
-              <dd dir="ltr" className="text-right font-medium">
-                {profile.phone_e164 ?? profile.phone ?? "مش مضاف"}
               </dd>
             </div>
           </dl>
@@ -815,8 +826,8 @@ export default function ProfilePage() {
           </div>
           {!editing ? (
             <p className="text-[#9BAEB3]">
-              حدّث كليتك وسنة تخرجك ورقم موبايلك. الإيميل الجامعي والاسم مش
-              بيتعدّلوا من هنا عشان التوثيق.
+              حدّث كليتك من هنا. الإيميل الجامعي والاسم مش بيتعدّلوا عشان
+              التوثيق، وصورة البروفايل بتتغيّر بالضغط عليها فوق.
             </p>
           ) : (
             <form onSubmit={saveProfileEdits} className="space-y-3">
@@ -840,34 +851,6 @@ export default function ProfilePage() {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                <label htmlFor="edit-year" className="mb-1 block text-sm font-bold">
-                  سنة التخرج
-                </label>
-                <input
-                  id="edit-year"
-                  type="number"
-                  inputMode="numeric"
-                  min={2020}
-                  max={2035}
-                  value={editYear}
-                  onChange={(event) => setEditYear(event.target.value)}
-                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3"
-                />
-              </div>
-              <div>
-                <label htmlFor="edit-phone" className="mb-1 block text-sm font-bold">
-                  رقم الموبايل
-                </label>
-                <input
-                  id="edit-phone"
-                  type="tel"
-                  dir="ltr"
-                  value={editPhone}
-                  onChange={(event) => setEditPhone(event.target.value)}
-                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-right"
-                />
               </div>
               {editError ? (
                 <p role="alert" className="text-[#F87171]">
