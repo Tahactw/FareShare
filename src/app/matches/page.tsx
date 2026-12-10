@@ -719,15 +719,29 @@ type DriverOfferFailureOutcome = 'session' | 'verification' | 'generic';
 // expired session cannot read its own profile row, so a missing row +
 // a live session that is null/different from the mount-time id means
 // the session is gone, while a missing row + the same live id means
-// the row is genuinely unreadable for another reason.
+// the row is genuinely unreadable for another reason. Refinement over
+// PR #70's original oracle (PR #91 pattern): the oracle also reads
+// student_status/driver_status live, so a re-upload after mount (live
+// status pending_review, mount-time snapshot still 'verified') still
+// lands on the verification block instead of the generic. Mount-time
+// profile is only the fallback when the oracle read fails or returns
+// no row with the same live id.
 function classifyDriverOfferFailure(args: {
   oracleReadFailed: boolean;
   oracleRowExists: boolean;
+  oracleStudentVerified: boolean | null;
+  oracleDriverVerified: boolean | null;
   liveSessionUserId: string | null;
   mountUserId: string;
   profileNotVerified: boolean;
 }): DriverOfferFailureOutcome {
-  if (args.oracleReadFailed || args.oracleRowExists) {
+  if (args.oracleRowExists) {
+    return args.oracleStudentVerified === true &&
+      args.oracleDriverVerified === true
+      ? 'generic'
+      : 'verification';
+  }
+  if (args.oracleReadFailed) {
     return args.profileNotVerified ? 'verification' : 'generic';
   }
   if (
@@ -918,11 +932,16 @@ function classifyDriverOfferFailure(args: {
           try {
             const { data: oracle, error: oracleError } = await db
               .from('user_profiles')
-              .select('user_id')
+              .select('user_id,student_status,driver_status')
               .eq('user_id', intent.user_id)
               .maybeSingle();
             const oracleReadFailed = !!oracleError;
             const oracleRowExists = !!oracle;
+            const oracleRow = oracle as {
+              user_id?: string;
+              student_status?: string | null;
+              driver_status?: string | null;
+            } | null;
             const liveSessionUserId =
               oracleReadFailed || oracleRowExists
                 ? null
@@ -930,6 +949,12 @@ function classifyDriverOfferFailure(args: {
             outcome = classifyDriverOfferFailure({
               oracleReadFailed,
               oracleRowExists,
+              oracleStudentVerified: oracleRowExists
+                ? oracleRow?.student_status === 'verified'
+                : null,
+              oracleDriverVerified: oracleRowExists
+                ? oracleRow?.driver_status === 'verified'
+                : null,
               liveSessionUserId,
               mountUserId: intent.user_id,
               profileNotVerified: Boolean(
