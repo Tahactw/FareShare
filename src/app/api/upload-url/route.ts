@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { getServerSession } from "@/lib/server-auth";
+import {
+  getServerSession,
+  verificationKeyReference,
+} from "@/lib/server-auth";
 
 // Round 13: the route used to mint a presigned PUT URL for ANY key matching
 // the pattern, with no session check — anyone could overwrite another
@@ -35,6 +38,17 @@ export async function POST(request: Request) {
   }
   if (match[1] !== session.userId) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  // Never mint a PUT for a key a submission row already references — that
+  // would let the owner overwrite a submitted/approved document after
+  // review (post-approval image swap). Legit callers always generate a
+  // fresh random key per attempt, so this breaks no real flow. Fail OPEN
+  // on "unknown": blocking legit uploads on a transient backend hiccup is
+  // worse than the narrow swap window during that outage. (The delete
+  // route stays fail-closed — deletion is destructive.)
+  const keyReference = await verificationKeyReference(session, key);
+  if (keyReference === "referenced") {
+    return NextResponse.json({ error: "key_referenced" }, { status: 409 });
   }
   const contentType = body?.contentType ?? "image/jpeg";
   if (!ALLOWED_CONTENT_TYPES.has(contentType)) {
