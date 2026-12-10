@@ -177,6 +177,39 @@ export default function OnboardingPage() {
     };
   }, []);
 
+  // PR #56 oracle pattern for the duplicate branch below (same shape as
+  // classifySubmissionInsertConflict in profile/vehicles, PR #80): the
+  // duplicate matcher fires on ANY WRITE_CONFLICT, but the insert can also
+  // fail RLS when the session expired (or the account switched) during the
+  // S3 upload after the live-session check — and then no profile row exists.
+  // Re-read the profile row first: a row proves a real duplicate; no row
+  // means the insert never landed, so split by the live session — the oracle
+  // round-trip just proved the network works, so reading the session here
+  // is safe (not the rejected bare-catch check, PR #52 rule).
+  async function classifyOnboardingDuplicate(
+    userId: string,
+  ): Promise<"duplicate" | "session" | "generic"> {
+    try {
+      const db = getDb();
+      if (!db) return "generic";
+
+      const oracle = await db
+        .from("user_profiles")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (oracle.error) return "generic";
+      if (oracle.data) return "duplicate";
+
+      const live = await getSessionUser();
+      if (!live || live.id !== userId) return "session";
+
+      return "generic";
+    } catch {
+      return "generic";
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -206,6 +239,13 @@ export default function OnboardingPage() {
 
     setSaving(true);
 
+    // Session-strict identity (same pattern as PRs #31-#39): getSessionUser()
+    // reads only the live session (no localStorage fallback) — a stale
+    // stored id/email must never resurrect an expired session. Declared
+    // outside the try so the catch can use userId for the duplicate oracle.
+    let userId: string | null = null;
+    let userEmail: string | null = null;
+
     try {
       if (previewMode) {
         await new Promise<void>((resolve) => {
@@ -222,11 +262,6 @@ export default function OnboardingPage() {
         return;
       }
 
-      // Session-strict identity (same pattern as PRs #31-#39): getSessionUser()
-      // reads only the live session (no localStorage fallback) — a stale
-      // stored id/email must never resurrect an expired session.
-      let userId: string | null = null;
-      let userEmail: string | null = null;
       try {
         const sessionUser = await getSessionUser();
         userId = sessionUser?.id ?? null;
@@ -317,8 +352,27 @@ export default function OnboardingPage() {
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/.test(details)
       ) {
-        setError("الحساب ده عنده بيانات مسجّلة قبل كده. تقدر تكمّل للرئيسية.");
-        setDuplicateProfile(true);
+        // The duplicate branch matches ANY WRITE_CONFLICT, but the profile
+        // insert can also fail RLS when the session expired (or the account
+        // switched) during the S3 upload after the live-session check — and
+        // then no profile row exists at all. Oracle first (PR #56 pattern).
+        let outcome: "duplicate" | "session" | "generic" = "generic";
+        if (userId) {
+          try {
+            outcome = await classifyOnboardingDuplicate(userId);
+          } catch {
+            outcome = "generic";
+          }
+        }
+
+        if (outcome === "duplicate") {
+          setError("الحساب ده عنده بيانات مسجّلة قبل كده. تقدر تكمّل للرئيسية.");
+          setDuplicateProfile(true);
+        } else if (outcome === "session") {
+          setError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+        } else {
+          setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
+        }
       } else {
         setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
       }
