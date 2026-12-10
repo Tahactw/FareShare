@@ -117,8 +117,10 @@ export function useUserRole() {
         setRole(roleFromDriverStatus(loaded.driver_status));
         return true;
       } catch {
-        if (active) setRole("rider");
-        return true;
+        // Never downgrade a resolved role on a failed re-check.
+        // Fall back to rider only before the first role resolves; keep retrying.
+        if (active && cachedRole === null) setRole("rider");
+        return false;
       }
     }
 
