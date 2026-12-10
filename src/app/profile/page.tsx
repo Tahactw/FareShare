@@ -15,7 +15,6 @@ type ProfileRow = {
   name?: string | null;
   full_name?: string | null;
   faculty?: string | null;
-  graduation_year?: number | null;
   email?: string | null;
   university_email?: string | null;
   phone?: string | null;

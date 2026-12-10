@@ -36,7 +36,6 @@ export interface UserProfile {
   phone_e164: string;
   phone_verified?: boolean;
   faculty: string;
-  graduation_year: number | null;
   gender: Gender;
   role_flags: string[];
   student_status: string;
