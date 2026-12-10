@@ -1105,10 +1105,10 @@ export default function TripSummaryPage() {
                   settlement.id ??
                   `${settlement.payer_id}-${settlement.payee_id}-${settlement.status}`;
                 const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
+                // الزر يظهر فقط بعد تسجيل الدفع: pending يعني الدافع لسه ما دفعش، وdisputed فيها مشكلة؛ وفحص 0-row في handleReceived يفضل شبكة أمان.
                 const canConfirm =
                   currentUserId === settlement.payee_id &&
-                  settlement.status !== "settled" &&
-                  settlement.status !== "waived";
+                  settlement.status === "payer_sent";
 
                 return (
                   <article key={key} className="rounded-2xl border border-slate-200 p-4">
