@@ -8,7 +8,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { uploadVerificationFile } from "@/lib/upload";
-import { getDb, getSessionUser, resolveSignedInUserId } from "@/lib/backend";
+import { getAuth, getDb, getSessionUser, resolveSignedInUserId } from "@/lib/backend";
 
 type ProfileRow = {
   id: string;
@@ -428,10 +428,23 @@ export default function ProfilePage() {
     }
   }
 
-  function logout() {
+  async function logout() {
+    // REAL sign-out (bug found by Taha, 2026-12-10: «بعمل تسجيل خروج
+    // والاقيه معملش»): the old handler only cleared localStorage and
+    // navigated — the Better Auth session cookie stayed alive, so the
+    // app still resolved the user as signed in everywhere. Terminate the
+    // session first, then clear local state, then HARD-navigate so every
+    // mounted shell component (BottomNav/HeaderNav role state) re-resolves
+    // as guest instead of holding the stale role.
+    try {
+      await getAuth()?.signOut();
+    } catch {
+      // If the network call fails we still clear local state; the next
+      // session check will show the truth instead of a fake sign-out.
+    }
     window.localStorage.removeItem("fareshare_user_id");
     window.localStorage.removeItem("fareshare_campus_id");
-    router.push("/auth");
+    window.location.assign("/auth");
   }
 
   async function handleUnblock(blockedId: string) {

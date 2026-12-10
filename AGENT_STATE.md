@@ -120,6 +120,11 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 ## Round log
 (append one entry per round: number, time, Gemini claims, real vs false, fixes + commit, verification)
 
+### 2026-12-10 — Sign-out never signed out (Remy, ~09:35 EET)
+- Taha: «بعمل تسجيل خروج والاقيه معملش تسجيل خروج» + screenshots (profile → /auth with the driver BottomNav still rendered). ROOT CAUSE: profile logout() only removed two localStorage keys and router.push('/auth') — it NEVER called auth.signOut(), so the Better Auth session cookie stayed valid and the whole app correctly kept treating him as signed in. (This, not only the stale-id fallback, produced the driver nav on /auth in his earlier screenshot too — both bugs were real.)
+- FIX: logout() now awaits getAuth().signOut(), clears local state, and hard-navigates (window.location.assign('/auth')) so layout-level role state re-resolves as guest instead of lingering. SDK proof against production: signIn → session PRESENT → signOut → session null.
+- Only one logout button exists in the app (profile) — no other site to fix.
+
 ### 2026-12-10 — Guest shell leak fixed: signed-out ≠ app (Remy, ~09:25 EET)
 - Taha screenshot: on /auth while signed out, the BottomNav showed the DRIVER tab set («أرباحي»). Root cause chain: profile sign-out clears fareshare_user_id, but session EXPIRY does not — and resolveSignedInUserId() fell back to the stale stored id whenever no session user was found, so useUserRole resurrected his driver_verified profile for a guest. Fixes: (1) new getLiveSessionUserId() in backend.ts — session-strict, no fallback; useUserRole now uses it (1.5s retry + focus re-check still cover the post-login cookie race). (2) BottomNav renders NOTHING for role guest/loading — no app shell outside the signed-in app, on any page (Taha: «مفيش حساب مسجل يكون التطبيق مختلف تمامًا»). (3) LandingCtas localStorage fallback removed (same resurrection showed «افتح التطبيق» to signed-out visitors) + 1.5s retry added. HeaderNav was already role-correct; it inherits the fixed hook. Data pages keep stored-id reads (RLS gates their data). tsc 0, build 0.
 - Admin-queue fix (below) LIVE-verified in the same window: hint string found in the production admin chunk.
