@@ -765,6 +765,33 @@ export default function TripLobbyPage() {
     setMeetupPickerOpen(true);
   }
 
+type MeetupPointZeroRowOutcome = 'session' | 'generic';
+
+// Pure classifier for the saveMeetupPoint 0-row branch (oracle pattern,
+// PRs #55/#56/#57/#65): a guarded update returns 0 rows with no error
+// when the session expired / the account switched after mount
+// (trips_update_creator USING creator_id = current_auth_user_id() fails)
+// as well as for any other reason the row could not be written. The
+// oracle re-read (id only) plus the live session splits them (PR #56
+// pattern): for a 'matching' trip the oracle row is still readable as
+// anon, so the row's presence alone cannot prove the session is live —
+// only a live session id that is null/different from the mount-time id
+// proves the session is gone (PR #63 lesson, PR #65 fix in this file).
+function classifyMeetupPointZeroRows(args: {
+  oracleReadFailed: boolean;
+  oracleRowExists: boolean;
+  liveSessionUserId: string | null;
+  mountUserId: string;
+}): MeetupPointZeroRowOutcome {
+  if (args.oracleReadFailed) return 'generic';
+  if (
+    args.liveSessionUserId === null ||
+    args.liveSessionUserId !== args.mountUserId
+  )
+    return 'session';
+  return 'generic';
+}
+
   async function saveMeetupPoint(pointId: string) {
     if (!db || meetupSaving || !routeId) return;
     setMeetupSaving(true);
@@ -777,7 +804,37 @@ export default function TripLobbyPage() {
         .eq('id', routeId)
         .select('id');
       if (error) throw error;
-      if (!data || data.length === 0) throw new Error('no row updated');
+      if (!data || data.length === 0) {
+        // 0 rows, no error: either the session expired after mount
+        // (trips_update_creator RLS fails with 0 rows, no error; identity
+        // is mount-only — currentUserId is set once at mount and
+        // fetchLobby never re-resolves it) or the row could not be written
+        // for another reason. Re-read the trip row (id only) as an oracle
+        // (PR #65 pattern) and split by the live session: the oracle query
+        // succeeding proves the network works, so a live-session read is
+        // meaningful here (PR #52 rule — never a bare session check in a
+        // catch, since getSessionUser() returns null on any error).
+        const oracle = await db
+          .from('trips')
+          .select('id')
+          .eq('id', routeId)
+          .maybeSingle();
+        const liveUser = await getSessionUser();
+        if (
+          classifyMeetupPointZeroRows({
+            oracleReadFailed: !!oracle.error,
+            oracleRowExists: !oracle.error && !!oracle.data,
+            liveSessionUserId: liveUser?.id ?? null,
+            mountUserId: currentUserId,
+          }) === 'session'
+        ) {
+          setMeetupMsg(
+            'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
+          );
+          return;
+        }
+        throw new Error('no row updated');
+      }
       setMeetupPickerOpen(false);
       setMeetupMsg('نقطة التجمع اتحدّثت — الكل هيشوف التغيير هنا.');
       await fetchLobby(false);
