@@ -1447,10 +1447,17 @@ function classifyMeetupPointZeroRows(args: {
                   📍 غيّر نقطة التجمع
                 </button>
               )}
-              {meetupMsg ? (
-                <p className="mt-1 text-xs font-semibold text-[#34D399]">{meetupMsg}</p>
-              ) : null}
             </div>
+          ) : null}
+          {/* Outside the matching/locked picker gate: PR #75's status
+              message must stay visible after fetchLobby closes the picker. */}
+          {meetupMsg ? (
+            <p
+              role="alert"
+              className={`mt-1 text-center text-xs font-semibold ${meetupMsg.startsWith('نقطة التجمع اتحدّثت') ? 'text-[#34D399]' : 'text-[#FCA5A5]'}`}
+            >
+              {meetupMsg}
+            </p>
           ) : null}
         </section>
 
