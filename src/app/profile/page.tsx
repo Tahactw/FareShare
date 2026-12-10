@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { uploadVerificationFile } from "@/lib/upload";
+import { deleteVerificationFile, uploadVerificationFile } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 
 type ProfileRow = {
@@ -365,7 +365,9 @@ export default function ProfilePage() {
     setUploadError(null);
     setUploadSuccess(null);
 
-    const objectKey = `verifications/${userId}/student_id-${Date.now()}.jpg`;
+    // Random suffix: two concurrent same-millisecond uploads must never
+    // share a key, or an orphan cleanup could delete the other's live file.
+    const objectKey = `verifications/${userId}/student_id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
 
     // يتتبع مرحلة الفشل حتى لا تكذب رسالة الخطأ: «الصورة نفسها مش اترفعت»
     // صحيحة فقط لو فشل الرفع نفسه، لا بعد نجاحه.
@@ -420,6 +422,9 @@ export default function ProfilePage() {
             subErr.code === "WRITE_CONFLICT" ||
             /duplicate|unique|conflict/i.test(subErr.message ?? "")
           ) {
+            // No submission row references this new key, so the just-uploaded
+            // file is orphaned — clean it up best-effort.
+            void deleteVerificationFile(objectKey);
             setUploadError(
               "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
             );
@@ -479,6 +484,9 @@ export default function ProfilePage() {
           "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
         );
       } else if (stage === "insert") {
+        // The insert failed, so the just-uploaded file is orphaned — clean
+        // it up best-effort (never on profile-stage: the row exists there).
+        void deleteVerificationFile(objectKey);
         setUploadError(
           "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.",
         );

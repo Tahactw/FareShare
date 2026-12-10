@@ -17,7 +17,7 @@ import {
   type Vehicle,
   type VerificationSubmission,
 } from "@/lib/backend";
-import { uploadVerificationFile } from "@/lib/upload";
+import { deleteVerificationFile, uploadVerificationFile } from "@/lib/upload";
 
 type VehicleRow = Pick<
   Vehicle,
@@ -523,7 +523,9 @@ export default function DriverVehiclesPage() {
     setError(null);
     setFeedback(null);
 
-    const objectKey = `verifications/${userId}/${submissionType}-${Date.now()}.jpg`;
+    // Random suffix: two concurrent same-millisecond uploads must never
+    // share a key, or an orphan cleanup could delete the other's live file.
+    const objectKey = `verifications/${userId}/${submissionType}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
 
     let stage: "upload" | "insert" | "profile" = "upload";
 
@@ -595,6 +597,9 @@ export default function DriverVehiclesPage() {
             insErr.code === "WRITE_CONFLICT" ||
             /duplicate|unique|conflict/i.test(insErr.message ?? "")
           ) {
+            // No submission row references this new key, so the just-uploaded
+            // file is orphaned — clean it up best-effort.
+            void deleteVerificationFile(objectKey);
             setError(
               "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
             );
@@ -641,6 +646,11 @@ export default function DriverVehiclesPage() {
           "المستند اترفع واتسجّل للمراجعة، بس معرفناش نحدّث حالة التوثيق. حدّث الصفحة واتأكد — ولو لقيته قيد المراجعة، مفيش حاجة محتاجة منك.",
         );
       } else {
+        if (stage === "insert") {
+          // The insert failed, so the just-uploaded file is orphaned — clean
+          // it up best-effort (never on profile-stage: the row exists there).
+          void deleteVerificationFile(objectKey);
+        }
         setError("مقدرناش نسجّل المستند. جرّب تاني.");
       }
     } finally {
