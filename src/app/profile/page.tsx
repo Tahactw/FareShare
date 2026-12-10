@@ -214,9 +214,11 @@ export default function ProfilePage() {
     try {
       const key = await uploadAvatar(file, userId);
       uploadedKey = key;
+      // Upload succeeded: any failure from here is a save failure, even
+      // if the DB client itself is unavailable.
+      stage = "save";
       const db = getDb();
       if (!db) throw new Error("no_db");
-      stage = "save";
       const { data, error } = await db
         .from("user_profiles")
         .update({ avatar_key: key })
@@ -231,6 +233,9 @@ export default function ProfilePage() {
           .eq("user_id", userId)
           .maybeSingle();
         if (!reRead.error && !reRead.data) {
+          // Keep PR #73's orphan cleanup on this early-return path too
+          // (best-effort: it 401s/403s if the session really is gone).
+          void deleteAvatarFile(key);
           setAvatarError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
           return;
         }
