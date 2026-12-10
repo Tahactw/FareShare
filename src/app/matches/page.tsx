@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Compass, Radar } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-import { getDb } from '@/lib/backend';
+import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 
 type TripMode = 'driver_carpool' | 'rider_split';
@@ -604,6 +604,37 @@ function MatchesContent() {
     }
   }
 
+type DriverOfferFailureOutcome = 'session' | 'verification' | 'generic';
+
+// Pure classifier for the startDriverOffer catch (oracle pattern,
+// PRs #55/#56/#57): the trips insert fails RLS both when the caller is
+// genuinely unverified AND when the session expired after mount (the
+// offer button renders from mount-time role/profile state; useUserRole
+// only re-checks on window focus). The oracle re-read distinguishes
+// them only together with the live session (PR #56 pattern): an
+// expired session cannot read its own profile row, so a missing row +
+// a live session that is null/different from the mount-time id means
+// the session is gone, while a missing row + the same live id means
+// the row is genuinely unreadable for another reason.
+function classifyDriverOfferFailure(args: {
+  oracleReadFailed: boolean;
+  oracleRowExists: boolean;
+  liveSessionUserId: string | null;
+  mountUserId: string;
+  profileNotVerified: boolean;
+}): DriverOfferFailureOutcome {
+  if (args.oracleReadFailed || args.oracleRowExists) {
+    return args.profileNotVerified ? 'verification' : 'generic';
+  }
+  if (
+    args.liveSessionUserId != null &&
+    args.liveSessionUserId === args.mountUserId
+  ) {
+    return args.profileNotVerified ? 'verification' : 'generic';
+  }
+  return 'session';
+}
+
   async function startDriverOffer() {
     if (!intent) {
       return;
@@ -766,14 +797,56 @@ function MatchesContent() {
       );
       if (/already have an active trip/i.test(caughtMessage)) {
         setOfferError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين اعرض واحدة جديدة.');
-      } else if (
-        profile &&
-        (profile.student_status !== "verified" ||
-          profile.driver_status !== "verified")
-      ) {
-        setVerificationBlock(true);
       } else {
-        setOfferError('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
+        // Session-expiry oracle (PR #55/#56 pattern): the offer button
+        // renders from mount-time role/profile state and useUserRole only
+        // re-checks on window focus, so a session expiring while the tab
+        // stays focused and idle leaves the button visible and the trips
+        // insert fails RLS — the stale verified snapshot then skips the
+        // verification branch and the generic lies. Re-read the profile
+        // row first (a successful round-trip proves the network works);
+        // only then split on the live session id. The live-session read
+        // runs only after a successful oracle round-trip that returned no
+        // row — never a bare session check on a network error (PR #52).
+        let outcome: DriverOfferFailureOutcome = 'generic';
+        const db = getDb();
+        if (db) {
+          try {
+            const { data: oracle, error: oracleError } = await db
+              .from('user_profiles')
+              .select('user_id')
+              .eq('user_id', intent.user_id)
+              .maybeSingle();
+            const oracleReadFailed = !!oracleError;
+            const oracleRowExists = !!oracle;
+            const liveSessionUserId =
+              oracleReadFailed || oracleRowExists
+                ? null
+                : await getLiveSessionUserId();
+            outcome = classifyDriverOfferFailure({
+              oracleReadFailed,
+              oracleRowExists,
+              liveSessionUserId,
+              mountUserId: intent.user_id,
+              profileNotVerified: Boolean(
+                profile &&
+                  (profile.student_status !== "verified" ||
+                    profile.driver_status !== "verified"),
+              ),
+            });
+          } catch {
+            outcome = 'generic';
+          }
+        }
+        if (outcome === 'session') {
+          setOfferError(
+            'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
+          );
+        } else if (outcome === 'verification') {
+          setVerificationBlock(true);
+        } else {
+          setOfferError('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
+        }
       }
     } finally {
       setOffering(false);
