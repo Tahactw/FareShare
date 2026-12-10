@@ -1,10 +1,9 @@
 "use client";
 
 import { motion } from "motion/react";
-
-
 import Link from "next/link";
-import { Car, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Car, MapPin, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import { useUserRole } from "@/lib/useUserRole";
@@ -52,15 +51,29 @@ function seatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} مقاعد فاضية`;
 }
 
+function normalizeArabic(value: string): string {
+  return value
+    .replace(/[\u0640\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .trim();
+}
+
 export default function HomePage() {
   const [mode, setMode] = useState<Mode>("ride");
   const { role, profile } = useUserRole();
+  const router = useRouter();
   const [myTrips, setMyTrips] = useState<Trip[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [destinationQuery, setDestinationQuery] = useState("");
+  const [filter, setFilter] = useState<
+    "all" | "rider_split" | "driver_carpool"
+  >("all");
   // Round 19: useUserRole re-loads on every window focus and hands out a
   // NEW profile object each time, which re-ran this effect and forced the
   // mode back to "drive" — yanking a verified driver who had chosen
@@ -175,7 +188,7 @@ export default function HomePage() {
         const filtered = loadedTrips.filter(
           (trip) => !blockedUserIds.has(trip.creator_id),
         );
-        setTrips(filtered.slice(0, 10));
+        setTrips(filtered);
       } catch {
         if (active) {
           setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
@@ -216,7 +229,7 @@ export default function HomePage() {
         const mine = await db
           .from("trips")
           .select(
-            "id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
+            "id,trip_mode,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
           )
           .eq("creator_id", profile.user_id)
           .in("status", ["matching", "locked", "boarding", "in_progress"])
@@ -253,13 +266,25 @@ export default function HomePage() {
     };
   }, [role, profile]);
 
+  const normalizedQuery = normalizeArabic(destinationQuery);
+  const matchingDestinations = DESTINATIONS.filter((destination) =>
+    normalizeArabic(destination).includes(normalizedQuery),
+  );
+  const destinationHref = (destination: string) =>
+    `/commute/new?dest=${encodeURIComponent(destination)}${mode === "drive" ? "&mode=drive" : ""}`;
+  const visibleTrips = trips.filter((trip) => filter === "all" || trip.trip_mode === filter).slice(0, 10);
+
   return (
-    <div className="px-5 pb-28 pt-6 md:pb-8">
+    <div className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
       <section>
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#0A192F]">
+          <MapPin className="h-4 w-4" aria-hidden="true" />
+          <span>من: جامعة هليوبوليس</span>
+        </div>
         <p className="text-sm font-bold text-sky-700">
           أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
         </p>
-        <h1 className="mt-1 text-3xl font-black leading-tight">رايح فين النهارده؟</h1>
+        <h1 className="mt-1 text-[20px] font-bold text-[#0A192F]">رايح فين؟</h1>
         <p className="mt-2 text-sm leading-7 text-slate-600">
           اختار اللي يناسبك، وهنقرّبلك المشاوير اللي على نفس خطك.
         </p>
@@ -273,7 +298,7 @@ export default function HomePage() {
       role !== "loading" &&
       profile?.student_status &&
       profile.student_status !== "verified" ? (
-        <section className="fs-pop-in mt-5 rounded-3xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+        <section className="fs-card fs-pop-in rounded-[16px] border border-sky-200 bg-sky-50 p-5 text-sky-950">
           <p className="font-extrabold">
             {profile.student_status === "pending_review"
               ? "توثيق كارنيهك قيد المراجعة"
@@ -295,7 +320,8 @@ export default function HomePage() {
 
       {role === "driver_verified" ? (
         <section
-          className="fs-pop-in mt-5 rounded-3xl bg-[#3B82F6] p-5 text-white shadow-lg shadow-blue-600/20"
+          className="fs-pop-in rounded-[16px] p-5 text-white shadow-lg shadow-blue-600/20"
+          style={{ background: "var(--fs-brand-grad)" }}
           aria-labelledby="driver-dash-title"
         >
           <div className="flex items-center justify-between gap-3">
@@ -337,7 +363,7 @@ export default function HomePage() {
           </div>
         </section>
       ) : role === "driver_pending" ? (
-        <section className="fs-pop-in mt-5 rounded-3xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
+        <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
             أول ما يتوافق عليه هتتفتح لك لوحة السائق هنا على طول.
@@ -346,16 +372,13 @@ export default function HomePage() {
       ) : null}
 
       {role === "driver_verified" && myTrips.length > 0 ? (
-        <section className="mt-7" aria-labelledby="my-trips-title">
+        <section aria-labelledby="my-trips-title">
           <h2 id="my-trips-title" className="text-xl font-black">
             رحلاتي المعروضة
           </h2>
           <div className="mt-4 space-y-3">
             {myTrips.map((trip) => (
-              <article
-                key={trip.id}
-                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
+              <article key={trip.id} className="fs-card rounded-[16px] p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 className="font-extrabold leading-6 text-slate-950">
@@ -364,14 +387,25 @@ export default function HomePage() {
                     <p className="mt-1 text-xs leading-5 text-slate-500">
                       من نقطة تجمّع الجامعة
                     </p>
+                    {trip.trip_mode === "rider_split" ? (
+                      <span className="fs-badge-verified mt-2 inline-block px-2.5 py-1 text-[11px]">
+                        مجموعة تقاسم — غرفة تجمّع
+                      </span>
+                    ) : (
+                      <span className="mt-2 inline-block rounded-full bg-[#EAF2FE] px-2.5 py-1 text-[11px] font-bold text-[#0B63E5]">
+                        رحلة سائق
+                      </span>
+                    )}
                   </div>
-                  <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
-                    {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
-                    <span className="block text-[10px] font-semibold">للمقعد</span>
-                  </span>
+                  {trip.trip_mode === "rider_split" ? null : (
+                    <span className="fs-price shrink-0 whitespace-nowrap">
+                      {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
+                      <span className="block text-[10px] font-semibold">للمقعد</span>
+                    </span>
+                  )}
                 </div>
                 <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-                  <span className="rounded-full bg-slate-100 px-3 py-1.5">
+                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1.5">
                     {formatDeparture(trip.departure_window_start)}
                   </span>
                   <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
@@ -392,7 +426,7 @@ export default function HomePage() {
 
       {role === "driver_verified" ? (
         <div
-          className="mt-5 grid grid-cols-2 rounded-2xl bg-slate-200/75 p-1"
+          className="grid grid-cols-2 rounded-2xl bg-[var(--fs-surface-alt)] p-1"
           role="group"
           aria-label="نوع المشوار"
         >
@@ -401,7 +435,7 @@ export default function HomePage() {
             aria-pressed={mode === "ride"}
             onClick={() => setMode("ride")}
             className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
-              mode === "ride" ? "text-sky-700" : "text-slate-600"
+              mode === "ride" ? "text-[#0B63E5]" : "text-slate-600"
             }`}
           >
             {mode === "ride" ? (
@@ -418,7 +452,7 @@ export default function HomePage() {
             aria-pressed={mode === "drive"}
             onClick={() => setMode("drive")}
             className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
-              mode === "drive" ? "text-sky-700" : "text-slate-600"
+              mode === "drive" ? "text-[#0B63E5]" : "text-slate-600"
             }`}
           >
             {mode === "drive" ? (
@@ -433,56 +467,100 @@ export default function HomePage() {
         </div>
       ) : null}
 
-      <section className="mt-7" aria-labelledby="destinations-title">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h2 id="destinations-title" className="text-xl font-black">
-              اختار المنطقة
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-slate-500">
-              {mode === "ride"
-                ? "دوس على منطقتك واطلب مكان في مشوار."
-                : "حدد خط سيرك وابدأ مشوار بالكراسي الفاضية."}
-            </p>
-          </div>
-        </div>
+      <section>
+        <div className="fs-search-input">
+          <Search
+            className="h-5 w-5 shrink-0 text-[#0B63E5]"
+            strokeWidth={2}
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={destinationQuery}
+            onChange={(event) => setDestinationQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                const firstDestination = matchingDestinations[0];
 
-        <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2 rounded-2xl bg-[#F6F7F9] px-4 py-3 text-slate-500">
-            <Search className="h-5 w-5 shrink-0 text-[#3B82F6]" strokeWidth={2} />
-            <span className="text-sm font-semibold">رايح فين بعد الجامعة؟</span>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            {DESTINATIONS.map((destination) => (
-              <Link
-                key={destination}
-                // Round 17: keep the driver's mode — a driver tapping a zone
-                // used to land on the ride form instead of the offer form.
-                href={`/commute/new?dest=${encodeURIComponent(destination)}${mode === "drive" ? "&mode=drive" : ""}`}
-                className="tap inline-flex items-center rounded-full border border-sky-100 bg-white px-4 py-2.5 text-sm font-bold text-sky-800 shadow-sm transition hover:border-sky-300 hover:bg-sky-50 active:scale-[0.98]"
-              >
-                {destination}
-              </Link>
-            ))}
-          </div>
+                if (firstDestination) {
+                  router.push(destinationHref(firstDestination));
+                }
+              }
+            }}
+            aria-label="ابحث عن منطقتك"
+            placeholder="رايح فين بعد الجامعة؟"
+            autoComplete="off"
+            className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#0A192F] outline-none placeholder:text-[#64748B]"
+          />
         </div>
+        <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1">
+          {matchingDestinations.map((destination) => (
+            <Link
+              key={destination}
+              // Round 17: keep the driver's mode — a driver tapping a zone
+              // used to land on the ride form instead of the offer form.
+              href={destinationHref(destination)}
+              className="fs-chip inline-flex h-9 shrink-0 items-center whitespace-nowrap px-4 py-2 text-[13px]"
+            >
+              {destination}
+            </Link>
+          ))}
+        </div>
+        {matchingDestinations.length === 0 ? (
+          <Link
+            href={mode === "drive" ? "/commute/new?mode=drive" : "/commute/new"}
+            className="mt-2 inline-block text-xs font-bold text-[#0B63E5] underline underline-offset-4"
+          >
+            مش لاقي منطقتك؟ اطلب مشوار
+          </Link>
+        ) : null}
       </section>
 
-      <section className="mt-8" aria-labelledby="live-trips-title">
+      {/* SLOT — DepartureRoomsCard (Dash PR #10) drops in here on rebase. Do NOT call list_open_rooms() from this page (guests get 42501). */}
+
+      <section aria-labelledby="live-trips-title">
         <div className="mb-4 flex items-center justify-between">
           <div>
             <h2 id="live-trips-title" className="text-xl font-black">
-              رحلات متاحة دلوقتي
+              رحلات طالعة دلوقتي
             </h2>
             <p className="mt-1 text-xs text-slate-500">الأقرب في المعاد هيطلع الأول</p>
           </div>
           <Link
             href="/commute/new"
-            className="tap inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#3B82F6] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#2563EB] active:scale-[0.98]"
+            className="tap inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0B63E5] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0954C4] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             مشوار جديد
           </Link>
+        </div>
+
+        <div className="mb-4 flex gap-2">
+          <button
+            type="button"
+            aria-pressed={filter === "all"}
+            onClick={() => setFilter("all")}
+            className={`tap inline-flex items-center px-4 py-2 text-[13px] fs-chip${filter === "all" ? " fs-chip-active" : ""}`}
+          >
+            الكل
+          </button>
+          <button
+            type="button"
+            aria-pressed={filter === "rider_split"}
+            onClick={() => setFilter("rider_split")}
+            className={`tap inline-flex items-center px-4 py-2 text-[13px] fs-chip${filter === "rider_split" ? " fs-chip-active" : ""}`}
+          >
+            تقاسم أوبر
+          </button>
+          <button
+            type="button"
+            aria-pressed={filter === "driver_carpool"}
+            onClick={() => setFilter("driver_carpool")}
+            className={`tap inline-flex items-center px-4 py-2 text-[13px] fs-chip${filter === "driver_carpool" ? " fs-chip-active" : ""}`}
+          >
+            سائق موثّق
+          </button>
         </div>
 
         {previewMode ? (
@@ -501,7 +579,7 @@ export default function HomePage() {
               {[0, 1, 2].map((item) => (
                 <div
                   key={item}
-                  className="animate-pulse rounded-3xl border border-slate-200 bg-white p-5"
+                  className="animate-pulse rounded-[16px] border border-slate-200 bg-white p-5"
                 >
                   <div className="h-5 w-2/3 rounded bg-slate-200" />
                   <div className="mt-4 h-4 w-1/2 rounded bg-slate-100" />
@@ -515,7 +593,7 @@ export default function HomePage() {
           ) : null}
 
           {!loading && error ? (
-            <div className="rounded-3xl border border-red-100 bg-white p-6 text-center">
+            <div className="rounded-[16px] border border-red-100 bg-white p-6 text-center">
               <p className="mt-3 text-sm leading-7 text-red-700">{error}</p>
               <button
                 type="button"
@@ -527,8 +605,8 @@ export default function HomePage() {
             </div>
           ) : null}
 
-          {!loading && !error && trips.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-7 text-center">
+          {!loading && !error && visibleTrips.length === 0 ? (
+            <div className="rounded-[16px] border border-dashed border-slate-300 bg-white p-7 text-center">
               <h3 className="mt-3 font-extrabold">لسه مفيش رحلات مناسبة</h3>
               <p className="mt-2 text-sm leading-7 text-slate-500">
                 {mode === "ride"
@@ -538,14 +616,14 @@ export default function HomePage() {
               <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
                 <Link
                   href="/commute/new"
-                  className="tap rounded-2xl bg-[#3B82F6] px-5 py-2.5 text-sm font-bold text-white"
+                  className="tap rounded-xl bg-[#0B63E5] px-5 py-2.5 text-sm font-bold text-white"
                 >
                   أضف طلب رحلة
                 </Link>
                 {role === "driver_verified" ? (
                   <Link
                     href="/commute/new?mode=drive"
-                    className="tap rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700"
+                    className="tap rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700"
                   >
                     أنشئ رحلة كسائق
                   </Link>
@@ -554,13 +632,10 @@ export default function HomePage() {
             </div>
           ) : null}
 
-          {!loading && !error && trips.length > 0 ? (
+          {!loading && !error && visibleTrips.length > 0 ? (
             <div className="space-y-3">
-              {trips.map((trip) => (
-                <article
-                  key={trip.id}
-                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
+              {visibleTrips.map((trip) => (
+                <article key={trip.id} className="fs-card rounded-[16px] p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="font-extrabold leading-6 text-slate-950">
@@ -570,17 +645,17 @@ export default function HomePage() {
                         من نقطة تجمّع الجامعة
                       </p>
                       {trip.trip_mode === "rider_split" ? (
-                        <span className="mt-2 inline-block rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700">
+                        <span className="fs-badge-verified mt-2 inline-block px-2.5 py-1 text-[11px]">
                           مجموعة تقاسم — غرفة تجمّع
                         </span>
                       ) : (
-                        <span className="mt-2 inline-block rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-700">
+                        <span className="mt-2 inline-block rounded-full bg-[#EAF2FE] px-2.5 py-1 text-[11px] font-bold text-[#0B63E5]">
                           رحلة سائق
                         </span>
                       )}
                     </div>
                     {trip.trip_mode === "rider_split" ? null : (
-                      <span className="shrink-0 rounded-xl bg-sky-50 px-3 py-2 text-sm font-black text-sky-700">
+                      <span className="fs-price shrink-0 whitespace-nowrap">
                         {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
                         <span className="block text-[10px] font-semibold">للمقعد</span>
                       </span>
@@ -588,7 +663,7 @@ export default function HomePage() {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-                    <span className="rounded-full bg-slate-100 px-3 py-1.5">
+                    <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1.5">
                       {formatDeparture(trip.departure_window_start)}
                     </span>
                     <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
@@ -610,5 +685,4 @@ export default function HomePage() {
       </section>
     </div>
   );
-
 }

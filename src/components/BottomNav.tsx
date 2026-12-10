@@ -38,7 +38,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[430px] border-t border-[var(--fs-border)] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       aria-label="التنقل الرئيسي"
     >
       <div className="grid grid-cols-4 px-1 pt-1">
@@ -51,12 +51,13 @@ export default function BottomNav() {
                 key={href + label}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className="tap relative flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold text-sky-700"
+                className="tap relative flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold text-[#0B63E5]"
               >
                 <motion.span
                   whileTap={{ scale: 0.88 }}
                   transition={{ type: "spring", stiffness: 500, damping: 22 }}
-                  className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#3B82F6] to-[#8B5CF6] text-white shadow-lg shadow-blue-600/35 ring-4 ring-white"
+                  className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-lg shadow-[#0B63E5]/35 ring-4 ring-white"
+                  style={{ background: "var(--fs-brand-grad)" }}
                 >
                   <Plus className="h-6 w-6" strokeWidth={2.4} />
                 </motion.span>
@@ -70,14 +71,14 @@ export default function BottomNav() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`tap relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold transition-colors ${
-                active ? "text-sky-700" : "text-slate-600"
+                active ? "text-[#0B63E5]" : "text-slate-600"
               }`}
             >
               {active ? (
                 <motion.span
                   layoutId="bottomNavPill"
                   transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  className="absolute inset-0 rounded-xl bg-sky-50"
+                  className="absolute inset-0 rounded-xl bg-[#EAF2FE]"
                 />
               ) : null}
               <Icon className="relative h-5 w-5" strokeWidth={2} />

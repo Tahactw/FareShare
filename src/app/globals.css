@@ -159,6 +159,44 @@ body { background: var(--fs-bg); color: var(--fs-text); }
     color: var(--fs-navy);
     font-variant-numeric: tabular-nums;
   }
+  .fs-ride-card {
+    background: var(--fs-surface);
+    border: 1px solid var(--fs-border);
+    border-radius: var(--fs-radius-card);
+    box-shadow: var(--fs-shadow-card);
+  }
+  .fs-ride-card:active {
+    transform: scale(0.99);
+    transition: transform 150ms ease;
+  }
+  .fs-search-input {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    border-radius: var(--fs-radius-input);
+    padding: 0 14px;
+    background: var(--fs-surface);
+    border: 1px solid var(--fs-border);
+    font-size: 15px;
+    color: var(--fs-navy);
+  }
+  .fs-search-input:focus-within {
+    border-color: var(--fs-border-focus);
+    box-shadow: var(--fs-shadow-focus);
+  }
+  .fs-search-input input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    font-size: 15px;
+    color: var(--fs-navy);
+  }
+  .fs-search-input input::placeholder {
+    color: var(--fs-text-subtle);
+  }
 }
 
 /*

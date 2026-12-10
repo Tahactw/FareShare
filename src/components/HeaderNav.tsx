@@ -50,7 +50,7 @@ export default function HeaderNav() {
         <Link
           key={href + label}
           href={href}
-          className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-sky-50 hover:text-sky-700"
+          className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-[#EAF2FE] hover:text-[#0B63E5]"
         >
           {label}
         </Link>
