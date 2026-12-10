@@ -75,7 +75,7 @@ export default function RootLayout({
             </div>
           </header>
 
-          <main id="app-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-10">
+          <main id="app-scroll" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-10">
             <Suspense
               fallback={
                 <div className="flex min-h-[50svh] items-center justify-center" aria-label="بنحمّل الصفحة">

@@ -355,10 +355,26 @@ input, textarea, select { color-scheme: dark; }
   .fs-logo-svg { transition: none; }
 }
 
+/* App shell scroller: no visible scrollbars (Taha, 2026-12-10: «بقى
+   بيتنطنوا السكرول بارات الاثنين» — overlay bars flashing on the internal
+   scroller). The window itself never scrolls. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+#app-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#app-scroll::-webkit-scrollbar {
+  display: none;
+}
+
 /* ——— Sonar search (Taha, 2026-12-10: SHAREit-style device search) ——— */
 .fs-radar {
   position: relative;
-  width: min(92vw, 400px);
+  width: min(92vw, 400px, 54svh);
   aspect-ratio: 1;
   margin-inline: auto;
 }
