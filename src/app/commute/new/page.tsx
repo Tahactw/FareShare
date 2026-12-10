@@ -671,7 +671,9 @@ export default function NewCommutePage() {
         code === "23505" ||
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message);
-      if (/already have an active trip/i.test(message)) {
+      if (/gender policy does not match/i.test(message)) {
+        setError('مينفعش تعمل رحلة للنوع التاني بس — اختار «مفيش تفضيل» أو نوعك إنت.');
+      } else if (/already have an active trip/i.test(message)) {
         setError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين اعمل واحدة جديدة.');
       } else if (isConflict && isDriverOffer) {
         if (activeUserId) {
@@ -1030,8 +1032,12 @@ export default function NewCommutePage() {
                 className="min-h-[60px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-[#FFB03A]"
               >
                 <option value="any">مفيش تفضيل</option>
-                <option value="female_only">ستات بس</option>
-                <option value="male_only">رجالة بس</option>
+                {profile?.gender === 'female' ? (
+                  <option value="female_only">بنات بس</option>
+                ) : null}
+                {profile?.gender === 'male' ? (
+                  <option value="male_only">ولاد بس</option>
+                ) : null}
               </select>
             </div>
           </section>
