@@ -658,14 +658,27 @@ export default function TripLobbyPage() {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
+      const genderPolicy = trip ? asText(asRecord(trip).gender_policy) : '';
+      const genderPolicyMessage =
+        genderPolicy === 'female_only'
+          ? 'الرحلة دي ستات بس، فمش هينفع تنضم ليها.'
+          : genderPolicy === 'male_only'
+            ? 'الرحلة دي رجالة بس، فمش هينفع تنضم ليها.'
+            : 'الرحلة دي مخصصة لنوع معيّن، فمش هينفع تنضم ليها.';
       setJoinError(
-        /not verified|temporarily restricted/i.test(message)
-          ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
-          : /no longer accepting|Insufficient seats/i.test(message)
-            ? 'الرحلة دي اكتملت أو قفلت خلاص.'
-            : /departure window has ended/i.test(message)
-              ? 'وقت حجز المشوار ده خلص.'
-            : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
+        /Unauthorized/i.test(message)
+          ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
+          : /not verified|temporarily restricted/i.test(message)
+            ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
+            : /no longer accepting|Insufficient seats/i.test(message)
+              ? 'الرحلة دي اكتملت أو قفلت خلاص.'
+              : /departure window has ended/i.test(message)
+                ? 'وقت حجز المشوار ده خلص.'
+                : /restricted by gender policy/i.test(message)
+                  ? genderPolicyMessage
+                  : /blocked user/i.test(message)
+                    ? 'فيه حظر بينك وبين صاحب الرحلة، فمش هينفع تنضم ليها.'
+                    : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
       );
     } finally {
       setJoining(false);
