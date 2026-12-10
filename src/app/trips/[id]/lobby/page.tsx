@@ -616,6 +616,16 @@ export default function TripLobbyPage() {
             (errorCode === 'PGRST116' || /trip not found/i.test(errorMessage))
           ) {
             setError('ممكن الرحلة تكون اتلغت أو اللينك مش صح.');
+          } else if (
+            !tripLoadedRef.current &&
+            /fetch|network|failed to fetch/i.test(`${errorCode} ${errorMessage}`)
+          ) {
+            // First load displayed nothing, so the refresh message's
+            // «بنعرض آخر بيانات وصلتنا» clause is false here. The 2s poll keeps
+            // auto-retrying, so «هنحاول تاني تلقائيًا» stays true.
+            setError(
+              'مش قادرين نحمّل بيانات الرحلة — اتأكد من النت وهنحاول تاني تلقائيًا.',
+            );
           } else {
             setError(
               'مش قادرين نحدّث بيانات الرحلة دلوقتي. بنعرض آخر بيانات وصلتنا وهنحاول تاني تلقائيًا.',
