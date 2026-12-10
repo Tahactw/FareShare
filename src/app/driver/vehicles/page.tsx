@@ -40,11 +40,6 @@ type SubmissionRow = Pick<
   created_at?: string | null;
 };
 
-type PayoutProfile = Pick<
-  UserProfile,
-  "instapay_handle" | "wallet_phone" | "driver_status"
->;
-
 type Identity = {
   userId: string | null;
   campusId: string | null;
@@ -197,10 +192,7 @@ export default function DriverVehiclesPage() {
   const [form, setForm] = useState<VehicleForm>(createEmptyVehicleForm);
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [savingVehicle, setSavingVehicle] = useState(false);
-  const [instapayHandle, setInstapayHandle] = useState("");
-  const [walletPhone, setWalletPhone] = useState("");
   const [driverStatus, setDriverStatus] = useState("");
-  const [savingPayout, setSavingPayout] = useState(false);
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -226,8 +218,6 @@ export default function DriverVehiclesPage() {
       setIsPreview(true);
       setVehicle(MOCK_VEHICLE);
       setSubmissions(MOCK_SUBMISSIONS);
-      setInstapayHandle("@fareshare.driver");
-      setWalletPhone("01000000000");
       setDriverStatus("pending_review");
       setLoading(false);
       return;
@@ -262,7 +252,7 @@ export default function DriverVehiclesPage() {
             .order("created_at", { ascending: false }),
           db
             .from("user_profiles")
-            .select("instapay_handle,wallet_phone,driver_status")
+            .select("driver_status")
             .eq("user_id", liveUserId)
             .maybeSingle(),
         ]);
@@ -278,9 +268,10 @@ export default function DriverVehiclesPage() {
         (submissionsResult.data ?? []) as unknown as SubmissionRow[],
       );
 
-      const profile = profileResult.data as unknown as PayoutProfile | null;
-      setInstapayHandle(profile?.instapay_handle ?? "");
-      setWalletPhone(profile?.wallet_phone ?? "");
+      const profile = profileResult.data as unknown as Pick<
+        UserProfile,
+        "driver_status"
+      > | null;
       setDriverStatus(profile?.driver_status ?? "");
     } catch (caughtError) {
       console.error(caughtError);
@@ -491,70 +482,6 @@ export default function DriverVehiclesPage() {
       }
     } finally {
       setSavingVehicle(false);
-    }
-  }
-
-  async function handleSavePayout(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!userId) return;
-
-    if (!instapayHandle.trim() && !walletPhone.trim()) {
-      setError("اكتب InstaPay أو رقم المحفظة عشان نعرف نبعتلك الفلوس فين.");
-      return;
-    }
-
-    setSavingPayout(true);
-    setError(null);
-    setFeedback(null);
-
-    try {
-      if (!isPreview) {
-        const db = getDb();
-        if (!db) throw new Error("Database unavailable");
-
-        const result = await db
-          .from("user_profiles")
-          .update({
-            instapay_handle: instapayHandle.trim() || null,
-            wallet_phone: walletPhone.trim() || null,
-          })
-          .eq("user_id", userId)
-          .select("user_id");
-
-        if (result.error) throw result.error;
-        if (!result.data || result.data.length !== 1) {
-          // صفر صفوف من غير خطأ معناه إن RLS منع التعديل (الجلسة انتهت أو
-          // الحساب اتغيّر) أو إن صف التعريف مش موجود؛ إعادة القراءة وفحص
-          // الجلسة الحية بيفرّقوا بينهم، وقراءة الجلسة آمنة هنا لأن طلبات
-          // السيرفر نجحت للتو.
-          const reRead = await db
-            .from("user_profiles")
-            .select("user_id")
-            .eq("user_id", userId)
-            .maybeSingle();
-          if (!reRead.error && !reRead.data) {
-            const live = await getSessionUser();
-            if (!live || live.id !== userId) {
-              setError(
-                "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-              );
-              return;
-            }
-            setError(
-              "محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.",
-            );
-            return;
-          }
-          throw new Error("payout profile row did not change");
-        }
-      }
-
-      setFeedback("اتحفظت بيانات استلام الفلوس.");
-    } catch (caughtError) {
-      console.error(caughtError);
-      setError("بيانات الاستلام مااتحفظتش. جرّب تاني.");
-    } finally {
-      setSavingPayout(false);
     }
   }
 
