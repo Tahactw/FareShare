@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import BottomNav from "@/components/BottomNav";
-import LogoMark from "@/components/LogoMark";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
@@ -25,6 +24,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
+      { url: "/icons/logo.svg", type: "image/svg+xml" },
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
     ],
@@ -55,10 +55,11 @@ export default function RootLayout({
                 className="tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <LogoMark
-                  variant="scroll"
-                  zoom={2.2}
-                  className="h-12 w-12 shrink-0 rounded-[14px] bg-[#F2F6F7]"
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/logo.svg"
+                  alt=""
+                  className="h-12 w-12 shrink-0 rounded-[14px]"
                 />
               </Link>
               <HeaderNav />
@@ -72,10 +73,11 @@ export default function RootLayout({
             <Suspense
               fallback={
                 <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
-                  <LogoMark
-                    variant="still"
-                    zoom={1.7}
-                    className="h-20 w-20 rounded-[24px] bg-[#F2F6F7]"
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/icons/logo.svg"
+                    alt=""
+                    className="h-20 w-20 rounded-[24px]"
                   />
                 </div>
               }
