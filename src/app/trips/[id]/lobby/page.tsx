@@ -691,8 +691,12 @@ export default function TripLobbyPage() {
       setMeetupMsg('معرفناش نحمّل نقاط التجمع. جرّب تاني.');
       return;
     }
+    // Taha's order (2026-12-10), Arabic points only.
+    const order = ['الكافتيريا', 'بوابة 3', 'بوابة 1', 'هندسة', 'صيدلة', 'بزنس', 'علاج'];
     setMeetupOptions(
-      data as unknown as Array<{ id: string; name: string; landmark_hint: string }>,
+      (data as unknown as Array<{ id: string; name: string; landmark_hint: string }>).sort(
+        (a, b) => order.indexOf(a.name) - order.indexOf(b.name),
+      ),
     );
     setMeetupPickerOpen(true);
   }
