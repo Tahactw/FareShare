@@ -10,6 +10,14 @@ export default function BottomNav() {
   const { role } = useUserRole();
   const pathname = usePathname();
 
+  // Guests get NO app shell (Taha, 2026-12-10: «مفيش حساب مسجل يكون التطبيق
+  // مختلف تمامًا»): the bottom navigation exists only inside the signed-in
+  // app. While the role resolves we render nothing rather than flashing a
+  // default tab set.
+  if (role === "guest" || role === "loading") {
+    return null;
+  }
+
   // Driver-only items appear solely for verified drivers. While the role is
   // still loading we render the rider set, so driver surfaces never flash
   // in front of a regular student.

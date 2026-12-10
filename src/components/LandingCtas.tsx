@@ -20,34 +20,26 @@ export default function LandingCtas({
     let active = true;
 
     async function check() {
-      // Round 17: check the live session FIRST — a stale fareshare_user_id
-      // in localStorage used to show "افتح التطبيق" to a signed-out user.
+      // Session is the only truth (2026-12-10): the old localStorage
+      // fallback showed «افتح التطبيق» to signed-out visitors whose
+      // browser still held a stale fareshare_user_id.
       try {
         const sessionUser = await getSessionUser();
-        if (sessionUser?.id) {
-          if (active) setSignedIn(true);
-          return;
-        }
-      } catch {
-        // fall through to the stored-id check
-      }
-
-      let hasLocalUser = false;
-      try {
-        hasLocalUser = Boolean(window.localStorage.getItem("fareshare_user_id"));
-      } catch {
-        hasLocalUser = false;
-      }
-
-      if (hasLocalUser) {
-        if (active) setSignedIn(true);
+        if (active) setSignedIn(Boolean(sessionUser?.id));
         return;
+      } catch {
+        if (active) setSignedIn(false);
       }
-
-      if (active) setSignedIn(false);
     }
 
     void check();
+
+    // Post-login race guard: the session cookie can settle a beat after
+    // the redirect lands here — one idempotent re-check shortly after
+    // mount, mirroring useUserRole.
+    const retry = window.setTimeout(() => {
+      void check();
+    }, 1500);
 
     const onFocus = () => {
       void check();
@@ -56,6 +48,7 @@ export default function LandingCtas({
 
     return () => {
       active = false;
+      window.clearTimeout(retry);
       window.removeEventListener("focus", onFocus);
     };
   }, []);

@@ -156,7 +156,7 @@ export default function AdminVerificationsPage() {
       const { data: queueData, error: queueError } = await db
         .from("verification_submissions")
         .select(
-          "*, user_profiles(full_name, faculty, university_email)",
+          "*, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
         )
         .eq("status", "pending")
         .order("created_at", { ascending: true });

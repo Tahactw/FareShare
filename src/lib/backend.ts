@@ -293,6 +293,20 @@ export async function getSessionUser(): Promise<SessionUser | null> {
  * empty or wrong fareshare_user_id). When the session yields an id, sync
  * localStorage so the older fallback reads stay consistent.
  */
+/**
+ * Session-strict user id: returns the LIVE session's user id or null.
+ * NO localStorage fallback — a stale stored id must never resurrect a
+ * signed-out (or session-expired) user in role/shell UI (Taha's report,
+ * 2026-12-10: driver BottomNav «أرباحي» rendered for a signed-out visitor
+ * on /auth because resolveSignedInUserId fell back to the stored id).
+ * Role UI re-checks on focus + shortly after mount, so the post-login
+ * cookie-settling race is still covered.
+ */
+export async function getLiveSessionUserId(): Promise<string | null> {
+  const sessionUser = await getSessionUser();
+  return sessionUser?.id ?? null;
+}
+
 export async function resolveSignedInUserId(): Promise<string | null> {
   try {
     const sessionUser = await getSessionUser();

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getDb, resolveSignedInUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId } from "@/lib/backend";
 
 export type UserRole =
   | "loading"
@@ -49,10 +49,12 @@ export function useUserRole() {
     async function load() {
       const db = getDb();
 
-      // Round 17: resolve the id from the live session first — localStorage
-      // alone goes stale (account switch / cleared storage) and used to make
-      // a signed-in verified driver look like a guest.
-      const storedUserId = await resolveSignedInUserId();
+      // Session-strict (2026-12-10): role/shell UI must reflect the LIVE
+      // session only. The old localStorage fallback resurrected a
+      // signed-out admin's driver role on guest pages («أرباحي» visible
+      // on /auth while signed out). Data pages keep their own stored-id
+      // reads — RLS gates their data — but identity display is session-only.
+      const storedUserId = await getLiveSessionUserId();
 
       if (!db || !storedUserId) {
         if (active) {
