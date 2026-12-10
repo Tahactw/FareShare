@@ -321,11 +321,27 @@ export default function OnboardingPage() {
         return;
       }
 
-      await db
+      // The done screen promises "pending activation" — only true if this
+      // flip landed. The submission IS in the admin queue, so the request
+      // will still be reviewed; but without the flip the home gate tells
+      // the user to upload their ID again, contradicting the done screen.
+      // Capture the result and check the row count (a resolved network
+      // failure or an expired session returns 0 rows with no throw —
+      // PR #96 finding), and on failure show the profile page's wording
+      // for this exact flip instead of the false done screen.
+      const { data: statusRows, error: statusError } = await db
         .from("user_profiles")
         .update({ student_status: "pending_review" })
         .eq("user_id", userId)
         .select("user_id");
+
+      if (statusError || !statusRows || statusRows.length === 0) {
+        setError(
+          "الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.",
+        );
+        setSaving(false);
+        return;
+      }
 
       try {
         window.localStorage.setItem("fareshare_campus_id", campus.id);
