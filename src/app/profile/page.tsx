@@ -174,6 +174,7 @@ export default function ProfilePage() {
   const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [editFaculty, setEditFaculty] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [editSuccess, setEditSuccess] = useState<string | null>(null);
@@ -664,6 +665,7 @@ export default function ProfilePage() {
 
   const openEditor = () => {
     setEditFaculty(profile?.faculty ?? "");
+    setEditPhone(profile?.phone_e164 ?? "");
     setEditError(null);
     setEditSuccess(null);
     setEditing(true);
@@ -677,12 +679,27 @@ export default function ProfilePage() {
       setEditError("الكلية مطلوبة — اختار كليتك قبل الحفظ.");
       return;
     }
+    // Phone is optional (Taha, 2026-12-10) and private: profile rows are
+    // own-or-admin under RLS and no RPC/embed exposes phone_e164, so boys
+    // can never see girls' numbers anywhere in the app.
+    const compactPhone = editPhone.trim().replace(/[\s()-]/g, "");
+    let normalizedPhone: string | null = null;
+    if (compactPhone) {
+      const localPhone = compactPhone.startsWith("+20")
+        ? compactPhone.slice(3)
+        : compactPhone;
+      normalizedPhone = `+20${localPhone.replace(/^0/, "")}`;
+      if (!/^\+20[0-9]{10}$/.test(normalizedPhone)) {
+        setEditError("اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01) أو سيبه فاضي.");
+        return;
+      }
+    }
     setSavingEdit(true);
     setEditError(null);
     try {
       const db = getDb();
       if (!db) throw new Error("preview");
-      const updates = { faculty: cleanFaculty };
+      const updates = { faculty: cleanFaculty, phone_e164: normalizedPhone };
       const { data, error } = await db
         .from("user_profiles")
         .update(updates)
@@ -800,6 +817,12 @@ export default function ProfilePage() {
                 {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
               </dd>
             </div>
+            <div>
+              <dt className="text-sm text-[#9BAEB3]">رقم الموبايل (خاص، محدش بيشوفه غيرك)</dt>
+              <dd dir="ltr" className="text-right font-medium">
+                {profile.phone_e164 ?? "مش مضاف"}
+              </dd>
+            </div>
           </dl>
         </section>
 
@@ -826,8 +849,9 @@ export default function ProfilePage() {
           </div>
           {!editing ? (
             <p className="text-[#9BAEB3]">
-              حدّث كليتك من هنا. الإيميل الجامعي والاسم مش بيتعدّلوا عشان
-              التوثيق، وصورة البروفايل بتتغيّر بالضغط عليها فوق.
+              حدّث كليتك ورقم موبايلك من هنا. الإيميل الجامعي والاسم مش
+              بيتعدّلوا عشان التوثيق، وصورة البروفايل بتتغيّر بالضغط عليها
+              فوق.
             </p>
           ) : (
             <form onSubmit={saveProfileEdits} className="space-y-3">
@@ -851,6 +875,23 @@ export default function ProfilePage() {
                     </option>
                   ))}
                 </select>
+              </div>
+              <div>
+                <label htmlFor="edit-phone" className="mb-1 block text-sm font-bold">
+                  رقم الموبايل (اختياري وخاص)
+                </label>
+                <input
+                  id="edit-phone"
+                  type="tel"
+                  dir="ltr"
+                  placeholder="01xxxxxxxxx"
+                  value={editPhone}
+                  onChange={(event) => setEditPhone(event.target.value)}
+                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-right"
+                />
+                <p className="mt-1 text-xs text-[#9BAEB3]">
+                  رقمك مش بيظهر لأي حد في التطبيق.
+                </p>
               </div>
               {editError ? (
                 <p role="alert" className="text-[#F87171]">
