@@ -712,7 +712,22 @@ function MatchesContent() {
 
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch {
-      setOfferError('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
+      // 2026-12-10: the driver_carpool trips insert RLS requires BOTH
+      // current_user_is_verified() AND driver_status='verified' (migration
+      // 20261210010000), while the offer UI is gated only on
+      // role==='driver_verified', derived from driver_status alone. A verified
+      // driver who re-uploaded their student ID (student_status='pending_review',
+      // driver_status still 'verified') reaches this RLS-denied insert; PostgREST
+      // gives no distinguishable message, so interpret with the loaded profile.
+      if (
+        profile &&
+        (profile.student_status !== "verified" ||
+          profile.driver_status !== "verified")
+      ) {
+        setVerificationBlock(true);
+      } else {
+        setOfferError('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
+      }
     } finally {
       setOffering(false);
     }
