@@ -390,6 +390,9 @@ export default function NewCommutePage() {
     // path from the rider (trips-insert) path when classifying a
     // WRITE_CONFLICT — see the catch below.
     const isDriverOffer = role === 'driver_verified' && mode === 'driver_carpool';
+    // undefined = القراءة الحية لم تتم أو فشلت ونرجع لبروفايل التحميل؛
+    // null = القراءة نجحت ومفيش صف؛ string = قيمة student_status الحية.
+    let liveStudentStatus: string | null | undefined;
 
     try {
       // Validate EVERYTHING first — guests must see Arabic validation
@@ -472,10 +475,25 @@ export default function NewCommutePage() {
       // carpool keep the intent flow below (it collects vehicle + price
       // on /matches, which this form does not).
       if (!isDriverOffer) {
-        if (profile && profile.student_status !== 'verified') {
-          setError(
-            'لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.',
-          );
+        // حالة التوثيق ممكن تتغيّر والفورم مفتوحة، فاقرأها تاني لحظة الإرسال.
+        if (db && activeUserId) {
+          try {
+            const { data, error } = await db
+              .from('user_profiles')
+              .select('student_status')
+              .eq('user_id', activeUserId)
+              .maybeSingle();
+            if (!error) {
+              liveStudentStatus = (data as { student_status?: string | null } | null)?.student_status ?? null;
+            }
+          } catch {
+            // Live read failed — fall back to the mount-time profile below.
+          }
+        }
+
+        const effectiveStatus = liveStudentStatus !== undefined ? liveStudentStatus : (profile?.student_status ?? null);
+        if (effectiveStatus !== null && effectiveStatus !== 'verified') {
+          setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
           return;
         }
 
@@ -676,17 +694,26 @@ export default function NewCommutePage() {
         }
         setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
       } else if (isConflict) {
-        // Rider path: no intent exists to duplicate — the trips insert was
-        // rejected because the server does not see a verified student
-        // (no profile row, or student_status flipped after the page
-        // loaded). Reuse the two existing messages from this same file:
-        // profile seen at mount -> verification message (same copy as the
-        // rider pre-check); profile null -> onboarding message (same copy
-        // as the !campusId || !activeUserId guard).
-        if (profile) {
-          setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
-        } else {
+        // تعارض الراكب هنا RLS مش duplicate (مفيش intent يتكرر في المسار ده
+        // ولا unique قابل للوصول على trips): صنّفه بالحالة الحية اللي اتقريت
+        // لحظة الإرسال، ولو قراءتها فشلت استخدم لقطة التحميل.
+        if (liveStudentStatus === undefined) {
+          if (profile) {
+            setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
+          } else {
+            setError('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
+          }
+        } else if (liveStudentStatus === null) {
           setError('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
+        } else if (liveStudentStatus === 'verified') {
+          // التوثيق الحي سليم؛ يبقى انتهاء الجلسة أو تبديل الحساب لحظة الحفظ.
+          setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+        } else if (liveStudentStatus === 'suspended') {
+          // التعليق مالوش علاج بإعادة رفع مستند التوثيق.
+          setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
+        } else {
+          // pending_review أو unverified أو rejected: المستخدم غير موثّق حاليًا.
+          setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
         }
       } else {
         setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
