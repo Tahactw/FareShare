@@ -690,9 +690,30 @@ export default function NewCommutePage() {
       } else if (isConflict && isDriverOffer) {
         if (activeUserId) {
           const found = await loadExistingIntent(activeUserId);
-          if (found) setExistingIntent(found);
+          if (found) {
+            setExistingIntent(found);
+            setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
+          } else {
+            // No searching intent for the live account, so the WRITE_CONFLICT
+            // was not a duplicate: the only other reachable cause is the
+            // user_id FK (live account has no user_profiles row, i.e. the
+            // account switched after mount to an unfinished account). The
+            // oracle is sound here — the partial unique index
+            // idx_one_active_intent_per_user (user_id WHERE status='searching')
+            // matches loadExistingIntent's filter exactly, and the re-read
+            // runs AFTER the failed insert, so a real duplicate would be
+            // found. Clear any stale mount-time intent banner, then split
+            // by live session vs mount-time id (PR #56 pattern).
+            setExistingIntent(null);
+            if (activeUserId !== userId) {
+              setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+            } else {
+              setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
+            }
+          }
+        } else {
+          setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
         }
-        setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
       } else if (isConflict) {
         // تعارض الراكب هنا RLS مش duplicate (مفيش intent يتكرر في المسار ده
         // ولا unique قابل للوصول على trips): صنّفه بالحالة الحية اللي اتقريت
