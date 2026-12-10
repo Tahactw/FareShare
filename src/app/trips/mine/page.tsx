@@ -30,6 +30,7 @@ const chipBase =
 
 function tripStatusMeta(status?: string | null): StatusMeta {
   switch (status) {
+    // "open" is not a real trips.status value — it exists only for the preview fixture below (createPreviewTrips).
     case "open":
       return {
         label: "مفتوحة",
@@ -49,19 +50,16 @@ function tripStatusMeta(status?: string | null): StatusMeta {
         className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "locked":
-    case "confirmed":
       return {
         label: "اتأكدت",
         className: `${chipBase} bg-violet-50 text-[#8B5CF6]`,
       };
     case "in_progress":
-    case "started":
       return {
         label: "جارية دلوقتي",
         className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "completed":
-    case "settled":
       return {
         label: "خلصت",
         className: `${chipBase} bg-green-50 text-[#16A34A]`,
@@ -70,11 +68,6 @@ function tripStatusMeta(status?: string | null): StatusMeta {
       return {
         label: "اتلغت",
         className: `${chipBase} bg-red-50 text-[#F87171]`,
-      };
-    case "draft":
-      return {
-        label: "مسودة",
-        className: `${chipBase} bg-amber-50 text-[#D97706]`,
       };
     default:
       return {
