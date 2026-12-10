@@ -250,10 +250,39 @@ export default function AdminVerificationsPage() {
       // Round 18: verify a row actually changed — without .select() a
       // 0-row update (already reviewed) silently "succeeded" and the code
       // below still flipped the user's status and showed a false success.
+      // A 0-row update has a second cause: the update policy needs a live
+      // admin session, so an expired session (adminId is mount-time state,
+      // no focus re-check) also returns 0 rows with no error — and the old
+      // branch then wrongly dropped a still-pending request from the queue
+      // while claiming it was already reviewed. Re-read the row as an
+      // oracle (same pattern as PRs #55/#56/#57): submissions are never
+      // deleted and a live admin can read any row, so an unreadable row
+      // means the session ended or the account changed.
       if (!reviewedRows || reviewedRows.length === 0) {
-        setItems((current) => current.filter((row) => row.id !== item.id));
-        setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
-        return;
+        const { data: oracleRows, error: oracleError } = await db
+          .from("verification_submissions")
+          .select("id, status")
+          .eq("id", item.id)
+          .limit(1);
+        const oracle =
+          !oracleError && Array.isArray(oracleRows) && oracleRows.length > 0
+            ? (oracleRows[0] as unknown as Pick<QueueItem, "id" | "status">)
+            : null;
+        if (!oracleError && !oracle) {
+          setAdminId("");
+          setNotice("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+          setPhase("denied");
+          return;
+        }
+        if (!oracleError && oracle && oracle.status !== "pending") {
+          setItems((current) => current.filter((row) => row.id !== item.id));
+          setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
+          return;
+        }
+        // Still pending, or the oracle read itself failed: never claim the
+        // request was reviewed — fall through to the generic catch and keep
+        // the item in the queue.
+        throw new Error("verification review matched 0 rows");
       }
 
       if (decision === "approved" && item.submission_type === "student_id") {
@@ -405,6 +434,14 @@ export default function AdminVerificationsPage() {
             <p className="mt-2 text-[#9BAEB3]">
               سجّل الدخول بحساب أدمن عشان تقدر تشوف الطلبات وتراجعها.
             </p>
+            {notice && (
+              <p
+                role="status"
+                className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 font-bold text-[#16A34A]"
+              >
+                {notice}
+              </p>
+            )}
             <div className="space-y-3">
               <button
                 type="button"
