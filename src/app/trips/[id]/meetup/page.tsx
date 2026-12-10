@@ -6,7 +6,7 @@ import { MapPinOff } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { getDb, resolveSignedInUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId } from "@/lib/backend";
 
 type MeetupTrip = {
   id: string;
@@ -40,26 +40,6 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ar-EG", {
   dateStyle: "medium",
   timeStyle: "short",
 });
-
-function readStoredUserId(): string | null {
-  try {
-    const keys = [
-      "fareshare_user_id",
-      "fareshare:user_id",
-      "fareshare_current_user_id",
-    ];
-
-    for (const key of keys) {
-      const value = window.localStorage.getItem(key);
-      if (value?.trim()) return value.trim();
-    }
-  } catch {
-    // Storage can be unavailable in private browsing; the page remains usable
-    // in preview mode and simply disables account-specific writes otherwise.
-  }
-
-  return null;
-}
 
 // Meetup errors used to surface the raw PostgREST/Supabase message
 // ("Failed to fetch", "JWT expired", "permission denied ...") straight
@@ -211,13 +191,14 @@ export default function MeetupPage() {
       setActorId(PREVIEW_RIDER_ID);
       return;
     }
-    // Round 17: session first — with a cleared/stale localStorage id the
-    // page used to say "مش قادرين نحدد حسابك" and disable arrival/boarding
-    // for a signed-in participant.
+    // Session-strict actor id (PR #31 pattern): an expired session must never
+    // resurrect a stale stored id — actorId stays null so the «مش قادرين نحدد
+    // حسابك» banner shows. A signed-in user with cleared localStorage still
+    // resolves via the live session.
     let cancelled = false;
     void (async () => {
-      const sessionId = await resolveSignedInUserId();
-      if (!cancelled) setActorId(sessionId ?? readStoredUserId());
+      const sessionId = await getLiveSessionUserId();
+      if (!cancelled) setActorId(sessionId);
     })();
     return () => {
       cancelled = true;
