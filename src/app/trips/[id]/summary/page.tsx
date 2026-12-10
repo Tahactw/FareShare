@@ -311,34 +311,6 @@ function PreviewNotice() {
   );
 }
 
-function CopyField({
-  label,
-  value,
-  onCopy,
-}: {
-  label: string;
-  value: string;
-  onCopy: () => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 p-3">
-      <div className="min-w-0">
-        <p className="text-xs text-slate-500">{label}</p>
-        <p dir="ltr" className="mt-1 break-all text-left font-mono text-sm text-slate-900">
-          {value}
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onCopy}
-        className="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100"
-      >
-        نسخ
-      </button>
-    </div>
-  );
-}
-
 export default function TripSummaryPage() {
   const params = useParams<{ id: string }>();
   const tripId = params.id;
@@ -448,8 +420,6 @@ export default function TripSummaryPage() {
             id: row.user_id,
             user_id: row.user_id,
             full_name: prof.full_name ?? null,
-            instapay_handle: prof.instapay_handle ?? null,
-            wallet_phone: prof.wallet_phone ?? null,
           };
         }
       }
@@ -547,9 +517,6 @@ export default function TripSummaryPage() {
     ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
       myParticipant?.status ?? "",
     );
-  const payeeProfile = profiles[payeeId];
-  const payeeInstapay = payeeProfile?.instapay_handle ?? null;
-  const payeeWallet = payeeProfile?.wallet_phone ?? null;
   const myShare =
     trip && myParticipant ? calculateShare(trip, myParticipant, boardedSeats) : 0;
   const paymentLocked =
@@ -1042,18 +1009,6 @@ export default function TripSummaryPage() {
       });
     } finally {
       setActionPending(null);
-    }
-  }
-
-  async function copyText(value: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      setFeedback({ type: "success", text: "اتنسخ! دلوقتي تقدر تلزقه في تطبيق الدفع." });
-    } catch {
-      setFeedback({
-        type: "error",
-        text: "النسخ التلقائي مش متاح على المتصفح ده. حدّد القيمة وانسخها يدوي.",
-      });
     }
   }
 
