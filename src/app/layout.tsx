@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Baloo_Bhaijaan_2, Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Fredoka, IBM_Plex_Sans_Arabic, Playpen_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
@@ -26,11 +26,11 @@ const fredoka = Fredoka({
   display: "swap",
 });
 
-// Baloo Bhaijaan 2 is the lettering of Taha's flat doodly CTA buttons.
-const baloo = Baloo_Bhaijaan_2({
+// Playpen Sans Arabic is the lettering of Taha's ink-edged CTA buttons.
+const playpen = Playpen_Sans_Arabic({
   subsets: ["arabic"],
   weight: ["800"],
-  variable: "--font-baloo",
+  variable: "--font-playpen",
   display: "swap",
 });
 
@@ -59,12 +59,12 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable} ${baloo.variable}`}>
+    <html lang="ar" dir="rtl" className={`${plexArabic.variable} ${fredoka.variable} ${playpen.variable}`}>
       <body>
         <MotionProvider>
         <SmoothScroll />
         <ScrollProgress />
-        <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
+        <div className="mx-auto min-h-svh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
           <header className="sticky top-0 z-40 border-b border-[#2F3F44] bg-[#161E21]/95 backdrop-blur">
             <div className="flex h-[72px] items-center justify-between px-4 md:px-6">
               <Link
@@ -81,10 +81,10 @@ export default function RootLayout({
             </div>
           </header>
 
-          <main className="min-h-[calc(100dvh-9rem)] pb-24 md:pb-10">
+          <main className="min-h-[calc(100svh-9rem)] pb-24 md:pb-10">
             <Suspense
               fallback={
-                <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
+                <div className="flex min-h-[50svh] items-center justify-center" aria-label="بنحمّل الصفحة">
                   <Logo className="h-20 w-20" />
                 </div>
               }
