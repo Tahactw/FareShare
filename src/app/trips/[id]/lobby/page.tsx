@@ -986,7 +986,7 @@ export default function TripLobbyPage() {
     setLeaveError(null);
 
     try {
-      const { error: rpcError } = await db.rpc('cancel_trip_reservation', {
+      const { error: rpcError } = await db.rpc('leave_trip', {
         p_trip_id: currentTripId,
       });
 
@@ -1422,6 +1422,30 @@ export default function TripLobbyPage() {
                   ? 'متأكد؟ دوس تاني للإلغاء'
                   : 'إلغاء الرحلة'}
             </button>
+            <span className="mx-2 text-[#9BAEB3]">·</span>
+            <button
+              type="button"
+              disabled={leavePending}
+              onClick={() => {
+                if (leaveArmed) {
+                  void leaveTrip();
+                } else {
+                  setLeaveArmed(true);
+                }
+              }}
+              className="tap text-[13px] font-bold text-[#FFB03A] underline-offset-4 hover:underline disabled:opacity-60"
+            >
+              {leavePending
+                ? 'بنخرجك…'
+                : leaveArmed
+                  ? 'متأكد؟ أقرب عضو هيبقى الأدمن'
+                  : 'مغادرة الجروب'}
+            </button>
+            {leaveError && (
+              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
+                {leaveError}
+              </p>
+            )}
             {actionError && (
               <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
                 {actionError}
