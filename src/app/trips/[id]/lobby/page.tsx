@@ -362,6 +362,8 @@ export default function TripLobbyPage() {
 
   const fetchingRef = useRef(false);
   const mountedRef = useRef(true);
+  // Tracks whether a trip ever loaded successfully; fetchLobby's catch cannot read trip state without a stale closure.
+  const tripLoadedRef = useRef(false);
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -545,6 +547,7 @@ export default function TripLobbyPage() {
         if (!mountedRef.current) return;
 
         setTrip(nextTrip);
+        tripLoadedRef.current = true;
         const memberNames = new Map<string, { full_name: string; faculty: string; avatar_key: string }>();
         if (membersResponse && !membersResponse.error && Array.isArray(membersResponse.data)) {
           for (const member of membersResponse.data as Array<Record<string, unknown>>) {
@@ -589,11 +592,35 @@ export default function TripLobbyPage() {
             : null,
         );
         setError(null);
-      } catch {
+      } catch (caughtError) {
         if (mountedRef.current) {
-          setError(
-            'مش قادرين نحدّث بيانات الرحلة دلوقتي. بنعرض آخر بيانات وصلتنا وهنحاول تاني تلقائيًا.',
-          );
+          // First load, trip never seen: a not-found error (PGRST116 from
+          // .single() on 0 rows, or the defensive 'Trip not found' throw)
+          // means the trip is gone or unreadable — say so with the existing
+          // fallback copy instead of the refresh message, which claims
+          // stale data is displayed when the screen is empty. After a
+          // successful load the refresh message stays: stale data IS on
+          // screen and the 2s poll retries automatically.
+          const errorObject =
+            typeof caughtError === 'object' && caughtError !== null
+              ? (caughtError as { code?: unknown; message?: unknown })
+              : null;
+          const errorCode =
+            typeof errorObject?.code === 'string' ? errorObject.code : '';
+          const errorMessage =
+            typeof errorObject?.message === 'string'
+              ? errorObject.message
+              : '';
+          if (
+            !tripLoadedRef.current &&
+            (errorCode === 'PGRST116' || /trip not found/i.test(errorMessage))
+          ) {
+            setError('ممكن الرحلة تكون اتلغت أو اللينك مش صح.');
+          } else {
+            setError(
+              'مش قادرين نحدّث بيانات الرحلة دلوقتي. بنعرض آخر بيانات وصلتنا وهنحاول تاني تلقائيًا.',
+            );
+          }
         }
       } finally {
         fetchingRef.current = false;
