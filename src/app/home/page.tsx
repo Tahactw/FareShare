@@ -198,6 +198,34 @@ export default function HomePage() {
         </p>
       </section>
 
+      {/* Round 21: signed-in students who are not verified yet saw an
+          empty home list (the trips policy required verified status) with
+          no explanation. The policy now lets them read open trips like
+          guests; this banner names the blocker and points at the profile. */}
+      {role !== "guest" &&
+      role !== "loading" &&
+      profile?.student_status &&
+      profile.student_status !== "verified" ? (
+        <section className="fs-pop-in mt-5 rounded-3xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+          <p className="font-extrabold">
+            {profile.student_status === "pending_review"
+              ? "توثيق كارنيهك قيد المراجعة"
+              : "كمّل توثيق حسابك"}
+          </p>
+          <p className="mt-1 text-sm leading-6">
+            {profile.student_status === "pending_review"
+              ? "تقدر تشوف الرحلات المفتوحة، والحجز بيكمل أول ما التوثيق يخلص."
+              : "ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تحجز مشاويرك."}
+          </p>
+          <Link
+            href="/profile"
+            className="mt-2 inline-block text-sm font-bold text-sky-700 underline underline-offset-4"
+          >
+            افتح ملفك الشخصي
+          </Link>
+        </section>
+      ) : null}
+
       {role === "driver_verified" ? (
         <section
           className="fs-pop-in mt-5 rounded-3xl bg-[#3B82F6] p-5 text-white shadow-lg shadow-blue-600/20"

@@ -256,9 +256,25 @@ export default function ProfilePage() {
           setLatestSubmission(rows[0] ?? null);
         }
 
-        // Blocked users (backlog #2): names resolve only for people we shared
-        // a trip with, via the trip_participants embedded profile join —
-        // direct user_profiles reads are own-row-only under RLS.
+        // Blocked users (backlog #2): Round 21 — names now resolve through
+        // the list_my_blocks() SECURITY DEFINER function, so a blocked
+        // driver_carpool creator with no surviving shared trip still shows
+        // their real name. The old trip_participants-join path stays as a
+        // fallback if the RPC is unavailable (e.g. pre-deploy window).
+        const rpcBlocks = await db.rpc("list_my_blocks");
+        if (!active) return;
+
+        if (!rpcBlocks.error && rpcBlocks.data) {
+          setBlockedUsers(
+            (rpcBlocks.data as unknown as BlockedRow[]).map((row) => ({
+              blocked_id: row.blocked_id,
+              created_at: row.created_at ?? null,
+              full_name: row.full_name ?? null,
+            })),
+          );
+          return;
+        }
+
         const blocksResponse = await db
           .from("user_blocks")
           .select("blocked_id,created_at")

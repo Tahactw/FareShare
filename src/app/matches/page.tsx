@@ -159,10 +159,15 @@ function MatchesContent() {
   const [previewMode, setPreviewMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Round 21: a pending (unverified) student reaches real matches — the
+  // matcher is SECURITY DEFINER — but reserve_trip_seat raises 'Account
+  // not verified'. The old generic "seat full" message hid the real cause;
+  // this banner names it and points at the profile instead.
+  const [verificationBlock, setVerificationBlock] = useState(false);
   const [requestMissing, setRequestMissing] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [startingLobby, setStartingLobby] = useState(false);
-  const { role } = useUserRole();
+  const { role, profile } = useUserRole();
 
   // Round 17 — driver offer state. Until this round there was NO way to
   // create a driver_carpool trip from the UI at all (the only trips insert
@@ -181,6 +186,7 @@ function MatchesContent() {
   const loadMatches = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setVerificationBlock(false);
     setRequestMissing(false);
 
     if (!intentId) {
@@ -337,6 +343,7 @@ function MatchesContent() {
 
     setReservingId(match.trip_id);
     setError(null);
+    setVerificationBlock(false);
 
     try {
       const db = getDb();
@@ -385,8 +392,21 @@ function MatchesContent() {
       }
 
       router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
-    } catch {
-      setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
+    } catch (e) {
+      // Round 21: surface the real cause — an unverified account is not a
+      // full seat. The RPC raises 'Account not verified or temporarily
+      // restricted'; anything else keeps the generic message.
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e !== null && "message" in e
+            ? String((e as { message?: unknown }).message ?? "")
+            : String(e ?? "");
+      if (/not verified|temporarily restricted/i.test(message)) {
+        setVerificationBlock(true);
+      } else {
+        setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
+      }
     } finally {
       setReservingId(null);
     }
@@ -399,6 +419,7 @@ function MatchesContent() {
 
     setStartingLobby(true);
     setError(null);
+    setVerificationBlock(false);
 
     try {
       const db = getDb();
@@ -509,7 +530,14 @@ function MatchesContent() {
 
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch {
-      setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
+      // Round 21: a trip insert is RLS-denied for unverified students and
+      // PostgREST gives no distinguishable message, so interpret a failure
+      // with the loaded profile — the server result already decided it.
+      if (profile && profile.student_status !== "verified") {
+        setVerificationBlock(true);
+      } else {
+        setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
+      }
     } finally {
       setStartingLobby(false);
     }
@@ -872,6 +900,25 @@ function MatchesContent() {
           <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
             إنت في وضع المعاينة. النتائج دي تجريبية، والحجز وفتح اللوبي هيشتغلوا
             بحالة محلية على جهازك لحد ما الاتصال بالسيرفر يتفعّل.
+          </div>
+        )}
+
+        {verificationBlock && !showNoRequestState && (
+          <div
+            role="alert"
+            className="mb-5 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950"
+          >
+            <p className="font-extrabold">حسابك لسه مش موثّق</p>
+            <p className="mt-1">
+              الحجز وفتح اللوبي بيكملوا أول ما التوثيق يخلص. تابع حالة
+              المراجعة من ملفك الشخصي.
+            </p>
+            <Link
+              href="/profile"
+              className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
+            >
+              افتح ملفك الشخصي
+            </Link>
           </div>
         )}
 
