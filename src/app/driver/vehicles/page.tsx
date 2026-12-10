@@ -311,6 +311,44 @@ export default function DriverVehiclesPage() {
     setShowVehicleForm(true);
   }
 
+  // فرع التكرار بيلقط أي WRITE_CONFLICT، ورفض RLS (جلسة منتهية) أو غياب صف البروفايل (FK) بيقع في نفس الكود، فإعادة قراءة الصفوف بتبيّن السبب الحقيقي.
+  // قراءة الجلسة الحية هنا آمنة عكس فحصها في catch: بعد WRITE_CONFLICT مؤكد من السيرفر وقراءات oracle ناجحة، الشبكة أكيد شغالة وnull معناه مفيش جلسة حية.
+  async function classifyVehicleInsertConflict(
+    driverId: string,
+  ): Promise<string> {
+    try {
+      const db = getDb();
+      if (!db) return "بيانات العربية مااتحفظتش. جرّب تاني.";
+
+      const vehicleResult = await db
+        .from("vehicles")
+        .select("id")
+        .eq("driver_id", driverId)
+        .maybeSingle();
+
+      if (vehicleResult.error) return "بيانات العربية مااتحفظتش. جرّب تاني.";
+      if (vehicleResult.data)
+        return "عندك عربية مسجّلة بالفعل — عدّل بياناتها بدل ما تضيف واحدة تانية.";
+
+      const live = await getSessionUser();
+      if (!live || live.id !== driverId)
+        return "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.";
+
+      const profileResult = await db
+        .from("user_profiles")
+        .select("user_id")
+        .eq("user_id", driverId)
+        .maybeSingle();
+
+      if (profileResult.error) return "بيانات العربية مااتحفظتش. جرّب تاني.";
+      return profileResult.data
+        ? "بيانات العربية مااتحفظتش. جرّب تاني."
+        : "محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.";
+    } catch {
+      return "بيانات العربية مااتحفظتش. جرّب تاني.";
+    }
+  }
+
   // One car per driver (Taha, 2026-12-10): the form adds the car when
   // there is none and edits it when there is. Editing identity fields
   // (make/model/year/color/plate) sends a verified car back to
@@ -394,11 +432,13 @@ export default function DriverVehiclesPage() {
             .update(payload)
             .eq("id", vehicle.id)
             .eq("driver_id", userId)
-            .select("*")
-            .single();
+            .select("*");
 
           if (result.error) throw result.error;
-          savedVehicle = result.data as unknown as VehicleRow;
+          // التحديث مابيرجعش error مع صفر صفوف (RLS: الجلسة انتهت أو الحساب اتغيّر)، وده كان بيظهر نجاح كاذب أو الرسالة العامة اللي بتلم البيانات.
+          if (!result.data || result.data.length !== 1)
+            throw new Error("vehicle update matched 0 rows");
+          savedVehicle = result.data[0] as unknown as VehicleRow;
         } else {
           const result = await db
             .from("vehicles")
@@ -414,9 +454,8 @@ export default function DriverVehiclesPage() {
               insErr.code === "WRITE_CONFLICT" ||
               /duplicate|unique|conflict/i.test(insErr.message ?? "")
             ) {
-              setError(
-                "عندك عربية مسجّلة بالفعل — عدّل بياناتها بدل ما تضيف واحدة تانية.",
-              );
+              const message = await classifyVehicleInsertConflict(userId);
+              setError(message);
               return;
             }
             throw result.error;
@@ -437,7 +476,19 @@ export default function DriverVehiclesPage() {
       );
     } catch (caughtError) {
       console.error(caughtError);
-      setError("بيانات العربية مااتحفظتش. اتأكد من البيانات وجرّب تاني.");
+      const rawMessage =
+        caughtError instanceof Error
+          ? caughtError.message
+          : typeof caughtError === "object" &&
+              caughtError !== null &&
+              "message" in caughtError
+            ? String((caughtError as { message?: unknown }).message ?? "")
+            : "";
+      if (/vehicle update matched 0 rows/.test(rawMessage)) {
+        setError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+      } else {
+        setError("بيانات العربية مااتحفظتش. اتأكد من البيانات وجرّب تاني.");
+      }
     } finally {
       setSavingVehicle(false);
     }
