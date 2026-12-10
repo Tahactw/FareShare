@@ -94,6 +94,12 @@ export default function BottomNav() {
           { href: "/driver/vehicles", label: "عربيتي", Icon: Car },
         ]
       : []),
+    // Pending drivers get «عربيتي» too (their application/doc statuses
+    // live there) — mirrors HeaderNav's driverPendingItems; «أرباحي»
+    // stays verified-only.
+    ...(role === "driver_pending"
+      ? [{ href: "/driver/vehicles", label: "عربيتي", Icon: Car }]
+      : []),
     ...(isAdmin
       ? [
           {
