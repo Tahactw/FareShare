@@ -47,10 +47,23 @@ function roleFromDriverStatus(status: string | null | undefined): UserRole {
 // failure resolved a signed-in user as "guest" — the bottom bar vanished
 // until a lucky retry. The last resolved signed-in role/profile is kept
 // across mounts and is never downgraded by a failed re-check; only a
-// confirmed sign-out (profile page clears the hint + hard navigation)
-// resets it.
+// confirmed sign-out resets it — in this tab via the profile logout's
+// hard navigation, in other tabs via the hint check in load() (logout()
+// removes the fareshare_user_id hint from storage shared across tabs).
 let cachedRole: UserRole | null = null;
 let cachedProfile: RoleProfile | null = null;
+// The user id the cache was last resolved for (data row or confirmed
+// no-row). Lets the error path tell "same user, transient blip" (keep the
+// cache, PR #96) apart from "different user, stale cache" (drop it).
+let cachedUserId: string | null = null;
+// True once this JS context has successfully WRITTEN the
+// fareshare_user_id hint to localStorage. The hint is written on every
+// successful load() and removed ONLY by logout() or by the mount retry
+// chain exhausting — so hintPersisted + hint-now-absent is positive
+// evidence of a confirmed sign-out. Storage-restricted contexts where
+// the write throws never set this, so a transient null there can never
+// wipe the cache.
+let hintPersisted = false;
 // True once a profile SELECT has succeeded (row or confirmed no-row) for a
 // live session; lets /home distinguish "onboarding unfinished" from
 // "profile not loaded yet / network error".
@@ -92,8 +105,37 @@ export function useUserRole() {
 
       if (!db || !storedUserId) {
         if (active) {
-          setProfile(null);
-          setRole("guest");
+          // Confirmed sign-out in another tab: logout() removes the
+          // fareshare_user_id hint from storage (shared across tabs) and
+          // hard-navigates ONLY its own tab, so without this branch a tab
+          // left open as account A would keep showing A's role/profile
+          // (driver surfaces, name, /home hub) forever — the setProfile
+          // / setRole guards below are no-ops against the module cache.
+          // The hint is written on every successful load() and removed
+          // ONLY by logout() or by the mount retry chain exhausting, so
+          // hintPersisted + hint-now-absent is positive evidence the
+          // session is really gone; a transient blip never removes the
+          // hint, so PR #96 protection is preserved. A read that throws
+          // (undefined) is not treated as absent.
+          let storedHint: string | null | undefined;
+          try {
+            storedHint = window.localStorage.getItem("fareshare_user_id");
+          } catch {
+            storedHint = undefined;
+          }
+          if (db && !storedUserId && hintPersisted && storedHint === null) {
+            cachedRole = null;
+            cachedProfile = null;
+            cachedProfileResolved = false;
+            cachedUserId = null;
+            hintPersisted = false;
+            setProfileState(null);
+            setRoleState("guest");
+            setProfileResolved(false);
+          } else {
+            setProfile(null);
+            setRole("guest");
+          }
         }
         return false;
       }
@@ -101,6 +143,7 @@ export function useUserRole() {
       // Keep the optimistic-shell hint fresh for the next page load.
       try {
         window.localStorage.setItem("fareshare_user_id", storedUserId);
+        hintPersisted = true;
       } catch {
         // Storage may be unavailable; the hint is best-effort only.
       }
@@ -120,7 +163,22 @@ export function useUserRole() {
           // branch — not the catch below — is where network failures land.
           // Never downgrade a resolved role on a failed re-check; fall back
           // to rider only before the first role resolves; keep retrying.
-          if (active && cachedRole === null) setRole("rider");
+          // EXCEPTION — stale identity (cross-tab account switch): the live
+          // session user differs from the user the cache was resolved for,
+          // so the cached profile/role provably belong to another account.
+          // Drop them (rider is fail-closed for driver surfaces and
+          // self-heals on the next successful load). Same-user errors keep
+          // today's behavior byte-identical.
+          if (cachedUserId !== null && storedUserId !== cachedUserId) {
+            cachedProfile = null;
+            cachedUserId = null;
+            cachedProfileResolved = false;
+            setProfileState(null);
+            setProfileResolved(false);
+            setRole("rider");
+          } else if (active && cachedRole === null) {
+            setRole("rider");
+          }
           return false;
         }
 
@@ -129,6 +187,7 @@ export function useUserRole() {
           // Force-clear any previous account's cached profile — a confirmed
           // no-row for the live session must not resurrect it.
           cachedProfile = null;
+          cachedUserId = storedUserId;
           setProfileState(null);
           markProfileResolved();
           setRole("rider");
@@ -137,13 +196,25 @@ export function useUserRole() {
 
         const loaded = data as RoleProfile;
         setProfile(loaded);
+        cachedUserId = storedUserId;
         markProfileResolved();
         setRole(roleFromDriverStatus(loaded.driver_status));
         return true;
       } catch {
+        if (!active) return false;
         // Never downgrade a resolved role on a failed re-check.
         // Fall back to rider only before the first role resolves; keep retrying.
-        if (active && cachedRole === null) setRole("rider");
+        // EXCEPTION — stale identity, same as the error branch above.
+        if (cachedUserId !== null && storedUserId !== cachedUserId) {
+          cachedProfile = null;
+          cachedUserId = null;
+          cachedProfileResolved = false;
+          setProfileState(null);
+          setProfileResolved(false);
+          setRole("rider");
+        } else if (active && cachedRole === null) {
+          setRole("rider");
+        }
         return false;
       }
     }
