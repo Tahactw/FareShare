@@ -516,9 +516,19 @@ export default function NewCommutePage() {
 
       router.push(`/matches?intent=${encodeURIComponent(inserted.id)}`);
     } catch (caughtError: unknown) {
-      const details = caughtError instanceof Error ? caughtError.message.toLowerCase() : "";
       const code = (caughtError as { code?: unknown } | null)?.code;
-      if (details.includes("duplicate") || details.includes("unique") || code === "23505") {
+      // The Data API surfaces the unique-index violation as WRITE_CONFLICT
+      // (no SQLSTATE), and the thrown value is the raw client error object,
+      // not an Error instance — so read code + message off the object
+      // directly (same pattern as profile/vehicles).
+      const message = String(
+        (caughtError as { message?: unknown } | null)?.message ?? "",
+      ).toLowerCase();
+      if (
+        code === "23505" ||
+        code === "WRITE_CONFLICT" ||
+        /duplicate|unique|conflict/i.test(message)
+      ) {
         if (activeUserId) {
           const found = await loadExistingIntent(activeUserId);
           if (found) setExistingIntent(found);
