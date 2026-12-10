@@ -262,7 +262,7 @@ export default function AdminVerificationsPage() {
           .from("user_profiles")
           .update({ student_status: "verified" })
           .eq("user_id", item.user_id)
-          .select("id");
+          .select("user_id");
 
         if (studentError) throw studentError;
         // Same 0-row trap as review() above (R18): a bare update returns no
@@ -279,7 +279,7 @@ export default function AdminVerificationsPage() {
           .from("user_profiles")
           .update({ driver_status: "verified" })
           .eq("user_id", item.user_id)
-          .select("id");
+          .select("user_id");
 
         if (driverError) throw driverError;
         if (!driverRows || driverRows.length === 0) {
