@@ -539,6 +539,10 @@ export default function DriverVehiclesPage() {
       };
 
       let savedSubmission: SubmissionRow;
+      // The stored status after the update — the guard trigger silently
+      // reverts a verified driver's flip to pending_review, so the page must
+      // show the value that actually landed, never assume the flip did.
+      let storedDriverStatus = "pending_review";
 
       if (isPreview) {
         savedSubmission = {
@@ -566,16 +570,31 @@ export default function DriverVehiclesPage() {
         const profileResult = await db
           .from("user_profiles")
           .update({ driver_status: "pending_review" })
-          .eq("user_id", userId);
+          .eq("user_id", userId)
+          .select("driver_status");
 
         if (profileResult.error) throw profileResult.error;
+        // Same 0-row trap as the other guards: a bare update returns no
+        // error when it matches 0 rows. And .select() returns the
+        // post-trigger stored value — for a verified driver the guard
+        // reverts the flip, so this is the truth, not "pending_review".
+        const profileRows = profileResult.data as Array<{
+          driver_status?: string;
+        }> | null;
+        if (!profileRows || profileRows.length === 0) {
+          throw new Error("driver_status update matched 0 rows");
+        }
+        storedDriverStatus =
+          profileRows[0]?.driver_status ?? "pending_review";
         savedSubmission = insertResult.data as unknown as SubmissionRow;
       }
 
       setSubmissions((current) => [savedSubmission, ...current]);
-      setDriverStatus("pending_review");
+      setDriverStatus(storedDriverStatus);
       setFeedback(
-        "اترفع المستند واتسجّل للمراجعة. هنبلغك أول ما الإدارة تراجعه.",
+        storedDriverStatus === "verified"
+          ? "اترفع المستند واتسجّل للمراجعة، وحسابك لسه موثّق — مش محتاج تستنى."
+          : "اترفع المستند واتسجّل للمراجعة. هنبلغك أول ما الإدارة تراجعه.",
       );
     } catch (caughtError) {
       console.error(caughtError);
@@ -1021,8 +1040,9 @@ export default function DriverVehiclesPage() {
               })}
 
               <p className="text-sm text-[#6B7280]">
-                بإرسال مستند جديد، حالة توثيق السائق بترجع «قيد المراجعة»
-                لحد ما الأدمن يخلص المراجعة.
+                بإرسال مستند جديد، المستند بيروح للمراجعة؛ ولو حسابك لسه مش
+                موثّق، حالته بترجع «قيد المراجعة» لحد ما الأدمن يخلص
+                المراجعة.
               </p>
             </section>
           </>
