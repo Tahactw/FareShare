@@ -753,8 +753,38 @@ export default function TripLobbyPage() {
       }
 
       if (messageType === 'text') setDraft('');
-    } catch {
-      setChatError('الرسالة ماتبعتتش. اتأكد من النت وجرب تاني.');
+    } catch (e) {
+      // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الـcode والرسالة
+      // منه مباشرة. trip_messages مفيهاش UNIQUE غير الـPK id، فـWRITE_CONFLICT
+      // هنا مبيجيش من تكرار — الـData API بيطوي فيه رفض RLS
+      // (trip_messages_insert_active_participant: الـsender لازم يكون مشارك
+      // نشط) وفشل الـFK؛ والسبب المتاح هو إني مبقتش مشارك نشط (زي الخروج
+      // من تاب تاني جوه نافذة الـpoll) — وإعادة المحاولة مستحيلة طول ما أنا
+      // مش مشارك، فبنحدّث حالة اللوبي عشان الصندوق يتقفل بدل ما يفضل شكله
+      // شغال (fetchLobby مش بيمسح chatError).
+      const code =
+        typeof e === "object" &&
+        e !== null &&
+        "code" in e &&
+        typeof (e as { code?: unknown }).code === "string"
+          ? (e as { code: string }).code
+          : undefined;
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e !== null && "message" in e
+            ? String((e as { message?: unknown }).message ?? "")
+            : String(e ?? "");
+      if (code === "WRITE_CONFLICT") {
+        setChatError(
+          'مبقتش مشارك نشط في الرحلة دي، فمش هينفع تبعت رسائل. حدّثنا حالة الرحلة.',
+        );
+        void fetchLobby(false);
+      } else if (/fetch|network|failed to fetch/i.test(message)) {
+        setChatError('الرسالة ماتبعتتش. اتأكد من النت وجرب تاني.');
+      } else {
+        setChatError('الرسالة ماتبعتتش. جرّب تاني.');
+      }
     } finally {
       setSending(false);
     }
