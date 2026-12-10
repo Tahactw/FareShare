@@ -53,11 +53,6 @@ const timelineSteps = [
 
 function tripStatusMeta(status?: string | null): StatusMeta {
   switch (status) {
-    case "open":
-      return {
-        label: "مفتوحة للمشاركين",
-        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
-      };
     // Round 16: "matching" (the default) and "boarding" are real CHECK
     // values; both fell through to the generic "قيد التجهيز" label.
     case "matching":
@@ -71,19 +66,16 @@ function tripStatusMeta(status?: string | null): StatusMeta {
         className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "locked":
-    case "confirmed":
       return {
         label: "اتأكدت",
         className: `${chipBase} bg-violet-50 text-[#8B5CF6]`,
       };
     case "in_progress":
-    case "started":
       return {
         label: "جارية دلوقتي",
         className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "completed":
-    case "settled":
       return {
         label: "خلصت",
         className: `${chipBase} bg-green-50 text-[#16A34A]`,
@@ -104,17 +96,14 @@ function tripStatusMeta(status?: string | null): StatusMeta {
 function activeTimelineIndex(status?: string | null) {
   switch (status) {
     case "locked":
-    case "confirmed":
       return 1;
     // Round 16: boarding comes after locked — the group is confirmed and
     // gathering at the meetup point.
     case "boarding":
       return 1;
     case "in_progress":
-    case "started":
       return 2;
     case "completed":
-    case "settled":
       return 3;
     default:
       return 0;
