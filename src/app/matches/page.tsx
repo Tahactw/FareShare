@@ -1094,6 +1094,19 @@ function MatchesContent() {
                 </motion.article>
               );
             })}
+            <div className="pt-2 text-center">
+              <p className="text-sm font-semibold text-slate-500">
+                مش لاقي اللي يناسبك بالظبط؟
+              </p>
+              <button
+                type="button"
+                onClick={() => void startSplitLobby()}
+                disabled={startingLobby}
+                className="tap mt-3 w-full max-w-md rounded-2xl border-2 border-emerald-600 bg-white px-5 py-3.5 font-black text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
+              >
+                {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد والناس تنضم ليك'}
+              </button>
+            </div>
           </div>
         ) : intent ? (
           <section className="rounded-3xl border border-slate-200 bg-white px-5 py-10 text-center shadow-sm sm:px-10">

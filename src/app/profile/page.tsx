@@ -370,6 +370,25 @@ export default function ProfilePage() {
       let storedStatus: string | null = null;
 
       if (db) {
+        // Taha's rule (2026-12-10): one ACTIVE verification request per
+        // person — a second is possible only after the admin rejects the
+        // first. Pre-check before uploading the file (the DB partial
+        // unique index is the backstop; its 23505 is mapped below).
+        const { data: pendingRows } = await db
+          .from("verification_submissions")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("submission_type", "student_id")
+          .eq("status", "pending")
+          .limit(1);
+
+        if (pendingRows && pendingRows.length > 0) {
+          setUploadError(
+            "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
+          );
+          return;
+        }
+
         await uploadVerificationFile(selectedFile, objectKey);
         const { error: submissionError } = await db
           .from("verification_submissions")
@@ -385,7 +404,22 @@ export default function ProfilePage() {
             status: "pending",
           });
 
-        if (submissionError) throw submissionError;
+        if (submissionError) {
+          // The Data API surfaces the unique-index violation as
+          // WRITE_CONFLICT (no SQLSTATE), so match code + message.
+          const subErr = submissionError as { code?: string; message?: string };
+          if (
+            subErr.code === "23505" ||
+            subErr.code === "WRITE_CONFLICT" ||
+            /duplicate|unique|conflict/i.test(subErr.message ?? "")
+          ) {
+            setUploadError(
+              "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
+            );
+            return;
+          }
+          throw submissionError;
+        }
 
         const { data: profileData, error: profileError } = await db
           .from("user_profiles")

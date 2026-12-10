@@ -40,6 +40,7 @@ const CORRIDORS: Corridor[] = [
   { label: 'المعادي', lat: 29.9602, lng: 31.2769 },
   { label: 'الدقي والزمالك', lat: 30.0383, lng: 31.2119 },
   { label: 'الرحاب ومدينتي', lat: 30.0561, lng: 31.4873 },
+  { label: 'العبور', lat: 30.2290, lng: 31.4733 },
 ];
 
 const MODE_OPTIONS: Array<{

@@ -356,6 +356,14 @@ export default function TripLobbyPage() {
   const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [meetupPickerOpen, setMeetupPickerOpen] = useState(false);
+  const [meetupOptions, setMeetupOptions] = useState<
+    Array<{ id: string; name: string; landmark_hint: string }>
+  >([]);
+  const [meetupSaving, setMeetupSaving] = useState(false);
+  const [meetupMsg, setMeetupMsg] = useState<string | null>(null);
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
   const [blockPendingId, setBlockPendingId] = useState<string | null>(null);
   const [blockError, setBlockError] = useState<string | null>(null);
@@ -612,6 +620,78 @@ export default function TripLobbyPage() {
       behavior: messages.length > 1 ? 'smooth' : 'auto',
     });
   }, [messages.length]);
+
+  async function handleJoinTrip() {
+    if (!db || joining || !routeId) return;
+    setJoining(true);
+    setJoinError(null);
+    try {
+      // Joining straight from the trip page (e.g. arriving from a /home
+      // card): no commute intent is required — reserve_trip_seat accepts
+      // a null intent and enforces verification + seat availability.
+      const tripRowNow = trip ? asRecord(trip) : {};
+      const { error } = await db.rpc('reserve_trip_seat', {
+        p_trip_id: routeId,
+        p_seats: 1,
+        p_intent_id: null,
+        p_dropoff_label: asText(tripRowNow.destination_label) || null,
+      });
+      if (error) throw error;
+      await fetchLobby(false);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      setJoinError(
+        /not verified|restricted/i.test(message)
+          ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
+          : /no longer accepting|Insufficient seats/i.test(message)
+            ? 'الرحلة دي اكتملت أو قفلت خلاص.'
+            : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
+      );
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  async function openMeetupPicker() {
+    if (!db || !trip) return;
+    setMeetupMsg(null);
+    const campusId = asText(asRecord(trip).campus_id);
+    const { data, error } = await db
+      .from('campus_meetup_points')
+      .select('id, name, landmark_hint')
+      .eq('campus_id', campusId);
+    if (error || !data) {
+      setMeetupMsg('معرفناش نحمّل نقاط التجمع. جرّب تاني.');
+      return;
+    }
+    setMeetupOptions(
+      data as unknown as Array<{ id: string; name: string; landmark_hint: string }>,
+    );
+    setMeetupPickerOpen(true);
+  }
+
+  async function saveMeetupPoint(pointId: string) {
+    if (!db || meetupSaving || !routeId) return;
+    setMeetupSaving(true);
+    setMeetupMsg(null);
+    try {
+      // Verify a row actually changed — a bare update hides 0-row failures.
+      const { data, error } = await db
+        .from('trips')
+        .update({ meetup_point_id: pointId })
+        .eq('id', routeId)
+        .select('id');
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error('no row updated');
+      setMeetupPickerOpen(false);
+      setMeetupMsg('نقطة التجمع اتحدّثت — الكل هيشوف التغيير هنا.');
+      await fetchLobby(false);
+    } catch {
+      setMeetupMsg('معرفناش نغيّر نقطة التجمع. جرّب تاني.');
+    } finally {
+      setMeetupSaving(false);
+    }
+  }
 
   async function sendMessage(
     body: string,
@@ -1008,6 +1088,15 @@ export default function TripLobbyPage() {
       : reservedByParticipants;
   const seatFillPercent =
     totalSeats > 0 ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
+  // Joining from the trip page itself: /home cards link here, and
+  // reserve_trip_seat used to be reachable only through /matches — the
+  // lobby was a dead end for a verified student who had not joined yet.
+  const canJoin =
+    !isPreview &&
+    currentUserId !== '' &&
+    ownActiveParticipant === null &&
+    status === 'matching' &&
+    availableSeats > 0;
 
   const pricePerSeat = asNumber(tripRow.price_per_seat_egp, 0);
   const maxWaitMinutes = Math.max(
@@ -1040,6 +1129,32 @@ export default function TripLobbyPage() {
             )}
           </div>
         )}
+
+        {canJoin ? (
+          <section className="mb-6 rounded-3xl border border-teal-200 bg-teal-50 p-5 shadow-sm">
+            <h2 className="font-black text-teal-900">
+              {isDriverCarpool ? 'الرحلة دي لسه بتقبل ركّاب' : 'مجموعة التقسيم دي لسه بتتجمّع'}
+            </h2>
+            <p className="mt-1 text-sm leading-6 text-teal-800">
+              {isDriverCarpool
+                ? 'احجز كرسيك وانضم للمجموعة عشان تتابعوا اللوبي ونقطة التجمّع.'
+                : 'انضم للمجموعة عشان تتكلموا في الشات وتختاروا نقطة التجمع اللي تناسبكم.'}
+            </p>
+            {joinError ? (
+              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                {joinError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void handleJoinTrip()}
+              disabled={joining}
+              className="tap mt-4 w-full rounded-2xl bg-teal-600 px-5 py-3.5 font-black text-white transition hover:bg-teal-700 disabled:opacity-60"
+            >
+              {joining ? 'بنضمّك…' : 'انضم للرحلة'}
+            </button>
+          </section>
+        ) : null}
 
         <section className="mb-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="h-1.5 bg-gradient-to-l from-emerald-500 via-teal-500 to-emerald-300" />
@@ -1180,6 +1295,48 @@ export default function TripLobbyPage() {
                     {meetupHint ||
                       'صاحب الرحلة لسه مضافش علامة مميزة. اسأل في الشات قبل ما تتحرك.'}
                   </p>
+                  {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+                    <div className="mt-3">
+                      {meetupPickerOpen ? (
+                        <div className="space-y-2">
+                          {meetupOptions.map((point) => (
+                            <button
+                              key={point.id}
+                              type="button"
+                              disabled={meetupSaving}
+                              onClick={() => void saveMeetupPoint(point.id)}
+                              className="tap block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-right text-sm font-bold text-slate-800 transition hover:border-emerald-400 disabled:opacity-60"
+                            >
+                              {point.name}
+                              {point.landmark_hint ? (
+                                <span className="block text-xs font-semibold text-slate-500">
+                                  {point.landmark_hint}
+                                </span>
+                              ) : null}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => setMeetupPickerOpen(false)}
+                            className="text-xs font-bold text-slate-500 underline underline-offset-4"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void openMeetupPicker()}
+                          className="tap rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-emerald-700"
+                        >
+                          غيّر نقطة التجمع
+                        </button>
+                      )}
+                      {meetupMsg ? (
+                        <p className="mt-2 text-xs font-semibold text-emerald-700">{meetupMsg}</p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
@@ -1220,9 +1377,9 @@ export default function TripLobbyPage() {
                     )
                   ) : (
                     <>
-                      <h3 className="font-extrabold text-slate-900">العربية لسه بتتطلب</h3>
+                      <h3 className="font-extrabold text-slate-900">مجموعة تقاسم</h3>
                       <p className="mt-2 text-sm leading-6 text-slate-600">
-                        دي رحلة تقسيم أجرة؛ تفاصيل العربية هتتفقوا عليها مع بعض هنا.
+                        اتكلموا في الشات، اختاروا نقطة التجمع، واتفقوا مع بعض على هتتحركوا إزاي.
                       </p>
                     </>
                   )}
