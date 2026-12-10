@@ -17,6 +17,7 @@ import {
   joinOrCreateRoom,
   kickMember,
   leaveRoom,
+  normalizeRoomMessage,
   postDriverOffer,
   roomsErrorMessage,
   setRoomMeetup,
@@ -182,7 +183,9 @@ export default function RoomPage() {
                 .limit(200);
 
               if (result.error) throw result.error;
-              return (result.data ?? []) as unknown as DepartureRoomMessage[];
+              const raw =
+                (result.data ?? []) as unknown as DepartureRoomMessage[];
+              return raw.map((message) => normalizeRoomMessage(message));
             } catch {
               return null;
             }

@@ -1,4 +1,6 @@
-// Departure Rooms feature contract (database migration pending).
+// Departure Rooms — migration 20261210100000_departure_rooms.sql is on main.
+// RPC signatures below match that migration exactly (checked 2026-12-10:
+// convert_room_to_trip returns a bare UUID scalar, NOT a { trip_id } row).
 import { getDb } from "@/lib/backend";
 
 export const ROOM_DESTINATIONS = [
@@ -308,12 +310,45 @@ export async function convertRoomToTrip(
     throw new Error(roomsErrorMessage(error));
   }
 
-  const row = singleRecord(data as unknown);
-  if (!row || typeof row.trip_id !== "string" || !row.trip_id) {
-    throw new Error("معرفناش نحوّل الغرفة لرحلة دلوقتي.");
+  // The real migration declares `RETURNS UUID`, so PostgREST returns the
+  // trip id as a bare JSON string — not an object with a trip_id field.
+  // (The contract draft said "→ trip_id"; the landed migration returns a
+  // scalar, so an object-only parse would fail every successful convert.)
+  const payload: unknown = data;
+  if (typeof payload === "string" && payload) {
+    return payload;
   }
 
-  return row.trip_id;
+  const row = singleRecord(payload);
+  if (row) {
+    const candidate =
+      row.trip_id ?? row.convert_room_to_trip ?? row.id ?? null;
+    if (typeof candidate === "string" && candidate) {
+      return candidate;
+    }
+  }
+
+  throw new Error("معرفناش نحوّل الغرفة لرحلة دلوقتي.");
+}
+
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+// PostgREST may deliver NUMERIC/INT columns as strings; coerce the offer
+// numbers so the offer card never renders "—" for a real price/seat count.
+export function normalizeRoomMessage(
+  message: DepartureRoomMessage,
+): DepartureRoomMessage {
+  return {
+    ...message,
+    offer_seats: toNullableNumber(message.offer_seats),
+    offer_price_egp: toNullableNumber(message.offer_price_egp),
+  };
 }
 
 export function embeddedProfile(row: {
