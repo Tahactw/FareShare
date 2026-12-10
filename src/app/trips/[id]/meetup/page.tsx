@@ -323,7 +323,9 @@ export default function MeetupPage() {
 
         if (error) throw new Error(error.message);
         if (!updatedRows || updatedRows.length !== 1) {
-          throw new Error("arrival was not saved");
+          // Arabic message: the catch composes it into the user-facing
+          // "مش قادرين نسجل وصولك: ..." line.
+          throw new Error("الوصول ما اتسجّلش على السيرفر");
         }
       }
 
@@ -402,7 +404,7 @@ export default function MeetupPage() {
 
         if (error) throw new Error(error.message);
         if (!updatedRows || updatedRows.length !== 1) {
-          throw new Error("boarding was not saved");
+          throw new Error("الركوب ما اتسجّلش على السيرفر");
         }
       }
 
