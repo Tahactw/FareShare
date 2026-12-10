@@ -18,6 +18,7 @@ const DESTINATIONS = [
   "المعادي",
   "الدقي والزمالك",
   "الرحاب ومدينتي",
+  "العبور",
 ] as const;
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {

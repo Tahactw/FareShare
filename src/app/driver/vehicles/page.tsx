@@ -557,6 +557,24 @@ export default function DriverVehiclesPage() {
         const db = getDb();
         if (!db) throw new Error("Database unavailable");
 
+        // Taha's rule (2026-12-10): one ACTIVE request per document type —
+        // a replacement is possible only after the admin rejects the
+        // pending one. Pre-check before uploading (DB index is backstop).
+        const { data: pendingRows } = await db
+          .from("verification_submissions")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("submission_type", submissionType)
+          .eq("status", "pending")
+          .limit(1);
+
+        if (pendingRows && pendingRows.length > 0) {
+          setError(
+            "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
+          );
+          return;
+        }
+
         await uploadVerificationFile(file, objectKey);
 
         const insertResult = await db
@@ -565,7 +583,15 @@ export default function DriverVehiclesPage() {
           .select("*")
           .single();
 
-        if (insertResult.error) throw insertResult.error;
+        if (insertResult.error) {
+          if ((insertResult.error as { code?: string }).code === "23505") {
+            setError(
+              "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
+            );
+            return;
+          }
+          throw insertResult.error;
+        }
 
         const profileResult = await db
           .from("user_profiles")
