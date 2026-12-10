@@ -240,14 +240,82 @@ function MatchesContent() {
         throw matchError;
       }
 
-      setMatches((data ?? []) as unknown as MatchRow[]);
+      const matched = (data ?? []) as unknown as MatchRow[];
+
+      if (matched.length === 0 || !profile?.user_id) {
+        setMatches(matched);
+      } else {
+        // /home بيخفي رحلات المستخدمين المحظورين في الاتجاهين (PR #2)، ولازم /matches يعمل كده.
+        // المطابقة مش بترجع creator_id، فبنجيب منشئي الرحلات هنا ونستبعد أصحابها المحظورين فقط.
+        try {
+          const [blockedResult, tripsResult] = await Promise.all([
+            db.rpc('list_blocked_user_ids'),
+            db.from('trips')
+              .select('id,creator_id')
+              .in('id', matched.map((match) => match.trip_id)),
+          ]);
+
+          const blockedIds = new Set<string>();
+          if (blockedResult.error) {
+            const { data: myBlocks, error: myBlocksError } = await db.rpc(
+              'list_my_blocks',
+            );
+
+            if (myBlocksError) {
+              throw myBlocksError;
+            }
+
+            const myBlockRows = (myBlocks ?? []) as unknown as {
+              blocked_id?: string;
+            }[];
+            for (const row of myBlockRows) {
+              if (row.blocked_id) {
+                blockedIds.add(row.blocked_id);
+              }
+            }
+          } else {
+            const blockedRows = (blockedResult.data ?? []) as unknown as {
+              user_id?: string;
+            }[];
+            for (const row of blockedRows) {
+              if (row.user_id) {
+                blockedIds.add(row.user_id);
+              }
+            }
+          }
+
+          if (tripsResult.error) {
+            throw tripsResult.error;
+          }
+
+          const tripRows = (tripsResult.data ?? []) as unknown as {
+            id: string;
+            creator_id: string | null;
+          }[];
+          const creatorsByTripId = new Map<string, string>();
+          for (const trip of tripRows) {
+            if (trip.creator_id) {
+              creatorsByTripId.set(trip.id, trip.creator_id);
+            }
+          }
+
+          setMatches(
+            matched.filter((match) => {
+              const creatorId = creatorsByTripId.get(match.trip_id);
+              return !creatorId || !blockedIds.has(creatorId);
+            }),
+          );
+        } catch {
+          setMatches(matched);
+        }
+      }
     } catch {
       setMatches([]);
       setError('مش قادرين نوصل لنتائج المطابقة دلوقتي. جرّب تحدّث الصفحة.');
     } finally {
       setLoading(false);
     }
-  }, [intentId]);
+  }, [intentId, profile?.user_id]);
 
   useEffect(() => {
     void loadMatches();
