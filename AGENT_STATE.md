@@ -1176,3 +1176,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-10 — Remy pr-watch: PR #109 MERGED (~22:15 EET)
 - PR #109 (meetup point-load fail-soft, head 8790846): audited — point name/hint display-only, JSX fallbacks exist («نقطة المقابلة» + generic hint), loadedPoint inits null; trip/participants reads stay load-blocking. tsc 0 + build 0 on branch head. Live verification after deploy — see follow-up entry.
+- LIVE-VERIFIED ~22:20 EET on https://fareshare.amplify.app: meetup chunk 11ox81nq8i3nu.js (same hash as local merged build) serves 200 with «نقطة المقابلة» fallback — PR #109 live.
