@@ -582,11 +582,7 @@ export default function MyTripsPage() {
                     </div>
                   </dl>
 
-                  <div
-                    className={`grid gap-2 ${
-                      trip.share_token ? "sm:grid-cols-2" : ""
-                    }`}
-                  >
+                  <div className="grid gap-2">
                     <Link
                       href={lobbyHref}
                       className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
@@ -594,16 +590,6 @@ export default function MyTripsPage() {
                       افتح اللوبي
                     </Link>
 
-                    {trip.share_token && (
-                      <Link
-                        href={`/trips/track/${encodeURIComponent(
-                          trip.share_token,
-                        )}`}
-                        className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#FFB03A] transition active:scale-[0.98]"
-                      >
-                        لينك المتابعة
-                      </Link>
-                    )}
                   </div>
 
                   {isCreator &&

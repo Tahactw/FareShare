@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Plus, Search, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getDb, type Trip } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { useUserRole } from "@/lib/useUserRole";
 import { getAvatarUrl } from "@/lib/upload";
@@ -53,6 +53,70 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
+  // Active group (Taha, 2026-12-10): «لو واحد في رحلة طلع في الصفحة انه
+  // في جروب بشكل ذكي عشان يعرف يرجعله بسرعة» — a smart card on the hub
+  // when the student already belongs to a live group.
+  const [activeGroup, setActiveGroup] = useState<{
+    id: string;
+    destination: string;
+    seatsAvailable: number;
+    totalSeats: number;
+  } | null>(null);
+  useEffect(() => {
+    if (browse) return;
+    let active = true;
+    void (async () => {
+      const db = getDb();
+      const userId = await getLiveSessionUserId();
+      if (!db || !userId) return;
+      const activeStatuses = ["matching", "locked", "boarding", "in_progress"];
+      const [ownTrip, joined] = await Promise.all([
+        db
+          .from("trips")
+          .select("id,destination_label,seats_available,total_seats,status")
+          .eq("creator_id", userId)
+          .in("status", activeStatuses)
+          .limit(1),
+        db
+          .from("trip_participants")
+          .select("trip_id,trips(id,destination_label,seats_available,total_seats,status)")
+          .eq("user_id", userId)
+          .neq("status", "cancelled")
+          .limit(5),
+      ]);
+      if (!active) return;
+      type TripRow = {
+        id: string;
+        destination_label?: string | null;
+        seats_available?: number | null;
+        total_seats?: number | null;
+        status?: string | null;
+      };
+      let found: TripRow | null = null;
+      if (!ownTrip.error && Array.isArray(ownTrip.data) && ownTrip.data[0]) {
+        found = ownTrip.data[0] as TripRow;
+      } else if (!joined.error && Array.isArray(joined.data)) {
+        for (const row of joined.data as Array<{ trips?: TripRow | TripRow[] | null }>) {
+          const trip = Array.isArray(row.trips) ? row.trips[0] : row.trips;
+          if (trip && activeStatuses.includes(trip.status ?? "")) {
+            found = trip;
+            break;
+          }
+        }
+      }
+      if (found) {
+        setActiveGroup({
+          id: found.id,
+          destination: found.destination_label || "رحلتك",
+          seatsAvailable: found.seats_available ?? 0,
+          totalSeats: found.total_seats ?? 4,
+        });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [browse]);
   const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
 
@@ -371,6 +435,28 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <h1 className="mt-1 text-[26px] font-black leading-snug text-[#F2F6F7]">
             خلصت يومك في الجامعة؟
           </h1>
+          {activeGroup ? (
+            <Link
+              href={`/trips/${activeGroup.id}/lobby`}
+              className="tap fs-pop-in mt-6 flex items-center gap-3 rounded-3xl border-2 border-[#FF9605] bg-[rgba(255,150,5,0.12)] p-4 shadow-lg shadow-[#FF9605]/15"
+            >
+              <span className="relative flex h-3.5 w-3.5 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+                <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[#34D399]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-lg font-black text-[#F2F6F7]">
+                  إنت في جروب رايح {activeGroup.destination}
+                </span>
+                <span className="block text-sm font-bold text-[#FFB03A]">
+                  {activeGroup.seatsAvailable > 0
+                    ? `لسه فاضل ${activeGroup.seatsAvailable} ${activeGroup.seatsAvailable === 1 ? "مكان" : "أماكن"} — دوس وارجع للشات`
+                    : "الجروب اكتمل — دوس وارجع للشات"}
+                </span>
+              </span>
+              <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
+            </Link>
+          ) : null}
           <div className="mt-6 space-y-3">
             <Link
               href="/home?browse=1"
