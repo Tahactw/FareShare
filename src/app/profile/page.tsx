@@ -386,12 +386,17 @@ export default function ProfilePage() {
 
         if (submissionError) throw submissionError;
 
-        const { error: profileError } = await db
+        const { data: profileData, error: profileError } = await db
           .from("user_profiles")
           .update({ student_status: "pending_review" })
-          .eq("user_id", userId);
+          .eq("user_id", userId)
+          .select("user_id");
 
         if (profileError) throw profileError;
+        if (!profileData || profileData.length === 0) {
+          setUploadError("الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.");
+          return;
+        }
       }
 
       const now = new Date().toISOString();
@@ -566,11 +571,15 @@ export default function ProfilePage() {
         graduation_year: year,
         phone_e164: normalizedPhone,
       };
-      const { error } = await db
+      const { data, error } = await db
         .from("user_profiles")
         .update(updates)
-        .eq("user_id", userId);
+        .eq("user_id", userId)
+        .select("user_id");
       if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("Profile update matched no rows");
+      }
       setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
       setEditing(false);
       setEditSuccess("بياناتك اتحدّثت.");
