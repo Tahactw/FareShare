@@ -686,13 +686,47 @@ export default function TripLobbyPage() {
           ),
         ]);
       } else {
-        const { error: updateError } = await db
+        // Round 19: verify the row actually changed — a bare update
+        // returns no error when RLS matches zero rows (e.g. the status
+        // moved in another tab), which used to show false success.
+        const { data: updatedRows, error: updateError } = await db
           .from('trips')
           .update({ status: nextStatus })
           .eq('id', currentTripId)
-          .eq('status', currentStatus);
+          .eq('status', currentStatus)
+          .select('id');
 
         if (updateError) throw updateError;
+        if (!updatedRows || updatedRows.length !== 1) {
+          throw new Error('status did not change');
+        }
+
+        // Round 19: announce the transition in the real lobby chat. The
+        // system message used to exist only in preview mode, so riders
+        // never saw "الحجز اتقفل / الرحلة بدأت" in the chat. Best-effort:
+        // the status change itself must stand even if the message insert
+        // fails (the creator is a 'confirmed' participant, so RLS allows
+        // it under trip_messages_insert_active_participant).
+        const statusMessage =
+          nextStatus === 'locked'
+            ? 'صاحب الرحلة قفل الحجز. يلا نجهز للتجمع.'
+            : nextStatus === 'boarding'
+              ? 'التجمع بدأ. كل واحد يبعت مكانه لما يوصل.'
+              : nextStatus === 'in_progress'
+                ? 'الرحلة بدأت. بالتوفيق للجميع.'
+                : 'الرحلة خلصت. شكرًا ليكم!';
+        if (currentUserId) {
+          try {
+            await db.from('trip_messages').insert({
+              trip_id: currentTripId,
+              sender_id: currentUserId,
+              message_type: 'system',
+              body: statusMessage,
+            });
+          } catch {
+            // Chat announcement is a nicety; the transition already landed.
+          }
+        }
 
         setTrip(
           (current) =>

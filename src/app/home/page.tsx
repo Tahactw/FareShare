@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 
 import Link from "next/link";
 import { Car, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import { useUserRole } from "@/lib/useUserRole";
 
@@ -60,6 +60,12 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // Round 19: useUserRole re-loads on every window focus and hands out a
+  // NEW profile object each time, which re-ran this effect and forced the
+  // mode back to "drive" — yanking a verified driver who had chosen
+  // "ride" every time they returned to the tab. Apply the drive default
+  // only once per driver_verified spell; a later promotion re-applies it.
+  const driverModeAppliedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -128,10 +134,16 @@ export default function HomePage() {
       const db = getDb();
 
       if (!db || role !== "driver_verified" || !profile?.user_id) {
+        // Not a verified driver right now: allow the drive default to
+        // apply again if the role later becomes driver_verified.
+        driverModeAppliedRef.current = false;
         return;
       }
 
-      setMode("drive");
+      if (!driverModeAppliedRef.current) {
+        driverModeAppliedRef.current = true;
+        setMode("drive");
+      }
 
       try {
         const mine = await db

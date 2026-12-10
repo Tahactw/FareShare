@@ -282,7 +282,18 @@ export default function MyTripsPage() {
   }, [reloadKey]);
 
   const visibleTrips = trips.filter((trip) => {
-    const isPast = trip.status === "completed" || trip.status === "cancelled";
+    // Round 19: a trip stuck in matching/locked whose departure window
+    // already ended is not "upcoming" — it used to sit in القادمة forever.
+    // Boarding/in_progress trips stay upcoming even past the window end:
+    // they are live and still need follow-up.
+    const windowEnded =
+      !!trip.departure_window_end &&
+      new Date(trip.departure_window_end).getTime() < Date.now();
+    const isPast =
+      trip.status === "completed" ||
+      trip.status === "cancelled" ||
+      (windowEnded &&
+        (trip.status === "matching" || trip.status === "locked"));
     if (timeFilter === "past" ? !isPast : isPast) return false;
     if (!isDriver || roleFilter === "all") return true;
     const createdByMe = trip.creator_id === userId || trip.created_by === userId;

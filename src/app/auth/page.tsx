@@ -72,8 +72,16 @@ function AuthForm() {
   async function handleForgotPassword() {
     setError(null);
     setNotice(null);
-    if (!email.trim()) {
+    // Round 19: same cleanup as sign-in/sign-up — an untrimmed email
+    // used to be sent as-is and fail silently while the UI claimed a
+    // reset link was on its way.
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
       setError("اكتب إيميلك الجامعي الأول وبعدين دوس «نسيت كلمة السر؟» تاني.");
+      return;
+    }
+    if (!cleanEmail.endsWith("@hu.edu.eg")) {
+      setError("الإيميل لازم ينتهي بـ @hu.edu.eg — سجّل بإيميلك الجامعي.");
       return;
     }
     const auth = getAuth() as unknown as {
@@ -85,7 +93,7 @@ function AuthForm() {
     try {
       if (auth?.requestPasswordReset) {
         const { error } = await auth.requestPasswordReset({
-          email,
+          email: cleanEmail,
           redirectTo: "/auth?mode=signin",
         });
         if (error) throw new Error(error.message ?? "reset failed");

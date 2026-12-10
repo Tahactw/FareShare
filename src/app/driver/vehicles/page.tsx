@@ -411,20 +411,31 @@ export default function DriverVehiclesPage() {
         const db = getDb();
         if (!db) throw new Error("Database unavailable");
 
-        const clearResult = await db
-          .from("vehicles")
-          .update({ is_default: false })
-          .eq("driver_id", userId);
-
-        if (clearResult.error) throw clearResult.error;
-
+        // Round 19: set the new default FIRST and verify the row actually
+        // changed. The old order cleared every default first, so if the
+        // second update then matched zero rows (deleted vehicle, RLS) or
+        // failed, the driver was left with NO default vehicle while the
+        // UI claimed success — a bare update returns no error on 0 rows.
+        // With set-first, a failure leaves the old default intact.
         const defaultResult = await db
           .from("vehicles")
           .update({ is_default: true })
           .eq("id", vehicleId)
-          .eq("driver_id", userId);
+          .eq("driver_id", userId)
+          .select("id");
 
         if (defaultResult.error) throw defaultResult.error;
+        if (!defaultResult.data || defaultResult.data.length !== 1) {
+          throw new Error("default vehicle did not change");
+        }
+
+        const clearResult = await db
+          .from("vehicles")
+          .update({ is_default: false })
+          .eq("driver_id", userId)
+          .neq("id", vehicleId);
+
+        if (clearResult.error) throw clearResult.error;
       }
 
       setVehicles((current) =>

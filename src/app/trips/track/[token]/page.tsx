@@ -225,21 +225,28 @@ export default function PublicTripTrackingPage() {
       setPreview(false);
 
       try {
-        const { data, error } = await db
-          .from("trips")
-          .select("*")
-          .eq("share_token", token)
-          .maybeSingle();
+        // Round 19: the track link is public — an anonymous visitor must be
+        // able to read the trip in ANY status (locked / boarding /
+        // in_progress / completed), not only while it is 'matching'. The
+        // anon trips SELECT policy only allows status='matching', so a
+        // direct select returned 0 rows once the trip started. The
+        // SECURITY DEFINER get_trip_by_share_token() returns exactly one
+        // trip for its exact 128-bit token, and only the columns this page
+        // displays.
+        const { data, error } = await db.rpc("get_trip_by_share_token", {
+          p_token: token,
+        });
 
         if (error) throw error;
         if (!active) return;
 
-        if (!data) {
+        const row = Array.isArray(data) ? data[0] : null;
+        if (!row) {
           setNotFound(true);
           return;
         }
 
-        let loadedTrip = data as unknown as TrackTripRow;
+        let loadedTrip = row as unknown as TrackTripRow;
 
         if (
           loadedTrip.meetup_point_id &&

@@ -308,16 +308,23 @@ export default function MeetupPage() {
 
     try {
       if (db) {
-        const { error } = await db
+        // Round 19: verify the row actually changed — a bare update
+        // returns no error when it matches zero rows, which used to show
+        // "اتسجل وصولك" while nothing was saved.
+        const { data: updatedRows, error } = await db
           .from("trip_participants")
           .update({
             status: "arrived_meetup",
             arrived_at: arrivedAt,
           })
           .eq("id", participant.id)
-          .eq("trip_id", currentTrip.id);
+          .eq("trip_id", currentTrip.id)
+          .select("id");
 
         if (error) throw new Error(error.message);
+        if (!updatedRows || updatedRows.length !== 1) {
+          throw new Error("arrival was not saved");
+        }
       }
 
       setParticipants((current) =>
@@ -381,16 +388,22 @@ export default function MeetupPage() {
 
     try {
       if (db) {
-        const { error } = await db
+        // Round 19: same 0-row guard as arrival — a bare update returns
+        // no error when it matches zero rows.
+        const { data: updatedRows, error } = await db
           .from("trip_participants")
           .update({
             status: "boarded",
             boarded_at: boardedAt,
           })
           .eq("id", participant.id)
-          .eq("trip_id", currentTrip.id);
+          .eq("trip_id", currentTrip.id)
+          .select("id");
 
         if (error) throw new Error(error.message);
+        if (!updatedRows || updatedRows.length !== 1) {
+          throw new Error("boarding was not saved");
+        }
       }
 
       const nextParticipants = participants.map((item) =>
