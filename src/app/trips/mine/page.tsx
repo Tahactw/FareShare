@@ -18,6 +18,9 @@ type TripRow = {
   departure_window_end?: string | null;
   share_token?: string | null;
   created_at?: string | null;
+  trip_mode?: string | null;
+  seats_available?: number | null;
+  price_per_seat_egp?: number | null;
 };
 
 type StatusMeta = {
@@ -41,7 +44,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     // default branch and show the raw English status string.
     case "matching":
       return {
-        label: "بنلمّ الركاب",
+        label: "لسه بنتجمّع",
         className: `${chipBase} bg-emerald-50 text-[#047857]`,
       };
     case "boarding":
@@ -304,7 +307,7 @@ export default function MyTripsPage() {
       <div className="mx-auto max-w-[430px] px-4 py-6">
         <header className="mb-4">
           <Link
-            href="/"
+            href="/home"
             className="mb-2 inline-block text-sm font-bold text-[#FFB03A]"
           >
             → الرئيسية
@@ -359,20 +362,21 @@ export default function MyTripsPage() {
               لسه مفيش رحلات عندك
             </h2>
             <p className="mb-4 text-[#9BAEB3]">
-              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا.
+              دوّر على رحلة رايحة منطقتك وادخل الجروب، أو اعمل رحلة وابدأ
+              الجروب بنفسك — وأول ما تعمل كده هتلاقيها هنا.
             </p>
             <div className="grid gap-2">
               <Link
-                href="/commute/new"
+                href="/home?browse=1"
                 className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
               >
-                {isDriver ? "اعمل رحلة جديدة" : "اطلب مشوار جديد"}
+                دوّر على رحلة
               </Link>
               <Link
-                href="/"
+                href={isDriver ? "/commute/new?mode=drive" : "/commute/new"}
                 className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
               >
-                اتفرّج على الرحلات
+                إنشاء رحلة
               </Link>
             </div>
           </section>
@@ -440,9 +444,31 @@ export default function MyTripsPage() {
             ) : null}
 
             {visibleTrips.length === 0 ? (
-              <p className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#9BAEB3] shadow-sm">
-                مفيش رحلات في القسم ده.
-              </p>
+              <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+                <p className="mb-3 text-[#9BAEB3]">
+                  {timeFilter === "upcoming"
+                    ? "مفيش رحلات قادمة عندك دلوقتي."
+                    : "مفيش رحلات في القسم ده."}
+                </p>
+                {timeFilter === "upcoming" ? (
+                  <div className="grid gap-2">
+                    <Link
+                      href="/home?browse=1"
+                      className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+                    >
+                      دوّر على رحلة
+                    </Link>
+                    <Link
+                      href={
+                        isDriver ? "/commute/new?mode=drive" : "/commute/new"
+                      }
+                      className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
+                    >
+                      إنشاء رحلة
+                    </Link>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
 
             {visibleTrips.map((trip) => {
@@ -467,6 +493,17 @@ export default function MyTripsPage() {
                     >
                       {isCreator ? "إنت منشئ الرحلة" : "إنت مشارك"}
                     </span>
+                    <span
+                      className={`${chipBase} ${
+                        trip.trip_mode === "driver_carpool"
+                          ? "bg-blue-50 text-[#FFB03A]"
+                          : "bg-emerald-50 text-[#047857]"
+                      }`}
+                    >
+                      {trip.trip_mode === "driver_carpool"
+                        ? "رحلة سائق"
+                        : "غرفة تجمع"}
+                    </span>
                   </div>
 
                   <h2 className="mb-2 text-lg font-extrabold">
@@ -483,6 +520,24 @@ export default function MyTripsPage() {
                         {trip.origin_label ?? "جامعة هليوبوليس"}
                       </dd>
                     </div>
+                    {(trip.status === "matching" ||
+                      trip.status === "locked") &&
+                    typeof trip.seats_available === "number" ? (
+                      <div>
+                        <dt className="inline font-bold text-[#F2F6F7]">
+                          الأماكن:{" "}
+                        </dt>
+                        <dd className="inline">
+                          {trip.seats_available > 0
+                            ? `فاضل ${trip.seats_available} ${trip.seats_available === 1 ? "مكان" : "أماكن"}`
+                            : "اكتملت"}
+                          {trip.trip_mode === "driver_carpool" &&
+                          trip.price_per_seat_egp
+                            ? ` · المقعد بـ ${trip.price_per_seat_egp} ج.م`
+                            : ""}
+                        </dd>
+                      </div>
+                    ) : null}
                     <div>
                       <dt className="font-bold text-[#F2F6F7]">التحرك:</dt>
                       <dd>{formatDateTime(trip.departure_window_start)}</dd>
