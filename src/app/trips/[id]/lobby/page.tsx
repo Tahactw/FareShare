@@ -433,12 +433,19 @@ export default function TripLobbyPage() {
 
     try {
       if (blockedIds.has(targetUserId)) {
-        const { error } = await db
+        const { data, error } = await db
           .from('user_blocks')
           .delete()
           .eq('blocker_id', currentUserId)
-          .eq('blocked_id', targetUserId);
+          .eq('blocked_id', targetUserId)
+          .select('blocker_id');
         if (error) throw error;
+        // PostgREST delete returns no error on 0 rows: without this check
+        // the toggle looked successful while the block could still be active
+        // server-side, and the chat filter would show their messages again.
+        if (!data || data.length === 0) {
+          throw new Error('unblock matched 0 rows');
+        }
         setBlockedIds((current) => {
           const next = new Set(current);
           next.delete(targetUserId);

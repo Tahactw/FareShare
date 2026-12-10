@@ -439,13 +439,19 @@ export default function ProfilePage() {
     if (!db || !userId || unblockPendingId) return;
     setUnblockPendingId(blockedId);
     setBlockListError(null);
-    const { error } = await db
+    const { data, error } = await db
       .from("user_blocks")
       .delete()
       .eq("blocker_id", userId)
-      .eq("blocked_id", blockedId);
+      .eq("blocked_id", blockedId)
+      .select("blocker_id");
     if (error) {
       setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
+    } else if (!data || data.length === 0) {
+      // PostgREST delete returns no error on 0 rows: without this check the
+      // entry vanished from the list while the block could still be active
+      // server-side (stale session/state), with no retry path in the list.
+      setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
     } else {
       setBlockedUsers((current) =>
         current.filter((row) => row.blocked_id !== blockedId),
