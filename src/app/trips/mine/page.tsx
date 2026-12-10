@@ -5,7 +5,7 @@ import { Car, Route } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getDb, resolveSignedInUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId } from "@/lib/backend";
 
 type TripRow = {
   id: string;
@@ -166,9 +166,9 @@ export default function MyTripsPage() {
       setNeedsAuth(false);
 
       const db = getDb();
-      // Round 17: session first — a signed-in user with a cleared or stale
-      // localStorage id used to be shown the "sign in first" screen.
-      const storedUserId = await resolveSignedInUserId();
+      // Round 17: session-strict id — expired sessions show the sign-in screen,
+      // never a stale stored id; cleared localStorage still resolves via the session.
+      const storedUserId = await getLiveSessionUserId();
 
       if (!db) {
         if (!active) return;
