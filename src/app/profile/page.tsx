@@ -430,6 +430,24 @@ export default function ProfilePage() {
       return;
     }
 
+    // /api/upload-url allow-lists jpeg/png/webp/pdf only (400 otherwise);
+    // accept="image/*,.pdf" still offers GIF/SVG, so reject them here with
+    // an honest message instead of a futile "try again" after the upload.
+    // An empty file.type falls back to image/jpeg in uploadVerificationFile
+    // and the route accepts it, so only a known-bad type is rejected.
+    if (
+      file &&
+      file.type !== "" &&
+      !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(
+        file.type,
+      )
+    ) {
+      setSelectedFile(null);
+      event.target.value = "";
+      setUploadError("الملف ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو ملف PDF.");
+      return;
+    }
+
     setSelectedFile(file);
   }
 
@@ -593,8 +611,25 @@ export default function ProfilePage() {
             ? "طلب التوثيق اتسجل وهنراجعه. هتلاقي الحالة هنا أول ما تتغيّر."
             : "طلب التوثيق الجديد اتسجل وهنراجعه. حالتك لسه مرفوضة لحد ما يتراجع الطلب الجديد.",
       );
-    } catch {
+    } catch (caughtError) {
       if (stage === "upload") {
+        // uploadVerificationFile throws bare "upload_url_failed" when
+        // /api/upload-url answers non-OK (401 session gone, 403 account
+        // switched) — the route answered, so the network is proven working
+        // and a live-session read here is sound (PR #52 rule). A network
+        // failure throws TypeError instead, and the S3 PUT throws
+        // "upload_failed"; neither matches, so they keep the generic below.
+        const rawMessage = (caughtError as { message?: unknown })?.message;
+        const errorMessage = typeof rawMessage === "string" ? rawMessage : "";
+        if (errorMessage.includes("upload_url_failed")) {
+          const liveUserId = await getLiveSessionUserId();
+          if (liveUserId === null || liveUserId !== userId) {
+            setUploadError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+            return;
+          }
+        }
         setUploadError(
           "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
         );

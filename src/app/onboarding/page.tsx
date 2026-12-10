@@ -374,7 +374,28 @@ export default function OnboardingPage() {
           setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
         }
       } else {
-        setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
+        // The upload throw lands here (no code, so it misses the duplicate
+        // branch above): uploadVerificationFile throws bare
+        // "upload_url_failed" when /api/upload-url answers non-OK (401
+        // session died during the upload, 403 account switched) — the route
+        // answered, so the network is proven working and a live-session read
+        // here is sound (PR #52 rule). A network failure throws TypeError
+        // instead, and the S3 PUT throws "upload_failed"; neither matches,
+        // so they keep the generic below.
+        const rawMessage = (caughtError as { message?: unknown })?.message;
+        const errorMessage = typeof rawMessage === "string" ? rawMessage : "";
+        if (errorMessage.includes("upload_url_failed")) {
+          const live = await getSessionUser();
+          if (live === null || live.id !== userId) {
+            setError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+          } else {
+            setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
+          }
+        } else {
+          setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
+        }
       }
     } finally {
       setSaving(false);
@@ -530,6 +551,22 @@ export default function OnboardingPage() {
                 event.target.value = "";
                 setIdFile(null);
                 setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
+                return;
+              }
+              // /api/upload-url allow-lists jpeg/png/webp only (400
+              // otherwise); accept="image/*" still offers GIF/SVG, so reject
+              // them here with an honest message instead of a futile
+              // "try again" after the upload. An empty file.type falls back
+              // to image/jpeg in uploadVerificationFile and the route accepts
+              // it, so only a known-bad type is rejected.
+              if (
+                file &&
+                file.type !== "" &&
+                !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+              ) {
+                event.target.value = "";
+                setIdFile(null);
+                setError("الصورة دي مش مدعومة. اختار صورة JPG أو PNG أو WebP.");
                 return;
               }
               setIdFile(file);
