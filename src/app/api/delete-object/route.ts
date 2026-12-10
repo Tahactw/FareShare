@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { DeleteObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import { getServerSession } from "@/lib/server-auth";
+import {
+  getServerSession,
+  verificationKeyReference,
+} from "@/lib/server-auth";
 
 // Orphan cleanup: deletes a verification file whose submission insert failed
 // (profile / vehicles, stage "insert"). Only the document owner may delete,
@@ -27,6 +30,19 @@ export async function POST(request: Request) {
   }
   if (match[1] !== session.userId) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  }
+  // Never delete a key a submission row references — covers a direct API
+  // call against a pending/approved document and the ambiguous insert
+  // failure (row committed, client saw an error). Fail closed on "unknown".
+  const reference = await verificationKeyReference(session, key);
+  if (reference === "referenced") {
+    return NextResponse.json({ error: "key_referenced" }, { status: 409 });
+  }
+  if (reference === "unknown") {
+    return NextResponse.json(
+      { error: "reference_check_failed" },
+      { status: 503 },
+    );
   }
   const s3 = new S3Client({ region });
   await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));

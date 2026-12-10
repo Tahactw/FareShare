@@ -70,3 +70,44 @@ export async function isSessionAdmin(
     return false;
   }
 }
+
+/**
+ * Orphan-cleanup guard for /api/delete-object: reports whether any
+ * verification_submissions row references this S3 key (RLS own-or-admin, so
+ * the caller's token sees their own rows). Fail closed — "unknown" (missing
+ * env, failed query, malformed response) must block the delete; a leftover
+ * orphan object is acceptable, deleting a referenced document is not. This
+ * also covers the ambiguous insert failure where the row committed
+ * server-side but the client saw an error.
+ */
+export async function verificationKeyReference(
+  session: ServerSession,
+  key: string,
+): Promise<"referenced" | "unreferenced" | "unknown"> {
+  if (!BACKEND_URL || !PUBLISHABLE_KEY) {
+    return "unknown";
+  }
+  try {
+    const res = await fetch(
+      `${BACKEND_URL}/rest/verification_submissions?s3_object_key=eq.${encodeURIComponent(
+        key,
+      )}&select=id&limit=1`,
+      {
+        headers: {
+          apikey: PUBLISHABLE_KEY,
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+      },
+    );
+    if (!res.ok) {
+      return "unknown";
+    }
+    const rows: unknown = await res.json();
+    if (!Array.isArray(rows)) {
+      return "unknown";
+    }
+    return rows.length > 0 ? "referenced" : "unreferenced";
+  } catch {
+    return "unknown";
+  }
+}
