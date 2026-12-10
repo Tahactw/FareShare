@@ -242,7 +242,7 @@ export default function ProfilePage() {
         throw new Error("save_failed");
       }
       setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
-    } catch {
+    } catch (caughtError: unknown) {
       // The upload succeeded but the profile save failed (0 rows / error):
       // the fresh avatar key is orphaned in S3 with no row referencing it
       // (PR #49 pattern for verification files). Best-effort only — if the
@@ -250,11 +250,23 @@ export default function ProfilePage() {
       // limitation as PR #49. Never delete when the upload itself failed
       // (uploadedKey stays null — nothing was uploaded).
       if (uploadedKey) void deleteAvatarFile(uploadedKey);
-      setAvatarError(
-        stage === "upload"
-          ? "مش قادرين نرفع الصورة دلوقتي. جرّب تاني."
-          : "الصورة اترفعت بس ما اتحفظتش. جرّب تاني.",
-      );
+      // PR #92 pattern: /api/upload-url answers 401 (session gone) / 403
+      // (account switched) and the helper throws upload_url_failed:<status>;
+      // the bare upload message would lie that a retry can help.
+      const err = caughtError as { message?: unknown } | null;
+      const details =
+        typeof err?.message === "string" ? err.message.toLowerCase() : "";
+      if (stage === "upload" && /upload_url_failed:(401|403)/.test(details)) {
+        setAvatarError(
+          "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+        );
+      } else {
+        setAvatarError(
+          stage === "upload"
+            ? "مش قادرين نرفع الصورة دلوقتي. جرّب تاني."
+            : "الصورة اترفعت بس ما اتحفظتش. جرّب تاني.",
+        );
+      }
     } finally {
       setAvatarBusy(false);
     }
