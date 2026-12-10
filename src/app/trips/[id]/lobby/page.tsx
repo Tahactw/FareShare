@@ -980,14 +980,14 @@ function classifyMeetupPointZeroRows(args: {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
-      setLeaveError(
-        /Trip can no longer be left/i.test(message)
+setLeaveError(
+        /trip_not_open/i.test(message)
           ? 'الرحلة دي بدأت خلاص، مينفعش تلغي حجزك دلوقتي.'
-          : /No active reservation found/i.test(message)
+          : /not_a_member/i.test(message)
             ? 'حجزك في الرحلة دي ملغي أصلًا.'
-            : /Trip not found/i.test(message)
+            : /trip_not_found/i.test(message)
               ? 'الرحلة دي مش موجودة خلاص.'
-              : /Unauthorized/i.test(message)
+              : /not_authenticated/i.test(message)
                 ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
                 : 'معرفناش نلغي حجزك دلوقتي. جرّب تاني.',
       );
