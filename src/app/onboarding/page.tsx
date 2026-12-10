@@ -373,6 +373,8 @@ export default function OnboardingPage() {
         } else {
           setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
         }
+      } else if (/upload_url_failed:(401|403)/.test(details)) {
+        setError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
       } else if (/upload/.test(details)) {
         setError("صورة الـ ID ما اترفعتش. جرّب صورة تانية أو نت أقوى وجرّب تاني.");
       } else {

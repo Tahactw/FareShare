@@ -7,7 +7,7 @@ export async function uploadVerificationFile(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ key, contentType: file.type || "image/jpeg" }),
   });
-  if (!res.ok) throw new Error("upload_url_failed");
+  if (!res.ok) throw new Error(`upload_url_failed:${res.status}`);
   const { url } = (await res.json()) as { url: string };
   const put = await fetch(url, {
     method: "PUT",
