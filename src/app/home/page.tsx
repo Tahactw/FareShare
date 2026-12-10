@@ -8,6 +8,7 @@ import { Car, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import { useUserRole } from "@/lib/useUserRole";
+import DepartureRoomsCard from "@/components/DepartureRoomsCard";
 
 type Mode = "ride" | "drive";
 
@@ -445,6 +446,13 @@ export default function HomePage() {
           </button>
         </div>
       ) : null}
+
+      {/* Departure Rooms (غرف المروّحين): live room counts + join, and a
+          sticky banner when the caller is already in an open room. The
+          component degrades gracefully until Remy's migration lands. */}
+      <div className="mt-7 space-y-3">
+        <DepartureRoomsCard />
+      </div>
 
       <section className="mt-7" aria-labelledby="destinations-title">
         <div className="flex items-end justify-between gap-3">
