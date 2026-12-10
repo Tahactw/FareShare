@@ -579,14 +579,21 @@ function MatchesContent() {
       }
 
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
-    } catch {
-      // Round 21: a trip insert is RLS-denied for unverified students and
-      // PostgREST gives no distinguishable message, so interpret a failure
-      // with the loaded profile — the server result already decided it.
-      if (profile && profile.student_status !== "verified") {
-        setVerificationBlock(true);
+    } catch (caughtError) {
+      const caughtMessage = String(
+        (caughtError as { message?: unknown } | null)?.message ?? "",
+      );
+      if (/already have an active trip/i.test(caughtMessage)) {
+        setError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين ابدأ لوبي جديد.');
       } else {
-        setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
+        // Round 21: a trip insert is RLS-denied for unverified students and
+        // PostgREST gives no distinguishable message, so interpret a failure
+        // with the loaded profile — the server result already decided it.
+        if (profile && profile.student_status !== "verified") {
+          setVerificationBlock(true);
+        } else {
+          setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
+        }
       }
     } finally {
       setStartingLobby(false);
