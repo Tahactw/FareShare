@@ -282,37 +282,9 @@ function createMockLobby(id: string): MockLobby {
   };
 }
 
-function PageHeader() {
-  return (
-    <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/home" className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-600 text-lg font-black text-white shadow-sm">
-            ف
-          </span>
-          <span>
-            <span className="block text-base font-extrabold tracking-tight text-slate-950">
-              FareShare
-            </span>
-            <span className="block text-xs text-slate-500">مشوارنا أرخص لما نتقسم</span>
-          </span>
-        </Link>
-
-        <Link
-          href="/trips/mine"
-          className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-950"
-        >
-          <span aria-hidden="true" className="ml-1">→</span>
-          رجوع للرحلات
-        </Link>
-      </div>
-    </header>
-  );
-}
-
 function PreviewNotice() {
   return (
-    <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+    <div className="mb-6 rounded-2xl border border-[rgba(255,176,58,0.4)] bg-[rgba(255,176,58,0.1)] px-4 py-3 text-sm leading-6 text-[#FFD9A0]">
       <span className="font-bold">إنت في وضع المعاينة.</span>{' '}
       مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي رسالة أو تغيير
       هتعمله هيفضل هنا بس ومش هيتحفظ على السيرفر.
@@ -530,7 +502,7 @@ export default function TripLobbyPage() {
         const shouldLoadVehicle =
           tripRow.trip_mode === 'driver_carpool' && vehicleId !== '';
 
-        const [meetupResponse, vehicleResponse] = await Promise.all([
+        const [meetupResponse, vehicleResponse, membersResponse] = await Promise.all([
           meetupPointId
             ? db
                 .from('campus_meetup_points')
@@ -545,13 +517,43 @@ export default function TripLobbyPage() {
                 .eq('id', vehicleId)
                 .maybeSingle()
             : Promise.resolve(null),
+          // Member names (Taha, 2026-12-10): profile RLS hides other
+          // members, so names come from the get_trip_members RPC.
+          db.rpc('get_trip_members', { p_trip_id: routeId }),
         ]);
 
         if (!mountedRef.current) return;
 
         setTrip(nextTrip);
+        const memberNames = new Map<string, { full_name: string; faculty: string }>();
+        if (membersResponse && !membersResponse.error && Array.isArray(membersResponse.data)) {
+          for (const member of membersResponse.data as Array<Record<string, unknown>>) {
+            const memberId = asText(member.user_id);
+            if (memberId) {
+              memberNames.set(memberId, {
+                full_name: asText(member.full_name),
+                faculty: asText(member.faculty),
+              });
+            }
+          }
+        }
         setParticipants(
-          (participantsResponse.data ?? []) as unknown as ParticipantRow[],
+          ((participantsResponse.data ?? []) as unknown as ParticipantRow[]).map(
+            (participant) => {
+              const row = asRecord(participant);
+              const member = memberNames.get(asText(row.user_id));
+              if (!member || !member.full_name) return participant;
+              const existing = participantProfile(participant);
+              return {
+                ...row,
+                user_profiles: {
+                  ...existing,
+                  full_name: member.full_name,
+                  faculty: member.faculty || existing.faculty,
+                },
+              } as unknown as ParticipantRow;
+            },
+          ),
         );
         setMessages((messagesResponse.data ?? []) as unknown as MessageRow[]);
         setMeetup(
@@ -1029,33 +1031,25 @@ export default function TripLobbyPage() {
 
   if (!trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-[#f6f8f5] text-slate-900">
-        <PageHeader />
-        <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <main dir="rtl" className="px-4 py-10 text-[#F2F6F7]">
+        <div className="mx-auto max-w-[430px]">
           {isPreview && <PreviewNotice />}
-
           {loading ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-              <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
-              <h1 className="text-lg font-bold">بنجهز لوبي الرحلة…</h1>
-              <p className="mt-2 text-sm text-slate-500">
-                بنجيب الكراسي والركاب وآخر الرسايل.
-              </p>
+            <div className="py-16 text-center">
+              <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[rgba(255,150,5,0.2)] border-t-[#FF9605]" />
+              <p className="font-black">بنجهز الرحلة…</p>
             </div>
           ) : (
-            <div className="rounded-3xl border border-red-100 bg-white p-8 text-center shadow-sm">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-xl text-red-600">
-                !
-              </div>
-              <h1 className="text-xl font-extrabold">الرحلة مش ظاهرة قدامنا</h1>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-600">
+            <div className="py-16 text-center">
+              <h1 className="text-xl font-black">الرحلة مش ظاهرة قدامنا</h1>
+              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#9BAEB3]">
                 {error ?? 'ممكن الرحلة تكون اتلغت أو اللينك مش صح.'}
               </p>
               {routeId && !isPreview && (
                 <button
                   type="button"
                   onClick={() => void fetchLobby(true)}
-                  className="mt-6 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
+                  className="tap mt-6 rounded-full bg-[#FF9605] px-6 py-2.5 font-black text-[#171717]"
                 >
                   حاول تاني
                 </button>
@@ -1173,15 +1167,220 @@ export default function TripLobbyPage() {
     ? [vehicle.make, vehicle.model].filter(Boolean).join(' ')
     : '';
 
-  return (
-    <main dir="rtl" className="min-h-screen bg-[#f6f8f5] text-slate-900">
-      <PageHeader />
+  // Member slots (Taha, 2026-12-10): every group is at most 4 seats —
+  // shown as avatar slots in the top info bar; the chat is the page.
+  const slotCount = totalSeats > 0 ? totalSeats : 4;
+  const memberSlots: Array<{
+    key: string;
+    name: string;
+    userId: string;
+    isHost: boolean;
+    extra: boolean;
+  }> = [];
+  for (const participant of activeParticipants) {
+    const row = asRecord(participant);
+    const profile = participantProfile(participant);
+    const name = asText(profile.full_name) || 'طالب معانا';
+    const userId = asText(row.user_id);
+    const seats = Math.max(1, participantSeats(participant));
+    for (let seatIndex = 0; seatIndex < seats; seatIndex += 1) {
+      memberSlots.push({
+        key: `${userId || name}-${seatIndex}`,
+        name,
+        userId,
+        isHost: userId !== '' && userId === creatorId,
+        extra: seatIndex > 0,
+      });
+    }
+  }
+  const emptySlots = Math.max(0, slotCount - memberSlots.length);
+  const avatarColors = [
+    'bg-[#FF9605] text-[#171717]',
+    'bg-[#34D399] text-[#0B2E22]',
+    'bg-[#FFB03A] text-[#171717]',
+    'bg-[#4C6971] text-[#F2F6F7]',
+    'bg-[#F87171] text-[#3A0D0D]',
+    'bg-[#A78BFA] text-[#241145]',
+  ];
+  const memberNamesLine = memberSlots
+    .filter((slot) => !slot.extra)
+    .map((slot) => slot.name.split(' ')[0])
+    .join('، ');
 
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+  return (
+    <main
+      dir="rtl"
+      className="flex h-[calc(100svh-8.5rem)] flex-col px-4 pb-3 pt-4 text-[#F2F6F7] md:h-[calc(100svh-4.5rem)]"
+    >
+      <div className="mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col">
         {isPreview && <PreviewNotice />}
 
+        {/* Top info bar: destination, meetup, time, members — then chat. */}
+        <section
+          aria-label="معلومات الرحلة"
+          className="shrink-0 rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-3"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/home?browse=1"
+              className="tap shrink-0 text-sm font-bold text-[#FFB03A]"
+              aria-label="رجوع للسونار"
+            >
+              → رجوع
+            </Link>
+            <h1 className="min-w-0 flex-1 truncate text-center text-lg font-black">
+              رايحين {destination}
+            </h1>
+            <span className="shrink-0 rounded-full bg-[rgba(255,150,5,0.16)] px-2.5 py-1 text-[11px] font-black text-[#FFB03A]">
+              {statusLabel(status)}
+            </span>
+          </div>
+          <p className="mt-1.5 text-center text-[13px] font-bold text-[#9BAEB3]">
+            التجمع من <span className="text-[#F2F6F7]">{meetupName}</span>
+            {' • '}
+            {formatDepartureWindow(departureStart, tripRow.departure_window_end)}
+            {isDriverCarpool && pricePerSeat > 0
+              ? ` • المقعد بـ ${formatNumber(pricePerSeat)} ج.م`
+              : ''}
+          </p>
+          {meetupHint ? (
+            <p className="mt-0.5 text-center text-[11px] text-[#9BAEB3]">{meetupHint}</p>
+          ) : null}
+          {isDriverCarpool && vehicle && vehicleName ? (
+            <p className="mt-0.5 text-center text-[11px] font-bold text-[#9BAEB3]">
+              العربية: {vehicleName}
+              {vehicle.color ? ` • ${vehicle.color}` : ''}
+              {vehicle.plate_number ? ` • ${vehicle.plate_number}` : ''}
+            </p>
+          ) : null}
+
+          {/* Members: 4 avatar slots max + names. */}
+          <div className="mt-3 flex items-center justify-center gap-3">
+            <div className="flex items-center">
+              {memberSlots.map((slot, index) => (
+                <div
+                  key={slot.key}
+                  title={slot.extra ? 'معاه حد' : slot.name}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-black ring-2 ring-[var(--fs-surface)] ${index > 0 ? '-ms-2.5' : ''} ${avatarColors[index % avatarColors.length]}`}
+                  aria-hidden="true"
+                >
+                  {slot.extra ? '+' : slot.name.trim().charAt(0) || '؟'}
+                </div>
+              ))}
+              {Array.from({ length: emptySlots }).map((_, index) => (
+                <div
+                  key={`empty-${index}`}
+                  title="مكان فاضي"
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] bg-[var(--fs-surface)] text-sm font-black text-[#9BAEB3] ${memberSlots.length + index > 0 ? '-ms-2.5' : ''}`}
+                  aria-hidden="true"
+                >
+                  ؟
+                </div>
+              ))}
+            </div>
+            <div className="min-w-0 text-start">
+              <p className="truncate text-[13px] font-black">
+                {memberNamesLine || 'لسه مفيش أعضاء'}
+              </p>
+              <p className="text-[11px] font-bold text-[#9BAEB3]">
+                {emptySlots > 0
+                  ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'} من ${formatNumber(slotCount)}`
+                  : 'المجموعة كملت'}
+                {status === 'matching' || status === 'locked'
+                  ? ` • فاضل على التحرك ${countdownText(departureStart, now)}`
+                  : ''}
+              </p>
+            </div>
+          </div>
+
+          {/* Block toggles stay reachable but tiny, under the bar info. */}
+          {memberSlots.some(
+            (slot) =>
+              !slot.isHost &&
+              !slot.extra &&
+              slot.userId !== '' &&
+              slot.userId !== currentUserId &&
+              currentUserId !== '',
+          ) ? (
+            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+              {memberSlots
+                .filter(
+                  (slot) =>
+                    !slot.isHost &&
+                    !slot.extra &&
+                    slot.userId !== '' &&
+                    slot.userId !== currentUserId &&
+                    currentUserId !== '',
+                )
+                .map((slot) => (
+                  <button
+                    key={`block-${slot.key}`}
+                    type="button"
+                    disabled={blockPendingId === slot.userId}
+                    onClick={() => void toggleBlock(slot.userId)}
+                    className="text-[11px] font-bold text-[#9BAEB3] underline-offset-2 hover:text-[#F87171] hover:underline disabled:opacity-60"
+                  >
+                    {blockPendingId === slot.userId
+                      ? 'لحظة…'
+                      : blockedIds.has(slot.userId)
+                        ? `إلغاء حظر ${slot.name.split(' ')[0]}`
+                        : `حظر ${slot.name.split(' ')[0]}`}
+                  </button>
+                ))}
+            </div>
+          ) : null}
+          {blockError && (
+            <p role="alert" className="mt-2 text-center text-xs font-semibold text-[#F87171]">
+              {blockError}
+            </p>
+          )}
+
+          {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+            <div className="mt-2 text-center">
+              {meetupPickerOpen ? (
+                <div className="mx-auto max-w-[320px] space-y-2">
+                  {meetupOptions.map((point) => (
+                    <button
+                      key={point.id}
+                      type="button"
+                      disabled={meetupSaving}
+                      onClick={() => void saveMeetupPoint(point.id)}
+                      className="tap block w-full rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-2.5 text-sm font-bold transition hover:border-[#FF9605] disabled:opacity-60"
+                    >
+                      {point.name}
+                      {point.landmark_hint ? (
+                        <span className="block text-xs font-semibold text-[#9BAEB3]">
+                          {point.landmark_hint}
+                        </span>
+                      ) : null}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setMeetupPickerOpen(false)}
+                    className="text-xs font-bold text-[#9BAEB3] underline underline-offset-4"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void openMeetupPicker()}
+                  className="tap text-[13px] font-black text-[#FFB03A] underline underline-offset-4"
+                >
+                  غيّر نقطة التجمع
+                </button>
+              )}
+              {meetupMsg ? (
+                <p className="mt-1 text-xs font-semibold text-[#34D399]">{meetupMsg}</p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
         {error && (
-          <div className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
+          <div className="mt-3 flex shrink-0 items-start justify-between gap-4 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.1)] px-4 py-3 text-sm leading-6 text-[#FCA5A5]">
             <span>{error}</span>
             {!isPreview && (
               <button
@@ -1196,17 +1395,9 @@ export default function TripLobbyPage() {
         )}
 
         {canJoin ? (
-          <section className="mb-6 rounded-3xl border border-teal-200 bg-teal-50 p-5 shadow-sm">
-            <h2 className="font-black text-teal-900">
-              {isDriverCarpool ? 'الرحلة دي لسه بتقبل ركّاب' : 'مجموعة التقسيم دي لسه بتتجمّع'}
-            </h2>
-            <p className="mt-1 text-sm leading-6 text-teal-800">
-              {isDriverCarpool
-                ? 'احجز كرسيك وانضم للمجموعة عشان تتابعوا اللوبي ونقطة التجمّع.'
-                : 'انضم للمجموعة عشان تتكلموا في الشات وتختاروا نقطة التجمع اللي تناسبكم.'}
-            </p>
+          <div className="mt-3 shrink-0">
             {joinError ? (
-              <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+              <p className="mb-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
                 {joinError}
               </p>
             ) : null}
@@ -1214,689 +1405,226 @@ export default function TripLobbyPage() {
               type="button"
               onClick={() => void handleJoinTrip()}
               disabled={joining}
-              className="tap mt-4 w-full rounded-2xl bg-teal-600 px-5 py-3.5 font-black text-white transition hover:bg-teal-700 disabled:opacity-60"
+              className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99] disabled:opacity-60"
             >
               {joining ? 'بنضمّك…' : 'انضم للرحلة'}
             </button>
+          </div>
+        ) : null}
+
+        {/* Creator next-step + PIN + cancel, compact. */}
+        {isCreator && !isPreview ? (
+          <section aria-label="تحكم صاحب الرحلة" className="mt-3 shrink-0 space-y-2">
+            {status === 'matching' && (
+              <button
+                type="button"
+                disabled={actionPending}
+                onClick={() => void advanceTripStatus('locked')}
+                className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-3 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-60"
+              >
+                {actionPending ? 'بنحفظ…' : 'اكتملنا — اقفل الحجز'}
+              </button>
+            )}
+            {status === 'locked' && (
+              <button
+                type="button"
+                disabled={actionPending}
+                onClick={() => void advanceTripStatus('boarding')}
+                className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-3 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-60"
+              >
+                {actionPending ? 'بنحفظ…' : 'ابدأ التجمع'}
+              </button>
+            )}
+            {status === 'boarding' && (
+              <button
+                type="button"
+                disabled={actionPending}
+                onClick={() => void advanceTripStatus('in_progress')}
+                className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-3 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-60"
+              >
+                {actionPending ? 'بنحفظ…' : 'ابدأ الرحلة'}
+              </button>
+            )}
+            {status === 'in_progress' && (
+              <button
+                type="button"
+                disabled={actionPending}
+                onClick={() => void advanceTripStatus('completed')}
+                className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-3 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-60"
+              >
+                {actionPending ? 'بنحفظ…' : 'إنهاء الرحلة'}
+              </button>
+            )}
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+              {boardingPin !== '' && status !== 'completed' && status !== 'cancelled' && (
+                <p className="text-[13px] font-bold text-[#9BAEB3]">
+                  رقم الركوب:{' '}
+                  <span dir="ltr" className="font-mono text-base font-black tracking-[0.3em] text-[#FFB03A]">
+                    {boardingPin}
+                  </span>
+                </p>
+              )}
+              {(status === 'matching' || status === 'locked') && (
+                <button
+                  type="button"
+                  disabled={actionPending}
+                  onClick={() => {
+                    if (cancelArmed) {
+                      void cancelTrip();
+                    } else {
+                      setCancelArmed(true);
+                    }
+                  }}
+                  className="tap text-[13px] font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
+                >
+                  {cancelArmed ? 'متأكد؟ دوس تاني للإلغاء' : 'إلغاء الرحلة'}
+                </button>
+              )}
+            </div>
+            {actionError && (
+              <p role="alert" className="rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm text-[#FCA5A5]">
+                {actionError}
+              </p>
+            )}
           </section>
         ) : null}
 
-        <section className="mb-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="h-1.5 bg-gradient-to-l from-emerald-500 via-teal-500 to-emerald-300" />
-          <div className="p-5 sm:p-7">
-            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-              <div>
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ring-inset ${statusClasses(status)}`}
-                  >
-                    {statusLabel(status)}
-                  </span>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                    {isDriverCarpool
-                      ? 'عربية سواق ومشاركة ركاب'
-                      : 'راكبين وهنقسم الأجرة'}
-                  </span>
-                </div>
-                <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
-                  رايحين {destination}
-                </h1>
-                <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
-                  التجمع من <span className="font-bold text-slate-800">{meetupName}</span>
-                  {' • '}
-                  {formatDepartureWindow(
-                    departureStart,
-                    tripRow.departure_window_end,
-                  )}
-                </p>
-              </div>
-
-              {pricePerSeat > 0 && (
-                <div className="shrink-0 rounded-2xl bg-emerald-50 px-5 py-4 text-center ring-1 ring-inset ring-emerald-100">
-                  <div className="text-2xl font-black text-emerald-800">
-                    {formatNumber(pricePerSeat)} جنيه
-                  </div>
-                  <div className="mt-1 text-xs font-semibold text-emerald-700">
-                    تقريبًا للكرسي
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]">
-          <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-bold text-slate-500">الكراسي</p>
-                    <h2 className="mt-1 text-lg font-extrabold">
-                      {totalSeats > 0
-                        ? `اتحجز ${formatNumber(occupiedSeats)} من ${formatNumber(totalSeats)}`
-                        : 'لسه بنراجع الكراسي'}
-                    </h2>
-                  </div>
-                  <span className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">
-                    {availableSeats > 0
-                      ? `فاضل ${formatNumber(availableSeats)} كرسي`
-                      : 'الرحلة كملت'}
-                  </span>
-                </div>
-
-                <div
-                  className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"
-                  role="progressbar"
-                  aria-label="نسبة الكراسي المحجوزة"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={seatFillPercent}
-                >
-                  <div
-                    className="h-full rounded-full bg-gradient-to-l from-emerald-600 to-teal-400 transition-all duration-500"
-                    style={{ width: `${seatFillPercent}%` }}
-                  />
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-500">
-                  {riderCount > 0
-                    ? `${formatNumber(riderCount)} من الركاب موجودين في اللوبي`
-                    : 'لسه مفيش ركاب ظاهرين في اللوبي'}
-                </p>
-              </section>
-
-              <section
-                className={`rounded-3xl border p-5 shadow-sm ${
-                  isDepartureSoon
-                    ? 'border-amber-200 bg-amber-50'
-                    : 'border-slate-200 bg-white'
-                }`}
-                aria-live="polite"
-              >
-                <p className="text-xs font-bold text-slate-500">
-                  فاضل على أول ميعاد للتحرك
-                </p>
-                <div
-                  dir="ltr"
-                  className={`mt-3 text-right text-2xl font-black tracking-tight sm:text-3xl ${
-                    isDepartureSoon ? 'text-amber-800' : 'text-slate-950'
-                  }`}
-                >
-                  {countdownText(departureStart, now)}
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-500">
-                  {maxWaitMinutes > 0
-                    ? `الاستناد الزيادة لحد ${formatNumber(maxWaitMinutes)} دقيقة، وبعدها صاحب الرحلة يقرر.`
-                    : 'جهز نفسك قبل الميعاد بشوية عشان منتوّخرش بعض.'}
-                </p>
-              </section>
-            </div>
-
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold text-emerald-700">تفاصيل المشوار</p>
-                  <h2 className="mt-1 text-lg font-extrabold">فين هنتقابل ونركب؟</h2>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
-                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      className="h-5 w-5"
-                      aria-hidden="true"
-                    >
-                      <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
-                      <circle cx="12" cy="10" r="2.5" />
-                    </svg>
-                  </div>
-                  <h3 className="font-extrabold text-slate-900">{meetupName}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    {meetupHint ||
-                      'صاحب الرحلة لسه مضافش علامة مميزة. اسأل في الشات قبل ما تتحرك.'}
-                  </p>
-                  {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
-                    <div className="mt-3">
-                      {meetupPickerOpen ? (
-                        <div className="space-y-2">
-                          {meetupOptions.map((point) => (
-                            <button
-                              key={point.id}
-                              type="button"
-                              disabled={meetupSaving}
-                              onClick={() => void saveMeetupPoint(point.id)}
-                              className="tap block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-right text-sm font-bold text-slate-800 transition hover:border-emerald-400 disabled:opacity-60"
-                            >
-                              {point.name}
-                              {point.landmark_hint ? (
-                                <span className="block text-xs font-semibold text-slate-500">
-                                  {point.landmark_hint}
-                                </span>
-                              ) : null}
-                            </button>
-                          ))}
-                          <button
-                            type="button"
-                            onClick={() => setMeetupPickerOpen(false)}
-                            className="text-xs font-bold text-slate-500 underline underline-offset-4"
-                          >
-                            إلغاء
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => void openMeetupPicker()}
-                          className="tap rounded-xl bg-emerald-600 px-4 py-2 text-sm font-extrabold text-white transition hover:bg-emerald-700"
-                        >
-                          غيّر نقطة التجمع
-                        </button>
-                      )}
-                      {meetupMsg ? (
-                        <p className="mt-2 text-xs font-semibold text-emerald-700">{meetupMsg}</p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-inset ring-slate-100">
-                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      className="h-5 w-5"
-                      aria-hidden="true"
-                    >
-                      <path d="m5 17-1 2M19 17l1 2M3 12l2-6h14l2 6M3 12h18v6H3z" />
-                      <path d="M6 15h.01M18 15h.01" />
-                    </svg>
-                  </div>
-
-                  {isDriverCarpool ? (
-                    vehicle && vehicleName ? (
-                      <>
-                        <h3 className="font-extrabold text-slate-900">
-                          {vehicleName}
-                        </h3>
-                        <p className="mt-2 text-sm text-slate-600">
-                          اللون: {vehicle.color || 'مش مضاف'}
-                        </p>
-                        <div className="mt-3 inline-flex rounded-lg border-2 border-slate-700 bg-white px-3 py-1.5 font-mono text-sm font-bold tracking-wide text-slate-900">
-                          {vehicle.plate_number || 'الرقم لسه مش مضاف'}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <h3 className="font-extrabold text-slate-900">عربية السواق</h3>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">
-                          بيانات العربية ولونها ورقمها هتظهر هنا أول ما السواق يضيفها.
-                        </p>
-                      </>
-                    )
-                  ) : (
-                    <>
-                      <h3 className="font-extrabold text-slate-900">مجموعة تقاسم</h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        اتكلموا في الشات، اختاروا نقطة التجمع، واتفقوا مع بعض على هتتحركوا إزاي.
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold text-emerald-700">الناس اللي معاك</p>
-                  <h2 className="mt-1 text-lg font-extrabold">ركاب الرحلة</h2>
-                </div>
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-                  {formatNumber(activeParticipants.length)} موجودين
-                </span>
-              </div>
-
-              {creatorId !== '' &&
-                creatorId !== currentUserId &&
-                currentUserId !== '' && (
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-inset ring-slate-100">
-                    <p className="text-sm font-bold text-slate-700">
-                      صاحب الرحلة (السواق)
-                    </p>
-                    <button
-                      type="button"
-                      disabled={blockPendingId === creatorId}
-                      onClick={() => void toggleBlock(creatorId)}
-                      className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition disabled:opacity-60 ${
-                        blockedIds.has(creatorId)
-                          ? 'border-red-200 bg-red-50 text-red-700'
-                          : 'border-slate-200 bg-white text-slate-600 hover:border-red-200 hover:text-red-700'
-                      }`}
-                    >
-                      {blockPendingId === creatorId
-                        ? 'لحظة…'
-                        : blockedIds.has(creatorId)
-                          ? 'إلغاء حظر صاحب الرحلة'
-                          : 'حظر صاحب الرحلة'}
-                    </button>
-                  </div>
-                )}
-
-              {blockError && (
-                <p
-                  role="alert"
-                  className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
-                >
-                  {blockError}
-                </p>
-              )}
-
-              {blockedIds.size > 0 && (
-                <p className="mb-4 text-xs leading-5 text-slate-500">
-                  المحظور مش هيظهر لك في المطابقات الجاية، وتقدر تلغي الحظر من
-                  صفحة حسابك.
-                </p>
-              )}
-
-              {activeParticipants.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
-                  لسه مفيش ركاب ظاهرين. أول ما حد يحجز كرسي هتلاقيه هنا.
-                </div>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {activeParticipants.map((participant, index) => {
-                    const row = asRecord(participant);
-                    const profile = participantProfile(participant);
-                    const name =
-                      asText(profile.full_name) || 'راكب مع FareShare';
-                    const faculty = asText(profile.faculty);
-                    const rating = asNumber(profile.rating_avg, Number.NaN);
-                    const userId = asText(row.user_id);
-                    const isHost = userId !== '' && userId === creatorId;
-                    const seats = participantSeats(participant);
-                    const participantId =
-                      asText(row.id) || userId || `participant-${index}`;
-
-                    return (
-                      <li
-                        key={participantId}
-                        className="flex items-center gap-3 py-4 first:pt-1 last:pb-0"
-                      >
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-50 text-base font-black text-emerald-800 ring-1 ring-inset ring-emerald-200">
-                          {name.trim().charAt(0) || '؟'}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="truncate font-bold text-slate-900">{name}</p>
-                            {isHost && (
-                              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                                صاحب الرحلة
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {faculty || 'الكلية مش مضافة'}
-                            {Number.isFinite(rating) && (
-                              <>
-                                <span className="mx-2 text-slate-300">•</span>
-                                <span className="text-amber-500">★</span>{' '}
-                                {formatNumber(rating)}
-                              </>
-                            )}
-                          </p>
-                        </div>
-
-                        {seats > 1 && (
-                          <span className="shrink-0 text-xs font-semibold text-slate-500">
-                            {formatNumber(seats)} كراسي
-                          </span>
-                        )}
-
-                        {!isHost &&
-                          userId !== '' &&
-                          userId !== currentUserId &&
-                          currentUserId !== '' && (
-                            <button
-                              type="button"
-                              disabled={blockPendingId === userId}
-                              onClick={() => void toggleBlock(userId)}
-                              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold transition disabled:opacity-60 ${
-                                blockedIds.has(userId)
-                                  ? 'border-red-200 bg-red-50 text-red-700'
-                                  : 'border-slate-200 bg-white text-slate-600 hover:border-red-200 hover:text-red-700'
-                              }`}
-                            >
-                              {blockPendingId === userId
-                                ? 'لحظة…'
-                                : blockedIds.has(userId)
-                                  ? 'إلغاء الحظر'
-                                  : 'حظر'}
-                            </button>
-                          )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-
-            {isCreator && (
-            <section className="rounded-3xl border border-slate-200 bg-slate-950 p-5 text-white shadow-sm sm:p-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-xs font-bold text-emerald-300">كنترول صاحب الرحلة</p>
-                  <h2 className="mt-1 text-lg font-extrabold">الخطوة الجاية</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-300">
-                    {status === 'matching'
-                      ? 'لما الركاب يكملوا، اقفل الحجز عشان مفيش حد جديد يدخل.'
-                      : status === 'locked'
-                        ? 'لما توصل لنقطة التجمع، ابدأ التجمع وخلي الكل يبعت مكانه.'
-                        : status === 'boarding'
-                          ? 'لما الكل يركب، ابدأ الرحلة من هنا.'
-                          : status === 'in_progress'
-                            ? 'لما توصلوا بالسلامة، أنهِ الرحلة عشان تتسجل في سجل الرحلات.'
-                            : `الرحلة دلوقتي في حالة «${statusLabel(status)}».`}
-                  </p>
-                </div>
-
-                {status === 'matching' && (
-                  <button
-                    type="button"
-                    disabled={actionPending}
-                    onClick={() => void advanceTripStatus('locked')}
-                    className="shrink-0 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {actionPending ? 'بنحفظ…' : 'قفل الحجز'}
-                  </button>
-                )}
-
-                {status === 'locked' && (
-                  <button
-                    type="button"
-                    disabled={actionPending}
-                    onClick={() => void advanceTripStatus('boarding')}
-                    className="shrink-0 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {actionPending ? 'بنحفظ…' : 'ابدأ التجمع'}
-                  </button>
-                )}
-
-                {status === 'boarding' && (
-                  <button
-                    type="button"
-                    disabled={actionPending}
-                    onClick={() => void advanceTripStatus('in_progress')}
-                    className="shrink-0 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {actionPending ? 'بنحفظ…' : 'ابدأ الرحلة'}
-                  </button>
-                )}
-
-                {status === 'in_progress' && (
-                  <button
-                    type="button"
-                    disabled={actionPending}
-                    onClick={() => void advanceTripStatus('completed')}
-                    className="shrink-0 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {actionPending ? 'بنحفظ…' : 'إنهاء الرحلة'}
-                  </button>
-                )}
-              </div>
-
-              {/* Round 20: the boarding PIN was generated at creation and
-                  never shown anywhere — not even to the creator — so riders
-                  could never board (the meetup page asks for a PIN nobody
-                  can read). Show it to the creator only; riders get it
-                  verbally from the captain at the car. */}
-              {boardingPin !== '' &&
-                status !== 'completed' &&
-                status !== 'cancelled' && (
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-inset ring-white/15">
-                    <div>
-                      <p className="text-xs font-bold text-emerald-300">
-                        رقم الركوب السري
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-slate-300">
-                        قوله للركاب لما يركبوا — هما هيأكدوا بيه ركوبهم من صفحة
-                        التجمع.
-                      </p>
-                    </div>
-                    <span
-                      dir="ltr"
-                      className="rounded-xl bg-white px-4 py-2 text-center font-mono text-2xl font-black tracking-[0.3em] text-slate-950"
-                    >
-                      {boardingPin}
-                    </span>
-                  </div>
-                )}
-
-              {(status === 'matching' || status === 'locked') && (
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                  <p className="text-xs leading-5 text-slate-400">
-                    لو الخطة اتغيرت، إلغاء الرحلة بيخفيها من القوايم وبيبعت
-                    تنبيه في الشات.
-                  </p>
-                  <button
-                    type="button"
-                    disabled={actionPending}
-                    onClick={() => {
-                      if (cancelArmed) {
-                        void cancelTrip();
-                      } else {
-                        setCancelArmed(true);
-                      }
-                    }}
-                    className="shrink-0 rounded-xl border border-red-400/60 bg-transparent px-4 py-2.5 text-sm font-extrabold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {cancelArmed ? 'متأكد؟ دوس تاني للإلغاء' : 'إلغاء الرحلة'}
-                  </button>
-                </div>
-              )}
-
-              {actionError && (
-                <p role="alert" className="mt-4 rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">
-                  {actionError}
-                </p>
-              )}
-            </section>
-            )}
-
-            {/* Round 20: a rider who changes plans can leave while the trip
-                can still change (matching/locked) — the seat goes back to
-                the pool via the RPC. The creator cancels instead. */}
-            {canLeave && (
-              <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-extrabold">مش هتقدر تيجي؟</h2>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">
-                      مغادرتك بترجّع الكرسي لغيرك وبتفتح طلبك للمطابقة تاني.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={leavePending}
-                    onClick={() => {
-                      if (leaveArmed) {
-                        void leaveTrip();
-                      } else {
-                        setLeaveArmed(true);
-                      }
-                    }}
-                    className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-extrabold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {leavePending
-                      ? 'بنلغي حجزك…'
-                      : leaveArmed
-                        ? 'متأكد؟ دوس تاني للمغادرة'
-                        : 'مغادرة الرحلة'}
-                  </button>
-                </div>
-                {leaveError && (
-                  <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
-                    {leaveError}
-                  </p>
-                )}
-              </section>
-            )}
-          </div>
-
-          <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-6">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-extrabold">شات الرحلة</h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    اتفقوا على المكان من غير ما تضيعوا في الرسايل
-                  </p>
-                </div>
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  بيتحدث لوحده
-                </span>
-              </div>
-            </div>
-
-            <div
-              ref={chatScrollRef}
-              className="h-[25rem] space-y-4 overflow-y-auto bg-slate-50/70 px-4 py-5 sm:h-[28rem]"
-              aria-live="polite"
-              aria-label="رسايل الرحلة"
+        {canLeave && (
+          <div className="mt-2 shrink-0 text-center">
+            <button
+              type="button"
+              disabled={leavePending}
+              onClick={() => {
+                if (leaveArmed) {
+                  void leaveTrip();
+                } else {
+                  setLeaveArmed(true);
+                }
+              }}
+              className="tap text-[13px] font-bold text-[#F87171] underline-offset-4 hover:underline disabled:opacity-60"
             >
-              {visibleMessages.length === 0 ? (
-                <div className="flex h-full items-center justify-center px-6 text-center">
-                  <div>
-                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        className="h-6 w-6"
-                        aria-hidden="true"
-                      >
-                        <path d="M21 12a8 8 0 0 1-8 8H5l-3 2 1-5a9 9 0 1 1 18-5Z" />
-                      </svg>
-                    </div>
-                    <p className="font-bold text-slate-700">الشات لسه هادي</p>
-                    <p className="mt-2 text-sm leading-6 text-slate-500">
-                      ابعت سلام أو قول لهم إنت فين عشان التجمع يبقى أسهل.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                visibleMessages.map((message, index) => {
-                  const row = asRecord(message);
-                  const messageType = asText(row.message_type) || 'text';
-                  const body = asText(row.body);
-                  const messageId =
-                    asText(row.id) ||
-                    `${asText(row.created_at)}-${index.toString()}`;
+              {leavePending
+                ? 'بنلغي حجزك…'
+                : leaveArmed
+                  ? 'متأكد؟ دوس تاني للمغادرة'
+                  : 'مغادرة الرحلة'}
+            </button>
+            {leaveError && (
+              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
+                {leaveError}
+              </p>
+            )}
+          </div>
+        )}
 
-                  if (messageType === 'system') {
-                    return (
-                      <div key={messageId} className="flex justify-center">
-                        <p className="max-w-[90%] rounded-full bg-slate-200/70 px-3 py-1.5 text-center text-[11px] leading-5 text-slate-600">
-                          {body}
-                        </p>
-                      </div>
-                    );
-                  }
-
-                  const senderId = asText(row.sender_id);
-                  const senderParticipant = participants.find(
-                    (participant) =>
-                      asText(asRecord(participant).user_id) === senderId,
-                  );
-                  const senderProfile = participantProfile(senderParticipant);
-                  const senderName =
-                    asText(senderProfile.full_name) ||
-                    (senderId === creatorId ? 'صاحب الرحلة' : 'عضو في الرحلة');
-                  const isHostMessage =
-                    senderId !== '' && senderId === creatorId;
-                  const isQuickStatus = messageType === 'quick_status';
-
-                  return (
-                    <div key={messageId} className="flex items-start gap-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-black text-emerald-700 shadow-sm ring-1 ring-slate-200">
-                        {senderName.trim().charAt(0) || '؟'}
-                      </div>
-
-                      <div className="min-w-0 max-w-[85%]">
-                        <div className="mb-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                          <span className="text-xs font-bold text-slate-700">
-                            {senderName}
-                          </span>
-                          {isHostMessage && (
-                            <span className="text-[10px] font-semibold text-emerald-600">
-                              صاحب الرحلة
-                            </span>
-                          )}
-                          <span className="text-[10px] text-slate-400">
-                            {formatTime(row.created_at)}
-                          </span>
-                        </div>
-
-                        <div
-                          className={`rounded-2xl rounded-tr-md px-3.5 py-2.5 text-sm leading-6 shadow-sm ${
-                            isQuickStatus
-                              ? 'border border-emerald-100 bg-emerald-50 font-semibold text-emerald-900'
-                              : 'border border-slate-100 bg-white text-slate-800'
-                          }`}
-                        >
-                          {isQuickStatus && (
-                            <span className="mb-1 block text-[10px] font-bold text-emerald-600">
-                              تحديث سريع
-                            </span>
-                          )}
-                          {body}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="border-t border-slate-100 bg-white p-4">
-              {!canChat && !loading && (
-                <p className="mb-3 rounded-xl bg-slate-100 px-3 py-2 text-xs leading-5 text-slate-600">
-                  {currentUserId === ''
-                    ? 'سجّل دخول واشترك في الرحلة عشان تقدر تبعت في الشات.'
-                    : 'الشات للمشاركين المؤكدين في الرحلة بس.'}
+        {/* Chat is the main thing: fills everything under the info bar. */}
+        <section aria-label="شات الرحلة" className="mt-3 flex min-h-0 flex-1 flex-col">
+          <div
+            ref={chatScrollRef}
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-4"
+            aria-live="polite"
+          >
+            {visibleMessages.length === 0 ? (
+              <div className="flex h-full items-center justify-center px-6 text-center">
+                <p className="text-sm font-bold text-[#9BAEB3]">
+                  الشات لسه هادي — ابعت سلام 👋
                 </p>
-              )}
-              <div className="mb-3 flex flex-wrap gap-2">
+              </div>
+            ) : (
+              visibleMessages.map((message, index) => {
+                const row = asRecord(message);
+                const messageType = asText(row.message_type) || 'text';
+                const body = asText(row.body);
+                const messageId =
+                  asText(row.id) || `${asText(row.created_at)}-${index.toString()}`;
+
+                if (messageType === 'system') {
+                  return (
+                    <div key={messageId} className="flex justify-center">
+                      <p className="max-w-[90%] rounded-full bg-[var(--fs-surface-alt)] px-3 py-1.5 text-center text-[11px] leading-5 text-[#9BAEB3]">
+                        {body}
+                      </p>
+                    </div>
+                  );
+                }
+
+                const senderId = asText(row.sender_id);
+                const senderParticipant = participants.find(
+                  (participant) =>
+                    asText(asRecord(participant).user_id) === senderId,
+                );
+                const senderProfile = participantProfile(senderParticipant);
+                const senderName =
+                  asText(senderProfile.full_name) ||
+                  (senderId === creatorId ? 'صاحب الرحلة' : 'عضو في الرحلة');
+                const isMine = senderId !== '' && senderId === currentUserId;
+                const isQuickStatus = messageType === 'quick_status';
+
+                return (
+                  <div
+                    key={messageId}
+                    className={`flex items-start gap-2.5 ${isMine ? 'flex-row-reverse' : ''}`}
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-xs font-black text-[#FFB03A]">
+                      {senderName.trim().charAt(0) || '؟'}
+                    </div>
+                    <div className="min-w-0 max-w-[82%]">
+                      <div
+                        className={`mb-1 flex flex-wrap items-baseline gap-x-2 ${isMine ? 'flex-row-reverse' : ''}`}
+                      >
+                        <span className="text-xs font-bold">{senderName.split(' ')[0]}</span>
+                        <span className="text-[10px] text-[#9BAEB3]">
+                          {formatTime(row.created_at)}
+                        </span>
+                      </div>
+                      <div
+                        className={`rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${
+                          isMine
+                            ? 'rounded-tl-md bg-[#FF9605] font-bold text-[#171717]'
+                            : isQuickStatus
+                              ? 'rounded-tr-md border border-[rgba(52,211,153,0.35)] bg-[rgba(52,211,153,0.1)] font-semibold text-[#6EE7B7]'
+                              : 'rounded-tr-md bg-[var(--fs-surface-alt)]'
+                        }`}
+                      >
+                        {body}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {!canChat && !loading && (
+            <p className="mt-3 shrink-0 text-center text-xs font-bold text-[#9BAEB3]">
+              {currentUserId === ''
+                ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
+                : 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'}
+            </p>
+          )}
+
+          {canChat ? (
+            <div className="shrink-0">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {QUICK_CHIPS.map((chip) => (
                   <button
                     key={chip}
                     type="button"
-                    disabled={sending || !canChat}
+                    disabled={sending}
                     onClick={() => void sendMessage(chip, 'quick_status')}
-                    className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-200 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="tap rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-bold text-[#FFB03A] transition hover:border-[#FF9605] disabled:opacity-50"
                   >
                     {chip}
                   </button>
                 ))}
               </div>
-
               {chatError && (
-                <p role="alert" className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-xs leading-5 text-red-700">
+                <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-xs leading-5 text-[#FCA5A5]">
                   {chatError}
                 </p>
               )}
-
               <form
-                className="flex items-center gap-2"
+                className="mt-3 flex items-center gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -1906,22 +1634,22 @@ export default function TripLobbyPage() {
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
-                  disabled={sending || !canChat}
-                  placeholder="اكتب رسالة للي في الرحلة…"
-                  aria-label="رسالتك لركاب الرحلة"
-                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60"
+                  disabled={sending}
+                  placeholder="اكتب رسالة للمجموعة…"
+                  aria-label="رسالتك للمجموعة"
+                  className="min-w-0 flex-1 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-3 text-sm outline-none transition placeholder:text-[#7E939A] focus:border-[#FF9605] disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  disabled={sending || draft.trim() === '' || !canChat}
-                  className="shrink-0 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
+                  disabled={sending || draft.trim() === ''}
+                  className="tap shrink-0 rounded-2xl bg-[#FF9605] px-5 py-3 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-50"
                 >
                   {sending ? '…' : 'ابعت'}
                 </button>
               </form>
             </div>
-          </section>
-        </div>
+          ) : null}
+        </section>
       </div>
     </main>
   );
