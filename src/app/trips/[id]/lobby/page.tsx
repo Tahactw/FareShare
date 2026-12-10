@@ -962,8 +962,25 @@ export default function TripLobbyPage() {
       if (rpcError) throw rpcError;
 
       router.push('/trips/mine');
-    } catch {
-      setLeaveError('معرفناش نلغي حجزك دلوقتي. جرّب تاني.');
+    } catch (e) {
+      // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الرسالة منه مباشرة.
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e !== null && "message" in e
+            ? String((e as { message?: unknown }).message ?? "")
+            : String(e ?? "");
+      setLeaveError(
+        /Trip can no longer be left/i.test(message)
+          ? 'الرحلة دي بدأت خلاص، مينفعش تلغي حجزك دلوقتي.'
+          : /No active reservation found/i.test(message)
+            ? 'حجزك في الرحلة دي ملغي أصلًا.'
+            : /Trip not found/i.test(message)
+              ? 'الرحلة دي مش موجودة خلاص.'
+              : /Unauthorized/i.test(message)
+                ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
+                : 'معرفناش نلغي حجزك دلوقتي. جرّب تاني.',
+      );
       setLeaveArmed(false);
     } finally {
       setLeavePending(false);
