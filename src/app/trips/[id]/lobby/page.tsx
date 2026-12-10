@@ -817,121 +817,12 @@ export default function TripLobbyPage() {
     }
   }
 
-  // Round 17: the owner controls used to stop at boarding — there was no
-  // way to move a trip to in_progress or completed, so trips got stuck in
-  // boarding (the meetup auto-start is RLS-blocked for non-creators) and
-  // trips/mine never showed anything as past.
-  async function advanceTripStatus(
-    nextStatus: 'locked' | 'boarding' | 'in_progress' | 'completed',
-  ) {
-    if (!trip || actionPending) return;
-
-    const tripRow = asRecord(trip);
-    const currentStatus = asText(tripRow.status);
-    const currentTripId = asText(tripRow.id) || routeId;
-    const creatorId = asText(tripRow.creator_id) || 'preview-host';
-
-    const validTransition =
-      (currentStatus === 'matching' && nextStatus === 'locked') ||
-      (currentStatus === 'locked' && nextStatus === 'boarding') ||
-      (currentStatus === 'boarding' && nextStatus === 'in_progress') ||
-      (currentStatus === 'in_progress' && nextStatus === 'completed');
-
-    if (!validTransition) return;
-
-    setActionPending(true);
-    setActionError(null);
-
-    try {
-      if (isPreview || !db) {
-        setTrip(
-          (current) =>
-            ({
-              ...asRecord(current),
-              status: nextStatus,
-            }) as unknown as Trip,
-        );
-
-        setMessages((current) => [
-          ...current,
-          makeLocalMessage(
-            currentTripId,
-            creatorId,
-            'system',
-            nextStatus === 'locked'
-              ? 'صاحب الرحلة قفل الحجز. يلا نجهز للتجمع.'
-              : nextStatus === 'boarding'
-                ? 'التجمع بدأ. كل واحد يبعت مكانه لما يوصل.'
-                : nextStatus === 'in_progress'
-                  ? 'الرحلة بدأت. بالتوفيق للجميع.'
-                  : 'الرحلة خلصت. شكرًا ليكم!',
-          ),
-        ]);
-      } else {
-        // Round 19: verify the row actually changed — a bare update
-        // returns no error when RLS matches zero rows (e.g. the status
-        // moved in another tab), which used to show false success.
-        const { data: updatedRows, error: updateError } = await db
-          .from('trips')
-          .update({ status: nextStatus })
-          .eq('id', currentTripId)
-          .eq('status', currentStatus)
-          .select('id');
-
-        if (updateError) throw updateError;
-        if (!updatedRows || updatedRows.length !== 1) {
-          throw new Error('status did not change');
-        }
-
-        // Round 19: announce the transition in the real lobby chat. The
-        // system message used to exist only in preview mode, so riders
-        // never saw "الحجز اتقفل / الرحلة بدأت" in the chat. Best-effort:
-        // the status change itself must stand even if the message insert
-        // fails (the creator is a 'confirmed' participant, so RLS allows
-        // it under trip_messages_insert_active_participant).
-        const statusMessage =
-          nextStatus === 'locked'
-            ? 'صاحب الرحلة قفل الحجز. يلا نجهز للتجمع.'
-            : nextStatus === 'boarding'
-              ? 'التجمع بدأ. كل واحد يبعت مكانه لما يوصل.'
-              : nextStatus === 'in_progress'
-                ? 'الرحلة بدأت. بالتوفيق للجميع.'
-                : 'الرحلة خلصت. شكرًا ليكم!';
-        if (currentUserId) {
-          try {
-            await db.from('trip_messages').insert({
-              trip_id: currentTripId,
-              sender_id: currentUserId,
-              message_type: 'system',
-              body: statusMessage,
-            });
-          } catch {
-            // Chat announcement is a nicety; the transition already landed.
-          }
-        }
-
-        setTrip(
-          (current) =>
-            ({
-              ...asRecord(current),
-              status: nextStatus,
-            }) as unknown as Trip,
-        );
-        await fetchLobby(false);
-      }
-    } catch {
-      setActionError('التغيير متحفظش. ممكن تكون الحالة اتغيرت، حدّث وحاول تاني.');
-    } finally {
-      setActionPending(false);
-    }
-  }
-
   // Round 20: the creator had no way to cancel a trip — a changed plan
   // left a "matching" trip visible on /home until its window ended, and
   // riders kept waiting. Cancel is allowed while matching/locked only;
   // once boarding starts people are already at the meetup point.
   // Direct update: trips_update_creator RLS allows it, 'cancelled' is a
-  // valid CHECK value. Same 0-row guard as advanceTripStatus.
+  // valid CHECK value. Same 0-row guard pattern.
   async function cancelTrip() {
     if (!trip || actionPending) return;
 
