@@ -15,6 +15,8 @@ type Corridor = {
   lng: number;
 };
 
+type ExistingIntent = { id: string; destination_label: string; departure_window_start: string | null };
+
 type CommuteDraft = {
   mode: ModePreference;
   direction: TripDirection;
@@ -94,6 +96,8 @@ export default function NewCommutePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [driverNotice, setDriverNotice] = useState<string | null>(null);
+  const [existingIntent, setExistingIntent] = useState<ExistingIntent | null>(null);
+  const [cancellingIntent, setCancellingIntent] = useState(false);
 
   const isGoingToCampus = false; // trips always start at the university
   const missingOnboarding = storageChecked && (!campusId || !userId);
@@ -326,8 +330,50 @@ export default function NewCommutePage() {
     }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function formatIntentWhen(value: string | null): string | null {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat("ar-EG", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(date);
+  }
+
+  async function loadExistingIntent(ownerId: string): Promise<ExistingIntent | null> {
+    try {
+      const db = getDb();
+      if (!db) return null;
+      const { data, error } = await db
+        .from("commute_intents")
+        .select("id,destination_label,departure_window_start")
+        .eq("user_id", ownerId)
+        .eq("status", "searching")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error || !data) return null;
+      return data as ExistingIntent;
+    } catch {
+      return null;
+    }
+  }
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void (async () => {
+      const found = await loadExistingIntent(userId);
+      if (active) setExistingIntent(found);
+    })();
+    return () => { active = false; };
+  }, [userId]);
+
+  async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     setError(null);
     setSubmitting(true);
 
@@ -398,6 +444,13 @@ export default function NewCommutePage() {
         window.localStorage.setItem('fareshare_user_id', sessionUserId);
       }
 
+      const activeIntent = activeUserId ? await loadExistingIntent(activeUserId) : null;
+      if (activeIntent) {
+        setExistingIntent(activeIntent);
+        setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
+        return;
+      }
+
       if (db && (!campusId || !activeUserId)) {
         setError(
           'محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.',
@@ -461,10 +514,50 @@ export default function NewCommutePage() {
       }
 
       router.push(`/matches?intent=${encodeURIComponent(inserted.id)}`);
-    } catch {
-      setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
+    } catch (caughtError: unknown) {
+      const details = caughtError instanceof Error ? caughtError.message.toLowerCase() : "";
+      const code = (caughtError as { code?: unknown } | null)?.code;
+      if (details.includes("duplicate") || details.includes("unique") || code === "23505") {
+        if (activeUserId) {
+          const found = await loadExistingIntent(activeUserId);
+          if (found) setExistingIntent(found);
+        }
+        setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
+      } else {
+        setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
+      }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function retireAndResubmit() {
+    if (!existingIntent || cancellingIntent || submitting) return;
+    const db = getDb();
+    if (!db || !userId) return;
+    setCancellingIntent(true);
+    setError(null);
+    try {
+      const { data, error: cancelError } = await db
+        .from("commute_intents")
+        .update({ status: "cancelled" })
+        .eq("id", existingIntent.id)
+        .eq("user_id", userId)
+        .eq("status", "searching")
+        .select("id");
+      if (cancelError) throw cancelError;
+      if (!data || data.length === 0) {
+        // الـ intent اتغيّر حالته من مكان تاني (اتطابق أو اتلغى) — امسح البانر وخلّي المستخدم يجرّب الحفظ تاني.
+        setExistingIntent(null);
+        setError('الطلب القديم اتغيّر حالته. دوس «يلا دوّر على مشوار» تاني.');
+        return;
+      }
+      setExistingIntent(null);
+      await handleSubmit();
+    } catch {
+      setError('مقدرناش نلغي الطلب القديم. حدّث الصفحة وجرّب تاني.');
+    } finally {
+      setCancellingIntent(false);
     }
   }
 
@@ -531,6 +624,34 @@ export default function NewCommutePage() {
             >
               كمّل التعريف من هنا
             </Link>
+          </div>
+        )}
+
+        {existingIntent && (
+          <div className="fs-pop-in mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+            <p className="font-bold">عندك طلب تنقّل شغال بالفعل</p>
+            <p className="mt-1">
+              {existingIntent.destination_label}
+              {formatIntentWhen(existingIntent.departure_window_start)
+                ? ` — ${formatIntentWhen(existingIntent.departure_window_start)}`
+                : ''}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                href={`/matches?intent=${encodeURIComponent(existingIntent.id)}`}
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#3B82F6] px-4 py-2 font-bold text-white"
+              >
+                كمّل على طلبك الحالي
+              </Link>
+              <button
+                type="button"
+                onClick={() => void retireAndResubmit()}
+                disabled={cancellingIntent || submitting}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-amber-300 bg-white px-4 py-2 font-bold text-amber-900 transition disabled:opacity-60"
+              >
+                {cancellingIntent ? 'بنلغي الطلب القديم…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
+              </button>
+            </div>
           </div>
         )}
 
