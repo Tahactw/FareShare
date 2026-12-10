@@ -611,7 +611,7 @@ export default function AdminVerificationsPage() {
                                   window.open(url, "_blank", "noopener");
                                 } catch (caughtError: unknown) {
                                   const message = caughtError instanceof Error ? caughtError.message : "";
-                                  if (message.includes("download_url_failed:401")) {
+                                  if (/download_url_failed:(401|403)/.test(message)) {
                                     setAdminId("");
                                     setNotice("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
                                     setPhase("denied");
