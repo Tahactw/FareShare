@@ -712,9 +712,24 @@ export default function NewCommutePage() {
         .select("id");
       if (cancelError) throw cancelError;
       if (!data || data.length === 0) {
-        // الـ intent اتغيّر حالته من مكان تاني (اتطابق أو اتلغى) — امسح البانر وخلّي المستخدم يجرّب الحفظ تاني.
+        // الـ 0-row update بيحصل كمان مع expired session، فالـ oracle read بيفرّق ده عن تغيّر حالة الـ intent.
+        const oracle = await db
+          .from("commute_intents")
+          .select("id,status")
+          .eq("id", existingIntent.id)
+          .maybeSingle();
+        const oracleRow = oracle.data as { id?: string; status?: string } | null;
+
+        if (oracle.error || oracleRow) {
+          // الـ intent اتغيّر حالته من مكان تاني (اتطابق أو اتلغى) — امسح البانر وخلّي المستخدم يجرّب الحفظ تاني.
+          setExistingIntent(null);
+          setError('الطلب القديم اتغيّر حالته. دوس «يلا دوّر على مشوار» تاني.');
+          return;
+        }
+
         setExistingIntent(null);
-        setError('الطلب القديم اتغيّر حالته. دوس «يلا دوّر على مشوار» تاني.');
+        saveFormDraft();
+        setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
         return;
       }
       setExistingIntent(null);
