@@ -21,6 +21,7 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 | Review/merge Dash PRs + coordination + own direct fixes | Remy | main (direct) | continuous |
 | Dash onboarding | Dash | — | UNBLOCKED 2026-12-10 ~07:09 — Bedrock key + Gemini cookie + GitHub token all received and verified |
 | Dash PR #1: summary settlement race guards (handlePaid double-insert + status guards in handlePaid/handleReceived) | Dash | dash/round22-settlement-guards → PR #1 | MERGED by Remy 2026-12-10 (audit + tsc + build clean; live verification at merge) — files were: src/app/trips/[id]/summary/page.tsx |
+| /home hides trips from blocked users (either direction) | Dash | dash/home-blocked-trips | In progress — files: src/app/home/page.tsx + migrations/20261210073000_home_blocked_user_ids.sql (+ AGENT_STATE.md work log) |
 | settlements UNIQUE index follow-up (full production duplicate check first, then migration if clean) | Remy | main (direct) | claimed 2026-12-10 |
 
 ## System charter — PERMANENT (Taha's order, 2026-12-10 07:20 EET: «سيبك من حوار الجولات ده انا عايزكم تفضلوا على النظام ده للأبد»)
