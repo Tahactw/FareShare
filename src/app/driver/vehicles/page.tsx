@@ -616,6 +616,22 @@ export default function DriverVehiclesPage() {
       return;
     }
 
+    // /api/upload-url allow-lists jpeg/png/webp/pdf only (400 otherwise);
+    // accept="image/*,.pdf" still offers GIF/SVG, so reject them here with
+    // an honest message instead of a futile "try again" after the upload.
+    // An empty file.type falls back to image/jpeg in uploadVerificationFile
+    // and the route accepts it, so only a known-bad type is rejected.
+    if (
+      file.type !== "" &&
+      !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(
+        file.type,
+      )
+    ) {
+      setError("الملف ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو ملف PDF.");
+      input.value = "";
+      return;
+    }
+
     setUploadingType(submissionType);
     setError(null);
     setFeedback(null);
@@ -747,6 +763,26 @@ export default function DriverVehiclesPage() {
           // The insert failed, so the just-uploaded file is orphaned — clean
           // it up best-effort (never on profile-stage: the row exists there).
           void deleteVerificationFile(objectKey);
+        }
+        if (stage === "upload") {
+          // uploadVerificationFile throws bare "upload_url_failed" when
+          // /api/upload-url answers non-OK (401 session gone, 403 account
+          // switched) — the route answered, so the network is proven working
+          // and a live-session read here is sound (PR #52 rule). A network
+          // failure throws TypeError instead, and the S3 PUT throws
+          // "upload_failed"; neither matches, so they keep the generic below.
+          const rawMessage = (caughtError as { message?: unknown })?.message;
+          const errorMessage =
+            typeof rawMessage === "string" ? rawMessage : "";
+          if (errorMessage.includes("upload_url_failed")) {
+            const live = await getSessionUser();
+            if (live === null || live.id !== userId) {
+              setError(
+                "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+              );
+              return;
+            }
+          }
         }
         setError("مقدرناش نسجّل المستند. جرّب تاني.");
       }
