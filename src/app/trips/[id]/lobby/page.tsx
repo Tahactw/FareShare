@@ -854,6 +854,16 @@ export default function TripLobbyPage() {
     }
   }
 
+  // Hide messages from users I blocked — from my view only. Blocking does
+  // not remove them for others or stop them sending (server-side
+  // enforcement is out of scope); system announcements always stay visible.
+  const visibleMessages = messages.filter((message) => {
+    const row = asRecord(message);
+    const messageType = asText(row.message_type) || 'text';
+    const senderId = asText(row.sender_id);
+    return messageType === 'system' || !blockedIds.has(senderId);
+  });
+
   if (!trip) {
     return (
       <main dir="rtl" className="min-h-screen bg-[#f6f8f5] text-slate-900">
@@ -1522,7 +1532,7 @@ export default function TripLobbyPage() {
               aria-live="polite"
               aria-label="رسايل الرحلة"
             >
-              {messages.length === 0 ? (
+              {visibleMessages.length === 0 ? (
                 <div className="flex h-full items-center justify-center px-6 text-center">
                   <div>
                     <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
@@ -1544,7 +1554,7 @@ export default function TripLobbyPage() {
                   </div>
                 </div>
               ) : (
-                messages.map((message, index) => {
+                visibleMessages.map((message, index) => {
                   const row = asRecord(message);
                   const messageType = asText(row.message_type) || 'text';
                   const body = asText(row.body);
