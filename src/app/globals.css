@@ -346,9 +346,9 @@ input, textarea, select { color-scheme: dark; }
 .fs-logo-frame {
   opacity: 0;
 }
-.fs-logo-f1 { animation: fsBoil1 0.6s steps(1, end) infinite; }
-.fs-logo-f2 { animation: fsBoil2 0.6s steps(1, end) infinite; }
-.fs-logo-f3 { animation: fsBoil3 0.6s steps(1, end) infinite; }
+.fs-logo-f1 { animation: fsBoil1 0.6s linear infinite; }
+.fs-logo-f2 { animation: fsBoil2 0.6s linear infinite; }
+.fs-logo-f3 { animation: fsBoil3 0.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .fs-logo-frame { animation: none; }
   .fs-logo-f1 { opacity: 1; }
@@ -479,9 +479,9 @@ body {
   --fs-sec-fill: #1e1e24;
 }
 .fs-ink-frame { opacity: 0; }
-.fs-ink-f1 { animation: fsBoil1 0.6s steps(1, end) infinite; }
-.fs-ink-f2 { animation: fsBoil2 0.6s steps(1, end) infinite; }
-.fs-ink-f3 { animation: fsBoil3 0.6s steps(1, end) infinite; }
+.fs-ink-f1 { animation: fsBoil1 0.6s linear infinite; }
+.fs-ink-f2 { animation: fsBoil2 0.6s linear infinite; }
+.fs-ink-f3 { animation: fsBoil3 0.6s linear infinite; }
 @keyframes fsBoil1 { 0%, 33.33% { opacity: 1; } 33.34%, 100% { opacity: 0; } }
 @keyframes fsBoil2 { 0%, 33.33% { opacity: 0; } 33.34%, 66.66% { opacity: 1; } 66.67%, 100% { opacity: 0; } }
 @keyframes fsBoil3 { 0%, 66.66% { opacity: 0; } 66.67%, 100% { opacity: 1; } }

@@ -41,9 +41,32 @@ function roleFromDriverStatus(status: string | null | undefined): UserRole {
  * only driver_status = 'verified' unlocks them. Re-checks on window focus
  * so an admin approval lands without a re-login.
  */
+// Module-level cache (Taha, 2026-12-10: «لما بروح اي صفحة وارجع للصفحة
+// الرئيسية بيختفي الزراير الي تحت»): every page mounts fresh
+// useUserRole instances starting at "loading", and one transient session
+// failure resolved a signed-in user as "guest" — the bottom bar vanished
+// until a lucky retry. The last resolved signed-in role/profile is kept
+// across mounts and is never downgraded by a failed re-check; only a
+// confirmed sign-out (profile page clears the hint + hard navigation)
+// resets it.
+let cachedRole: UserRole | null = null;
+let cachedProfile: RoleProfile | null = null;
+
 export function useUserRole() {
-  const [role, setRole] = useState<UserRole>("loading");
-  const [profile, setProfile] = useState<RoleProfile | null>(null);
+  const [role, setRoleState] = useState<UserRole>(cachedRole ?? "loading");
+  const [profile, setProfileState] = useState<RoleProfile | null>(
+    cachedProfile,
+  );
+  const setRole = (next: UserRole) => {
+    if (next !== "guest" && next !== "loading") cachedRole = next;
+    setRoleState((prev) =>
+      next === "guest" && cachedRole ? prev : next,
+    );
+  };
+  const setProfile = (next: RoleProfile | null) => {
+    if (next) cachedProfile = next;
+    setProfileState((prev) => (next === null && cachedProfile ? prev : next));
+  };
 
   useEffect(() => {
     let active = true;
