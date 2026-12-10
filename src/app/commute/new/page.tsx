@@ -99,8 +99,7 @@ function classifyLiveDriverStatus(
   if (liveDriverStatus === null) return 'no-profile';
   if (liveDriverStatus === 'verified') return 'verified';
   if (liveDriverStatus === 'pending_review') return 'pending';
-  if (liveDriverStatus === 'suspended' || liveDriverStatus === 'rejected')
-    return 'blocked';
+  if (liveDriverStatus === 'suspended' || liveDriverStatus === 'rejected') return 'blocked';
   return 'not-driver';
 }
 
