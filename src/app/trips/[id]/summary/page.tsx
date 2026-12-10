@@ -462,7 +462,22 @@ export default function TripSummaryPage() {
           // Ratings are best-effort on load; the widget still works without this.
         }
       }
-    } catch {
+    } catch (caughtError) {
+      const code =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError &&
+        typeof (caughtError as { code?: unknown }).code === "string"
+          ? (caughtError as { code: string }).code
+          : undefined;
+
+      if (code === "PGRST116") {
+        // PGRST116 from the trip .single() means the trip is unreadable to this
+        // caller (guest/non-verified), not a transient failure; the !trip
+        // render's fallback already covers it.
+        return;
+      }
+
       setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
     } finally {
       setLoading(false);
