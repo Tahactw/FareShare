@@ -367,6 +367,27 @@ export default function TripLobbyPage() {
   const [meetupSaving, setMeetupSaving] = useState(false);
   const [meetupMsg, setMeetupMsg] = useState<string | null>(null);
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
+  const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let active = true;
+    for (const participant of participants.filter(isActiveParticipantRow)) {
+      const row = asRecord(participant);
+      const userId = asText(row.user_id);
+      const key = asText(participantProfile(participant).avatar_key);
+      if (userId && key && !avatarUrls[userId]) {
+        void getAvatarUrl(key).then((url) => {
+          if (active && url) {
+            setAvatarUrls((prev) => (prev[userId] ? prev : { ...prev, [userId]: url }));
+          }
+        });
+      }
+    }
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [participants]);
+
   const [blockPendingId, setBlockPendingId] = useState<string | null>(null);
   const [blockError, setBlockError] = useState<string | null>(null);
 
@@ -1170,27 +1191,6 @@ export default function TripLobbyPage() {
       });
     }
   }
-  const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let active = true;
-    for (const participant of activeParticipants) {
-      const row = asRecord(participant);
-      const userId = asText(row.user_id);
-      const key = asText(participantProfile(participant).avatar_key);
-      if (userId && key && !avatarUrls[userId]) {
-        void getAvatarUrl(key).then((url) => {
-          if (active && url) {
-            setAvatarUrls((prev) => (prev[userId] ? prev : { ...prev, [userId]: url }));
-          }
-        });
-      }
-    }
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeParticipants]);
-
   const emptySlots = Math.max(0, slotCount - memberSlots.length);
   const avatarColors = [
     'bg-[#FF9605] text-[#171717]',
