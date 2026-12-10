@@ -1,25 +1,11 @@
 "use client";
 
-import { motion } from "motion/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Car, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Plus, Search, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
-import LottiePlayer from "@/components/LottiePlayer";
+import MainButton from "@/components/MainButton";
 import { useUserRole } from "@/lib/useUserRole";
-
-type Mode = "ride" | "drive";
-
-const DESTINATIONS = [
-  "مدينة نصر",
-  "الكوربة ومصر الجديدة",
-  "التجمع الخامس",
-  "المعادي",
-  "الدقي والزمالك",
-  "الرحاب ومدينتي",
-  "العبور",
-] as const;
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
@@ -52,19 +38,8 @@ function seatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} مقاعد فاضية`;
 }
 
-function normalizeArabic(value: string): string {
-  return value
-    .replace(/[\u0640\u064B-\u065F\u0670]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .trim();
-}
-
 export default function HomeClient({ browse }: { browse: boolean }) {
-  const [mode, setMode] = useState<Mode>("ride");
   const { role, profile } = useUserRole();
-  const router = useRouter();
   // Taha (2026-12-10): the home page must be SIMPLE — a greeting, his
   // question, and two big buttons. The whole browse surface (search,
   // zones, filters, trips list, driver dashboard) lives one tap away
@@ -72,28 +47,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // from the server page so the hub is in the first HTML — with
   // useSearchParams + Suspense fallback={null} the buttons only appeared
   // after hydration («اول ما بخش الزراير مبتظهرش»).
-  const [myTrips, setMyTrips] = useState<Trip[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [destinationQuery, setDestinationQuery] = useState("");
-  const [filter, setFilter] = useState<
-    "all" | "rider_split" | "driver_carpool"
-  >("all");
-  // Round 19: useUserRole re-loads on every window focus and hands out a
-  // NEW profile object each time, which re-ran this effect and forced the
-  // mode back to "drive" — yanking a verified driver who had chosen
-  // "ride" every time they returned to the tab. Apply the drive default
-  // only once per driver_verified spell; a later promotion re-applies it.
-  const driverModeAppliedRef = useRef(false);
 
   useEffect(() => {
     let active = true;
 
     async function loadTrips() {
-      setLoading(true);
+      if (reloadKey === 0) setLoading(true);
       setError(null);
 
       const db = getDb();
@@ -215,77 +179,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     };
   }, [reloadKey, profile?.user_id]);
 
+  // Sonar sweep (Taha, 2026-12-10): the search page keeps looking — new
+  // trips pop onto the radar without a manual refresh.
   useEffect(() => {
-    let active = true;
+    if (!browse) return;
+    const timer = window.setInterval(
+      () => setReloadKey((value) => value + 1),
+      20000,
+    );
+    return () => window.clearInterval(timer);
+  }, [browse]);
 
-    async function loadMyTrips() {
-      const db = getDb();
-
-      if (!db || role !== "driver_verified" || !profile?.user_id) {
-        // Not a verified driver right now: allow the drive default to
-        // apply again if the role later becomes driver_verified.
-        driverModeAppliedRef.current = false;
-        return;
-      }
-
-      if (!driverModeAppliedRef.current) {
-        driverModeAppliedRef.current = true;
-        setMode("drive");
-      }
-
-      try {
-        const mine = await db
-          .from("trips")
-          .select(
-            "id,trip_mode,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
-          )
-          .eq("creator_id", profile.user_id)
-          .in("status", ["matching", "locked", "boarding", "in_progress"])
-          .order("departure_window_start", { ascending: true })
-          .limit(5);
-
-        if (active && !mine.error) {
-          // Round 20: same window-end rule as the public list (R17) and
-          // trips/mine (R19) — a matching/locked trip whose window ended
-          // is not "معروضة" any more. Boarding/in_progress trips stay:
-          // they are live and still need follow-up.
-          const rows = (
-            Array.isArray(mine.data) ? (mine.data as unknown as Trip[]) : []
-          ).filter((trip) => {
-            const windowEnded =
-              !!trip.departure_window_end &&
-              new Date(trip.departure_window_end).getTime() < Date.now();
-            return !(
-              windowEnded &&
-              (trip.status === "matching" || trip.status === "locked")
-            );
-          });
-          setMyTrips(rows);
-        }
-      } catch {
-        // Driver extras are best-effort; the student home must still render.
-      }
-    }
-
-    void loadMyTrips();
-
-    return () => {
-      active = false;
-    };
-  }, [role, profile]);
-
-  const normalizedQuery = normalizeArabic(destinationQuery);
-  const matchingDestinations = DESTINATIONS.filter((destination) =>
-    normalizeArabic(destination).includes(normalizedQuery),
-  );
-  const destinationHref = (destination: string) =>
-    `/commute/new?dest=${encodeURIComponent(destination)}${mode === "drive" ? "&mode=drive" : ""}`;
-  const visibleTrips = trips.filter((trip) => filter === "all" || trip.trip_mode === filter).slice(0, 10);
+  const visibleTrips = trips.slice(0, 10);
 
   return (
     <div className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
       {browse ? (
-        <section>
+        <section className="flex items-center justify-between">
           <Link
             href="/home"
             className="tap inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
@@ -293,9 +203,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
             رجوع
           </Link>
-          <h1 className="mt-2 text-[22px] font-black text-[#F2F6F7]">
-            دوّر على رحلة
-          </h1>
+          {/* Taha (2026-12-10): create stays small, up top beside back. */}
+          <Link
+            href={
+              role === "driver_verified"
+                ? "/commute/new?mode=drive"
+                : "/commute/new"
+            }
+            className="tap inline-flex items-center gap-1 rounded-full bg-[#FF9605] px-3.5 py-1.5 text-[13px] font-black text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
+            إنشاء رحلة
+          </Link>
         </section>
       ) : (
         <section className="pt-4">
@@ -357,51 +276,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       ) : null}
 
-      {browse && role === "driver_verified" ? (
-        <section
-          className="fs-pop-in rounded-[16px] p-5 text-white shadow-lg shadow-blue-600/20"
-          style={{ background: "var(--fs-brand-grad)" }}
-          aria-labelledby="driver-dash-title"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="driver-dash-title" className="text-lg font-black">
-              لوحة السائق
-            </h2>
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              سائق موثّق
-            </span>
-          </div>
-          <p className="mt-2 text-sm leading-6 text-blue-50">
-            {myTrips.length > 0
-              ? `عندك ${numberFormatter.format(myTrips.length)} رحلة معروضة دلوقتي. تابع الحجوزات من اللوبي.`
-              : "معندكش رحلات معروضة دلوقتي — اعرض أول رحلة وابدأ استقبال ركاب."}
-          </p>
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <Link
-              href="/commute/new?mode=drive"
-              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-sm font-extrabold text-[#FFB03A]"
-            >
-              <Plus className="h-4 w-4" />
-              اعرض مشوار
-            </Link>
-            <Link
-              href="/driver/vehicles"
-              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-extrabold text-white"
-            >
-              <Car className="h-4 w-4" />
-              عربيتي
-            </Link>
-            <Link
-              href="/driver/earnings"
-              className="tap inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2.5 text-sm font-extrabold text-white"
-            >
-              <Wallet className="h-4 w-4" />
-              أرباحي
-            </Link>
-          </div>
-        </section>
-      ) : !browse && role === "driver_pending" ? (
+      {!browse && role === "driver_pending" ? (
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
@@ -409,325 +284,122 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </p>
         </section>
       ) : null}
+      {browse ? (
+        <section
+          aria-label="سونار الرحلات المتاحة"
+          className="flex flex-col items-center pt-2"
+        >
+          {/* Taha (2026-12-10): «زي الابلكيشنز شير ات لما يدور على أجهزة…
+              وتكون فاضية من كل ده وفيها زي سونار والرحلات المتاحة» — the
+              search page is an empty sonar screen: rings pulse out from
+              the logo and available trips pop in around it like
+              discovered devices. No search box, no zone pills, no filter
+              chips, no cards list. */}
+          <div className="fs-radar" role="img" aria-label="رادار بيدوّر على رحلات">
+            <span className="fs-radar-ring fs-radar-ring-1" aria-hidden="true" />
+            <span className="fs-radar-ring fs-radar-ring-2" aria-hidden="true" />
+            <span className="fs-radar-ring fs-radar-ring-3" aria-hidden="true" />
+            <span className="fs-radar-ping" aria-hidden="true" />
+            <span
+              className="fs-radar-ping"
+              style={{ animationDelay: "1.1s" }}
+              aria-hidden="true"
+            />
+            <span
+              className="fs-radar-ping"
+              style={{ animationDelay: "2.2s" }}
+              aria-hidden="true"
+            />
+            <span className="fs-radar-sweep" aria-hidden="true" />
+            <span className="fs-radar-centre" aria-hidden="true">
+              <MainButton className="h-[86px] w-[86px]" />
+            </span>
 
-      {browse && role === "driver_verified" && myTrips.length > 0 ? (
-        <section aria-labelledby="my-trips-title">
-          <h2 id="my-trips-title" className="text-xl font-black">
-            رحلاتي المعروضة
-          </h2>
-          <div className="mt-4 space-y-3">
-            {myTrips.map((trip) => (
-              <article key={trip.id} className="fs-card rounded-[16px] p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-extrabold leading-6 text-slate-950">
+            {!loading &&
+              visibleTrips.map((trip, index) => {
+                // Golden-angle scatter so bubbles spread evenly and never
+                // stack on one ring, whatever the count.
+                const angle = ((index * 137.5 + 24) * Math.PI) / 180;
+                const radius = index % 2 === 0 ? 0.8 : 0.58;
+                const left = 50 + Math.cos(angle) * radius * 50;
+                const top = 50 + Math.sin(angle) * radius * 50;
+                const isDriverTrip = trip.trip_mode === "driver_carpool";
+                return (
+                  <Link
+                    key={trip.id}
+                    href={`/trips/${trip.id}/lobby`}
+                    className="fs-radar-bubble tap"
+                    style={{
+                      left: `${left}%`,
+                      top: `${top}%`,
+                      animationDelay: `${index * 140}ms`,
+                    }}
+                    aria-label={`${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
+                  >
+                    <span className="block max-w-[118px] truncate text-[12px] font-black leading-4 text-[#F2F6F7]">
                       {trip.destination_label ?? "مشوار من الجامعة"}
-                    </h3>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
-                      من نقطة تجمّع الجامعة
-                    </p>
-                    {trip.trip_mode === "rider_split" ? (
-                      <span className="fs-badge-verified mt-2 inline-block px-2.5 py-1 text-[11px]">
-                        مجموعة تقاسم — غرفة تجمّع
-                      </span>
-                    ) : (
-                      <span className="mt-2 inline-block rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-1 text-[11px] font-bold text-[#FFB03A]">
-                        رحلة سائق
-                      </span>
-                    )}
-                  </div>
-                  {trip.trip_mode === "rider_split" ? null : (
-                    <span className="fs-price shrink-0 whitespace-nowrap">
-                      {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
-                      <span className="block text-[10px] font-semibold">للمقعد</span>
                     </span>
-                  )}
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1.5">
-                    {formatDeparture(trip.departure_window_start)}
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
-                    {seatsLabel(trip.seats_available)}
-                  </span>
-                </div>
-                <Link
-                  href={`/trips/${trip.id}/lobby`}
-                  className="tap mt-4 flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-extrabold text-sky-700 transition hover:bg-sky-100"
+                    <span className="mt-0.5 flex items-center justify-center gap-1 text-[10px] font-bold leading-3 text-[#9BAEB3]">
+                      <Users className="h-3 w-3" aria-hidden="true" />
+                      {seatsLabel(trip.seats_available)}
+                      {isDriverTrip && trip.price_per_seat_egp
+                        ? ` · ${numberFormatter.format(trip.price_per_seat_egp)} ج.م`
+                        : ""}
+                    </span>
+                    <span
+                      className={`mt-1 inline-block rounded-full px-2 py-px text-[9px] font-black ${
+                        isDriverTrip
+                          ? "bg-[rgba(255,150,5,0.18)] text-[#FFB03A]"
+                          : "bg-[rgba(52,211,153,0.16)] text-[#34D399]"
+                      }`}
+                    >
+                      {isDriverTrip ? "رحلة سائق" : "غرفة تجمع"}
+                    </span>
+                  </Link>
+                );
+              })}
+          </div>
+
+          <div aria-live="polite" className="mt-5 text-center">
+            {error ? (
+              <>
+                <p className="text-sm font-bold text-[#F87171]">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setReloadKey((value) => value + 1)}
+                  className="tap mt-3 rounded-full bg-[#FF9605] px-5 py-2 text-sm font-black text-[#171717]"
                 >
-                  افتح لوبي الرحلة
-                </Link>
-              </article>
-            ))}
+                  جرّب تاني
+                </button>
+              </>
+            ) : loading ? (
+              <p className="text-[15px] font-black text-[#F2F6F7]">
+                بندوّر على رحلات طالعة دلوقتي…
+              </p>
+            ) : visibleTrips.length === 0 ? (
+              <>
+                <p className="text-[15px] font-black text-[#F2F6F7]">
+                  لسه مفيش رحلات طالعة
+                </p>
+                <p className="mx-auto mt-1 max-w-[300px] text-[13px] leading-6 text-[#9BAEB3]">
+                  السونار شغال وبيدوّر — أول ما رحلة تطلع هتظهر هنا على طول.
+                </p>
+              </>
+            ) : (
+              <p className="text-[15px] font-black text-[#F2F6F7]">
+                لقينا {numberFormatter.format(visibleTrips.length)}{" "}
+                {visibleTrips.length === 1 ? "رحلة" : "رحلات"} — دوس على أي
+                واحدة وادخل الجروب
+              </p>
+            )}
+            {previewMode ? (
+              <p className="mt-2 text-xs font-bold text-[#FFB03A]">
+                وضع المعاينة — الرحلات الحقيقية هتظهر هنا أول ما الباك إند
+                يتظبط.
+              </p>
+            ) : null}
           </div>
         </section>
-      ) : null}
-
-      {browse && role === "driver_verified" ? (
-        <div
-          className="grid grid-cols-2 rounded-2xl bg-[var(--fs-surface-alt)] p-1"
-          role="group"
-          aria-label="نوع المشوار"
-        >
-          <button
-            type="button"
-            aria-pressed={mode === "ride"}
-            onClick={() => setMode("ride")}
-            className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
-              mode === "ride" ? "text-[#FFB03A]" : "text-slate-600"
-            }`}
-          >
-            {mode === "ride" ? (
-              <motion.span
-                layoutId="homeModeThumb"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                className="absolute inset-0 rounded-xl bg-white shadow-sm"
-              />
-            ) : null}
-            <span className="relative">أركب وأقسّم</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={mode === "drive"}
-            onClick={() => setMode("drive")}
-            className={`tap relative rounded-xl px-2 text-sm font-extrabold transition-colors ${
-              mode === "drive" ? "text-[#FFB03A]" : "text-slate-600"
-            }`}
-          >
-            {mode === "drive" ? (
-              <motion.span
-                layoutId="homeModeThumb"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                className="absolute inset-0 rounded-xl bg-white shadow-sm"
-              />
-            ) : null}
-            <span className="relative">أسوق وأكسب</span>
-          </button>
-        </div>
-      ) : null}
-
-      {browse ? (
-        <>
-      <section>
-        <div className="fs-search-input">
-          <Search
-            className="h-5 w-5 shrink-0 text-[#FFB03A]"
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-          <input
-            type="text"
-            value={destinationQuery}
-            onChange={(event) => setDestinationQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                const firstDestination = matchingDestinations[0];
-
-                if (firstDestination) {
-                  router.push(destinationHref(firstDestination));
-                }
-              }
-            }}
-            aria-label="ابحث عن منطقتك"
-            placeholder="رايح فين بعد الجامعة؟"
-            autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-[#F2F6F7] outline-none placeholder:text-[#7E939A]"
-          />
-        </div>
-        <div className="mt-3 flex flex-nowrap gap-2 overflow-x-auto pb-1 [mask-image:linear-gradient(to_left,transparent,black_24px,black_calc(100%-24px),transparent)]">
-          {matchingDestinations.map((destination) => (
-            <Link
-              key={destination}
-              // Round 17: keep the driver's mode — a driver tapping a zone
-              // used to land on the ride form instead of the offer form.
-              href={destinationHref(destination)}
-              className="fs-chip inline-flex h-9 shrink-0 items-center whitespace-nowrap px-4 py-2 text-[13px]"
-            >
-              {destination}
-            </Link>
-          ))}
-        </div>
-        {matchingDestinations.length === 0 ? (
-          <Link
-            href={mode === "drive" ? "/commute/new?mode=drive" : "/commute/new"}
-            className="mt-2 inline-block text-xs font-bold text-[#FFB03A] underline underline-offset-4"
-          >
-            مش لاقي منطقتك؟ اطلب مشوار
-          </Link>
-        ) : null}
-      </section>
-
-      {/* SLOT — DepartureRoomsCard (Dash PR #10) drops in here on rebase. Do NOT call list_open_rooms() from this page (guests get 42501). */}
-
-      <section aria-labelledby="live-trips-title">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 id="live-trips-title" className="text-xl font-black">
-              رحلات طالعة دلوقتي
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">الأقرب في المعاد هيطلع الأول</p>
-          </div>
-          <Link
-            href="/commute/new"
-            className="tap inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#FF9605] px-4 py-2.5 text-sm font-bold text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" />
-            مشوار جديد
-          </Link>
-        </div>
-
-        <div className="mb-4 flex gap-2">
-          <button
-            type="button"
-            aria-pressed={filter === "all"}
-            onClick={() => setFilter("all")}
-            className={`tap inline-flex items-center px-4 py-2 text-[13px] fs-chip${filter === "all" ? " fs-chip-active" : ""}`}
-          >
-            الكل
-          </button>
-          <button
-            type="button"
-            aria-pressed={filter === "rider_split"}
-            onClick={() => setFilter("rider_split")}
-            className={`tap inline-flex items-center px-4 py-2 text-[13px] fs-chip${filter === "rider_split" ? " fs-chip-active" : ""}`}
-          >
-            تقاسم أوبر
-          </button>
-          <button
-            type="button"
-            aria-pressed={filter === "driver_carpool"}
-            onClick={() => setFilter("driver_carpool")}
-            className={`tap inline-flex items-center px-4 py-2 text-[13px] fs-chip${filter === "driver_carpool" ? " fs-chip-active" : ""}`}
-          >
-            سائق موثّق
-          </button>
-        </div>
-
-        {previewMode ? (
-          <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-            إنت في <strong>وضع المعاينة</strong>. الرحلات الحقيقية هتظهر هنا أول ما
-            الباك إند يتظبط.
-          </div>
-        ) : null}
-
-        <div aria-live="polite">
-          {loading ? (
-            <div className="space-y-3" aria-label="بنحمّل الرحلات">
-              <p className="text-center text-sm font-semibold text-slate-500">
-                جاري تحميل الرحلات…
-              </p>
-              {[0, 1, 2].map((item) => (
-                <div
-                  key={item}
-                  className="animate-pulse rounded-[16px] border border-slate-200 bg-white p-5"
-                >
-                  <div className="h-5 w-2/3 rounded bg-slate-200" />
-                  <div className="mt-4 h-4 w-1/2 rounded bg-slate-100" />
-                  <div className="mt-5 flex justify-between">
-                    <div className="h-8 w-24 rounded-xl bg-slate-100" />
-                    <div className="h-8 w-20 rounded-xl bg-slate-100" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          {!loading && error ? (
-            <div className="rounded-[16px] border border-red-100 bg-white p-6 text-center">
-              <p className="mt-3 text-sm leading-7 text-red-700">{error}</p>
-              <button
-                type="button"
-                onClick={() => setReloadKey((value) => value + 1)}
-                className="tap mt-4 rounded-2xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
-              >
-                جرّب تاني
-              </button>
-            </div>
-          ) : null}
-
-          {!loading && !error && visibleTrips.length === 0 ? (
-            <div className="rounded-[16px] border border-dashed border-slate-300 bg-white p-7 text-center">
-              <div className="mx-auto w-fit rounded-[20px] bg-[#3B5259] px-5 py-3">
-                <LottiePlayer src="/lottie/group.lottie" className="h-28 w-28" />
-              </div>
-              <h3 className="mt-3 font-extrabold">لسه مفيش رحلات مناسبة</h3>
-              <p className="mt-2 text-sm leading-7 text-slate-500">
-                {mode === "ride"
-                  ? "اختار منطقتك وسيب طلبك. أول ما رحلة على خطك تبقى متاحة، هتلاقيها ظاهرة هنا."
-                  : "لسه مفيش طلبات ركاب على خطك. أنشئ رحلتك واعرض الكراسي الفاضية، وأول ما طالب يحجز هتوصلك هنا."}
-              </p>
-              <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-                <Link
-                  href="/commute/new"
-                  className="tap rounded-xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
-                >
-                  أضف طلب رحلة
-                </Link>
-                {role === "driver_verified" ? (
-                  <Link
-                    href="/commute/new?mode=drive"
-                    className="tap rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700"
-                  >
-                    أنشئ رحلة كسائق
-                  </Link>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-
-          {!loading && !error && visibleTrips.length > 0 ? (
-            <div className="space-y-3">
-              {visibleTrips.map((trip) => (
-                <article key={trip.id} className="fs-card rounded-[16px] p-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-extrabold leading-6 text-slate-950">
-                        {trip.destination_label ?? "مشوار لجامعة هليوبوليس"}
-                      </h3>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">
-                        من نقطة تجمّع الجامعة
-                      </p>
-                      {trip.trip_mode === "rider_split" ? (
-                        <span className="fs-badge-verified mt-2 inline-block px-2.5 py-1 text-[11px]">
-                          مجموعة تقاسم — غرفة تجمّع
-                        </span>
-                      ) : (
-                        <span className="mt-2 inline-block rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-1 text-[11px] font-bold text-[#FFB03A]">
-                          رحلة سائق
-                        </span>
-                      )}
-                    </div>
-                    {trip.trip_mode === "rider_split" ? null : (
-                      <span className="fs-price shrink-0 whitespace-nowrap">
-                        {numberFormatter.format(trip.price_per_seat_egp ?? 0)} ج.م
-                        <span className="block text-[10px] font-semibold">للمقعد</span>
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
-                    <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1.5">
-                      {formatDeparture(trip.departure_window_start)}
-                    </span>
-                    <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-emerald-700">
-                      {seatsLabel(trip.seats_available)}
-                    </span>
-                  </div>
-
-                  <Link
-                    href={`/trips/${trip.id}/lobby`}
-                    className="tap mt-4 flex w-full items-center justify-center rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-extrabold text-sky-700 transition hover:bg-sky-100"
-                  >
-                    شوف تفاصيل الرحلة
-                  </Link>
-                </article>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </section>
-        </>
       ) : null}
     </div>
   );

@@ -355,6 +355,102 @@ input, textarea, select { color-scheme: dark; }
   .fs-logo-svg { transition: none; }
 }
 
+/* ——— Sonar search (Taha, 2026-12-10: SHAREit-style device search) ——— */
+.fs-radar {
+  position: relative;
+  width: min(92vw, 400px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.fs-radar-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  border: 1.5px solid rgba(255, 150, 5, 0.22);
+  pointer-events: none;
+}
+.fs-radar-ring-1 { width: 38%; height: 38%; }
+.fs-radar-ring-2 { width: 68%; height: 68%; border-color: rgba(255, 150, 5, 0.16); }
+.fs-radar-ring-3 { width: 98%; height: 98%; border-color: rgba(255, 150, 5, 0.11); }
+.fs-radar-ping {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30%;
+  height: 30%;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 176, 58, 0.55);
+  transform: translate(-50%, -50%) scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+  animation: fsRadarPing 3.3s cubic-bezier(0.16, 0.6, 0.4, 1) infinite;
+}
+@keyframes fsRadarPing {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0.75; }
+  70% { opacity: 0.18; }
+  100% { transform: translate(-50%, -50%) scale(3.25); opacity: 0; }
+}
+.fs-radar-sweep {
+  position: absolute;
+  inset: 1%;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(255, 150, 5, 0.2),
+    rgba(255, 150, 5, 0.05) 55deg,
+    transparent 95deg
+  );
+  pointer-events: none;
+  animation: fsRadarSweep 4.5s linear infinite;
+}
+@keyframes fsRadarSweep {
+  to { transform: rotate(360deg); }
+}
+.fs-radar-centre {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+}
+.fs-radar-bubble {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  min-width: 92px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: rgba(26, 35, 38, 0.94);
+  border: 1.5px solid rgba(255, 150, 5, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  opacity: 0;
+  animation: fsRadarPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  transition: border-color 0.15s ease;
+}
+.fs-radar-bubble:hover,
+.fs-radar-bubble:focus-visible {
+  border-color: #ffb03a;
+}
+@keyframes fsRadarPop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-radar-ping,
+  .fs-radar-sweep {
+    animation: none;
+    opacity: 0;
+  }
+  .fs-radar-bubble {
+    animation: none;
+    opacity: 1;
+  }
+}
+
 /* ——— Taha's ink-edged buttons (landing CTAs, final) ——— */
 .fs-ink-stack {
   width: 100%;
