@@ -400,185 +400,107 @@ input, textarea, select { color-scheme: dark; }
   }
 }
 
-
-/* ——— Taha's interactive pill buttons (landing CTAs) ——— */
-@property --glow-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-.fs-mobile-stack {
+/* ——— Taha's flat 2D doodly buttons (landing CTAs, final) ——— */
+.fs-flat-stack {
   width: 100%;
-  max-width: 380px;
+  max-width: 360px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  --fs-ink: #ffffff;
 }
-.fs-pill {
+.fs-flat-btn {
   position: relative;
   width: 100%;
-  min-height: 64px;
-  padding: 0;
+  height: 62px;
+  padding: 0 26px;
   border: none;
-  background: transparent;
   border-radius: 999px;
+  background: transparent;
   cursor: pointer;
   outline: none;
-  touch-action: manipulation;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  font-family: inherit;
-  display: block;
-  text-decoration: none;
-}
-.fs-pill-lip {
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  transform: translateY(6px);
-  z-index: 0;
-}
-.fs-pill-face {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  min-height: 64px;
-  padding: 0 26px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  transform: translateY(0);
-  transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1);
-  overflow: hidden;
-  box-sizing: border-box;
-}
-.fs-pill:active .fs-pill-face {
-  transform: translateY(6px);
-  transition: transform 0.08s ease;
-}
-.fs-pill-gloss {
-  position: absolute;
-  top: 4px;
-  left: 22px;
-  right: 22px;
-  height: 16px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent);
-  pointer-events: none;
-}
-.fs-pill-primary .fs-pill-lip {
-  background: #ffffff;
-  box-shadow: 0 12px 28px -8px rgba(255, 136, 0, 0.48);
-}
-.fs-pill-primary .fs-pill-face {
-  background: linear-gradient(180deg, #ffb703 0%, #ff8800 50%, #e8451e 100%);
-  border: 2.8px solid #ffffff;
-  color: #ffffff;
-  font-size: 19px;
-  font-weight: 800;
-  text-shadow: 0 2px 0 rgba(26, 26, 26, 0.5);
-}
-.fs-arrow-badge {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(26, 26, 26, 0.22);
-  border: 1.8px solid rgba(255, 255, 255, 0.45);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  gap: 10px;
+  font-family: var(--font-baloo), sans-serif;
+  font-weight: 800;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease;
+}
+.fs-flat-border {
+  position: absolute;
+  inset: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  pointer-events: none;
+  filter: url(#fsFlatBoil);
+}
+.fs-flat-border rect {
+  fill: none;
+  stroke: var(--fs-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.fs-flat-primary {
+  background: linear-gradient(180deg, #ffb703 0%, #ff8800 52%, #e8451e 100%);
+  color: #ffffff;
+  font-size: 22px;
+  -webkit-text-stroke: 3px #1a1a1a;
+  paint-order: stroke fill;
+}
+.fs-flat-primary:active {
+  transform: scale(0.95);
+}
+.fs-flat-arrow {
+  width: 24px;
+  height: 24px;
+  filter: url(#fsFlatBoil);
   flex-shrink: 0;
 }
-.fs-arrow-svg {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s;
+.fs-flat-primary:hover .fs-flat-arrow {
+  animation: fsArrowWig 0.42s steps(2, end) 2;
 }
-.fs-arrow-clone {
-  transform: translateX(135%);
-  opacity: 0;
+@keyframes fsArrowWig {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-6px); }
 }
-.fs-pill-primary:hover .fs-arrow-main,
-.fs-pill-primary.is-animating .fs-arrow-main {
-  transform: translateX(-135%);
-  opacity: 0;
+.fs-flat-secondary {
+  color: var(--fs-ink);
+  font-size: 20px;
 }
-.fs-pill-primary:hover .fs-arrow-clone,
-.fs-pill-primary.is-animating .fs-arrow-clone {
-  transform: translateX(0);
-  opacity: 1;
+.fs-flat-secondary:active {
+  transform: scale(0.96);
+  background: rgba(255, 136, 0, 0.12);
 }
-.fs-pill-secondary .fs-pill-lip {
-  background: #ffffff;
+.fs-flat-squiggle {
+  width: 108px;
+  height: 9px;
+  margin-top: -1px;
+  filter: url(#fsFlatBoil);
 }
-.fs-pill-secondary .fs-pill-face {
-  background: linear-gradient(180deg, #2a2a32 0%, #1e1e24 62%, #141418 100%);
-  border: 2.8px solid #ffffff;
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 700;
+.fs-flat-squiggle path {
+  stroke: #ff8800;
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: none;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  transition: stroke-dashoffset 0.36s ease;
 }
-.fs-perimeter-glow {
-  position: absolute;
-  inset: -2px;
-  border-radius: 999px;
-  padding: 3px;
-  opacity: 0;
-  pointer-events: none;
-  background: conic-gradient(
-    from var(--glow-angle),
-    transparent 210deg,
-    #ffb703 275deg,
-    #ffffff 320deg,
-    transparent 360deg
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  transition: opacity 0.28s;
-}
-.fs-pill-secondary:hover .fs-perimeter-glow,
-.fs-pill-secondary.is-animating .fs-perimeter-glow {
-  opacity: 1;
-  animation: fsSpin 1.8s linear infinite;
-}
-@keyframes fsSpin {
-  to {
-    --glow-angle: 360deg;
-  }
-}
-.fs-text-slot {
-  position: relative;
-  display: inline-block;
-  height: 1.45em;
-  line-height: 1.45em;
-  overflow: hidden;
-}
-.fs-text-line {
-  display: block;
-  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.fs-text-clone {
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-}
-.fs-pill-secondary:hover .fs-text-line,
-.fs-pill-secondary.is-animating .fs-text-line {
-  transform: translateY(-100%);
+.fs-flat-secondary:hover .fs-flat-squiggle path {
+  stroke-dashoffset: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fs-pill-face,
-  .fs-arrow-svg,
-  .fs-text-line,
-  .fs-perimeter-glow {
+  .fs-flat-btn,
+  .fs-flat-squiggle path {
     transition: none;
+  }
+  .fs-flat-primary:hover .fs-flat-arrow {
     animation: none;
   }
 }
