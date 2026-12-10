@@ -593,6 +593,19 @@ export default function DriverVehiclesPage() {
 
         {isPreview ? <PreviewNotice /> : null}
 
+        {driverStatus === "none" ? (
+          <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm leading-7 text-[#1E3A5F]">
+            <p className="font-bold">دي صفحة التقديم كسائق — مش إدارة سائقين بس</p>
+            <p className="mt-1">
+              لو عندك عربية وعايز توصّل زمايلك وتكسب: ضيف عربيتك وارفع رخصتك
+              ورخصة العربية وحساب الاستلام، وطلبك هيروح للمراجعة. بعد القبول
+              هتتفتح لك لوحة السائق والرحلات والأرباح. رسوم خدمة المنصة ١٠٪
+              بتتخصم من مستحقاتك إنت كسائق — الراكب بيدفع السعر المعروض بس
+              من غير أي زيادة عليه.
+            </p>
+          </div>
+        ) : null}
+
         {error ? (
           <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#DC2626]">
             {error}

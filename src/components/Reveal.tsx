@@ -30,6 +30,10 @@ export default function Reveal({
 
     setArmed(true);
 
+    // Safety net: never let content stay hidden if the observer is slow or
+    // never fires (throttled CPUs, tall above-the-fold blocks).
+    const safety = window.setTimeout(() => setVisible(true), 900);
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -43,7 +47,10 @@ export default function Reveal({
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(safety);
+      observer.disconnect();
+    };
   }, []);
 
   const hidden = armed && !visible;
@@ -54,7 +61,7 @@ export default function Reveal({
       style={{
         opacity: hidden ? 0 : 1,
         transform: hidden ? "translateY(26px) scale(0.985)" : "translateY(0) scale(1)",
-        transition: `opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 700ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`,
+        transition: `opacity 500ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(delay, 150)}ms, transform 500ms cubic-bezier(0.22, 1, 0.36, 1) ${Math.min(delay, 150)}ms`,
       }}
     >
       {children}

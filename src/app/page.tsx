@@ -60,7 +60,7 @@ const faqs = [
 
 export default function LandingPage() {
   return (
-    <div className="px-5 pb-10 pt-7 md:px-8">
+    <div className="px-5 pb-28 pt-7 md:px-8 md:pb-10">
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B63E5] via-[#2B7FFF] to-[#3B82F6] px-6 py-9 text-white shadow-lg shadow-blue-600/25 md:px-10 md:py-12">
         <HeroDecor />
         <div className="relative">

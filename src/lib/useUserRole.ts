@@ -88,6 +88,15 @@ export function useUserRole() {
 
     void load();
 
+    // Post-login race guard: right after the auth redirect the session
+    // cookie can settle a beat after first paint, resolving a signed-in
+    // user as "guest" (an external audit caught the header showing guest
+    // links on /home). One idempotent re-check shortly after mount closes
+    // it; the focus re-check below covers later changes.
+    const retry = window.setTimeout(() => {
+      void load();
+    }, 1500);
+
     const onFocus = () => {
       void load();
     };
@@ -95,6 +104,7 @@ export function useUserRole() {
 
     return () => {
       active = false;
+      window.clearTimeout(retry);
       window.removeEventListener("focus", onFocus);
     };
   }, []);
