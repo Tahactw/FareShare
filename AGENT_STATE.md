@@ -1158,3 +1158,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - PR #106 (HeaderNav «عربيتي» for driver_pending, head 157fd97): audited — roleFromDriverStatus returns driver_pending, HeaderNav fell through to riderItems; earnings stays verified-only. tsc 0 + build 0.
 - PR #107 (chunk-error honest retry, head 0e455cc): audited — repeat ChunkLoadError inside 30s showed auto-open promise with no reload and no retry button; reloadSuppressed fix sound, storage try/catch safe. tsc 0 + build 0.
 - Merged all three into main (AGENT_STATE conflicts union-resolved); tsc+build on merged tree + live verification — see follow-up entry.
+- LIVE-VERIFIED ~22:00 EET on https://fareshare.amplify.app: error chunk 2a0yjj4m-y2eu.js (same hash as local merged build, contains the new honest chunk-retry copy) serves 200 — PR #107 live; PRs #105/#106 shipped in same push 22962fd; /home 200. PRs #105–#107 live.
