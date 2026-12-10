@@ -66,10 +66,10 @@ type DbResult<T> = {
 };
 
 const CARD = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+// Cash only (Taha, 2026-12-10, option 3): InstaPay/wallet details could
+// never reach the payer under RLS, so the misleading UI is removed.
 const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
   { id: "cash", label: "كاش" },
-  { id: "instapay", label: "InstaPay" },
-  { id: "mobile_wallet", label: "محفظة" },
 ];
 
 function toNumber(value: unknown): number {
@@ -404,7 +404,7 @@ export default function TripSummaryPage() {
       const namesResult = (await db
         .from("trip_participants")
         .select(
-          "user_id, user_profiles(full_name, faculty, instapay_handle, wallet_phone)",
+          "user_id, user_profiles(full_name, faculty)",
         )
         .eq("trip_id", tripId)) as DbResult<
         Array<{
@@ -1159,31 +1159,6 @@ export default function TripSummaryPage() {
                 </p>
               )}
 
-              {paymentMethod === "instapay" &&
-                (payeeInstapay ? (
-                  <CopyField
-                    label="حساب InstaPay بتاع مستلم الفلوس"
-                    value={payeeInstapay}
-                    onCopy={() => void copyText(payeeInstapay)}
-                  />
-                ) : (
-                  <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
-                    مستلم الفلوس لسه مضافش حساب InstaPay. كلّمه أو اختار طريقة تانية.
-                  </p>
-                ))}
-
-              {paymentMethod === "mobile_wallet" &&
-                (payeeWallet ? (
-                  <CopyField
-                    label="رقم محفظة مستلم الفلوس"
-                    value={payeeWallet}
-                    onCopy={() => void copyText(payeeWallet)}
-                  />
-                ) : (
-                  <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-800">
-                    مستلم الفلوس لسه مضافش رقم محفظة. كلّمه أو اختار طريقة تانية.
-                  </p>
-                ))}
             </div>
 
             <div className="mt-5">

@@ -1042,54 +1042,6 @@ export default function DriverVehiclesPage() {
               )}
             </section>
 
-            <form
-              onSubmit={handleSavePayout}
-              className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
-            >
-              <div>
-                <h2 className="text-xl font-extrabold text-[#F2F6F7]">
-                  بيانات استلام الفلوس
-                </h2>
-                <p className="mt-2 text-[#9BAEB3]">
-                  اكتب وسيلة واحدة على الأقل. الركّاب هيحوّلوا عليها مستحقاتك.
-                </p>
-              </div>
-
-              <label className="flex flex-col gap-2 font-bold">
-                حساب إنستا باي (InstaPay)
-                <input
-                  dir="ltr"
-                  className={`${inputClassName} text-left`}
-                  value={instapayHandle}
-                  onChange={(event) => setInstapayHandle(event.target.value)}
-                  placeholder="name@instapay"
-                  autoComplete="off"
-                />
-              </label>
-
-              <label className="flex flex-col gap-2 font-bold">
-                رقم المحفظة
-                <input
-                  dir="ltr"
-                  className={`${inputClassName} text-left`}
-                  type="tel"
-                  inputMode="tel"
-                  value={walletPhone}
-                  onChange={(event) => setWalletPhone(event.target.value)}
-                  placeholder="01xxxxxxxxx"
-                  autoComplete="tel"
-                />
-              </label>
-
-              <button
-                type="submit"
-                className={`${primaryButtonClassName} w-full`}
-                disabled={savingPayout}
-              >
-                {savingPayout ? "بنحفظ..." : "احفظ بيانات الاستلام"}
-              </button>
-            </form>
-
             <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-4">
                 <div>
