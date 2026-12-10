@@ -1323,3 +1323,5 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — Remy pr-watch: PR #122 merged (~01:55 EET)
 - PR #122 (safety data_request severity leak): audit verified against src/app/safety/page.tsx — severity select hidden when category==="data_request" (:326), harassment/unsafe_driving auto-bump to "high" (:307-314), insert sent severity state as-is; "medium" is DB default + passes CHECK (init migration :186); no other src file reads safety_reports. Merged b2c8707; tsc exit 0, build exit 0; built chunk contains minified guard data_request"===n?"medium":p. Live verification after deploy — see follow-up entry.
+
+- PR #122 LIVE-VERIFIED ~01:59 EET on https://fareshare.amplify.app: /safety 200 references safety chunk 0hqk5kpii2bp-.js containing the minified guard data_request"===n?"medium":p.
