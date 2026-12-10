@@ -168,6 +168,11 @@ function MatchesContent() {
   const [requestMissing, setRequestMissing] = useState(false);
   // The loaded intent is no longer 'searching' (consumed by a reserve, or ended).
   const [requestEnded, setRequestEnded] = useState(false);
+  // The intent row was unreadable AND the live session is gone: the request
+  // exists, only the session ended. Separate from requestMissing (genuinely
+  // no such intent, or another user's) so the message + sign-in link render
+  // instead of the "no request" section.
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [startingLobby, setStartingLobby] = useState(false);
   const { role, profile } = useUserRole();
@@ -193,6 +198,7 @@ function MatchesContent() {
     setVerificationBlock(false);
     setRequestMissing(false);
     setRequestEnded(false);
+    setSessionExpired(false);
 
     if (!intentId) {
       setIntent(null);
@@ -229,7 +235,19 @@ function MatchesContent() {
       if (!intentData) {
         setIntent(null);
         setMatches([]);
-        setRequestMissing(true);
+        // The SELECT just succeeded with 0 rows (no intentError), so the
+        // network works — reading the live session here is safe (PR #56
+        // rationale, not the rejected PR #52 bare-catch check). Rows are
+        // never deleted, so 0 rows with a live session means the intent
+        // never existed or belongs to another user (RLS hides it):
+        // requestMissing stays honest there. Null session → the request
+        // exists, only the session ended.
+        const liveSessionUserId = await getLiveSessionUserId();
+        if (liveSessionUserId == null) {
+          setSessionExpired(true);
+        } else {
+          setRequestMissing(true);
+        }
         return;
       }
 
@@ -1002,7 +1020,7 @@ function classifyDriverOfferFailure(args: {
             </p>
             <h1 className="mt-1 text-3xl font-black">مشاوير على خطك</h1>
             <p className="mt-2 text-slate-600">
-              {requestEnded
+              {sessionExpired ? 'انتهت جلستك — سجّل دخول من الأول وجرّب تاني' : requestEnded
                 ? 'طلب المشوار ده مبقاش شغال'
                 : intent
                   ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
@@ -1058,7 +1076,37 @@ function classifyDriverOfferFailure(args: {
           </div>
         )}
 
-        {showNoRequestState ? (
+        {sessionExpired ? (
+          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+              <Compass
+                className="h-10 w-10"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </div>
+            <h2 className="mt-6 text-2xl font-black">
+              سجّل دخول من الأول
+            </h2>
+            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+              انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.
+            </p>
+            <Link
+              href={`/auth?mode=signin&redirect=${encodeURIComponent(`/matches?intent=${intentId}`)}`}
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              تسجيل الدخول
+            </Link>
+            <div className="mt-5">
+              <Link
+                href="/home"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+              >
+                ارجع للرئيسية
+              </Link>
+            </div>
+          </section>
+        ) : showNoRequestState ? (
           <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
               <Compass
