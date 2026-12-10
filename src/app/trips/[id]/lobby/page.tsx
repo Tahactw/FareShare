@@ -769,8 +769,13 @@ export default function TripLobbyPage() {
                     ? 'مش هينفع تنضم لمجموعة فيها حد حاظرك أو إنت حاظره.'
                     : /own trip/i.test(message)
                       ? 'دي رحلتك إنت أصلًا.'
-                      : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
+                      : /already reserved/i.test(message)
+                        ? 'إنت في المجموعة أصلًا.'
+                        : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
       );
+      if (/already reserved/i.test(message)) {
+        await fetchLobby(false);
+      }
     } finally {
       setJoining(false);
     }
