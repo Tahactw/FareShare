@@ -170,7 +170,46 @@ export default function MyTripsPage() {
         .eq("status", currentStatus)
         .select("id");
       if (error) throw error;
-      if (!data || data.length !== 1) throw new Error("status did not change");
+      // A zero-row update with no error means either the status changed since
+      // load, or the session expired/account switched and RLS stopped matching.
+      // Trip rows are never deleted in this flow, so re-read the row as an
+      // oracle: no row means we lost access. Otherwise, its current status
+      // tells us whether this cancel button is stale and should disappear
+      // instead of offering a retry that cannot succeed.
+      if (!data || data.length !== 1) {
+        const oracleResult = await db
+          .from("trips")
+          .select("status")
+          .eq("id", tripId);
+        if (oracleResult.error) throw oracleResult.error;
+        const oracleRows = oracleResult.data as Array<{
+          status?: string | null;
+        }> | null;
+        if (!oracleRows || oracleRows.length === 0) {
+          setCancelError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+          setNeedsAuth(true);
+          setCancelArmedId(null);
+          return;
+        }
+        const oracleStatus = oracleRows[0]?.status ?? currentStatus;
+        if (oracleStatus !== currentStatus) {
+          setTrips((current) =>
+            current.map((trip) =>
+              trip.id === tripId ? { ...trip, status: oracleStatus } : trip,
+            ),
+          );
+          setCancelError(
+            "الإلغاء متحفظش. ممكن تكون الحالة اتغيرت، حدّث وحاول تاني.",
+          );
+          setCancelArmedId(null);
+          return;
+        }
+        setCancelError("معرفناش نلغي الرحلة دلوقتي. جرّب تاني.");
+        setCancelArmedId(null);
+        return;
+      }
       if (userId) {
         try {
           await db.from("trip_messages").insert({
