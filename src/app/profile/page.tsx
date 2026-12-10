@@ -822,13 +822,22 @@ export default function ProfilePage() {
                 <label htmlFor="edit-faculty" className="mb-1 block text-sm font-bold">
                   الكلية
                 </label>
-                <input
+                <select
                   id="edit-faculty"
-                  type="text"
                   value={editFaculty}
                   onChange={(event) => setEditFaculty(event.target.value)}
                   className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3"
-                />
+                >
+                  {editFaculty &&
+                  !["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].includes(editFaculty) ? (
+                    <option value={editFaculty}>{editFaculty}</option>
+                  ) : null}
+                  {["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].map((faculty) => (
+                    <option key={faculty} value={faculty}>
+                      {faculty}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label htmlFor="edit-year" className="mb-1 block text-sm font-bold">

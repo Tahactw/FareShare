@@ -13,14 +13,9 @@ import {
   type Gender,
 } from "@/lib/backend";
 
-const FACULTIES = [
-  "الهندسة",
-  "إدارة الأعمال",
-  "الصيدلة",
-  "طب الأسنان",
-  "الحاسبات والمعلومات",
-  "أخرى",
-] as const;
+// Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
+// no computers, no "other".
+const FACULTIES = ["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"] as const;
 
 const GENDERS: ReadonlyArray<{ value: Gender; label: string }> = [
   { value: "male", label: "ذكر" },
