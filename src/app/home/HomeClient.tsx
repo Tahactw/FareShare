@@ -767,16 +767,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         </div>
                       )),
                     )}
+                    {/* Empty places = seats_available in both modes: on a
+                        driver trip total_seats counts passenger seats only
+                        and the driver's own slot must not eat one. */}
                     {Array.from({
-                      length: Math.max(
-                        0,
-                        (cardTrip.total_seats > 0 ? cardTrip.total_seats : 4) -
-                          cardMembers.reduce(
-                            (sum, member) =>
-                              sum + Math.max(1, member.seats_reserved || 1),
-                            0,
-                          ),
-                      ),
+                      length: Math.max(0, cardTrip.seats_available),
                     }).map((_, index) => (
                       <div
                         key={`card-empty-${index}`}

@@ -1128,10 +1128,6 @@ setLeaveError(
     ownActiveParticipant !== null &&
     (status === 'matching' || status === 'locked');
 
-  const totalSeats = Math.max(
-    0,
-    Math.round(asNumber(tripRow.total_seats, 0)),
-  );
   const availableSeats = Math.max(
     0,
     Math.round(asNumber(tripRow.seats_available, 0)),
@@ -1155,7 +1151,6 @@ setLeaveError(
 
   // Member slots (Taha, 2026-12-10): every group is at most 4 seats —
   // shown as avatar slots in the top info bar; the chat is the page.
-  const slotCount = totalSeats > 0 ? totalSeats : 4;
   const memberSlots: Array<{
     key: string;
     name: string;
@@ -1179,7 +1174,11 @@ setLeaveError(
       });
     }
   }
-  const emptySlots = Math.max(0, slotCount - memberSlots.length);
+  // Empty places = seats_available in both modes: on a driver trip
+  // total_seats counts passenger seats only and the driver's own slot
+  // (seats_reserved=1, never decremented from seats_available) must not
+  // eat one — subtracting member slots undercounted by one.
+  const emptySlots = availableSeats;
   const avatarColors = [
     'bg-[#FF9605] text-[#171717]',
     'bg-[#34D399] text-[#0B2E22]',
