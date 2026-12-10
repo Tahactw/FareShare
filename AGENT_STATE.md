@@ -8,6 +8,9 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 - Dash re-reads this file at the start of every work session and before opening every PR. A decision written here binds Dash exactly as if Taha told him directly.
 - Urgent mid-work change: Remy comments it on Dash's open PR (and mirrors it here). The PR comment wins until it is merged into this file.
 
+## Background builds approval (Taha, 2026-12-10 16:30 EET: «موافق»)
+- Taha explicitly approved running git/build/test commands inside the background clone ~/workspace/fareshare-bg. Background sessions (pr-watch, remy-work) may build/test/merge there without asking again.
+
 ## Parallel work protocol (Taha's order, 2026-12-10: both agents work at the SAME time)
 - Dash works ONLY on branches `dash/<item>` and opens Pull Requests. He never pushes main, never merges, never deploys. Remy is the only merger.
 - Remy's overnight loop keeps its rounds on main and reviews/merges Dash's PRs.
