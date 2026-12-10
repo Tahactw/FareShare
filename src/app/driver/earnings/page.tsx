@@ -231,6 +231,15 @@ export default function DriverEarningsPage() {
         .select("driver_status")
         .eq("user_id", liveUserId)
         .maybeSingle();
+      // A failed role read must NOT look like "not a verified driver":
+      // PostgREST resolves fetch rejections with {error, data: null}
+      // instead of throwing (PR #96 finding), so without this throw a
+      // transient blip would set driverGate("rider") and tell a verified
+      // driver the page is for verified drivers only. Throwing lands in
+      // the catch below, which falls through to the settlements load —
+      // on the same outage that load fails too and shows the honest
+      // load error instead.
+      if (ownProfile.error) throw ownProfile.error;
       const driverStatus = (
         ownProfile.data as { driver_status?: string | null } | null
       )?.driver_status;
