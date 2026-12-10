@@ -258,21 +258,33 @@ export default function AdminVerificationsPage() {
       }
 
       if (decision === "approved" && item.submission_type === "student_id") {
-        const { error: studentError } = await db
+        const { data: studentRows, error: studentError } = await db
           .from("user_profiles")
           .update({ student_status: "verified" })
-          .eq("user_id", item.user_id);
+          .eq("user_id", item.user_id)
+          .select("user_id");
 
         if (studentError) throw studentError;
+        // Same 0-row trap as review() above (R18): a bare update returns no
+        // error when it matches 0 rows, so without .select() a missing
+        // profile row would leave the submission approved while the user
+        // stays unverified — and a retry is blocked by the 0-row guard.
+        if (!studentRows || studentRows.length === 0) {
+          throw new Error("student_status update matched 0 rows");
+        }
       }
 
       if (decision === "approved" && shouldVerifyDriver) {
-        const { error: driverError } = await db
+        const { data: driverRows, error: driverError } = await db
           .from("user_profiles")
           .update({ driver_status: "verified" })
-          .eq("user_id", item.user_id);
+          .eq("user_id", item.user_id)
+          .select("user_id");
 
         if (driverError) throw driverError;
+        if (!driverRows || driverRows.length === 0) {
+          throw new Error("driver_status update matched 0 rows");
+        }
       }
 
       setItems((current) => current.filter((row) => row.id !== item.id));
