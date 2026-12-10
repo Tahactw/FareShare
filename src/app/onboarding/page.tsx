@@ -552,6 +552,7 @@ export default function OnboardingPage() {
                 setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
                 return;
               }
+              if (file) setError(null);
               setIdFile(file);
             }}
           />
