@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getDb,
-  getSessionUser,
+  getLiveSessionUserId,
   type Settlement,
   type Trip,
 } from "@/lib/backend";
@@ -196,14 +196,15 @@ export default function DriverEarningsPage() {
     setLoading(true);
     setError(null);
 
-    // Round 16: resolve identity from the live session first — RLS
-    // checks every write against the session user, so a stale
-    // localStorage id made reads/writes fail with generic errors.
-    const sessionUser = await getSessionUser();
-    const localUserId =
-      sessionUser?.id ?? window.localStorage.getItem("fareshare_user_id");
+    // Session-strict identity (PRs #31/#32/#33 pattern): resolve from the
+    // live session ONLY — a stale localStorage id used to skip the sign-in
+    // screen for an expired session and show the wrong "verified drivers
+    // only" gate instead (the role query returns null as anon). A signed-in
+    // user with cleared localStorage is still resolved from the live
+    // session (Round 17 state preserved).
+    const liveUserId = await getLiveSessionUserId();
     const campusId = window.localStorage.getItem("fareshare_campus_id");
-    setIdentity({ userId: localUserId, campusId });
+    setIdentity({ userId: liveUserId, campusId });
 
     const db = getDb();
 
@@ -216,7 +217,7 @@ export default function DriverEarningsPage() {
 
     setIsPreview(false);
 
-    if (!localUserId) {
+    if (!liveUserId) {
       setSettlements([]);
       setLoading(false);
       return;
@@ -228,7 +229,7 @@ export default function DriverEarningsPage() {
       const ownProfile = await db
         .from("user_profiles")
         .select("driver_status")
-        .eq("user_id", localUserId)
+        .eq("user_id", liveUserId)
         .maybeSingle();
       const driverStatus = (
         ownProfile.data as { driver_status?: string | null } | null
@@ -257,7 +258,7 @@ export default function DriverEarningsPage() {
       const settlementsResult = await db
         .from("settlements")
         .select("*, user_profiles!settlements_payer_id_fkey(full_name)")
-        .eq("payee_id", localUserId)
+        .eq("payee_id", liveUserId)
         .order("created_at", { ascending: false });
 
       if (settlementsResult.error) throw settlementsResult.error;
