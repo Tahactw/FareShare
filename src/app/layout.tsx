@@ -61,7 +61,7 @@ export default function RootLayout({
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
-                className="tap inline-flex items-center rounded-xl px-1"
+                className="fs-mainbtn tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
                 <Logo className="h-12 w-12 shrink-0" />

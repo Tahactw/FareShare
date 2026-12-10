@@ -1,7 +1,8 @@
-// Taha's own design (Main_Button.html, sent 2026-12-10): the Fare Share
-// badge as a tactile push-button — cream face on a charcoal lip, the face
-// sinks into the lip when pressed, swirls wiggle and sparkles blink in
-// stepped hand-drawn frames, and the whole mark boils via feTurbulence.
+// Taha's own design (Main_Button.html, sent 2026-12-10; dark variant
+// followed minutes later): the Fare Share badge as a tactile push-button
+// — dark face on a white lip, the face sinks into the lip when pressed,
+// swirls wiggle and sparkles blink in stepped hand-drawn frames, and the
+// whole mark boils via feTurbulence.
 // Used as the centre «الرئيسية» button in the bottom nav. The press/hover
 // mechanics and animations live in globals.css under .fs-mainbtn.
 export default function MainButton({ className = "" }: { className?: string }) {
@@ -20,9 +21,9 @@ export default function MainButton({ className = "" }: { className?: string }) {
           <stop offset="100%" stopColor="#E8451E" />
         </linearGradient>
         <linearGradient id="fsMbFace" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="78%" stopColor="#FFF7EB" />
-          <stop offset="100%" stopColor="#FDE8CE" />
+          <stop offset="0%" stopColor="#2A2A32" />
+          <stop offset="65%" stopColor="#1E1E24" />
+          <stop offset="100%" stopColor="#141418" />
         </linearGradient>
         <filter id="fsMbBoil" x="-12%" y="-12%" width="124%" height="124%">
           <feTurbulence
@@ -51,8 +52,8 @@ export default function MainButton({ className = "" }: { className?: string }) {
       </defs>
 
       <g filter="url(#fsMbBoil)">
-        {/* Fixed charcoal bottom lip — stays grounded when pressed */}
-        <circle className="fs-mb-lip" cx="200" cy="212" r="122" fill="#1A1A1A" />
+        {/* Fixed white bottom lip — stays grounded when pressed */}
+        <circle className="fs-mb-lip" cx="200" cy="212" r="122" fill="#FFFFFF" />
 
         {/* Pressable circular button face */}
         <g className="fs-mb-face">
@@ -61,16 +62,16 @@ export default function MainButton({ className = "" }: { className?: string }) {
             cy="198"
             r="120"
             fill="url(#fsMbFace)"
-            stroke="#1A1A1A"
+            stroke="#FFFFFF"
             strokeWidth="3.6"
           />
           <path
             d="M 220 92 A 106 106 0 0 1 296 154"
             fill="none"
             stroke="#FFFFFF"
-            strokeWidth="6"
+            strokeWidth="5.5"
             strokeLinecap="round"
-            opacity="0.9"
+            opacity="0.85"
           />
           <g className="fs-mb-spark-a">
             <path d="M 114 130 L 122 138 M 122 130 L 114 138" className="fs-mb-tick" />

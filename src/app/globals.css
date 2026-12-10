@@ -311,7 +311,7 @@ body { background: var(--fs-bg); color: var(--fs-text); }
 input, textarea, select { color-scheme: dark; }
 ::placeholder { color: #7E939A; opacity: 1; }
 
-/* ——— Taha's Main Button (centre nav «الرئيسية»): tactile push-button ——— */
+/* ——— Taha's Main Button, dark variant (centre nav «الرئيسية») ——— */
 .fs-mainbtn {
   -webkit-tap-highlight-color: transparent;
   outline: none;
@@ -332,14 +332,14 @@ input, textarea, select { color-scheme: dark; }
 }
 .fs-mb-ink {
   fill: none;
-  stroke: #1a1a1a;
+  stroke: #ffffff;
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .fs-mb-tick {
   fill: none;
-  stroke: #1a1a1a;
+  stroke: #ffffff;
   stroke-width: 2.6;
   stroke-linecap: round;
 }
@@ -349,7 +349,7 @@ input, textarea, select { color-scheme: dark; }
   font-weight: 700;
   letter-spacing: 0.5px;
   fill: url(#fsMbCitrus);
-  stroke: #1a1a1a;
+  stroke: #ffffff;
   stroke-width: 4.5;
   stroke-linejoin: round;
   paint-order: stroke;
@@ -400,50 +400,3 @@ input, textarea, select { color-scheme: dark; }
   }
 }
 
-/* ——— Taha's transparent logo (header / loading): cream ink on dark ——— */
-.fs-lg-ink {
-  fill: none;
-  stroke: #fff7eb;
-  stroke-width: 2.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.fs-lg-tick {
-  fill: none;
-  stroke: #fff7eb;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-}
-.fs-lg-word {
-  font-family: var(--font-fredoka), "Quicksand", "Trebuchet MS", sans-serif;
-  font-size: 70px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  fill: url(#fsLgCitrus);
-  stroke: #1a1a1a;
-  stroke-width: 4.2;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-.fs-lg-swirl-l {
-  transform-origin: 72px 124px;
-  animation: fsMbWiggleL 0.8s steps(2, end) infinite;
-}
-.fs-lg-swirl-r {
-  transform-origin: 344px 218px;
-  animation: fsMbWiggleR 0.8s steps(2, end) infinite;
-}
-.fs-lg-spark-a {
-  animation: fsMbBlinkA 0.8s steps(1, end) infinite;
-}
-.fs-lg-spark-b {
-  animation: fsMbBlinkB 0.8s steps(1, end) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fs-lg-swirl-l,
-  .fs-lg-swirl-r,
-  .fs-lg-spark-a,
-  .fs-lg-spark-b {
-    animation: none;
-  }
-}

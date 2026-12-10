@@ -1,53 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" style="background: transparent;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 410" width="400" height="410" role="button" tabindex="0" aria-label="Fare Share" style="background: transparent; cursor: pointer; overflow: visible;">
   <defs>
-    <linearGradient id="citrusGradLogo" x1="0%" y1="0%" x2="0%" y2="100%">
+    <linearGradient id="citrusGradBtnDark" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#FFB703" />
       <stop offset="50%" stop-color="#FF8800" />
       <stop offset="100%" stop-color="#E8451E" />
     </linearGradient>
-    <filter id="handDrawnBoilLogo" x="-12%" y="-12%" width="124%" height="124%">
+    <linearGradient id="faceGradBtnDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2A2A32" />
+      <stop offset="65%" stop-color="#1E1E24" />
+      <stop offset="100%" stop-color="#141418" />
+    </linearGradient>
+    <filter id="handDrawnBoilBtnDark" x="-12%" y="-12%" width="124%" height="124%">
       <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="1" result="noise">
         <animate attributeName="seed" values="1;2;3;4;1" dur="0.8s" calcMode="discrete" repeatCount="indefinite" />
       </feTurbulence>
       <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
     </filter>
     <style>
-      .ink-stroke { fill: none; stroke: #1A1A1A; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-      .thin-tick { fill: none; stroke: #1A1A1A; stroke-width: 2.2; stroke-linecap: round; }
-      .logo-word { font-family: 'Fredoka', 'Quicksand', 'Trebuchet MS', sans-serif; font-size: 70px; font-weight: 700; letter-spacing: 0.5px; fill: url(#citrusGradLogo); stroke: #1A1A1A; stroke-width: 4.2; stroke-linejoin: round; paint-order: stroke; }
-      .swirl-left { transform-origin: 72px 124px; animation: wiggleLeft 0.8s steps(2, end) infinite; }
-      .swirl-right { transform-origin: 344px 218px; animation: wiggleRight 0.8s steps(2, end) infinite; }
-      .sparkle-alt-a { animation: blinkA 0.8s steps(1, end) infinite; }
-      .sparkle-alt-b { animation: blinkB 0.8s steps(1, end) infinite; }
-      @keyframes wiggleLeft { 0%, 100% { transform: rotate(0deg) translate(0px, 0px); } 50% { transform: rotate(-6deg) translate(2px, -3px); } }
-      @keyframes wiggleRight { 0%, 100% { transform: rotate(0deg) translate(0px, 0px); } 50% { transform: rotate(7deg) translate(-2px, 2px); } }
-      @keyframes blinkA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-      @keyframes blinkB { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+      svg { outline: none; -webkit-tap-highlight-color: transparent; }
+      svg:focus-visible .btn-lip { stroke: #FF8800; stroke-width: 6; }
+      .btn-face { transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1); transform: translateY(0px); }
+      svg:hover .btn-face { transform: translateY(-3px); }
+      svg:active .btn-face { transform: translateY(10px); }
+      .ink-stroke-white { fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .thin-tick-white { fill: none; stroke: #FFFFFF; stroke-width: 2.6; stroke-linecap: round; }
+      .logo-word { font-family: 'Fredoka', 'Quicksand', 'Trebuchet MS', sans-serif; font-size: 72px; font-weight: 700; letter-spacing: 0.5px; fill: url(#citrusGradBtnDark); stroke: #FFFFFF; stroke-width: 4.5; stroke-linejoin: round; paint-order: stroke; }
+      .swirl-left { transform-origin: 68px 124px; animation: fsDarkWiggleLeft 0.8s steps(2, end) infinite; }
+      .swirl-right { transform-origin: 348px 218px; animation: fsDarkWiggleRight 0.8s steps(2, end) infinite; }
+      svg:hover .swirl-left, svg:hover .swirl-right { animation-duration: 0.45s; }
+      .sparkle-alt-a { animation: fsDarkBlinkA 0.8s steps(1, end) infinite; }
+      .sparkle-alt-b { animation: fsDarkBlinkB 0.8s steps(1, end) infinite; }
+      @keyframes fsDarkWiggleLeft { 0%, 100% { transform: rotate(0deg) translate(0px, 0px); } 50% { transform: rotate(-6deg) translate(2px, -3px); } }
+      @keyframes fsDarkWiggleRight { 0%, 100% { transform: rotate(0deg) translate(0px, 0px); } 50% { transform: rotate(7deg) translate(-2px, 2px); } }
+      @keyframes fsDarkBlinkA { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+      @keyframes fsDarkBlinkB { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
     </style>
   </defs>
-  <g filter="url(#handDrawnBoilLogo)">
-    <circle cx="200" cy="200" r="114" class="ink-stroke" />
-    <path d="M 76 226 A 126 126 0 0 0 94 274" class="thin-tick" />
-    <path d="M 278 96 A 125 125 0 0 1 312 138" class="thin-tick" />
-    <path d="M 317 146 A 125 125 0 0 1 320 154" class="thin-tick" />
-    <text x="200" y="192" text-anchor="middle" class="logo-word">Fare</text>
-    <text x="200" y="256" text-anchor="middle" class="logo-word">Share</text>
-    <g class="sparkle-alt-a">
-      <path d="M 118 134 L 125 141 M 125 134 L 118 141" class="thin-tick" />
-      <path d="M 136 122 L 143 129 M 143 122 L 136 129" class="thin-tick" />
+  <g filter="url(#handDrawnBoilBtnDark)">
+    <circle class="btn-lip" cx="200" cy="212" r="122" fill="#FFFFFF" />
+    <g class="btn-face">
+      <circle cx="200" cy="198" r="120" fill="url(#faceGradBtnDark)" stroke="#FFFFFF" stroke-width="3.6" />
+      <path d="M 220 92 A 106 106 0 0 1 296 154" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" opacity="0.85" />
+      <g class="sparkle-alt-a">
+        <path d="M 114 130 L 122 138 M 122 130 L 114 138" class="thin-tick-white" />
+        <path d="M 134 118 L 141 125 M 141 118 L 134 125" class="thin-tick-white" />
+      </g>
+      <g class="sparkle-alt-b">
+        <path d="M 118 128 L 118 139 M 112.5 133.5 L 123.5 133.5" class="thin-tick-white" />
+        <path d="M 137.5 116 L 137.5 127 M 132 121.5 L 143 121.5" class="thin-tick-white" />
+      </g>
+      <text x="200" y="190" text-anchor="middle" class="logo-word">Fare</text>
+      <text x="200" y="256" text-anchor="middle" class="logo-word">Share</text>
     </g>
-    <g class="sparkle-alt-b">
-      <path d="M 121.5 132 L 121.5 142 M 116.5 137 L 126.5 137" class="thin-tick" />
-      <path d="M 139.5 120 L 139.5 130 M 134.5 125 L 144.5 125" class="thin-tick" />
-    </g>
+    <path d="M 68 228 A 135 135 0 0 0 88 280" class="thin-tick-white" />
+    <path d="M 282 94 A 132 132 0 0 1 316 140" class="thin-tick-white" />
+    <path d="M 321 148 A 132 132 0 0 1 324 156" class="thin-tick-white" />
+    <path d="M 282 308 A 132 132 0 0 0 314 272" class="thin-tick-white" />
     <g class="swirl-left">
-      <path d="M 74 92 C 92 98, 92 120, 76 122 C 66 123, 64 111, 74 111 C 84 111, 74 134, 62 158" class="ink-stroke" />
-      <path d="M 52 88 L 52 96 M 48 92 L 56 92" class="thin-tick" />
+      <path d="M 70 90 C 88 96, 88 118, 72 120 C 62 121, 60 109, 70 109 C 80 109, 70 132, 58 156" class="ink-stroke-white" />
+      <path d="M 48 86 L 48 94 M 44 90 L 52 90" class="thin-tick-white" />
     </g>
     <g class="swirl-right">
-      <path d="M 326 242 C 334 218, 356 206, 360 220 C 363 230, 348 232, 347 220 C 346 208, 368 202, 384 212" class="ink-stroke" />
-      <path d="M 352 194 L 352 202 M 348 198 L 356 198" class="thin-tick" />
-      <path d="M 372 224 L 372 232 M 368 228 L 376 228" class="thin-tick" />
+      <path d="M 330 242 C 338 218, 360 206, 364 220 C 367 230, 352 232, 351 220 C 350 208, 372 202, 388 212" class="ink-stroke-white" />
+      <path d="M 356 194 L 356 202 M 352 198 L 360 198" class="thin-tick-white" />
+      <path d="M 376 224 L 376 232 M 372 228 L 380 228" class="thin-tick-white" />
     </g>
   </g>
 </svg>
