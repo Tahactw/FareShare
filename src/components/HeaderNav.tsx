@@ -17,6 +17,13 @@ const driverItems = [
   { href: "/profile", label: "حسابي" },
 ] as const;
 
+const driverPendingItems = [
+  { href: "/home", label: "الرئيسية" },
+  { href: "/trips/mine", label: "رحلاتي" },
+  { href: "/driver/vehicles", label: "عربيتي" },
+  { href: "/profile", label: "حسابي" },
+] as const;
+
 const guestItems = [
   { href: "/home", label: "تصفح الرحلات" },
   { href: "/auth?mode=signin", label: "تسجيل الدخول" },
@@ -25,8 +32,10 @@ const guestItems = [
 
 /**
  * Role-aware header navigation (Gemini modification prompt, 2026-12-09):
- * driver links («أرباحي», «عربيتي») render only for verified drivers, and a
- * signed-in user never sees the guest sign-in buttons.
+ * «أرباحي» renders only for verified drivers, «عربيتي» renders for
+ * verified drivers and for pending drivers (their application/doc statuses
+ * live on /driver/vehicles), and a signed-in user never sees the guest
+ * sign-in buttons.
  */
 export default function HeaderNav() {
   const { role } = useUserRole();
@@ -42,7 +51,9 @@ export default function HeaderNav() {
       ? guestItems
       : role === "driver_verified"
         ? driverItems
-        : riderItems;
+        : role === "driver_pending"
+          ? driverPendingItems
+          : riderItems;
 
   return (
     <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
