@@ -86,16 +86,6 @@ export default function OnboardingPage() {
         return;
       }
 
-      let storedUserId: string | null = null;
-
-      try {
-        storedUserId = window.localStorage
-          .getItem("fareshare_user_id")
-          ?.trim() ?? null;
-      } catch {
-        storedUserId = null;
-      }
-
       let accountUser: AuthSessionUser | null = null;
 
       try {
@@ -109,7 +99,9 @@ export default function OnboardingPage() {
         return;
       }
 
-      if (!accountUser && !storedUserId) {
+      // Session-strict: only a live session decides; a stale stored id must
+      // never skip the /auth redirect (same pattern as PRs #31-#40).
+      if (!accountUser) {
         router.replace("/auth?mode=signin&redirect=/onboarding");
         return;
       }
