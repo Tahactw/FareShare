@@ -1002,3 +1002,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-10 — Remy pr-watch: PRs #84 + #85 MERGED (~17:55 EET)
 - PR #84 (matches reserveSeat missing RPC branches) + PR #85 (admin download 401 session message): both diffs audited against code (reserve_trip_seat messages in migration 20261210144500 verified; /api/download-url 401 only from !session, getAvatarUrl swallows errors, denied screen renders notice), tsc exit 0 + build exit 0 on each branch head, merged cleanly into main. Live verification after deploy — see follow-up entry.
+- LIVE-VERIFIED ~18:02 EET on https://fare-share.me (amplify.app gave empty reply via proxy at check time): matches chunk 163kx8eif7bvp.js contains both new PR #84 strings; admin chunk 19uayi6o1qgiw.js contains `download_url_failed:` (PR #85 status-preserving throw).
