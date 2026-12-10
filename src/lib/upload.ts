@@ -48,3 +48,19 @@ export async function deleteVerificationFile(key: string): Promise<void> {
     console.warn("delete_object_failed", error);
   }
 }
+
+// Profile photos (Taha, 2026-12-10): same presigned flow, avatars/ prefix.
+export async function uploadAvatar(file: File, userId: string): Promise<string> {
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const key = `avatars/${userId}/avatar-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  await uploadVerificationFile(file, key);
+  return key;
+}
+
+export async function getAvatarUrl(key: string): Promise<string | null> {
+  try {
+    return await getVerificationDownloadUrl(key);
+  } catch {
+    return null;
+  }
+}

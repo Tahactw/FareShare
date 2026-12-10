@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     contentType?: string;
   } | null;
   const key = body?.key ?? "";
-  const match = /^verifications\/([A-Za-z0-9_-]+)\/[A-Za-z0-9_.-]+$/.exec(key);
+  const match = /^(?:verifications|avatars)\/([A-Za-z0-9_-]+)\/[A-Za-z0-9_.-]+$/.exec(key);
   if (!match) {
     return NextResponse.json({ error: "invalid_key" }, { status: 400 });
   }
@@ -46,7 +46,9 @@ export async function POST(request: Request) {
   // on "unknown": blocking legit uploads on a transient backend hiccup is
   // worse than the narrow swap window during that outage. (The delete
   // route stays fail-closed — deletion is destructive.)
-  const keyReference = await verificationKeyReference(session, key);
+  const keyReference = key.startsWith("avatars/")
+    ? "unreferenced"
+    : await verificationKeyReference(session, key);
   if (keyReference === "referenced") {
     return NextResponse.json({ error: "key_referenced" }, { status: 409 });
   }

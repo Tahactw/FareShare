@@ -337,13 +337,13 @@ export default function OnboardingPage() {
           <p className="mt-3 text-sm leading-7 text-slate-600">
             {previewMode
               ? "دي كانت محاكاة في وضع المعاينة، فمفيش بيانات اتحفظت على السيرفر. تقدر تكمّل وتجرب باقي التطبيق."
-              : "بياناتك اتحفظت. أهلاً بيك في فير شير! دلوقتي تقدر تطلب مشوارك وتقسّم التكلفة مع زمايلك. (ولو عندك عربية، تقدر تسجّل كسائق من حسابك في أي وقت.)"}
+              : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل — أول ما الإدارة تراجع البطاقة وتوافق، هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
           </p>
           <Link
             href="/home"
-            className="tap mt-6 flex w-full items-center justify-center rounded-2xl bg-sky-500 px-5 py-3.5 font-extrabold text-white"
+            className="tap mt-6 flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-3.5 font-extrabold text-[#171717]"
           >
-            يلا نلاقي مشوار
+            فهمت، هستنى التفعيل
           </Link>
         </section>
       </div>

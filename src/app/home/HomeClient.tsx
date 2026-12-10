@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { useUserRole } from "@/lib/useUserRole";
+import { getAvatarUrl } from "@/lib/upload";
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
@@ -63,12 +64,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     full_name: string;
     role: string;
     seats_reserved: number;
+    avatar_key?: string | null;
   };
   const [cardTrip, setCardTrip] = useState<Trip | null>(null);
   const [cardMembers, setCardMembers] = useState<CardMember[] | null>(null);
   const [cardMeetup, setCardMeetup] = useState<string | null>(null);
   const [cardJoining, setCardJoining] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
+  const [cardAvatarUrls, setCardAvatarUrls] = useState<Record<string, string>>({});
 
   async function openTripCard(trip: Trip) {
     setCardTrip(trip);
@@ -90,11 +93,21 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             .maybeSingle()
         : Promise.resolve(null),
     ]);
-    setCardMembers(
+    const members =
       !membersResult.error && Array.isArray(membersResult.data)
         ? (membersResult.data as CardMember[])
-        : [],
-    );
+        : [];
+    setCardMembers(members);
+    setCardAvatarUrls({});
+    for (const member of members) {
+      if (member.avatar_key) {
+        void getAvatarUrl(member.avatar_key).then((url) => {
+          if (url) {
+            setCardAvatarUrls((prev) => ({ ...prev, [member.user_id]: url }));
+          }
+        });
+      }
+    }
     setCardMeetup(
       meetupResult && !meetupResult.error && meetupResult.data
         ? String((meetupResult.data as { name?: unknown }).name ?? "") || null
@@ -285,6 +298,46 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }, [browse]);
 
   const visibleTrips = trips.slice(0, 10);
+
+  // Taha (2026-12-10): «المفروض يطلعله انه بأنتظار التفعيل، وميشتغلش
+  // حسابه الا لما انا من اميل الادمن اوافق عليه» — a signed-in student
+  // whose ID is not approved yet gets ONLY the waiting screen; the hub
+  // and sonar stay closed until the admin approves.
+  if (
+    role !== "guest" &&
+    role !== "loading" &&
+    profile?.student_status &&
+    profile.student_status !== "verified"
+  ) {
+    const rejected = profile.student_status === "rejected";
+    return (
+      <div className="flex min-h-[70svh] items-center px-5 py-8">
+        <section className="fs-pop-in w-full rounded-[2rem] border border-[#2F3F44] bg-[#1A2326] p-7 text-center shadow-sm">
+          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[rgba(255,150,5,0.14)] text-4xl">
+            {rejected ? "⚠️" : "⏳"}
+          </div>
+          <h1 className="mt-5 text-2xl font-black text-[#F2F6F7]">
+            {rejected ? "طلب التفعيل اترفض" : "حسابك بانتظار التفعيل"}
+          </h1>
+          <p className="mt-3 text-sm leading-7 text-[#9BAEB3]">
+            {rejected
+              ? "صورة بطاقة الجامعة ماتقبلتش. ارفع صورة أوضح من حسابك وهنراجعها تاني."
+              : profile.student_status === "pending_review"
+                ? "استلمنا بياناتك وصورة بطاقة الجامعة، وبنراجعها دلوقتي. أول ما حسابك يتفعّل هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
+                : "ارفع صورة بطاقة الجامعة من حسابك عشان نراجعها ونفعّل حسابك."}
+          </p>
+          <Link
+            href="/profile"
+            className="tap mt-6 flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-3.5 font-extrabold text-[#171717]"
+          >
+            {rejected || profile.student_status !== "pending_review"
+              ? "ارفع صورة البطاقة"
+              : "شوف حالة حسابك"}
+          </Link>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
@@ -567,7 +620,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           className="flex w-[68px] flex-col items-center text-center"
                         >
                           <div
-                            className={`flex h-16 w-16 items-center justify-center rounded-full text-[22px] font-black ring-2 ring-[rgba(255,150,5,0.35)] ${
+                            className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full text-[22px] font-black ring-2 ring-[rgba(255,150,5,0.35)] ${
                               [
                                 "bg-[#FF9605] text-[#171717]",
                                 "bg-[#34D399] text-[#0B2E22]",
@@ -577,9 +630,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                             }`}
                             aria-hidden="true"
                           >
-                            {seatIndex > 0
-                              ? "+"
-                              : member.full_name?.trim().charAt(0) || "؟"}
+                            {seatIndex > 0 ? (
+                              "+"
+                            ) : cardAvatarUrls[member.user_id] ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={cardAvatarUrls[member.user_id]}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              member.full_name?.trim().charAt(0) || "؟"
+                            )}
                           </div>
                           <p className="mt-1.5 w-full truncate text-xs font-black text-[#F2F6F7]">
                             {seatIndex > 0

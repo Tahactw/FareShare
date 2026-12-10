@@ -20,12 +20,15 @@ export async function POST(request: Request) {
     key?: string;
   } | null;
   const key = body?.key ?? "";
-  const match = /^verifications\/([A-Za-z0-9_-]+)\/[A-Za-z0-9_.-]+$/.exec(key);
+  const match = /^(?:verifications|avatars)\/([A-Za-z0-9_-]+)\/[A-Za-z0-9_.-]+$/.exec(key);
   if (!match) {
     return NextResponse.json({ error: "invalid_key" }, { status: 400 });
   }
   const isOwner = match[1] === session.userId;
-  if (!isOwner && !(await isSessionAdmin(session))) {
+  // Profile photos are shown to fellow students (trip card + lobby), so
+  // any signed-in session may read an avatars/ key. Verification documents
+  // stay owner-or-admin only.
+  if (!key.startsWith("avatars/") && !isOwner && !(await isSessionAdmin(session))) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   const s3 = new S3Client({ region });
