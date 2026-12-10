@@ -274,13 +274,10 @@ export default function OnboardingPage() {
           status: "pending",
         });
 
-      await db
-        .from("user_profiles")
-        .update({ student_status: "pending_review" })
-        .eq("user_id", userId)
-        .select("user_id");
-
       if (submissionError) {
+        // The insert failed, so the just-uploaded file is orphaned — clean
+        // it up best-effort (PR #49 pattern: the submission row does not exist).
+        void deleteVerificationFile(objectKey);
         // Profile exists; the ID can be re-uploaded from the profile page.
         setError(
           "حسابك اتعمل، بس صورة الـ ID ما اتبعتتش للمراجعة. ارفعها من صفحة حسابك.",
@@ -288,6 +285,12 @@ export default function OnboardingPage() {
         setSaving(false);
         return;
       }
+
+      await db
+        .from("user_profiles")
+        .update({ student_status: "pending_review" })
+        .eq("user_id", userId)
+        .select("user_id");
 
       try {
         window.localStorage.setItem("fareshare_campus_id", campus.id);
