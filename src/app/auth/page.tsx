@@ -91,13 +91,17 @@ function AuthForm() {
       }) => Promise<{ error?: { message?: string } | null }>;
     } | null;
     try {
-      if (auth?.requestPasswordReset) {
-        const { error } = await auth.requestPasswordReset({
-          email: cleanEmail,
-          redirectTo: "/auth?mode=signin",
-        });
-        if (error) throw new Error(error.message ?? "reset failed");
+      // لو دالة الاستعادة غائبة (أو الـauth نفسه null) نرمي خطأً بدل تخطّي
+      // الطلب بصمت — حتى لا تظهر رسالة «هيوصلك رابط» الكاذبة بينما لم
+      // يُرسل أي طلب أصلًا؛ الـcatch يعرض إشعار إدارة المنصة بدلًا منها.
+      if (!auth?.requestPasswordReset) {
+        throw new Error("requestPasswordReset unavailable");
       }
+      const { error } = await auth.requestPasswordReset({
+        email: cleanEmail,
+        redirectTo: "/auth?mode=signin",
+      });
+      if (error) throw new Error(error.message ?? "reset failed");
       setNotice(
         "لو الإيميل ده مسجل عندنا، هيوصلك رابط تغيير كلمة السر على إيميلك الجامعي. لو موصلش حاجة، كلّم إدارة المنصة.",
       );
