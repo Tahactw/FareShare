@@ -346,6 +346,70 @@ export default function MeetupPage() {
       (ownParticipant.boarded_at || ownParticipant.status === "boarded"),
   );
 
+  // meetupBlocked is mount-time state only (no reload/focus re-check) and
+  // trip_participants_update_own RLS checks user_id only, so a trip
+  // cancelled/completed — or leaving from another tab — after mount would
+  // still let arrival/boarding writes succeed with a lying success message.
+  // Re-read both rows live before writing; sync state so the existing
+  // blocked banner shows. Fail-open on read error (transient network).
+  async function checkMeetupStillOpen(
+    currentTrip: MeetupTrip,
+    participant: Participant,
+  ): Promise<boolean> {
+    if (!db) return true;
+
+    const [tripResult, participantResult] = await Promise.all([
+      db.from("trips").select("status").eq("id", currentTrip.id).maybeSingle(),
+      db
+        .from("trip_participants")
+        .select("status")
+        .eq("id", participant.id)
+        .maybeSingle(),
+    ]);
+
+    if (
+      tripResult.error ||
+      participantResult.error ||
+      !tripResult.data ||
+      !participantResult.data
+    ) {
+      return true;
+    }
+
+    const liveTripStatus = (tripResult.data as { status?: string }).status;
+    const liveParticipantStatus = (
+      participantResult.data as { status?: string }
+    ).status;
+
+    if (liveTripStatus === "cancelled" || liveTripStatus === "completed") {
+      setTrip((current) =>
+        current ? { ...current, status: liveTripStatus } : current,
+      );
+      setActionMessage(null);
+      setActionError(
+        liveTripStatus === "cancelled"
+          ? "الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا."
+          : "الرحلة دي خلصت، فمفيش وصول أو ركوب يتسجل هنا.",
+      );
+      return false;
+    }
+
+    if (liveParticipantStatus === "cancelled" || liveParticipantStatus === "left") {
+      setParticipants((current) =>
+        current.map((item) =>
+          item.id === participant.id
+            ? { ...item, status: liveParticipantStatus }
+            : item,
+        ),
+      );
+      setActionMessage(null);
+      setActionError("إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.");
+      return false;
+    }
+
+    return true;
+  }
+
   async function handleArrival() {
     const currentTrip = trip;
     const participant = ownParticipant;
@@ -354,6 +418,12 @@ export default function MeetupPage() {
 
     setBusy(true);
     setActionError(null);
+
+    if (!(await checkMeetupStillOpen(currentTrip, participant))) {
+      setBusy(false);
+      return;
+    }
+
     setActionMessage("ثواني، بنسجل وصولك...");
 
     const locationResult = await requestLocation();
@@ -439,6 +509,12 @@ export default function MeetupPage() {
     }
 
     setBusy(true);
+
+    if (!(await checkMeetupStillOpen(currentTrip, participant))) {
+      setBusy(false);
+      return;
+    }
+
     const boardedAt = new Date().toISOString();
 
     try {
