@@ -120,6 +120,11 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 ## Round log
 (append one entry per round: number, time, Gemini claims, real vs false, fixes + commit, verification)
 
+### 2026-12-10 — Admin verifications queue NEVER loaded: ambiguous embed fixed (Remy, ~09:15 EET)
+- Taha screenshot from his phone: /admin/verifications shows «مش قادرين نحمّل طلبات التوثيق» — the queue query embeds user_profiles from verification_submissions, which has TWO FKs to user_profiles (user_id + reviewed_by) → PostgREST PGRST201 "more than one relationship was found". Reproduced exactly via SDK as Taha's admin; fixed with the FK hint `user_profiles!verification_submissions_user_id_fkey(...)` (same pattern earnings already uses for settlements). Probe after fix: 2 pending rows returned with profiles embedded.
+- CLASS AUDIT (Taha's one-flaw rule): every other embed in the app (lobby, summary, profile) reads from trip_participants — single FK to user_profiles, unambiguous, safe. Earnings already hinted. Admin queue was the only broken embed.
+- Note: 2 REAL pending submissions were waiting in the queue (a student_id upload among them) — Taha was told.
+
 ### 2026-12-10 — PR-watch batch merge #6–#9 + #11 (Remy, ~09:05 EET, deploy c2b6ye26oo SUCCEEDED)
 - The 08:25 pr-watch run FAILED on a concurrent-worker race: two Remy workers shared the bg clone; one merged #6–#9 locally and never pushed, the other's merges were superseded. Repair: reconciled the bg clone (its main already sat on 83e0b9a + 4 merge commits), re-audited every PR diff line-by-line myself, merged #11 fresh (AGENT_STATE.md conflict resolved keeping main's version), ran tsc 0 + build 0 on the final tree (rm -rf .next first — stale .next from another branch pollutes tsc), pushed once (3986311..b0ce807), live-verified production chunks: `.select("user_id")` in admin/vehicles/profile chunks, «Orphan trip cleanup did not delete trip» in the matches chunk. PR #6 is filter-only (no new string to grep) — deployed in the same build.
 - Lesson logged: never push from the bg clone without reconciling which chain owns origin/main; always rm -rf .next when switching branches before tsc.
