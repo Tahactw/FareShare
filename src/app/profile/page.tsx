@@ -566,6 +566,34 @@ export default function ProfilePage() {
     window.location.assign("/auth");
   }
 
+type UnblockZeroRowOutcome = "already-removed" | "session";
+
+// Pure classifier for the handleUnblock 0-row branch (oracle pattern,
+// PRs #55/#56/#57): a guarded delete returns 0 rows with no error both
+// when the block was genuinely removed already (another tab/device) AND
+// when the RLS USING clause failed because the session expired / the
+// account switched after mount. The oracle re-read distinguishes them
+// only together with the live session (PR #56 pattern): both cases return
+// 0 rows from the oracle SELECT (anon cannot read the row either), so a
+// missing row + a live session that is null/different from the mount-time
+// id means the session is gone, while a missing row + the same live id
+// means the row is genuinely gone.
+function classifyUnblockZeroRows(args: {
+  oracleReadFailed: boolean;
+  oracleRowExists: boolean;
+  liveSessionUserId: string | null;
+  mountUserId: string | null;
+}): UnblockZeroRowOutcome {
+  if (args.oracleReadFailed || args.oracleRowExists) return "already-removed";
+  if (
+    args.liveSessionUserId != null &&
+    args.liveSessionUserId === args.mountUserId
+  ) {
+    return "already-removed";
+  }
+  return "session";
+}
+
   async function handleUnblock(blockedId: string) {
     const db = getDb();
     if (!db || !userId || unblockPendingId) return;
@@ -580,10 +608,50 @@ export default function ProfilePage() {
     if (error) {
       setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
     } else if (!data || data.length === 0) {
-      // PostgREST delete returns no error on 0 rows: without this check the
-      // entry vanished from the list while the block could still be active
-      // server-side (stale session/state), with no retry path in the list.
-      setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
+      // PostgREST delete returns no error on 0 rows: that happens both
+      // when the block was genuinely removed already (another tab/device)
+      // AND when the RLS USING clause failed — session expired / account
+      // switched after mount, so current_auth_user_id() is NULL / not the
+      // blocker. The old branch always claimed "already removed", which
+      // lies in the second case: the block is still active and refresh
+      // cannot fix it until re-sign-in. Re-read the row (blocker_id only)
+      // as the oracle (PR #55/#56/#57 pattern): the oracle round-trip
+      // proves the network works, so the live-session split afterwards is
+      // safe (never a bare session check in the catch). No needsAuth flip:
+      // the needsAuth screen renders editError, not blockListError.
+      let oracleRowExists = true;
+      let oracleReadFailed = false;
+      try {
+        const { data: oracleRows, error: oracleError } = await db
+          .from("user_blocks")
+          .select("blocker_id")
+          .eq("blocker_id", userId)
+          .eq("blocked_id", blockedId)
+          .limit(1);
+        if (oracleError) throw oracleError;
+        oracleRowExists = (oracleRows ?? []).length > 0;
+      } catch {
+        oracleReadFailed = true;
+      }
+      let outcome: UnblockZeroRowOutcome;
+      if (oracleReadFailed || oracleRowExists) {
+        outcome = "already-removed";
+      } else {
+        const liveSessionUserId = await getLiveSessionUserId();
+        outcome = classifyUnblockZeroRows({
+          oracleReadFailed,
+          oracleRowExists,
+          liveSessionUserId,
+          mountUserId: userId,
+        });
+      }
+      if (outcome === "session") {
+        setBlockListError(
+          "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+        );
+      } else {
+        setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
+      }
     } else {
       setBlockedUsers((current) =>
         current.filter((row) => row.blocked_id !== blockedId),
