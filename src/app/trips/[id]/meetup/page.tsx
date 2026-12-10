@@ -498,16 +498,21 @@ export default function MeetupPage() {
       // auto-start used to skip them, flipping a still-'matching'/'locked'
       // trip straight to 'in_progress'. The page loads the trip once on
       // mount, so the status is re-read live first — the creator may have
-      // pressed "ابدأ التجمع" from the lobby in another tab since mount.
+      // auto-started the trip from another tab or device since mount.
       // The update's own status predicate is the real enforcement; a 0-row
       // result still flows into the startWarning branch below. When the
       // trip is not in 'boarding' yet, no update is attempted and no
       // warning is set — the everyoneBoarded message below already tells
       // the user the captain starts the trip from the lobby.
+      //
+      // Re-read for every actor, not just the creator: the trip may already
+      // be "in_progress" after mount, and this page never reloads the trip
+      // otherwise. Sync tripStarted so the message below reports the trip as
+      // started instead of promising a lobby start.
       if (everyoneBoarded && !tripStarted) {
         if (!db) {
           tripStarted = true;
-        } else if (actorId != null && actorId === currentTrip.creator_id) {
+        } else {
           const { data: statusRow, error: statusError } = await db
             .from("trips")
             .select("status")
@@ -519,7 +524,13 @@ export default function MeetupPage() {
             : ((statusRow as { status?: string } | null)?.status ??
               currentTrip.status);
 
-          if (liveStatus === "boarding") {
+          if (liveStatus === "in_progress") {
+            tripStarted = true;
+          } else if (
+            liveStatus === "boarding" &&
+            actorId != null &&
+            actorId === currentTrip.creator_id
+          ) {
             // Verify the row actually changed: a bare update returns no
             // error even when RLS matches zero rows.
             const { data, error } = await db
