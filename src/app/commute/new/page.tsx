@@ -385,6 +385,11 @@ export default function NewCommutePage() {
     const backendConfigured = isBackendConfigured();
     let activeUserId = userId;
 
+    // Declared outside the try so the catch can tell the driver (intent)
+    // path from the rider (trips-insert) path when classifying a
+    // WRITE_CONFLICT — see the catch below.
+    const isDriverOffer = role === 'driver_verified' && mode === 'driver_carpool';
+
     try {
       // Validate EVERYTHING first — guests must see Arabic validation
       // errors here, before any draft-save or redirect to /auth.
@@ -472,8 +477,6 @@ export default function NewCommutePage() {
       // through a commute intent + /matches. Verified drivers offering a
       // carpool keep the intent flow below (it collects vehicle + price
       // on /matches, which this form does not).
-      const isDriverOffer = role === 'driver_verified' && mode === 'driver_carpool';
-
       if (!isDriverOffer) {
         if (profile && profile.student_status !== 'verified') {
           setError(
@@ -664,16 +667,29 @@ export default function NewCommutePage() {
       const message = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       ).toLowerCase();
-      if (
+      const isConflict =
         code === "23505" ||
         code === "WRITE_CONFLICT" ||
-        /duplicate|unique|conflict/i.test(message)
-      ) {
+        /duplicate|unique|conflict/i.test(message);
+      if (isConflict && isDriverOffer) {
         if (activeUserId) {
           const found = await loadExistingIntent(activeUserId);
           if (found) setExistingIntent(found);
         }
         setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
+      } else if (isConflict) {
+        // Rider path: no intent exists to duplicate — the trips insert was
+        // rejected because the server does not see a verified student
+        // (no profile row, or student_status flipped after the page
+        // loaded). Reuse the two existing messages from this same file:
+        // profile seen at mount -> verification message (same copy as the
+        // rider pre-check); profile null -> onboarding message (same copy
+        // as the !campusId || !activeUserId guard).
+        if (profile) {
+          setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
+        } else {
+          setError('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
+        }
       } else {
         setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
       }
