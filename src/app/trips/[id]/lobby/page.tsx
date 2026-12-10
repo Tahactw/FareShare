@@ -649,12 +649,20 @@ export default function TripLobbyPage() {
       if (error) throw error;
       await fetchLobby(false);
     } catch (e) {
-      const message = e instanceof Error ? e.message : '';
+      // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الرسالة منه مباشرة.
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e !== null && "message" in e
+            ? String((e as { message?: unknown }).message ?? "")
+            : String(e ?? "");
       setJoinError(
-        /not verified|restricted/i.test(message)
+        /not verified|temporarily restricted/i.test(message)
           ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
           : /no longer accepting|Insufficient seats/i.test(message)
             ? 'الرحلة دي اكتملت أو قفلت خلاص.'
+            : /departure window has ended/i.test(message)
+              ? 'وقت حجز المشوار ده خلص.'
             : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
       );
     } finally {
