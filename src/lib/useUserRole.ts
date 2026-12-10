@@ -51,12 +51,21 @@ function roleFromDriverStatus(status: string | null | undefined): UserRole {
 // resets it.
 let cachedRole: UserRole | null = null;
 let cachedProfile: RoleProfile | null = null;
+// True once a profile SELECT has succeeded (row or confirmed no-row) for a
+// live session; lets /home distinguish "onboarding unfinished" from
+// "profile not loaded yet / network error".
+let cachedProfileResolved = false;
 
 export function useUserRole() {
   const [role, setRoleState] = useState<UserRole>(cachedRole ?? "loading");
   const [profile, setProfileState] = useState<RoleProfile | null>(
     cachedProfile,
   );
+  const [profileResolved, setProfileResolved] = useState(cachedProfileResolved);
+  const markProfileResolved = () => {
+    cachedProfileResolved = true;
+    setProfileResolved(true);
+  };
   const setRole = (next: UserRole) => {
     if (next !== "guest" && next !== "loading") cachedRole = next;
     setRoleState((prev) =>
@@ -117,13 +126,18 @@ export function useUserRole() {
 
         if (!data) {
           // Signed in but onboarding not finished yet: rider experience.
-          setProfile(null);
+          // Force-clear any previous account's cached profile — a confirmed
+          // no-row for the live session must not resurrect it.
+          cachedProfile = null;
+          setProfileState(null);
+          markProfileResolved();
           setRole("rider");
           return true;
         }
 
         const loaded = data as RoleProfile;
         setProfile(loaded);
+        markProfileResolved();
         setRole(roleFromDriverStatus(loaded.driver_status));
         return true;
       } catch {
@@ -192,5 +206,10 @@ export function useUserRole() {
     };
   }, []);
 
-  return { role, profile, isDriver: role === "driver_verified" };
+  return {
+    role,
+    profile,
+    profileResolved,
+    isDriver: role === "driver_verified",
+  };
 }
