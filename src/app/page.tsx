@@ -15,7 +15,7 @@ import SavingsCalculator from "@/components/SavingsCalculator";
 import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
 import FaqList from "@/components/FaqList";
-import HeroDecor from "@/components/HeroDecor";
+import RouteVisual from "@/components/RouteVisual";
 
 const steps = [
   {
@@ -61,22 +61,22 @@ const faqs = [
 export default function LandingPage() {
   return (
     <div className="px-5 pb-28 pt-7 md:px-8 md:pb-10">
-      <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#0B63E5] via-[#2B7FFF] to-[#3B82F6] px-6 py-9 text-white shadow-lg shadow-blue-600/25 md:px-10 md:py-12">
-        <HeroDecor />
-        <div className="relative">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-blue-50">
+      <section className="relative">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EBF3FF] px-3 py-1.5 text-xs font-bold text-[#0B63E5]">
           <GraduationCap className="h-4 w-4" strokeWidth={2} />
           حصريًا لطلبة جامعة هليوبوليس
         </span>
-        <h1 className="mt-5 max-w-xl text-4xl font-bold leading-[1.35] tracking-tight md:text-5xl md:leading-[1.3]">
-          متدفعش تمن المشوار لوحدك
+        <h1 className="mt-4 max-w-xl text-[32px] font-extrabold leading-[1.3] tracking-tight text-[#0A192F]">
+          رايح فين من الجامعة؟
         </h1>
-        <p className="mt-4 max-w-lg text-base leading-8 text-blue-50">
-          روّح وارجع مع طلبة هليوبوليس اللي رايحين نفس الاتجاه. اقسموا التكلفة،
-          وفلوسك تفضل في جيبك.
+        <p className="mt-3 max-w-lg text-[15px] leading-7 text-[#475569]">
+          متدفعش تمن المشوار لوحدك — قسّم أوبر أو اركب مع سائق موثّق لنفس
+          منطقتك، وفلوسك تفضل في جيبك.
         </p>
-        <LandingCtas />
+        <div className="fs-panel mt-5 px-4 pb-2 pt-4">
+          <RouteVisual />
         </div>
+        <LandingCtas variant="onLight" />
       </section>
 
       <Reveal>
@@ -90,7 +90,7 @@ export default function LandingPage() {
         </p>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article className="fs-card p-5">
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
                 <Users className="h-6 w-6" strokeWidth={2} />
@@ -109,7 +109,7 @@ export default function LandingPage() {
             </div>
           </article>
 
-          <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article className="fs-card p-5">
             <div className="flex items-start gap-4">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                 <Car className="h-6 w-6" strokeWidth={2} />
@@ -141,7 +141,7 @@ export default function LandingPage() {
           {steps.map(({ Icon, title, text }, i) => (
             <article
               key={title}
-              className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="fs-card p-5"
             >
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
@@ -149,7 +149,7 @@ export default function LandingPage() {
                 </span>
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
-                    i % 2 ? "bg-[#8B5CF6]" : "bg-[#2563EB]"
+                    "bg-[#0B63E5]"
                   }`}
                 >
                   خطوة {new Intl.NumberFormat("ar-EG").format(i + 1)}
@@ -177,7 +177,7 @@ export default function LandingPage() {
       </Reveal>
 
       <Reveal>
-      <section className="mt-9 rounded-3xl bg-[#E4EBFF] p-6 text-center">
+      <section className="mt-9 rounded-[20px] bg-[#E4EBFF] p-6 text-center">
         <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#2563EB]">
           <ShieldCheck className="h-5 w-5" strokeWidth={2} />
           أمانك أولويتنا

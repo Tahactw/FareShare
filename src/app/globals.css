@@ -71,17 +71,95 @@ a {
 }
 
 :root {
-  --fs-primary: #3B82F6;
-  --fs-secondary: #8B5CF6;
-  --fs-success: #16A34A;
+  /* Legacy names (kept working) */
+  --fs-primary: #0B63E5;
+  --fs-secondary: #0D9488;
+  --fs-success: #0D9488;
   --fs-warning: #D97706;
   --fs-danger: #DC2626;
-  --fs-text: #111827;
-  --fs-muted: #6B7280;
+  --fs-text: #0A192F;
+  --fs-muted: #475569;
   --fs-bg: #F6F7F9;
   --fs-surface: #FFFFFF;
+  /* Redesign tokens (Gemini spec, 2026-12-10 — Taha's priority #1) */
+  --fs-brand: #0B63E5;
+  --fs-brand-grad: linear-gradient(135deg, #0B63E5 0%, #2B7FFF 55%, #3B82F6 100%);
+  --fs-navy: #0A192F;
+  --fs-surface-alt: #EFF2F6;
+  --fs-teal: #0D9488;
+  --fs-teal-soft: #CCFBF1;
+  --fs-text-muted: #475569;
+  --fs-text-subtle: #64748B;
+  --fs-border: #E2E8F0;
+  --fs-border-focus: #0B63E5;
+  --fs-radius-card: 16px;
+  --fs-radius-panel: 20px;
+  --fs-radius-btn: 12px;
+  --fs-radius-input: 12px;
+  --fs-radius-badge: 8px;
+  --fs-shadow-card: 0 1px 2px rgba(10, 25, 47, 0.05), 0 4px 12px rgba(10, 25, 47, 0.04);
+  --fs-shadow-elevated: 0 8px 24px -4px rgba(10, 25, 47, 0.08), 0 2px 6px rgba(10, 25, 47, 0.04);
+  --fs-shadow-btn: 0 4px 12px rgba(11, 99, 229, 0.22);
+  --fs-shadow-focus: 0 0 0 3px rgba(11, 99, 229, 0.16);
 }
 body { background: var(--fs-bg); color: var(--fs-text); }
+
+@layer components {
+  .fs-card {
+    background: var(--fs-surface);
+    border: 1px solid var(--fs-border);
+    border-radius: var(--fs-radius-card);
+    box-shadow: var(--fs-shadow-card);
+  }
+  .fs-panel {
+    background: var(--fs-surface);
+    border: 1px solid var(--fs-border);
+    border-radius: var(--fs-radius-panel);
+    box-shadow: var(--fs-shadow-card);
+  }
+  .fs-btn-primary {
+    background: var(--fs-brand);
+    color: #fff;
+    border-radius: var(--fs-radius-btn);
+    box-shadow: var(--fs-shadow-btn);
+    font-weight: 700;
+  }
+  .fs-btn-secondary {
+    background: var(--fs-surface);
+    color: var(--fs-navy);
+    border: 1px solid #CBD5E1;
+    border-radius: var(--fs-radius-btn);
+    font-weight: 700;
+  }
+  .fs-chip {
+    border-radius: 9999px;
+    background: var(--fs-surface);
+    border: 1px solid var(--fs-border);
+    color: var(--fs-navy);
+    font-weight: 600;
+  }
+  .fs-chip-active {
+    background: var(--fs-brand);
+    border-color: var(--fs-brand);
+    color: #fff;
+  }
+  .fs-badge-verified {
+    background: var(--fs-teal-soft);
+    color: var(--fs-teal);
+    border-radius: var(--fs-radius-badge);
+    font-weight: 700;
+  }
+  .fs-num {
+    font-variant-numeric: tabular-nums;
+  }
+  .fs-price {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--fs-navy);
+    font-variant-numeric: tabular-nums;
+  }
+}
 
 /*
  * Motion system (Taha, 2026-12-09: "اي حاجة بتدوسها في الموقع ليها انميشن").
@@ -142,6 +220,38 @@ body { background: var(--fs-bg); color: var(--fs-text); }
 
     .fs-pop-in {
       animation: fs-pop-in 320ms ease both;
+    }
+
+    /* Route visual (redesign): dashes crawl slowly along the route path. */
+    @keyframes fs-route-crawl {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    .fs-route-path {
+      animation: fs-route-crawl 2.8s linear infinite;
+    }
+
+    @keyframes fs-car-pulse {
+      0% {
+        opacity: 0.55;
+        transform: scale(0.6);
+      }
+      70% {
+        opacity: 0;
+        transform: scale(1.9);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.9);
+      }
+    }
+
+    .fs-car-pulse {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: fs-car-pulse 2.4s ease-out infinite;
     }
 
     details[open ] .faq-chevron {

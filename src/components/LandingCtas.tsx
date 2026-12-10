@@ -9,7 +9,11 @@ import { getSessionUser } from "@/lib/backend";
  * not be greeted with "sign in / create account" buttons (Gemini prompt,
  * 2026-12-09): they get an "open the app" action instead.
  */
-export default function LandingCtas() {
+export default function LandingCtas({
+  variant = "onBlue",
+}: {
+  variant?: "onBlue" | "onLight";
+}) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -56,19 +60,24 @@ export default function LandingCtas() {
     };
   }, []);
 
+  const onLight = variant === "onLight";
+  const primaryCls = onLight
+    ? "tap fs-btn-primary flex items-center justify-center px-6 py-3 text-base font-extrabold transition"
+    : "tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#1D4ED8] shadow-md transition hover:bg-blue-50";
+  const secondaryCls = onLight
+    ? "tap fs-btn-secondary flex items-center justify-center px-6 py-3 text-base transition"
+    : "tap flex items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-6 py-3 text-base font-bold text-white transition hover:bg-white/15";
+  const ghostCls = onLight
+    ? "tap flex items-center justify-center gap-1 rounded-xl px-4 py-3 text-base font-semibold text-[#0B63E5] transition hover:bg-sky-50"
+    : "tap flex items-center justify-center gap-1 rounded-2xl px-4 py-3 text-base font-semibold text-blue-50 transition hover:bg-white/10";
+
   if (signedIn) {
     return (
       <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-        <Link
-          href="/home"
-          className="tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#1D4ED8] shadow-md transition hover:bg-blue-50"
-        >
+        <Link href="/home" className={primaryCls}>
           افتح التطبيق
         </Link>
-        <Link
-          href="/commute/new"
-          className="tap flex items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-6 py-3 text-base font-bold text-white transition hover:bg-white/15"
-        >
+        <Link href="/commute/new" className={secondaryCls}>
           اطلب مشوار
         </Link>
       </div>
@@ -77,22 +86,13 @@ export default function LandingCtas() {
 
   return (
     <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-      <Link
-        href="/auth?mode=signup"
-        className="tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#1D4ED8] shadow-md transition hover:bg-blue-50"
-      >
+      <Link href="/auth?mode=signup" className={primaryCls}>
         اعمل حساب وابدأ
       </Link>
-      <Link
-        href="/auth?mode=signin"
-        className="tap flex items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-6 py-3 text-base font-bold text-white transition hover:bg-white/15"
-      >
+      <Link href="/auth?mode=signin" className={secondaryCls}>
         تسجيل الدخول
       </Link>
-      <Link
-        href="/home"
-        className="tap flex items-center justify-center gap-1 rounded-2xl px-4 py-3 text-base font-semibold text-blue-50 transition hover:bg-white/10"
-      >
+      <Link href="/home" className={ghostCls}>
         شوف الرحلات الأول
       </Link>
     </div>
