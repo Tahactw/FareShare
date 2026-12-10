@@ -18,12 +18,14 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 ## Who is working on what (claims)
 | Item | Owner | Branch/PR | Status |
 |---|---|---|---|
-| Overnight Gemini loop rounds | Remy | main (direct) | running until 2026-12-10 08:00 |
+| Review/merge Dash PRs + coordination + own direct fixes | Remy | main (direct) | continuous |
 | Dash onboarding (GitHub access + keys pending from Taha) | Dash | — | blocked on access, then free to claim backlog/feature items |
 
-## Loop charter
-Taha's order (2026-12-09 22:07 EET): «كمل لحد بكرة الصبح بنفس الطريقة» + «متوقفش ابدا».
-Loop runs until 2026-12-10 08:00 Africa/Cairo, or until TWO consecutive rounds find zero genuine fixes (clean verdict), whichever comes first. Cron job id: `fareshare-overnight-loop`.
+## System charter — PERMANENT (Taha's order, 2026-12-10 07:20 EET: «سيبك من حوار الجولات ده انا عايزكم تفضلوا على النظام ده للأبد»)
+- ROUNDS ARE ABOLISHED. The hourly overnight loop cron was removed by Remy on Taha's order (2026-12-10 ~07:21). There is no end date and no morning finish.
+- The parallel system in this file is THE permanent way of working: Dash produces PRs continuously, Remy reviews/merges and coordinates, Taha talks only to Remy, this file is the shared brain.
+- Work is logged below as dated work items (not round numbers). Dash's first work item (started 2026-12-10 ~07:10, he called it "Round 22") is simply his first PR item — the number is retired.
+- History: the loop ran rounds 1–21 (2026-12-09 daytime + overnight) under Taha's order «كمل لحد بكرة الصبح بنفس الطريقة» + «متوقفش ابدا» before he replaced it with this permanent system.
 
 ## Rounds completed
 - Rounds 1–11 (2026-12-09 daytime): visitor flows + authenticated E2E (21/21) + negative RLS tests (7/7 blocked). App declared soft-launch ready by Neon.
