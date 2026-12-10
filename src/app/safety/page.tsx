@@ -152,8 +152,30 @@ export default function SafetyPage() {
       }
 
       setDescription("");
-    } catch {
-      setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
+    } catch (caughtError) {
+      // The insert throws the raw PostgREST error object (not an Error
+      // instance), so read the code off the object directly. A bogus
+      // ?trip_id= in the URL fails the safety_reports.trip_id FK — but
+      // the Data API surfaces it as code WRITE_CONFLICT with a generic
+      // message (never 23503, never "foreign key"; live-proven by Remy's
+      // SDK probe), so match that shape. Gated on tripId being set: with
+      // no trip link the only WRITE_CONFLICT sources are the reporter FK
+      // / RLS, unreachable from this page, so the generic message stays
+      // correct there. Retrying a bogus trip link can never help, so say
+      // so honestly instead of the generic "try again later" message.
+      const rawError =
+        typeof caughtError === "object" && caughtError !== null
+          ? (caughtError as { code?: string })
+          : null;
+      const errorCode = rawError?.code;
+
+      if (tripId != null && errorCode === "WRITE_CONFLICT") {
+        setFormError(
+          "الرحلة المرتبطة بالبلاغ ده مش موجودة — ممكن تكون اتحذفت. البلاغ ما اتسجّلش؛ افتح صفحة الأمان من غير رابط رحلة وجرّب تاني.",
+        );
+      } else {
+        setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
+      }
     } finally {
       setSubmitting(false);
     }
