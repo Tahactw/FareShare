@@ -151,10 +151,20 @@ function SettlementStatusBadge({ status }: { status: string }) {
               label: "منتظر",
               className: "bg-amber-50 text-[#D97706]",
             }
-          : {
-              label: status,
-              className: "bg-gray-100 text-[#6B7280]",
-            };
+          : status === "disputed"
+            ? {
+                label: "فيه مشكلة في الدفع",
+                className: "bg-red-50 text-[#DC2626]",
+              }
+            : status === "waived"
+              ? {
+                  label: "المبلغ اتعفى منه",
+                  className: "bg-gray-100 text-[#6B7280]",
+                }
+              : {
+                  label: "حالة غير معروفة",
+                  className: "bg-gray-100 text-[#6B7280]",
+                };
 
   return (
     <span
