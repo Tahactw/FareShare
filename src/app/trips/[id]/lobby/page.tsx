@@ -1199,8 +1199,15 @@ setLeaveError(
   // Joining from the trip page itself: /home cards link here, and
   // reserve_trip_seat used to be reachable only through /matches — the
   // lobby was a dead end for a verified student who had not joined yet.
+  // The creator is excluded: reserve_trip_seat rejects their own trip
+  // ('Cannot reserve a seat on your own trip' → «دي رحلتك إنت أصلًا.»),
+  // so without this the button renders as a guaranteed dead-end on an
+  // orphan trip (creator_id set, no active participant row — the two-step
+  // creation's participant insert + cleanup delete both failed) that the
+  // creator can still open from /trips/mine.
   const canJoin =
     !isPreview &&
+    !isCreator &&
     currentUserId !== '' &&
     ownActiveParticipant === null &&
     status === 'matching' &&
