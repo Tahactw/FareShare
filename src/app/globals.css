@@ -303,5 +303,10 @@ body { background: var(--fs-bg); color: var(--fs-text); }
 .text-sky-950, .text-sky-900, .text-blue-900, .text-blue-800 { color: var(--fs-text); }
 .bg-violet-50 { background-color: rgba(139, 92, 246, 0.14); }
 .bg-sky-500, .bg-blue-500, .bg-blue-600 { background-color: var(--fs-brand); color: var(--fs-ink); }
+.text-emerald-700, .text-emerald-800, .text-emerald-900 { color: var(--fs-success); }
+.text-amber-700, .text-amber-800, .text-amber-900 { color: var(--fs-accent); }
+.text-red-700, .text-red-800, .text-red-900 { color: var(--fs-danger); }
+.text-\[\#185347\], .text-\[\#18725f\], .text-\[\#047857\], .text-\[\#16A34A\] { color: var(--fs-success); }
+.border-\[\#185347\] { border-color: var(--fs-success); }
 input, textarea, select { color-scheme: dark; }
 ::placeholder { color: #7E939A; opacity: 1; }

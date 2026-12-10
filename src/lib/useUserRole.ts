@@ -17,6 +17,7 @@ export type RoleProfile = {
   driver_status?: string | null;
   student_status?: string | null;
   campus_id?: string | null;
+  role_flags?: string[] | null;
 };
 
 function roleFromDriverStatus(status: string | null | undefined): UserRole {
@@ -67,7 +68,7 @@ export function useUserRole() {
       try {
         const { data, error } = await db
           .from("user_profiles")
-          .select("user_id,full_name,driver_status,student_status,campus_id")
+          .select("user_id,full_name,driver_status,student_status,campus_id,role_flags")
           .eq("user_id", storedUserId)
           .maybeSingle();
 
