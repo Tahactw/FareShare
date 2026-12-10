@@ -342,20 +342,6 @@ export default function HomePage() {
             أول ما يتوافق عليه هتتفتح لك لوحة السائق هنا على طول.
           </p>
         </section>
-      ) : role === "rider" || role === "driver_blocked" ? (
-        <section className="fs-pop-in mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="font-black">عندك عربية؟</h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
-            سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
-            مع طلبة زيك.
-          </p>
-          <Link
-            href="/driver/vehicles"
-            className="tap mt-3 inline-flex rounded-2xl bg-[#3B82F6] px-5 py-2.5 text-sm font-bold text-white"
-          >
-            سجّل كسائق
-          </Link>
-        </section>
       ) : null}
 
       {role === "driver_verified" && myTrips.length > 0 ? (
