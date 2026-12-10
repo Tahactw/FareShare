@@ -12,6 +12,10 @@ import {
   type Campus,
   type Gender,
 } from "@/lib/backend";
+import {
+  deleteVerificationFile,
+  uploadVerificationFile,
+} from "@/lib/upload";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
@@ -20,7 +24,6 @@ const FACULTIES = ["هندسة", "صيدلة", "علاج", "بزنس", "زراع
 const GENDERS: ReadonlyArray<{ value: Gender; label: string }> = [
   { value: "male", label: "ذكر" },
   { value: "female", label: "أنثى" },
-  { value: "unspecified", label: "مش حابب أقول" },
 ];
 
 const PREVIEW_CAMPUS = {
@@ -60,9 +63,8 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [faculty, setFaculty] = useState("");
-  const [graduationYear, setGraduationYear] = useState("");
   const [gender, setGender] = useState<Gender | null>(null);
-  const [phone, setPhone] = useState("");
+  const [idFile, setIdFile] = useState<File | null>(null);
   const [campus, setCampus] = useState<Campus | null>(null);
   const [campusLoading, setCampusLoading] = useState(true);
   const [campusError, setCampusError] = useState<string | null>(null);
@@ -181,13 +183,6 @@ export default function OnboardingPage() {
     setDuplicateProfile(false);
 
     const cleanName = fullName.trim();
-    const year = Number(graduationYear);
-    const compactPhone = phone.trim().replace(/[\s()-]/g, "");
-    const localPhone = compactPhone.startsWith("+20")
-      ? compactPhone.slice(3)
-      : compactPhone;
-    const normalizedLocalPhone = localPhone.replace(/^0/, "");
-    const normalizedPhone = `+20${normalizedLocalPhone}`;
 
     if (cleanName.length < 3) {
       setError("اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.");
@@ -199,23 +194,13 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!Number.isInteger(year)) {
-      setError("اكتب سنة تخرج صح، زي 2027.");
-      return;
-    }
-
-    if (year < 2024 || year > 2032) {
-      setError("سنة التخرج لازم تكون بين 2024 و2032.");
-      return;
-    }
-
     if (!gender) {
       setError("اختار النوع عشان نكمّل.");
       return;
     }
 
-    if (!/^\+20[0-9]{10}$/.test(normalizedPhone)) {
-      setError("اكتب رقم صح يبدأ بـ +20، ومن غير مسافات.");
+    if (!idFile) {
+      setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
       return;
     }
 
@@ -255,19 +240,53 @@ export default function OnboardingPage() {
         return;
       }
 
+      // Student ID upload right here in onboarding (Taha, 2026-12-10):
+      // upload first, then profile + verification submission, so the
+      // account lands in the admin review queue immediately.
+      const objectKey = `verifications/${userId}/student_id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+      await uploadVerificationFile(idFile, objectKey);
+
       const { error: insertError } = await db.from("user_profiles").insert({
         user_id: userId,
         full_name: cleanName,
         faculty,
-        graduation_year: year,
         gender,
-        phone_e164: normalizedPhone,
         university_email: userEmail,
         campus_id: campus.id,
       });
 
       if (insertError) {
+        void deleteVerificationFile(objectKey);
         throw insertError;
+      }
+
+      const { error: submissionError } = await db
+        .from("verification_submissions")
+        .insert({
+          user_id: userId,
+          submission_type: "student_id",
+          s3_object_key: objectKey,
+          extracted_metadata: {
+            original_file_name: idFile.name,
+            mime_type: idFile.type || "image/jpeg",
+            size_bytes: idFile.size,
+          },
+          status: "pending",
+        });
+
+      await db
+        .from("user_profiles")
+        .update({ student_status: "pending_review" })
+        .eq("user_id", userId)
+        .select("user_id");
+
+      if (submissionError) {
+        // Profile exists; the ID can be re-uploaded from the profile page.
+        setError(
+          "حسابك اتعمل، بس صورة الـ ID ما اتبعتتش للمراجعة. ارفعها من صفحة حسابك.",
+        );
+        setSaving(false);
+        return;
       }
 
       try {
@@ -403,40 +422,9 @@ export default function OnboardingPage() {
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="graduationYear" className="mb-2 block text-sm font-bold">
-              سنة التخرج
-            </label>
-            <input
-              id="graduationYear"
-              name="graduationYear"
-              type="number"
-              required
-              inputMode="numeric"
-              min={2024}
-              max={2032}
-              dir="ltr"
-              value={graduationYear}
-              onChange={(event) => setGraduationYear(event.target.value)}
-              placeholder="2027"
-              className={`${inputClass} text-left`}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-sm font-bold">الجامعة</span>
-            <div className="tap flex w-full items-center rounded-2xl border border-slate-200 bg-slate-100 px-3 py-3 text-sm font-semibold text-slate-600">
-              {campusLoading
-                ? "بنجيب البيانات..."
-                : (campus?.name ?? "جامعة هليوبوليس")}
-            </div>
-          </div>
-        </div>
-
         <fieldset>
           <legend className="mb-2 text-sm font-bold">النوع</legend>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {GENDERS.map((option) => (
               <label
                 key={option.value}
@@ -464,23 +452,34 @@ export default function OnboardingPage() {
         </fieldset>
 
         <div>
-          <label htmlFor="phone" className="mb-2 block text-sm font-bold">
-            رقم الموبايل
+          <label htmlFor="student-id" className="mb-2 block text-sm font-bold">
+            صورة بطاقة الجامعة (الـ ID)
+          </label>
+          <label
+            htmlFor="student-id"
+            className="tap flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4 text-sm font-bold text-slate-600"
+          >
+            {idFile ? `✓ ${idFile.name}` : "📷 صوّر أو اختار صورة الـ ID"}
           </label>
           <input
-            id="phone"
-            name="phone"
-            type="tel"
-            required
-            autoComplete="tel"
-            dir="ltr"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="100 123 4567"
-            className={`${inputClass} text-left`}
+            id="student-id"
+            name="student-id"
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              if (file && file.size > 10 * 1024 * 1024) {
+                event.target.value = "";
+                setIdFile(null);
+                setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
+                return;
+              }
+              setIdFile(file);
+            }}
           />
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            بالكود الدولي +20. هنستخدمه للتنسيق بخصوص الرحلة بس.
+            هنستخدمها بس عشان نتأكد إنك طالب في الجامعة.
           </p>
         </div>
 
