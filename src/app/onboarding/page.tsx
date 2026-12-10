@@ -295,7 +295,7 @@ export default function OnboardingPage() {
       });
 
       if (insertError) {
-        throw new Error(insertError.message);
+        throw insertError;
       }
 
       try {
@@ -306,10 +306,23 @@ export default function OnboardingPage() {
 
       setDone(true);
     } catch (caughtError: unknown) {
+      // The Data API surfaces a unique-index violation as WRITE_CONFLICT
+      // (no SQLSTATE), so match code + message — the same pattern profile
+      // and vehicles use. The thrown insert error is a plain object, not
+      // an Error instance, so read message off the object directly; the
+      // old `throw new Error(insertError.message)` dropped the code and
+      // the old message-only check missed WRITE_CONFLICT, so a duplicate
+      // insert showed the generic error with no «كمّل للرئيسية» link.
+      const err = caughtError as { code?: unknown; message?: unknown } | null;
+      const code = err?.code;
       const details =
-        caughtError instanceof Error ? caughtError.message.toLowerCase() : "";
+        typeof err?.message === "string" ? err.message.toLowerCase() : "";
 
-      if (details.includes("duplicate") || details.includes("unique")) {
+      if (
+        code === "23505" ||
+        code === "WRITE_CONFLICT" ||
+        /duplicate|unique|conflict/.test(details)
+      ) {
         setError("الحساب ده عنده بيانات مسجّلة قبل كده. تقدر تكمّل للرئيسية.");
         setDuplicateProfile(true);
       } else {
