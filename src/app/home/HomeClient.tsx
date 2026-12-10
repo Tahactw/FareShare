@@ -201,6 +201,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
+      if (/already reserved/i.test(message)) {
+        // openTripCard clears cardError at its start, so re-sync FIRST, then set the message; the reloaded members flip the card to the 'إنت في المجموعة — ادخل الشات' link.
+        void openTripCard(cardTrip);
+        setCardError("إنت في المجموعة أصلًا — ادخل الشات.");
+        setCardJoining(false);
+        return;
+      }
       setCardError(
         /not verified|temporarily restricted/i.test(message)
           ? "لازم توثّق حسابك الأول عشان تنضم لرحلة."
