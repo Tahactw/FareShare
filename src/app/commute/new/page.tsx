@@ -566,11 +566,11 @@ export default function NewCommutePage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[#F6F7F9] px-4 py-6 text-[#111827]"
+      className="min-h-screen bg-[#12181A] px-4 py-6 text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-2xl">
         <div className="mb-6">
-          <p className="mb-1 text-sm font-semibold text-[#3B82F6]">
+          <p className="mb-1 text-sm font-semibold text-[#FFB03A]">
             FareShare
           </p>
           <h1 className="text-3xl font-black">مشوار جديد</h1>
@@ -640,7 +640,7 @@ export default function NewCommutePage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href={`/matches?intent=${encodeURIComponent(existingIntent.id)}`}
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#3B82F6] px-4 py-2 font-bold text-white"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FF9605] px-4 py-2 font-bold text-[#171717]"
               >
                 كمّل على طلبك الحالي
               </Link>
@@ -673,7 +673,7 @@ export default function NewCommutePage() {
                     aria-pressed={mode === option.value}
                     className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
                       mode === option.value
-                        ? 'bg-[#3B82F6] text-white shadow-sm'
+                        ? 'bg-[#FF9605] text-[#171717] shadow-sm'
                         : 'text-slate-600 hover:bg-white'
                     }`}
                   >
@@ -681,7 +681,7 @@ export default function NewCommutePage() {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-sm leading-6 text-[#6B7280]">
+              <p className="mt-3 text-sm leading-6 text-[#9BAEB3]">
                 {selectedModeDescription}
               </p>
             </section>
@@ -703,7 +703,7 @@ export default function NewCommutePage() {
                   ? 'مثلاً: موقف عباس العقاد أو اسم الشارع'
                   : 'مثلاً: اسم الشارع أو أقرب علامة مميزة'
               }
-              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-[#3B82F6] focus:ring-4 focus:ring-blue-100"
+              className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 outline-none transition focus:border-[#FFB03A] focus:ring-4 focus:ring-blue-100"
             />
 
             <p className="mb-2 mt-4 text-sm font-semibold text-slate-600">
@@ -720,7 +720,7 @@ export default function NewCommutePage() {
                   aria-pressed={selectedCorridor === corridor.label}
                   className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                     selectedCorridor === corridor.label
-                      ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                      ? 'border-[#3B82F6] bg-[#FF9605] text-[#171717]'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#3B82F6]'
                   }`}
                 >
@@ -755,7 +755,7 @@ export default function NewCommutePage() {
                     aria-pressed={isActive}
                     className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
                       isActive
-                        ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                        ? 'border-[#3B82F6] bg-[#FF9605] text-[#171717]'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-[#3B82F6]'
                     }`}
                   >
@@ -769,7 +769,7 @@ export default function NewCommutePage() {
                 aria-pressed={useCustomDeparture}
                 className={`rounded-2xl border px-3 py-3 text-sm font-bold transition ${
                   useCustomDeparture
-                    ? 'border-[#3B82F6] bg-[#3B82F6] text-white'
+                    ? 'border-[#3B82F6] bg-[#FF9605] text-[#171717]'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-[#3B82F6]'
                 }`}
               >
@@ -794,7 +794,7 @@ export default function NewCommutePage() {
                   onChange={(event) =>
                     setCustomDepartureAt(event.target.value)
                   }
-                  className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-left outline-none transition focus:border-[#3B82F6] focus:ring-4 focus:ring-blue-100"
+                  className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-left outline-none transition focus:border-[#FFB03A] focus:ring-4 focus:ring-blue-100"
                 />
                 <p className="mt-2 text-xs leading-5 text-slate-500">
                   ينفع تختار معاد محاضرة أو أي معاد جاي يناسب مشوارك.
@@ -802,7 +802,7 @@ export default function NewCommutePage() {
                 {customDepartureAt &&
                   !Number.isNaN(new Date(customDepartureAt).getTime()) &&
                   new Date(customDepartureAt).getTime() > Date.now() && (
-                  <p className="mt-2 text-sm font-bold text-[#2563EB]">
+                  <p className="mt-2 text-sm font-bold text-[#FFB03A]">
                     المعاد اللي اخترته:{" "}
                     {new Intl.DateTimeFormat("ar-EG", {
                       weekday: "long",
@@ -859,7 +859,7 @@ export default function NewCommutePage() {
                 id="gender-policy"
                 value={genderPolicy}
                 onChange={(event) => setGenderPolicy(event.target.value)}
-                className="min-h-[60px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-[#3B82F6]"
+                className="min-h-[60px] w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-[#FFB03A]"
               >
                 <option value="any">مفيش تفضيل</option>
                 <option value="female_only">ستات بس</option>
@@ -907,7 +907,7 @@ export default function NewCommutePage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-2xl bg-[#3B82F6] px-5 py-4 text-lg font-black text-white shadow-sm transition hover:bg-[#2563EB] disabled:cursor-wait disabled:opacity-60"
+            className="w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-sm transition hover:bg-[#F08C00] disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? 'ثواني ونحفظ مشوارك…' : 'يلا دوّر على مشوار'}
           </button>

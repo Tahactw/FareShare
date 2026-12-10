@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#3B82F6",
+  themeColor: "#12181A",
 };
 
 export default function RootLayout({
@@ -53,7 +53,7 @@ export default function RootLayout({
             <div className="flex h-16 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
-                className="tap inline-flex items-center gap-2 rounded-xl px-1 text-xl font-bold text-slate-950"
+                className="tap inline-flex items-center gap-2 rounded-xl px-1 text-xl font-bold text-[#F2F6F7]"
                 aria-label="فير شير - الصفحة الأولى"
               >
                 <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-xl">

@@ -56,19 +56,19 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "open":
       return {
         label: "مفتوحة للمشاركين",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     // Round 16: "matching" (the default) and "boarding" are real CHECK
     // values; both fell through to the generic "قيد التجهيز" label.
     case "matching":
       return {
         label: "مفتوحة للمشاركين",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "boarding":
       return {
         label: "التجمع بدأ",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "locked":
     case "confirmed":
@@ -80,7 +80,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "started":
       return {
         label: "جارية دلوقتي",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "completed":
     case "settled":
@@ -91,7 +91,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "cancelled":
       return {
         label: "اتلغت",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     default:
       return {
@@ -293,21 +293,21 @@ export default function PublicTripTrackingPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
         <header className="mb-4 flex items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-[#3B82F6]">FareShare</p>
+            <p className="text-sm font-bold text-[#FFB03A]">FareShare</p>
             <h1 className="text-2xl font-extrabold">متابعة الرحلة</h1>
           </div>
-          <span className={`${chipBase} bg-gray-100 text-[#6B7280]`}>
+          <span className={`${chipBase} bg-gray-100 text-[#9BAEB3]`}>
             قراءة فقط
           </span>
         </header>
 
         {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#3B82F6]">
+          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
             <strong>وضع المعاينة:</strong> دي رحلة تجريبية لتوضيح شكل المتابعة،
             ومش بيانات مباشرة لرحلة حقيقية.
           </div>
@@ -324,23 +324,23 @@ export default function PublicTripTrackingPage() {
             <h2 className="mb-2 text-xl font-extrabold">
               اللينك مش صالح أو الرحلة خلصت
             </h2>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               ممكن تطلب لينك متابعة جديد من الشخص اللي عامل الرحلة.
             </p>
             <Link
               href="/"
-              className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98]"
+              className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
               ارجع لـ FareShare
             </Link>
           </section>
         ) : loadError ? (
           <section className="rounded-2xl border border-red-100 bg-white p-4 text-center shadow-sm">
-            <p className="mb-4 text-[#DC2626]">{loadError}</p>
+            <p className="mb-4 text-[#F87171]">{loadError}</p>
             <button
               type="button"
               onClick={() => setReloadKey((current) => current + 1)}
-              className="min-h-[48px] w-full rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              className="min-h-[48px] w-full rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               جرّب تاني
             </button>
@@ -358,7 +358,7 @@ export default function PublicTripTrackingPage() {
 
               <dl className="space-y-4">
                 <div>
-                  <dt className="text-sm text-[#6B7280]">الرحلة من</dt>
+                  <dt className="text-sm text-[#9BAEB3]">الرحلة من</dt>
                   <dd className="font-bold">
                     {/* Round 16: trips has no origin_label column, so this
                         row never rendered for real trips. The meetup point
@@ -370,11 +370,11 @@ export default function PublicTripTrackingPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-[#6B7280]">ميعاد التحرك</dt>
+                  <dt className="text-sm text-[#9BAEB3]">ميعاد التحرك</dt>
                   <dd className="font-bold">{departureWindow(trip)}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-[#6B7280]">مكان التجمّع</dt>
+                  <dt className="text-sm text-[#9BAEB3]">مكان التجمّع</dt>
                   <dd className="font-bold">
                     {getMeetupPointName(trip) ??
                       "مكان التجمّع لسه مش ظاهر على اللينك"}
@@ -384,7 +384,7 @@ export default function PublicTripTrackingPage() {
             </section>
 
             {cancelled && (
-              <div className="mb-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-[#DC2626]">
+              <div className="mb-4 rounded-2xl border border-red-100 bg-red-50 p-4 text-[#F87171]">
                 <strong>الرحلة اتلغت.</strong> لو التغيير ده مفاجئ، كلم منشئ
                 الرحلة قبل ما تتحرك من مكانك.
               </div>
@@ -407,7 +407,7 @@ export default function PublicTripTrackingPage() {
                         <span
                           className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-extrabold ${
                             completed
-                              ? "border-[#3B82F6] bg-[#3B82F6] text-white"
+                              ? "border-[#3B82F6] bg-[#FF9605] text-[#171717]"
                               : "border-gray-200 bg-white text-gray-400"
                           } ${current ? "ring-4 ring-blue-100" : ""}`}
                         >
@@ -417,7 +417,7 @@ export default function PublicTripTrackingPage() {
                           <span
                             className={`w-0.5 flex-1 ${
                               index < activeIndex
-                                ? "bg-[#3B82F6]"
+                                ? "bg-[#FF9605]"
                                 : "bg-gray-200"
                             }`}
                           />
@@ -427,14 +427,14 @@ export default function PublicTripTrackingPage() {
                       <div className="flex-1 pb-4">
                         <h3
                           className={`font-extrabold ${
-                            completed ? "text-[#111827]" : "text-gray-400"
+                            completed ? "text-[#F2F6F7]" : "text-gray-400"
                           }`}
                         >
                           {step.title}
                         </h3>
                         <p
                           className={`text-sm ${
-                            completed ? "text-[#6B7280]" : "text-gray-400"
+                            completed ? "text-[#9BAEB3]" : "text-gray-400"
                           }`}
                         >
                           {step.description}
@@ -447,7 +447,7 @@ export default function PublicTripTrackingPage() {
               </section>
             )}
 
-            <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#6B7280] shadow-sm">
+            <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#9BAEB3] shadow-sm">
               الصفحة دي للمتابعة بس، ومش بتعرض موقع مباشر للعربية أو بيانات
               شخصية للمشاركين.
             </div>

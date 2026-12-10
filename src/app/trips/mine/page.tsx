@@ -33,7 +33,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "open":
       return {
         label: "مفتوحة",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     // Round 16: "matching" is the default status of every new trip and
     // "boarding" is a real CHECK value — both used to fall through to the
@@ -46,7 +46,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "boarding":
       return {
         label: "التجمع بدأ",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "locked":
     case "confirmed":
@@ -58,7 +58,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "started":
       return {
         label: "جارية دلوقتي",
-        className: `${chipBase} bg-blue-50 text-[#3B82F6]`,
+        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
       };
     case "completed":
     case "settled":
@@ -69,7 +69,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "cancelled":
       return {
         label: "اتلغت",
-        className: `${chipBase} bg-red-50 text-[#DC2626]`,
+        className: `${chipBase} bg-red-50 text-[#F87171]`,
       };
     case "draft":
       return {
@@ -79,7 +79,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     default:
       return {
         label: status ?? "حالة غير معروفة",
-        className: `${chipBase} bg-gray-100 text-[#6B7280]`,
+        className: `${chipBase} bg-gray-100 text-[#9BAEB3]`,
       };
   }
 }
@@ -306,24 +306,24 @@ export default function MyTripsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#F6F7F9] text-[15px] leading-relaxed text-[#111827]"
+      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
         <header className="mb-4">
           <Link
             href="/"
-            className="mb-2 inline-block text-sm font-bold text-[#3B82F6]"
+            className="mb-2 inline-block text-sm font-bold text-[#FFB03A]"
           >
             → الرئيسية
           </Link>
           <h1 className="text-2xl font-extrabold">رحلاتي</h1>
-          <p className="text-[#6B7280]">
+          <p className="text-[#9BAEB3]">
             الرحلات اللي إنت عاملها أو مشارك فيها، كلها في مكان واحد.
           </p>
         </header>
 
         {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#3B82F6]">
+          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
             <strong>وضع المعاينة:</strong> دي رحلات تجريبية عشان تشوف شكل
             الصفحة، ومش مرتبطة بحساب حقيقي.
           </div>
@@ -338,23 +338,23 @@ export default function MyTripsPage() {
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
             <Car className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h2>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               عشان نقدر نعرض الرحلات المرتبطة بحسابك.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/trips/mine"
-              className="block min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
             >
               تسجيل الدخول
             </Link>
           </section>
         ) : loadError ? (
           <section className="rounded-2xl border border-red-100 bg-white p-4 text-center shadow-sm">
-            <p className="mb-4 text-[#DC2626]">{loadError}</p>
+            <p className="mb-4 text-[#F87171]">{loadError}</p>
             <button
               type="button"
               onClick={() => setReloadKey((current) => current + 1)}
-              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98]"
+              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
               جرّب تاني
             </button>
@@ -365,19 +365,19 @@ export default function MyTripsPage() {
             <h2 className="mb-2 text-xl font-extrabold">
               لسه مفيش رحلات عندك
             </h2>
-            <p className="mb-4 text-[#6B7280]">
+            <p className="mb-4 text-[#9BAEB3]">
               أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا.
             </p>
             <div className="grid gap-2">
               <Link
                 href="/commute/new"
-                className="min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 font-bold text-white transition active:scale-[0.98]"
+                className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
               >
                 {isDriver ? "اعمل رحلة جديدة" : "اطلب مشوار جديد"}
               </Link>
               <Link
                 href="/"
-                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#3B82F6] transition active:scale-[0.98]"
+                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
               >
                 اتفرّج على الرحلات
               </Link>
@@ -385,7 +385,7 @@ export default function MyTripsPage() {
           </section>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm text-[#6B7280]">
+            <p className="text-sm text-[#9BAEB3]">
               عندك {trips.length} رحلة مسجّلة
             </p>
 
@@ -407,7 +407,7 @@ export default function MyTripsPage() {
                   onClick={() => setTimeFilter(tab.value)}
                   className={`min-h-11 rounded-xl px-2 py-2 text-sm font-bold transition ${
                     timeFilter === tab.value
-                      ? "bg-[#3B82F6] text-white shadow-sm"
+                      ? "bg-[#FF9605] text-[#171717] shadow-sm"
                       : "text-slate-600 hover:bg-white"
                   }`}
                 >
@@ -436,7 +436,7 @@ export default function MyTripsPage() {
                     onClick={() => setRoleFilter(tab.value)}
                     className={`min-h-11 rounded-xl px-2 py-2 text-sm font-bold transition ${
                       roleFilter === tab.value
-                        ? "bg-[#3B82F6] text-white shadow-sm"
+                        ? "bg-[#FF9605] text-[#171717] shadow-sm"
                         : "text-slate-600 hover:bg-white"
                     }`}
                   >
@@ -447,7 +447,7 @@ export default function MyTripsPage() {
             ) : null}
 
             {visibleTrips.length === 0 ? (
-              <p className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#6B7280] shadow-sm">
+              <p className="rounded-2xl border border-gray-100 bg-white p-4 text-center text-[#9BAEB3] shadow-sm">
                 مفيش رحلات في القسم ده.
               </p>
             ) : null}
@@ -469,7 +469,7 @@ export default function MyTripsPage() {
                       className={`${chipBase} ${
                         isCreator
                           ? "bg-violet-50 text-[#8B5CF6]"
-                          : "bg-gray-100 text-[#6B7280]"
+                          : "bg-gray-100 text-[#9BAEB3]"
                       }`}
                     >
                       {isCreator ? "إنت منشئ الرحلة" : "إنت مشارك"}
@@ -480,9 +480,9 @@ export default function MyTripsPage() {
                     {trip.destination_label ?? "وجهة الرحلة غير محددة"}
                   </h2>
 
-                  <dl className="mb-4 space-y-2 text-[#6B7280]">
+                  <dl className="mb-4 space-y-2 text-[#9BAEB3]">
                     <div>
-                      <dt className="inline font-bold text-[#111827]">من: </dt>
+                      <dt className="inline font-bold text-[#F2F6F7]">من: </dt>
                       <dd className="inline">
                         {/* Round 16: trips has no origin_label column, so
                             this always showed "نقطة البداية مش محددة".
@@ -491,7 +491,7 @@ export default function MyTripsPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt className="font-bold text-[#111827]">التحرك:</dt>
+                      <dt className="font-bold text-[#F2F6F7]">التحرك:</dt>
                       <dd>{formatDateTime(trip.departure_window_start)}</dd>
                       {trip.departure_window_end && (
                         <dd className="text-sm">
@@ -508,7 +508,7 @@ export default function MyTripsPage() {
                   >
                     <Link
                       href={lobbyHref}
-                      className="min-h-[48px] rounded-xl bg-[#3B82F6] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
+                      className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
                     >
                       افتح اللوبي
                     </Link>
@@ -518,7 +518,7 @@ export default function MyTripsPage() {
                         href={`/trips/track/${encodeURIComponent(
                           trip.share_token,
                         )}`}
-                        className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#3B82F6] transition active:scale-[0.98]"
+                        className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#FFB03A] transition active:scale-[0.98]"
                       >
                         لينك المتابعة
                       </Link>

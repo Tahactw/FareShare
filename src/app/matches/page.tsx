@@ -746,7 +746,7 @@ function MatchesContent() {
           </p>
           <Link
             href="/driver/vehicles"
-            className="mt-3 inline-flex rounded-2xl bg-[#3B82F6] px-5 py-2.5 text-sm font-bold text-white"
+            className="mt-3 inline-flex rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
           >
             سجّل كسائق
           </Link>
@@ -773,7 +773,7 @@ function MatchesContent() {
                     );
                   }
                 }}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-[#3B82F6]"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:border-[#FFB03A]"
               >
                 {offerVehicles.map((row) => (
                   <option key={row.id} value={row.id}>
@@ -802,7 +802,7 @@ function MatchesContent() {
                 max={selectedOfferVehicle?.max_passenger_seats ?? 6}
                 value={offerSeats}
                 onChange={(event) => setOfferSeats(event.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#3B82F6]"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#FFB03A]"
               />
             </label>
             <label className="block">
@@ -817,7 +817,7 @@ function MatchesContent() {
                 value={offerPrice}
                 onChange={(event) => setOfferPrice(event.target.value)}
                 placeholder="مثال: ٤٠"
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#3B82F6]"
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#FFB03A]"
               />
             </label>
           </div>
@@ -835,7 +835,7 @@ function MatchesContent() {
             type="button"
             onClick={() => void startDriverOffer()}
             disabled={offering}
-            className="w-full rounded-2xl bg-[#3B82F6] px-5 py-4 font-black text-white transition hover:bg-blue-600 disabled:opacity-60"
+            className="w-full rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 disabled:opacity-60"
           >
             {offering ? 'بنعرض رحلتك…' : 'اعرض الرحلة وافتح اللوبي'}
           </button>
@@ -868,7 +868,7 @@ function MatchesContent() {
                     step.completed
                       ? 'border-emerald-600 bg-emerald-600 text-white'
                       : step.current
-                        ? 'border-[#3B82F6] bg-blue-50 text-[#3B82F6] ring-4 ring-blue-50'
+                        ? 'border-[#3B82F6] bg-blue-50 text-[#FFB03A] ring-4 ring-blue-50'
                         : 'border-slate-200 bg-slate-50 text-slate-400'
                   }`}
                 >
@@ -957,7 +957,7 @@ function MatchesContent() {
 
         {showNoRequestState ? (
           <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#3B82F6]">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -973,7 +973,7 @@ function MatchesContent() {
             </p>
             <Link
               href="/commute/new"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#3B82F6] px-5 py-4 font-black text-white transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
             >
               ابدأ مشوار جديد
             </Link>
@@ -1040,7 +1040,7 @@ function MatchesContent() {
 
                   <div className="mt-5 flex gap-3">
                     <div className="flex flex-col items-center pt-1.5" aria-hidden="true">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#3B82F6]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#FF9605]" />
                       <span className="my-1 w-px flex-1 border-r border-dashed border-slate-300" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[#8B5CF6]" />
                     </div>
@@ -1072,7 +1072,7 @@ function MatchesContent() {
                   <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
                     <div className="shrink-0">
                       <p className="text-xs font-semibold text-slate-500">سعر المقعد</p>
-                      <p className="mt-0.5 text-xl font-black text-[#2563EB]">
+                      <p className="mt-0.5 text-xl font-black text-[#FFB03A]">
                         {match.price_per_seat_egp == null
                           ? 'بعد المشوار'
                           : `${Number(match.price_per_seat_egp)} ج.م`}
@@ -1082,7 +1082,7 @@ function MatchesContent() {
                       type="button"
                       onClick={() => void reserveSeat(match)}
                       disabled={reservingId !== null || seats < 1}
-                      className="tap flex-1 rounded-2xl bg-[#3B82F6] px-5 py-3.5 font-black text-white shadow-sm shadow-blue-600/25 transition hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="tap flex-1 rounded-2xl bg-[#FF9605] px-5 py-3.5 font-black text-[#171717] shadow-sm shadow-blue-600/25 transition hover:bg-[#F08C00] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {reservingId === match.trip_id
                         ? 'بنحجز مكانك…'

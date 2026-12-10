@@ -65,7 +65,7 @@ export default function LandingCtas({
   const onLight = variant === "onLight";
   const primaryCls = onLight
     ? "tap fs-btn-primary flex items-center justify-center px-6 py-3 text-base font-extrabold transition"
-    : "tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#1D4ED8] shadow-md transition hover:bg-blue-50";
+    : "tap flex items-center justify-center rounded-2xl border-2 border-white bg-white px-6 py-3 text-base font-extrabold text-[#FFB03A] shadow-md transition hover:bg-blue-50";
   const secondaryCls = onLight
     ? "tap fs-btn-secondary flex items-center justify-center px-6 py-3 text-base transition"
     : "tap flex items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-6 py-3 text-base font-bold text-white transition hover:bg-white/15";

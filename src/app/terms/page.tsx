@@ -30,7 +30,7 @@ export default function TermsPage() {
     <div className="px-5 py-8 md:px-8">
       <Link
         href="/"
-        className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#2563EB]"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
       >
         <ArrowRight className="h-4 w-4" />
         ارجع للرئيسية
