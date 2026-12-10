@@ -19,7 +19,8 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 | Item | Owner | Branch/PR | Status |
 |---|---|---|---|
 | Overnight Gemini loop rounds | Remy | main (direct) | running until 2026-12-10 08:00 |
-| Dash onboarding (GitHub access + keys pending from Taha) | Dash | — | blocked on access, then free to claim backlog/feature items |
+| Dash onboarding (GitHub access + keys pending from Taha) | Dash | — | UNBLOCKED 2026-12-10 ~07:09 — Bedrock key + Gemini cookie + GitHub token all received and verified; free to claim backlog/feature items |
+| Round 22: summary settlement race guards (handlePaid double-insert + missing status guards in handlePaid/handleReceived) | Dash | dash/round22-settlement-guards | in progress — files: src/app/trips/[id]/summary/page.tsx (+ AGENT_STATE.md round log) |
 
 ## Loop charter
 Taha's order (2026-12-09 22:07 EET): «كمل لحد بكرة الصبح بنفس الطريقة» + «متوقفش ابدا».
