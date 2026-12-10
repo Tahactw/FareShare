@@ -111,3 +111,40 @@ export async function verificationKeyReference(
     return "unknown";
   }
 }
+
+// Avatar keys are generated per-user under their own avatars/<userId>/ prefix,
+// so a key under the caller's prefix can only be referenced by the caller's own
+// profile row (the delete route enforces match[1] === session.userId). This
+// blocks deleting a live avatar, including the TOCTOU case where the profile
+// update committed but the client saw a network error.
+export async function avatarKeyReference(
+  session: ServerSession,
+  key: string,
+): Promise<"referenced" | "unreferenced" | "unknown"> {
+  if (!BACKEND_URL || !PUBLISHABLE_KEY) {
+    return "unknown";
+  }
+  try {
+    const res = await fetch(
+      `${BACKEND_URL}/rest/user_profiles?avatar_key=eq.${encodeURIComponent(
+        key,
+      )}&select=user_id&limit=1`,
+      {
+        headers: {
+          apikey: PUBLISHABLE_KEY,
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+      },
+    );
+    if (!res.ok) {
+      return "unknown";
+    }
+    const rows: unknown = await res.json();
+    if (!Array.isArray(rows)) {
+      return "unknown";
+    }
+    return rows.length > 0 ? "referenced" : "unreferenced";
+  } catch {
+    return "unknown";
+  }
+}
