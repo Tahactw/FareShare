@@ -71,6 +71,13 @@ const DEPARTURE_OPTIONS = [
   { minutes: 30, label: 'بعد نص ساعة' },
 ];
 
+function randomShareToken() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `share-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export default function NewCommutePage() {
   const router = useRouter();
 
@@ -458,6 +465,143 @@ export default function NewCommutePage() {
       const end = new Date(start.getTime() + 30 * 60 * 1000);
       const expiresAt = new Date(end.getTime() + 2 * 60 * 60 * 1000);
 
+      // Taha's group model (2026-12-10): «إنشاء رحلة» means the person
+      // STARTS A GROUP — the trip is created now, the creator lands inside
+      // its lobby and waits, and people who tap «دوّر على رحلة» see the
+      // trip in the browse list and join it. Riders no longer detour
+      // through a commute intent + /matches. Verified drivers offering a
+      // carpool keep the intent flow below (it collects vehicle + price
+      // on /matches, which this form does not).
+      const isDriverOffer = role === 'driver_verified' && mode === 'driver_carpool';
+
+      if (!isDriverOffer) {
+        if (profile && profile.student_status !== 'verified') {
+          setError(
+            'لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.',
+          );
+          return;
+        }
+
+        const tripLabel = selectedCorridor ?? cleanDestination;
+        const hostSeats = Math.min(Math.max(seatsNeeded, 1), 3);
+        const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+
+        if (!db) {
+          const previewTripId = `preview-split-${Date.now()}`;
+          window.localStorage.setItem(
+            'fareshare_preview_trip',
+            JSON.stringify({
+              id: previewTripId,
+              campus_id: campusId ?? 'preview-campus',
+              creator_id: activeUserId ?? 'preview-user',
+              trip_mode: 'rider_split',
+              vehicle_id: null,
+              meetup_point_id: 'preview-meetup',
+              destination_label: tripLabel,
+              destination_point: destinationPoint,
+              departure_window_start: start.toISOString(),
+              departure_window_end: end.toISOString(),
+              max_wait_minutes: maxWaitMinutes,
+              total_seats: 4,
+              seats_available: 4 - hostSeats,
+              gender_policy: genderPolicy,
+              price_per_seat_egp: null,
+              estimated_total_fare_egp: null,
+              actual_total_fare_egp: null,
+              status: 'matching',
+              boarding_pin: boardingPin,
+              share_token: 'preview-share-token',
+            }),
+          );
+          router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
+          return;
+        }
+
+        const { data: pointData, error: pointError } = await db
+          .from('campus_meetup_points')
+          .select('id')
+          .eq('campus_id', campusId)
+          .eq('is_active', true)
+          .order('name', { ascending: true })
+          .limit(1);
+
+        if (pointError) {
+          throw pointError;
+        }
+
+        const meetupPoint =
+          ((pointData ?? []) as Array<{ id: string }>)[0] ?? null;
+
+        if (!meetupPoint) {
+          setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+          return;
+        }
+
+        const { data: tripData, error: tripError } = await db
+          .from('trips')
+          .insert({
+            campus_id: campusId,
+            creator_id: activeUserId,
+            trip_mode: 'rider_split',
+            vehicle_id: null,
+            meetup_point_id: meetupPoint.id,
+            destination_label: tripLabel,
+            destination_point: destinationPoint,
+            departure_window_start: start.toISOString(),
+            departure_window_end: end.toISOString(),
+            max_wait_minutes: maxWaitMinutes,
+            total_seats: 4,
+            seats_available: 4 - hostSeats,
+            gender_policy: genderPolicy,
+            price_per_seat_egp: null,
+            estimated_total_fare_egp: null,
+            actual_total_fare_egp: null,
+            status: 'matching',
+            boarding_pin: boardingPin,
+            share_token: randomShareToken(),
+          })
+          .select('id')
+          .single();
+
+        if (tripError) {
+          throw tripError;
+        }
+
+        const createdTrip = tripData as { id: string } | null;
+        if (!createdTrip?.id) {
+          throw new Error('Missing trip id');
+        }
+
+        const { error: participantError } = await db
+          .from('trip_participants')
+          .insert({
+            trip_id: createdTrip.id,
+            user_id: activeUserId,
+            role: 'split_host',
+            status: 'confirmed',
+            seats_reserved: hostSeats,
+            dropoff_label: cleanDestination,
+          });
+
+        if (participantError) {
+          // Never leave an orphaned trip behind when the host row fails.
+          const { data, error } = await db
+            .from('trips')
+            .delete()
+            .eq('id', createdTrip.id)
+            .select('id');
+          if (error || !data || data.length === 0) {
+            console.warn(
+              `Orphan trip cleanup did not delete trip ${createdTrip.id}`,
+            );
+          }
+          throw participantError;
+        }
+
+        router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+        return;
+      }
+
       const originLabel = isGoingToCampus ? selectedCorridor : 'الجامعة';
       const finalDestinationLabel = isGoingToCampus
         ? 'الجامعة'
@@ -581,7 +725,7 @@ export default function NewCommutePage() {
           </p>
           <h1 className="text-3xl font-black">مشوار جديد</h1>
           <p className="mt-2 text-slate-600">
-            قولنا رايح فين وإمتى، وإحنا ندوّر لك على ناس على خطك.
+            قولنا رايح فين وإمتى، وهنفتح لك جروب على خطك تستنى فيه الناس.
           </p>
         </div>
 
@@ -915,7 +1059,11 @@ export default function NewCommutePage() {
             disabled={submitting}
             className="w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-sm transition hover:bg-[#F08C00] disabled:cursor-wait disabled:opacity-60"
           >
-            {submitting ? 'ثواني ونحفظ مشوارك…' : 'يلا دوّر على مشوار'}
+            {submitting
+              ? 'ثواني ونفتح الجروب…'
+              : role === 'driver_verified' && mode === 'driver_carpool'
+                ? 'يلا دوّر على مشوار'
+                : 'أنشئ الرحلة وادخل الجروب'}
           </button>
         </form>
       </div>
