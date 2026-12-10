@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getSessionUser } from '@/lib/backend';
 import type {
@@ -322,6 +322,7 @@ function PreviewNotice() {
 
 export default function TripLobbyPage() {
   const params = useParams<{ id?: string | string[] }>();
+  const router = useRouter();
   const routeId = Array.isArray(params.id)
     ? (params.id[0] ?? '')
     : (params.id ?? '');
@@ -345,6 +346,14 @@ export default function TripLobbyPage() {
 
   const [actionPending, setActionPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // Round 20: creator cancel + rider leave (two-tap confirm, no RPC for
+  // cancel — trips_update_creator allows it; leave goes through the
+  // cancel_trip_reservation RPC because only it can restore seats).
+  const [cancelArmed, setCancelArmed] = useState(false);
+  const [leaveArmed, setLeaveArmed] = useState(false);
+  const [leavePending, setLeavePending] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
@@ -744,6 +753,107 @@ export default function TripLobbyPage() {
     }
   }
 
+  // Round 20: the creator had no way to cancel a trip — a changed plan
+  // left a "matching" trip visible on /home until its window ended, and
+  // riders kept waiting. Cancel is allowed while matching/locked only;
+  // once boarding starts people are already at the meetup point.
+  // Direct update: trips_update_creator RLS allows it, 'cancelled' is a
+  // valid CHECK value. Same 0-row guard as advanceTripStatus.
+  async function cancelTrip() {
+    if (!trip || actionPending) return;
+
+    const tripRow = asRecord(trip);
+    const currentStatus = asText(tripRow.status);
+    const currentTripId = asText(tripRow.id) || routeId;
+
+    if (currentStatus !== 'matching' && currentStatus !== 'locked') return;
+
+    setActionPending(true);
+    setActionError(null);
+
+    try {
+      if (isPreview || !db) {
+        setTrip(
+          (current) =>
+            ({ ...asRecord(current), status: 'cancelled' }) as unknown as Trip,
+        );
+        setMessages((current) => [
+          ...current,
+          makeLocalMessage(
+            currentTripId,
+            asText(tripRow.creator_id) || 'preview-host',
+            'system',
+            'صاحب الرحلة لغى الرحلة.',
+          ),
+        ]);
+      } else {
+        const { data: updatedRows, error: updateError } = await db
+          .from('trips')
+          .update({ status: 'cancelled' })
+          .eq('id', currentTripId)
+          .eq('status', currentStatus)
+          .select('id');
+
+        if (updateError) throw updateError;
+        if (!updatedRows || updatedRows.length !== 1) {
+          throw new Error('status did not change');
+        }
+
+        if (currentUserId) {
+          try {
+            await db.from('trip_messages').insert({
+              trip_id: currentTripId,
+              sender_id: currentUserId,
+              message_type: 'system',
+              body: 'صاحب الرحلة لغى الرحلة.',
+            });
+          } catch {
+            // Chat announcement is a nicety; the cancellation stands.
+          }
+        }
+
+        setTrip(
+          (current) =>
+            ({ ...asRecord(current), status: 'cancelled' }) as unknown as Trip,
+        );
+        await fetchLobby(false);
+      }
+    } catch {
+      setActionError('الإلغاء متحفظش. ممكن تكون الحالة اتغيرت، حدّث وحاول تاني.');
+    } finally {
+      setActionPending(false);
+      setCancelArmed(false);
+    }
+  }
+
+  // Round 20: a rider who changes plans had no way out — the seat stayed
+  // reserved (and counted) forever. The RPC restores the seat while the
+  // trip is still matching and re-opens the rider's intent for matching.
+  async function leaveTrip() {
+    if (!trip || leavePending || !db) return;
+
+    const tripRow = asRecord(trip);
+    const currentTripId = asText(tripRow.id) || routeId;
+
+    setLeavePending(true);
+    setLeaveError(null);
+
+    try {
+      const { error: rpcError } = await db.rpc('cancel_trip_reservation', {
+        p_trip_id: currentTripId,
+      });
+
+      if (rpcError) throw rpcError;
+
+      router.push('/trips/mine');
+    } catch {
+      setLeaveError('معرفناش نلغي حجزك دلوقتي. جرّب تاني.');
+      setLeaveArmed(false);
+    } finally {
+      setLeavePending(false);
+    }
+  }
+
   if (!trip) {
     return (
       <main dir="rtl" className="min-h-screen bg-[#f6f8f5] text-slate-900">
@@ -800,6 +910,40 @@ export default function TripLobbyPage() {
   const isCreator =
     isPreview || (currentUserId !== '' && currentUserId === creatorId);
 
+  // Round 20: a rider who left (status 'cancelled') must stop counting as
+  // a rider, stop showing in the roster, and stop being able to chat —
+  // the RLS chat policy already rejects their inserts, but the box used to
+  // look usable and fail on send. The full participants array is kept for
+  // chat sender-name lookups (a departed rider's old messages still need
+  // a name); only the roster/counts use the active subset.
+  const isActiveParticipantRow = (participant: ParticipantRow) =>
+    !['cancelled', 'canceled', 'declined', 'left'].includes(
+      asText(asRecord(participant).status),
+    );
+  const activeParticipants = participants.filter(isActiveParticipantRow);
+  const ownParticipant =
+    currentUserId !== ''
+      ? participants.find(
+          (participant) =>
+            asText(asRecord(participant).user_id) === currentUserId,
+        ) ?? null
+      : null;
+  const ownActiveParticipant =
+    ownParticipant && isActiveParticipantRow(ownParticipant)
+      ? ownParticipant
+      : null;
+  const canChat =
+    isPreview ||
+    (currentUserId !== '' && ownActiveParticipant !== null);
+  // Round 20: leave is for riders only, while the trip can still change
+  // (matching/locked). The creator cancels instead (button below).
+  const canLeave =
+    !isPreview &&
+    !isCreator &&
+    ownActiveParticipant !== null &&
+    (status === 'matching' || status === 'locked');
+  const boardingPin = asText(tripRow.boarding_pin);
+
   const departureStart = tripRow.departure_window_start;
   const departureDate = validDate(departureStart);
   const remainingMilliseconds =
@@ -817,13 +961,14 @@ export default function TripLobbyPage() {
     0,
     Math.round(asNumber(tripRow.seats_available, 0)),
   );
-  const reservedByParticipants = participants.reduce(
+  const reservedByParticipants = activeParticipants.reduce(
     (sum, participant) => sum + participantSeats(participant),
     0,
   );
   // Round 18: the driver is a participant row too (role 'driver') — the
   // "riders in the lobby" count must not count them as a rider.
-  const riderCount = participants.filter(
+  // Round 20: departed riders (status 'cancelled') don't count either.
+  const riderCount = activeParticipants.filter(
     (participant) => asText(asRecord(participant).role) !== 'driver',
   ).length;
   const occupiedSeats =
@@ -1064,7 +1209,7 @@ export default function TripLobbyPage() {
                   <h2 className="mt-1 text-lg font-extrabold">ركاب الرحلة</h2>
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
-                  {formatNumber(participants.length)} موجودين
+                  {formatNumber(activeParticipants.length)} موجودين
                 </span>
               </div>
 
@@ -1110,13 +1255,13 @@ export default function TripLobbyPage() {
                 </p>
               )}
 
-              {participants.length === 0 ? (
+              {activeParticipants.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
                   لسه مفيش ركاب ظاهرين. أول ما حد يحجز كرسي هتلاقيه هنا.
                 </div>
               ) : (
                 <ul className="divide-y divide-slate-100">
-                  {participants.map((participant, index) => {
+                  {activeParticipants.map((participant, index) => {
                     const row = asRecord(participant);
                     const profile = participantProfile(participant);
                     const name =
@@ -1257,12 +1402,101 @@ export default function TripLobbyPage() {
                 )}
               </div>
 
+              {/* Round 20: the boarding PIN was generated at creation and
+                  never shown anywhere — not even to the creator — so riders
+                  could never board (the meetup page asks for a PIN nobody
+                  can read). Show it to the creator only; riders get it
+                  verbally from the captain at the car. */}
+              {boardingPin !== '' &&
+                status !== 'completed' &&
+                status !== 'cancelled' && (
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/10 px-4 py-3 ring-1 ring-inset ring-white/15">
+                    <div>
+                      <p className="text-xs font-bold text-emerald-300">
+                        رقم الركوب السري
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-slate-300">
+                        قوله للركاب لما يركبوا — هما هيأكدوا بيه ركوبهم من صفحة
+                        التجمع.
+                      </p>
+                    </div>
+                    <span
+                      dir="ltr"
+                      className="rounded-xl bg-white px-4 py-2 text-center font-mono text-2xl font-black tracking-[0.3em] text-slate-950"
+                    >
+                      {boardingPin}
+                    </span>
+                  </div>
+                )}
+
+              {(status === 'matching' || status === 'locked') && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                  <p className="text-xs leading-5 text-slate-400">
+                    لو الخطة اتغيرت، إلغاء الرحلة بيخفيها من القوايم وبيبعت
+                    تنبيه في الشات.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={actionPending}
+                    onClick={() => {
+                      if (cancelArmed) {
+                        void cancelTrip();
+                      } else {
+                        setCancelArmed(true);
+                      }
+                    }}
+                    className="shrink-0 rounded-xl border border-red-400/60 bg-transparent px-4 py-2.5 text-sm font-extrabold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {cancelArmed ? 'متأكد؟ دوس تاني للإلغاء' : 'إلغاء الرحلة'}
+                  </button>
+                </div>
+              )}
+
               {actionError && (
                 <p role="alert" className="mt-4 rounded-xl bg-red-950/60 px-3 py-2 text-sm text-red-200">
                   {actionError}
                 </p>
               )}
             </section>
+            )}
+
+            {/* Round 20: a rider who changes plans can leave while the trip
+                can still change (matching/locked) — the seat goes back to
+                the pool via the RPC. The creator cancels instead. */}
+            {canLeave && (
+              <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-extrabold">مش هتقدر تيجي؟</h2>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">
+                      مغادرتك بترجّع الكرسي لغيرك وبتفتح طلبك للمطابقة تاني.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={leavePending}
+                    onClick={() => {
+                      if (leaveArmed) {
+                        void leaveTrip();
+                      } else {
+                        setLeaveArmed(true);
+                      }
+                    }}
+                    className="shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-extrabold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {leavePending
+                      ? 'بنلغي حجزك…'
+                      : leaveArmed
+                        ? 'متأكد؟ دوس تاني للمغادرة'
+                        : 'مغادرة الرحلة'}
+                  </button>
+                </div>
+                {leaveError && (
+                  <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+                    {leaveError}
+                  </p>
+                )}
+              </section>
             )}
           </div>
 
@@ -1384,12 +1618,19 @@ export default function TripLobbyPage() {
             </div>
 
             <div className="border-t border-slate-100 bg-white p-4">
+              {!canChat && !loading && (
+                <p className="mb-3 rounded-xl bg-slate-100 px-3 py-2 text-xs leading-5 text-slate-600">
+                  {currentUserId === ''
+                    ? 'سجّل دخول واشترك في الرحلة عشان تقدر تبعت في الشات.'
+                    : 'الشات للمشاركين المؤكدين في الرحلة بس.'}
+                </p>
+              )}
               <div className="mb-3 flex flex-wrap gap-2">
                 {QUICK_CHIPS.map((chip) => (
                   <button
                     key={chip}
                     type="button"
-                    disabled={sending}
+                    disabled={sending || !canChat}
                     onClick={() => void sendMessage(chip, 'quick_status')}
                     className="rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-200 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
                   >
@@ -1415,14 +1656,14 @@ export default function TripLobbyPage() {
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
-                  disabled={sending}
+                  disabled={sending || !canChat}
                   placeholder="اكتب رسالة للي في الرحلة…"
                   aria-label="رسالتك لركاب الرحلة"
                   className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-400 focus:bg-white focus:ring-4 focus:ring-emerald-100 disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  disabled={sending || draft.trim() === ''}
+                  disabled={sending || draft.trim() === '' || !canChat}
                   className="shrink-0 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
                 >
                   {sending ? '…' : 'ابعت'}

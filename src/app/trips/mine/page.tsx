@@ -212,7 +212,10 @@ export default function MyTripsPage() {
         const participationResponse = await db
           .from("trip_participants")
           .select("trip_id")
-          .eq("user_id", storedUserId);
+          .eq("user_id", storedUserId)
+          // Round 20: a trip the rider left (status 'cancelled') is no
+          // longer theirs — it used to stay listed as a joined trip.
+          .neq("status", "cancelled");
 
         if (participationResponse.error) throw participationResponse.error;
 

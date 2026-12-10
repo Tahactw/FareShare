@@ -108,8 +108,14 @@ function hasBoardingMetadata(participant: ParticipantRow): boolean {
 function totalBoardedSeats(participants: ParticipantRow[]): number {
   // Round 18: the driver is a participant row too (role 'driver', since R18)
   // but never a paying rider — their seat must not count as a boarded seat.
+  // Round 20: riders who left (status 'cancelled') never rode — they must
+  // not count either, and must not make the "assume all boarded" fallback
+  // count them.
   const riders = participants.filter(
-    (participant) => participant.role !== "driver",
+    (participant) =>
+      participant.role !== "driver" &&
+      participant.status !== "cancelled" &&
+      participant.status !== "left",
   );
   // Older trips without boarding metadata treat all reserved seats as boarded.
   const assumeAllBoarded =
@@ -485,7 +491,12 @@ export default function TripSummaryPage() {
     () =>
       trip
         ? participants
-            .filter((participant) => participant.role !== "driver")
+            .filter(
+              (participant) =>
+                participant.role !== "driver" &&
+                participant.status !== "cancelled" &&
+                participant.status !== "left",
+            )
             .map((participant) => ({
               participant,
               share: calculateShare(trip, participant, boardedSeats),

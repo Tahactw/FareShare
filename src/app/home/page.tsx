@@ -149,7 +149,7 @@ export default function HomePage() {
         const mine = await db
           .from("trips")
           .select(
-            "id,status,departure_window_start,seats_available,price_per_seat_egp,destination_label",
+            "id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
           )
           .eq("creator_id", profile.user_id)
           .in("status", ["matching", "locked", "boarding", "in_progress"])
@@ -157,9 +157,22 @@ export default function HomePage() {
           .limit(5);
 
         if (active && !mine.error) {
-          setMyTrips(
-            Array.isArray(mine.data) ? (mine.data as unknown as Trip[]) : [],
-          );
+          // Round 20: same window-end rule as the public list (R17) and
+          // trips/mine (R19) — a matching/locked trip whose window ended
+          // is not "معروضة" any more. Boarding/in_progress trips stay:
+          // they are live and still need follow-up.
+          const rows = (
+            Array.isArray(mine.data) ? (mine.data as unknown as Trip[]) : []
+          ).filter((trip) => {
+            const windowEnded =
+              !!trip.departure_window_end &&
+              new Date(trip.departure_window_end).getTime() < Date.now();
+            return !(
+              windowEnded &&
+              (trip.status === "matching" || trip.status === "locked")
+            );
+          });
+          setMyTrips(rows);
         }
       } catch {
         // Driver extras are best-effort; the student home must still render.

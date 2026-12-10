@@ -281,6 +281,18 @@ export default function MeetupPage() {
   const ownParticipant =
     participants.find((participant) => participant.user_id === actorId) ?? null;
 
+  // Round 20: arrival/boarding used to stay enabled on a cancelled or
+  // completed trip, and for a rider who had already left it — the RLS
+  // own-row update would happily "resurrect" them. Block both cases.
+  const tripClosed = trip
+    ? ['cancelled', 'completed'].includes(trip.status)
+    : false;
+  const leftTrip = Boolean(
+    ownParticipant &&
+      ['cancelled', 'left'].includes(ownParticipant.status),
+  );
+  const meetupBlocked = tripClosed || leftTrip;
+
   const hasArrived = Boolean(
     ownParticipant &&
       (ownParticipant.arrived_at ||
@@ -297,7 +309,7 @@ export default function MeetupPage() {
     const currentTrip = trip;
     const participant = ownParticipant;
 
-    if (!currentTrip || !participant || busy || hasArrived) return;
+    if (!currentTrip || !participant || busy || hasArrived || meetupBlocked) return;
 
     setBusy(true);
     setActionError(null);
@@ -362,7 +374,7 @@ export default function MeetupPage() {
     const currentTrip = trip;
     const participant = ownParticipant;
 
-    if (!currentTrip || !participant || busy || hasBoarded) return;
+    if (!currentTrip || !participant || busy || hasBoarded || meetupBlocked) return;
 
     setActionError(null);
     setActionMessage(null);
@@ -585,6 +597,16 @@ export default function MeetupPage() {
               </div>
             )}
 
+            {meetupBlocked && (
+              <div className="rounded-2xl border border-slate-200 bg-slate-100 p-4 text-sm leading-7 text-slate-700">
+                {tripClosed
+                  ? trip?.status === 'cancelled'
+                    ? 'الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا.'
+                    : 'الرحلة دي خلصت، فمفيش وصول أو ركوب يتسجل هنا.'
+                  : 'إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.'}
+              </div>
+            )}
+
             {(actionMessage || actionError) && (
               <div
                 role="status"
@@ -611,7 +633,7 @@ export default function MeetupPage() {
 
               <button
                 type="button"
-                disabled={busy || hasArrived || !ownParticipant}
+                disabled={busy || hasArrived || !ownParticipant || meetupBlocked}
                 onClick={() => {
                   void handleArrival();
                 }}
@@ -657,7 +679,7 @@ export default function MeetupPage() {
                     maxLength={4}
                     dir="ltr"
                     placeholder="••••"
-                    disabled={!hasArrived || hasBoarded || !ownParticipant || busy}
+                    disabled={!hasArrived || hasBoarded || !ownParticipant || busy || meetupBlocked}
                     className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 text-center text-3xl font-black tracking-[0.55em] text-slate-900 outline-none transition placeholder:tracking-[0.35em] placeholder:text-slate-300 focus:border-[#18725f] focus:bg-white disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </label>
@@ -675,7 +697,8 @@ export default function MeetupPage() {
                     !hasArrived ||
                     hasBoarded ||
                     !ownParticipant ||
-                    pin.length !== 4
+                    pin.length !== 4 ||
+                    meetupBlocked
                   }
                   className="min-h-13 w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                 >
