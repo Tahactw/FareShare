@@ -882,9 +882,45 @@ export default function TripSummaryPage() {
               "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             );
             break;
-          case "generic":
-            setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+          case "generic": {
+            // الخروج من المشوار هو السبب التالت اللي التعليق فوق سمّاه:
+            // leave_trip بيقلب صف المشارك لـ'cancelled'، وسياسة إدخال
+            // التقييم بتطلب status من مجموعة canRate — فالتقييم بيفشل RLS
+            // وبييجي WRITE_CONFLICT، والـoracle بتاع التقييم مش بيلاقي صف.
+            // صف المشارك نفسه لسه قابل للقراءة من اللي خرج (سياسة القراءة
+            // user_id = current_auth_user_id())، فبنقراه كـoracle: حالة
+            // برّه مجموعة canRate معناها إن إعادة المحاولة مستحيلة، فبنعرض
+            // رسالة الأهلية الموجودة في الملف وبنحدّث الحالة بـload().
+            // الـoracle ده بيشتغل بس لما oracle التقييم نجح (liveId
+            // اتقرأ والجلسة حية) — على فشل الشبكة بنفضل على العامة.
+            let leftTrip = false;
+            if (!oracleFailed) {
+              try {
+                const partResult = (await db
+                  .from("trip_participants")
+                  .select("status")
+                  .eq("trip_id", trip.id)
+                  .eq("user_id", currentUserId)
+                  .maybeSingle()) as DbResult<{ status: string | null } | null>;
+                const partStatus = partResult.data?.status ?? null;
+                leftTrip =
+                  partResult.error === null &&
+                  partStatus !== null &&
+                  !["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+                    partStatus,
+                  );
+              } catch {
+                leftTrip = false;
+              }
+            }
+            if (leftTrip) {
+              await load();
+              setRatingMessage("التقييم متاح للمشاركين في المشوار بس.");
+            } else {
+              setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+            }
             break;
+          }
         }
       } else {
         setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
