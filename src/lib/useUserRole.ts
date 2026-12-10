@@ -105,7 +105,17 @@ export function useUserRole() {
 
         if (!active) return true;
 
-        if (error || !data) {
+        if (error) {
+          // Transport/HTTP failure: PostgREST resolves fetch rejections as
+          // { error, data: null, status: 0 } instead of throwing, so this
+          // branch — not the catch below — is where network failures land.
+          // Never downgrade a resolved role on a failed re-check; fall back
+          // to rider only before the first role resolves; keep retrying.
+          if (active && cachedRole === null) setRole("rider");
+          return false;
+        }
+
+        if (!data) {
           // Signed in but onboarding not finished yet: rider experience.
           setProfile(null);
           setRole("rider");
