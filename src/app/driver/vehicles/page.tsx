@@ -738,6 +738,9 @@ export default function DriverVehiclesPage() {
       );
     } catch (caughtError) {
       console.error(caughtError);
+      const err = caughtError as { code?: unknown; message?: unknown } | null;
+      const details =
+        typeof err?.message === "string" ? err.message.toLowerCase() : "";
       if (stage === "profile") {
         setError(
           "المستند اترفع واتسجّل للمراجعة، بس معرفناش نحدّث حالة التوثيق. حدّث الصفحة واتأكد — ولو لقيته قيد المراجعة، مفيش حاجة محتاجة منك.",
@@ -748,7 +751,16 @@ export default function DriverVehiclesPage() {
           // it up best-effort (never on profile-stage: the row exists there).
           void deleteVerificationFile(objectKey);
         }
-        setError("مقدرناش نسجّل المستند. جرّب تاني.");
+        if (
+          stage === "upload" &&
+          /upload_url_failed:(401|403)/.test(details)
+        ) {
+          setError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+        } else {
+          setError("مقدرناش نسجّل المستند. جرّب تاني.");
+        }
       }
     } finally {
       setUploadingType(null);
