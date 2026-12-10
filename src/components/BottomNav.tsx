@@ -131,7 +131,7 @@ export default function BottomNav() {
             aria-current={pathname === "/home" ? "page" : undefined}
             className="fs-mainbtn tap relative block h-full"
           >
-            <span className="absolute -top-7 left-1/2 block h-16 w-16 -translate-x-1/2">
+            <span className="absolute -top-[38px] left-1/2 block h-24 w-24 -translate-x-1/2">
               <motion.span
                 whileTap={{ scale: 0.9 }}
                 transition={{ type: "spring", stiffness: 480, damping: 17 }}

@@ -355,11 +355,11 @@ input, textarea, select { color-scheme: dark; }
   paint-order: stroke;
 }
 .fs-mb-swirl-l {
-  transform-origin: 68px 124px;
+  transform-origin: 22px 90px;
   animation: fsMbWiggleL 0.8s steps(2, end) infinite;
 }
 .fs-mb-swirl-r {
-  transform-origin: 348px 218px;
+  transform-origin: 302px 184px;
   animation: fsMbWiggleR 0.8s steps(2, end) infinite;
 }
 .fs-mainbtn:hover .fs-mb-swirl-l,
