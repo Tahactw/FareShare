@@ -76,6 +76,7 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [duplicateProfile, setDuplicateProfile] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -190,6 +191,7 @@ export default function OnboardingPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setDuplicateProfile(false);
 
     const cleanName = fullName.trim();
     const year = Number(graduationYear);
@@ -309,6 +311,7 @@ export default function OnboardingPage() {
 
       if (details.includes("duplicate") || details.includes("unique")) {
         setError("الحساب ده عنده بيانات مسجّلة قبل كده. تقدر تكمّل للرئيسية.");
+        setDuplicateProfile(true);
       } else {
         setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
       }
@@ -509,6 +512,14 @@ export default function OnboardingPage() {
           >
             {error}
           </p>
+        ) : null}
+        {duplicateProfile ? (
+          <Link
+            href="/home"
+            className="mt-3 block text-center text-sm font-bold text-sky-600"
+          >
+            كمّل للرئيسية
+          </Link>
         ) : null}
 
         <button
