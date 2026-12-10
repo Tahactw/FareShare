@@ -55,9 +55,11 @@ export default function RootLayout({
                 className="tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#F2F6F7]">
-                  <LogoMark variant="scroll" className="h-10 w-10" />
-                </span>
+                <LogoMark
+                  variant="scroll"
+                  zoom={2.2}
+                  className="h-12 w-12 shrink-0 rounded-[14px] bg-[#F2F6F7]"
+                />
               </Link>
               <HeaderNav />
               <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
@@ -70,9 +72,11 @@ export default function RootLayout({
             <Suspense
               fallback={
                 <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
-                  <span className="flex items-center justify-center rounded-[24px] bg-[#F2F6F7] p-3">
-                    <LogoMark variant="still" className="h-20 w-20" />
-                  </span>
+                  <LogoMark
+                    variant="still"
+                    zoom={1.7}
+                    className="h-20 w-20 rounded-[24px] bg-[#F2F6F7]"
+                  />
                 </div>
               }
             >

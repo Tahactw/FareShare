@@ -12,9 +12,19 @@ type LogoMarkProps = {
    * it never autoplays). "still": a single resting frame (splash screens).
    */
   variant?: "scroll" | "still";
+  /**
+   * The emblem occupies only the centre of the artwork (the rest is orbits
+   * and sparkles), so small placements oversize the player and clip to the
+   * emblem to keep its hairline strokes legible.
+   */
+  zoom?: number;
 };
 
-export default function LogoMark({ className, variant = "still" }: LogoMarkProps) {
+export default function LogoMark({
+  className,
+  variant = "still",
+  zoom = 1,
+}: LogoMarkProps) {
   const playerRef = useRef<DotLottie | null>(null);
   const { scrollYProgress } = useScroll();
 
@@ -48,14 +58,23 @@ export default function LogoMark({ className, variant = "still" }: LogoMarkProps
   }, [variant]);
 
   return (
-    <DotLottieReact
-      src="/lottie/logo.json"
-      autoplay={false}
-      loop={false}
-      className={className}
-      dotLottieRefCallback={(instance) => {
-        playerRef.current = instance;
-      }}
-    />
+    <span
+      className={`flex items-center justify-center overflow-hidden ${className ?? ""}`}
+    >
+      <span
+        className="block shrink-0"
+        style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}
+      >
+        <DotLottieReact
+          src="/lottie/logo.json"
+          autoplay={false}
+          loop={false}
+          className="h-full w-full"
+          dotLottieRefCallback={(instance) => {
+            playerRef.current = instance;
+          }}
+        />
+      </span>
+    </span>
   );
 }
