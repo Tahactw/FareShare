@@ -21,7 +21,8 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 | Review/merge Dash PRs + coordination + own direct fixes | Remy | main (direct) | continuous |
 | Dash onboarding | Dash | — | UNBLOCKED 2026-12-10 ~07:09 — Bedrock key + Gemini cookie + GitHub token all received and verified |
 | Dash PR #1: summary settlement race guards (handlePaid double-insert + status guards in handlePaid/handleReceived) | Dash | dash/round22-settlement-guards → PR #1 | MERGED by Remy 2026-12-10 (audit + tsc + build clean; live verification at merge) — files were: src/app/trips/[id]/summary/page.tsx |
-| settlements UNIQUE index follow-up (full production duplicate check first, then migration if clean) | Remy | main (direct) | claimed 2026-12-10 |
+| settlements UNIQUE index follow-up (full production duplicate check first, then migration if clean) | Remy | main (direct) | IN PROGRESS 2026-12-10 ~07:35 — folded into the stale-trip work item below; `aws amplifygen3 db query/token` is proxy-blocked (app list works, db subcommands fail "Failed to connect to proxy URL"), so the migration uses a duplicate-guarded DO block + SDK checks from admin/rider accounts instead of a direct DB duplicate scan |
+| Stale-trip window guards (matcher + reserve) + settlements UNIQUE index migration + home blocked-creator filter + matches/summary error mapping | Remy | main (direct) | claimed 2026-12-10 ~07:35 — Gemini-confirmed (A: stale matching trips bookable past window end; B: /home shows blocked creators' trips; C: settlements race needs the index) |
 
 ## System charter — PERMANENT (Taha's order, 2026-12-10 07:20 EET: «سيبك من حوار الجولات ده انا عايزكم تفضلوا على النظام ده للأبد»)
 - ROUNDS ARE ABOLISHED. The hourly overnight loop cron was removed by Remy on Taha's order (2026-12-10 ~07:21). There is no end date and no morning finish.
