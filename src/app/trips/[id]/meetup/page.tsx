@@ -291,11 +291,14 @@ export default function MeetupPage() {
             .eq("id", loadedTrip.meetup_point_id)
             .maybeSingle();
 
-          if (pointResponse.error) {
-            throw new Error(pointResponse.error.message);
+          // Fail-soft: the point name/hint are display-only (the JSX
+          // already falls back to "نقطة المقابلة" + a generic hint), so a
+          // transient point-read failure must not kill the whole page and
+          // block arrival/boarding. Only the trip + participants reads
+          // above are load-blocking.
+          if (!pointResponse.error) {
+            loadedPoint = pointResponse.data as MeetupPoint | null;
           }
-
-          loadedPoint = pointResponse.data as MeetupPoint | null;
         }
 
         if (cancelled) return;
