@@ -322,7 +322,7 @@ export default function PublicTripTrackingPage() {
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
             <Link2 className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">
-              اللينك مش صالح أو الرحلة خلصت
+              اللينك ده مش صالح
             </h2>
             <p className="mb-4 text-[#9BAEB3]">
               ممكن تطلب لينك متابعة جديد من الشخص اللي عامل الرحلة.
