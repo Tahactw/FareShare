@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav from "@/components/HeaderNav";
+import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
@@ -63,12 +64,7 @@ export default function RootLayout({
                 className="tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/icons/logo.svg"
-                  alt=""
-                  className="h-12 w-12 shrink-0 rounded-[14px]"
-                />
+                <Logo className="h-12 w-12 shrink-0" />
               </Link>
               <HeaderNav />
               <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
@@ -81,12 +77,7 @@ export default function RootLayout({
             <Suspense
               fallback={
                 <div className="flex min-h-[50dvh] items-center justify-center" aria-label="بنحمّل الصفحة">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/icons/logo.svg"
-                    alt=""
-                    className="h-20 w-20 rounded-[24px]"
-                  />
+                  <Logo className="h-20 w-20" />
                 </div>
               }
             >
