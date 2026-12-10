@@ -25,6 +25,7 @@ type IntentRecord = {
   id: string;
   campus_id: string;
   user_id: string;
+  status: string | null;
   preferred_mode: string | null;
   destination_label: string;
   destination_point: string | null;
@@ -60,6 +61,7 @@ function readPreviewIntent(intentId: string): IntentRecord {
     id: intentId,
     campus_id: 'preview-campus',
     user_id: 'preview-user',
+    status: 'searching',
     preferred_mode: 'rider_split',
     destination_label: 'التجمع الخامس',
     destination_point: 'POINT(31.4289 30.0074)',
@@ -164,6 +166,8 @@ function MatchesContent() {
   // this banner names it and points at the profile instead.
   const [verificationBlock, setVerificationBlock] = useState(false);
   const [requestMissing, setRequestMissing] = useState(false);
+  // The loaded intent is no longer 'searching' (consumed by a reserve, or ended).
+  const [requestEnded, setRequestEnded] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
   const [startingLobby, setStartingLobby] = useState(false);
   const { role, profile } = useUserRole();
@@ -188,6 +192,7 @@ function MatchesContent() {
     setError(null);
     setVerificationBlock(false);
     setRequestMissing(false);
+    setRequestEnded(false);
 
     if (!intentId) {
       setIntent(null);
@@ -231,6 +236,17 @@ function MatchesContent() {
       const currentIntent = intentData as unknown as IntentRecord;
       setIntent(currentIntent);
 
+      // The RPC only accepts searching intents: reserve_trip_seat flips the
+      // intent to 'matched' on success, so a consumed intent (reserve in
+      // another tab, or back-navigation after a successful reserve) must
+      // never reach find_matching_trips — it would raise and land in the
+      // generic "refresh" error although no refresh can fix it.
+      if (currentIntent.status !== "searching") {
+        setMatches([]);
+        setRequestEnded(true);
+        return;
+      }
+
       const { data, error: matchError } = await db.rpc(
         'find_matching_trips',
         { p_intent_id: intentId },
@@ -241,9 +257,28 @@ function MatchesContent() {
       }
 
       setMatches((data ?? []) as unknown as MatchRow[]);
-    } catch {
-      setMatches([]);
-      setError('مش قادرين نوصل لنتائج المطابقة دلوقتي. جرّب تحدّث الصفحة.');
+    } catch (caughtError) {
+      // find_matching_trips raises 'Commute intent not found, not owned by
+      // the caller, or not searching' when the intent stopped searching
+      // between the load above and this call (another tab reserved in the
+      // meantime). The thrown value is the raw PostgREST error object, so
+      // read the message off it directly — instanceof Error is dead here.
+      const message =
+        caughtError instanceof Error
+          ? caughtError.message
+          : typeof caughtError === "object" &&
+              caughtError !== null &&
+              "message" in caughtError
+            ? String((caughtError as { message?: unknown }).message ?? "")
+            : "";
+
+      if (/not searching/i.test(message)) {
+        setMatches([]);
+        setRequestEnded(true);
+      } else {
+        setMatches([]);
+        setError('مش قادرين نوصل لنتائج المطابقة دلوقتي. جرّب تحدّث الصفحة.');
+      }
     } finally {
       setLoading(false);
     }
@@ -313,7 +348,8 @@ function MatchesContent() {
   }, [intent, role]);
 
   const showNoRequestState = !intentId || requestMissing;
-  const requestStepComplete = Boolean(intent) && !showNoRequestState;
+  const requestStepComplete =
+    Boolean(intent) && !showNoRequestState && !requestEnded;
   const journeySteps = [
     {
       number: '١',
@@ -884,14 +920,16 @@ function MatchesContent() {
             </p>
             <h1 className="mt-1 text-3xl font-black">مشاوير على خطك</h1>
             <p className="mt-2 text-slate-600">
-              {intent
-                ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
-                : showNoRequestState
-                  ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
-                  : 'بنجهّز أقرب المشاوير ليك'}
+              {requestEnded
+                ? 'طلب المشوار ده مبقاش شغال'
+                : intent
+                  ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
+                  : showNoRequestState
+                    ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
+                    : 'بنجهّز أقرب المشاوير ليك'}
             </p>
           </div>
-          {!showNoRequestState && (
+          {!showNoRequestState && !requestEnded && (
             <button
               type="button"
               onClick={() => void loadMatches()}
@@ -966,6 +1004,37 @@ function MatchesContent() {
                 className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
+              </Link>
+            </div>
+          </section>
+        ) : requestEnded ? (
+          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+              <Compass
+                className="h-10 w-10"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </div>
+            <h2 className="mt-6 text-2xl font-black">
+              طلب المشوار ده مبقاش شغال
+            </h2>
+            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+              ممكن تكون حجزت مقعدك خلاص، أو الطلب خلص — شوف رحلتك في «رحلاتي»،
+              أو اعمل طلب مشوار جديد.
+            </p>
+            <Link
+              href="/trips/mine"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              رحلاتي
+            </Link>
+            <div className="mt-5">
+              <Link
+                href="/commute/new"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+              >
+                ابدأ مشوار جديد
               </Link>
             </div>
           </section>
