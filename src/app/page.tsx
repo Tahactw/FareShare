@@ -11,7 +11,6 @@ import {
   AtSign,
   BadgeCheck,
 } from "lucide-react";
-import SavingsCalculator from "@/components/SavingsCalculator";
 import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
 import FaqList from "@/components/FaqList";
@@ -166,18 +165,6 @@ export default function LandingPage() {
       </section>
       </Reveal>
 
-      <Reveal>
-      <section className="mt-9" aria-labelledby="savings-title">
-        <h2 id="savings-title" className="text-2xl font-bold">هتوفّر كام؟</h2>
-        <p className="mt-1 text-sm leading-7 text-slate-600">
-          حرّك الأرقام على حسب مشوارك وشوف الفرق بنفسك — المعادلة والافتراضات
-          مكتوبة تحت النتيجة.
-        </p>
-        <div className="mt-4">
-          <SavingsCalculator />
-        </div>
-      </section>
-      </Reveal>
 
       <Reveal>
       <section className="mt-9 rounded-[20px] bg-[#E4EBFF] p-6 text-center">
