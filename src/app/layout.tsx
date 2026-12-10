@@ -58,13 +58,13 @@ export default function RootLayout({
         <ScrollProgress />
         <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
           <header className="sticky top-0 z-40 border-b border-[#2F3F44] bg-[#161E21]/95 backdrop-blur">
-            <div className="flex h-16 items-center justify-between px-4 md:px-6">
+            <div className="flex h-[72px] items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
                 className="fs-mainbtn tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <Logo className="h-12 w-12 shrink-0" />
+                <Logo className="h-[60px] w-[60px] shrink-0" />
               </Link>
               <HeaderNav />
               <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">

@@ -8,7 +8,7 @@
 export default function MainButton({ className = "" }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 400 410"
+      viewBox="46 34 344 344"
       role="img"
       aria-hidden="true"
       className={className}
