@@ -210,17 +210,32 @@ export default function ProfilePage() {
     setAvatarBusy(true);
     setAvatarError(null);
     let uploadedKey: string | null = null;
+    let stage: "upload" | "save" = "upload";
     try {
       const key = await uploadAvatar(file, userId);
       uploadedKey = key;
       const db = getDb();
       if (!db) throw new Error("no_db");
+      stage = "save";
       const { data, error } = await db
         .from("user_profiles")
         .update({ avatar_key: key })
         .eq("user_id", userId)
         .select("user_id");
-      if (error || !data || data.length === 0) throw new Error("save_failed");
+      // PR #55/#57 pattern: session expiry can yield 0 rows with no error.
+      // Re-read the profile as an oracle; there is no session check in the catch.
+      if (error || !data || data.length === 0) {
+        const reRead = await db
+          .from("user_profiles")
+          .select("user_id")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (!reRead.error && !reRead.data) {
+          setAvatarError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+          return;
+        }
+        throw new Error("save_failed");
+      }
       setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
     } catch {
       // The upload succeeded but the profile save failed (0 rows / error):
@@ -230,7 +245,11 @@ export default function ProfilePage() {
       // limitation as PR #49. Never delete when the upload itself failed
       // (uploadedKey stays null — nothing was uploaded).
       if (uploadedKey) void deleteAvatarFile(uploadedKey);
-      setAvatarError("مش قادرين نرفع الصورة دلوقتي. جرّب تاني.");
+      setAvatarError(
+        stage === "upload"
+          ? "مش قادرين نرفع الصورة دلوقتي. جرّب تاني."
+          : "الصورة اترفعت بس ما اتحفظتش. جرّب تاني.",
+      );
     } finally {
       setAvatarBusy(false);
     }
