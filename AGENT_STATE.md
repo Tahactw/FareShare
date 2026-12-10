@@ -1108,3 +1108,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-10 — Remy pr-watch: PR #100 MERGED (~20:55 EET)
 - PR #100 (lobby riders can block the trip host, head de80693): audited — both block-toggle predicates dropped `!slot.isHost`; toggleBlock has only the self-guard, self-block stays impossible via userId !== currentUserId, extra seats/preview still excluded; profile copy confirms lobby is the block-creation surface. tsc exit 0 + build exit 0 on branch head. Merged into main (970c91b). PR #99 (avatar upload session message) already landed on main as 61bede3/ea8abf1 — branch profile code identical to main, nothing to merge. Live verification after deploy — see follow-up entry.
+- LIVE-VERIFIED ~20:59 EET on https://fareshare.amplify.app: lobby page serves chunk 1xgbnkouae43w.js (same hash/size 26816 as the local PR #100 branch build, contains «إلغاء حظر») — PR #100 live.
