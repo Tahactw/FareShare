@@ -72,13 +72,13 @@ export default function LandingPage() {
           اتجمّع مع طلبة رايحين نفس منطقتك في غرفة واحدة: اتكلموا، اختاروا
           نقطة التجمع، واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة.
         </p>
-        <div className="mt-5 overflow-hidden rounded-[20px] bg-[#3B5259] px-4 py-5">
+        <LandingCtas />
+        <div className="mt-6 overflow-hidden rounded-[20px] bg-[#3B5259] px-4 py-5">
           <LottiePlayer src="/lottie/group.lottie" className="mx-auto h-52 w-52" />
           <p className="pb-1 text-center text-sm font-bold text-white/90">
             طلبة زيك، على نفس الخط
           </p>
         </div>
-        <LandingCtas />
       </section>
 
       <Reveal>
