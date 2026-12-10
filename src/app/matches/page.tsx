@@ -443,6 +443,10 @@ function MatchesContent() {
         setError('دي رحلتك انت، مينفعش تحجز مقعد فيها.');
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
+      } else if (/already reserved/i.test(message)) {
+        setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
+      } else if (/no longer searching/i.test(message)) {
+        setError('طلب المشوار ده مبقاش شغال. شوف رحلتك في «رحلاتي» أو اعمل طلب جديد.');
       } else {
         setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
