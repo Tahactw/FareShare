@@ -242,7 +242,14 @@ export function useUserRole() {
     let settled = false;
     const scheduleRetry = (index: number) => {
       if (index >= retryDelays.length) {
-        if (hasHint && !settled) {
+        // Remy hardening (PR #108 review): never drop the hint while this
+        // context holds a resolved role — exhaustion during a transient
+        // network failure would otherwise manufacture the hint-absent
+        // signal load() now treats as a confirmed cross-tab sign-out,
+        // clearing the cache and vanishing the bottom bar (PR #96 class).
+        // A real logout removes the hint itself, so sign-out clearing is
+        // unaffected.
+        if (hasHint && !settled && cachedRole === null) {
           try {
             window.localStorage.removeItem("fareshare_user_id");
           } catch {
