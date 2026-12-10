@@ -514,35 +514,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       )}
 
-      {/* Round 21: signed-in students who are not verified yet saw an
-          empty home list (the trips policy required verified status) with
-          no explanation. The policy now lets them read open trips like
-          guests; this banner names the blocker and points at the profile. */}
-      {!browse &&
-      role !== "guest" &&
-      role !== "loading" &&
-      profile?.student_status &&
-      profile.student_status !== "verified" ? (
-        <section className="fs-card fs-pop-in rounded-[16px] border border-sky-200 bg-sky-50 p-5 text-sky-950">
-          <p className="font-extrabold">
-            {profile.student_status === "pending_review"
-              ? "توثيق كارنيهك قيد المراجعة"
-              : "كمّل توثيق حسابك"}
-          </p>
-          <p className="mt-1 text-sm leading-6">
-            {profile.student_status === "pending_review"
-              ? "تقدر تشوف الرحلات المفتوحة، والحجز بيكمل أول ما التوثيق يخلص."
-              : "ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تحجز مشاويرك."}
-          </p>
-          <Link
-            href="/profile"
-            className="mt-2 inline-block text-sm font-bold text-sky-700 underline underline-offset-4"
-          >
-            افتح ملفك الشخصي
-          </Link>
-        </section>
-      ) : null}
-
       {!browse && role === "driver_pending" ? (
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
