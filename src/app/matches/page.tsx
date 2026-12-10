@@ -455,7 +455,11 @@ function MatchesContent() {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
-      if (/departure window has ended/i.test(message)) {
+      // PR #58 lobby pattern: the three new branches cover remaining reachable reserve_trip_seat messages.
+      // Gender policy stays unclassified (matcher filters both ways); 'Insufficient seats' stays generic (seat is full).
+      if (/Unauthorized|not owned by the caller/i.test(message)) {
+        setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+      } else if (/departure window has ended/i.test(message)) {
         setError('وقت حجز المشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
       } else if (/own trip/i.test(message)) {
         setError('دي رحلتك انت، مينفعش تحجز مقعد فيها.');
@@ -465,6 +469,10 @@ function MatchesContent() {
         setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
       } else if (/no longer searching/i.test(message)) {
         setError('طلب المشوار ده مبقاش شغال. شوف رحلتك في «رحلاتي» أو اعمل طلب جديد.');
+      } else if (/no longer accepting/i.test(message)) {
+        setError('الرحلة دي اكتملت أو قفلت خلاص.');
+      } else if (/blocked user/i.test(message)) {
+        setError('فيه حظر بينك وبين صاحب الرحلة، فمش هينفع تحجز فيها.');
       } else {
         setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
