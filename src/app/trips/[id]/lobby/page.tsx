@@ -24,19 +24,11 @@ type ParticipantRow = TripParticipant & {
 
 type MessageRow = TripMessage;
 
-type VehicleRow = {
-  make: string | null;
-  model: string | null;
-  color: string | null;
-  plate_number: string | null;
-};
-
 type MockLobby = {
   trip: Trip;
   participants: ParticipantRow[];
   messages: MessageRow[];
   meetup: MeetupPoint;
-  vehicle: VehicleRow;
 };
 
 const numberFormatter = new Intl.NumberFormat('ar-EG', {
@@ -46,12 +38,6 @@ const numberFormatter = new Intl.NumberFormat('ar-EG', {
 const timeFormatter = new Intl.DateTimeFormat('ar-EG', {
   hour: 'numeric',
   minute: '2-digit',
-});
-
-const dateFormatter = new Intl.DateTimeFormat('ar-EG', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
 });
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -92,69 +78,6 @@ function formatNumber(value: number): string {
 function formatTime(value: unknown): string {
   const date = validDate(value);
   return date ? timeFormatter.format(date) : 'لسه بيتحدد';
-}
-
-function formatDepartureWindow(start: unknown, end: unknown): string {
-  const startDate = validDate(start);
-  if (!startDate) return 'ميعاد التحرك لسه بيتحدد';
-
-  const endDate = validDate(end);
-  return `${dateFormatter.format(startDate)}، من ${timeFormatter.format(startDate)}${
-    endDate ? ` لحد ${timeFormatter.format(endDate)}` : ''
-  }`;
-}
-
-function toArabicDigits(value: string): string {
-  const digits = '٠١٢٣٤٥٦٧٨٩';
-  return value.replace(/\d/g, (digit) => digits[Number(digit)] ?? digit);
-}
-
-function countdownText(start: unknown, now: number): string {
-  const date = validDate(start);
-  if (!date || now === 0) return 'بنجهز العداد…';
-
-  const difference = date.getTime() - now;
-  if (difference <= 0) return 'وقت التحرك وصل — يلا نتجمع';
-
-  const totalSeconds = Math.floor(difference / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-
-  return toArabicDigits(
-    [hours, minutes, seconds]
-      .map((part) => String(part).padStart(2, '0'))
-      .join(':'),
-  );
-}
-
-function statusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    matching: 'بنلمّ الركاب',
-    locked: 'الحجز اتقفل',
-    boarding: 'التجمع بدأ',
-    in_progress: 'الرحلة شغالة',
-    completed: 'الرحلة خلصت',
-    cancelled: 'الرحلة اتلغت',
-  };
-
-  return labels[status] ?? 'الرحلة مفتوحة';
-}
-
-function statusClasses(status: string): string {
-  if (status === 'boarding' || status === 'in_progress') {
-    return 'bg-blue-50 text-blue-700 ring-blue-200';
-  }
-  if (status === 'locked') {
-    return 'bg-amber-50 text-amber-800 ring-amber-200';
-  }
-  if (status === 'completed') {
-    return 'bg-slate-100 text-slate-700 ring-slate-200';
-  }
-  if (status === 'cancelled') {
-    return 'bg-red-50 text-red-700 ring-red-200';
-  }
-  return 'bg-emerald-50 text-emerald-700 ring-emerald-200';
 }
 
 function participantProfile(participant: unknown): Record<string, unknown> {
@@ -275,12 +198,6 @@ function createMockLobby(id: string): MockLobby {
       name: 'البوابة الرئيسية',
       landmark_hint: 'جنب كشك الأمن، ناحية موقف الميكروباص',
     } as unknown as MeetupPoint,
-    vehicle: {
-      make: 'هيونداي',
-      model: 'إلنترا',
-      color: 'فضي',
-      plate_number: 'س ط أ ٤٢٧٥',
-    },
   };
 }
 
@@ -308,11 +225,9 @@ export default function TripLobbyPage() {
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [meetup, setMeetup] = useState<MeetupPoint | null>(null);
-  const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
 
   const [loading, setLoading] = useState(!isPreview);
   const [error, setError] = useState<string | null>(null);
-  const [now, setNow] = useState(0);
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -371,13 +286,6 @@ export default function TripLobbyPage() {
     return () => {
       mountedRef.current = false;
     };
-  }, []);
-
-  useEffect(() => {
-    const updateClock = () => setNow(Date.now());
-    updateClock();
-    const timer = window.setInterval(updateClock, 1000);
-    return () => window.clearInterval(timer);
   }, []);
 
   // Who am I, and who have I already blocked? (Block writes go to user_blocks;
@@ -550,23 +458,13 @@ export default function TripLobbyPage() {
         const nextTrip = tripResponse.data as unknown as Trip;
         const tripRow = asRecord(nextTrip);
         const meetupPointId = asText(tripRow.meetup_point_id);
-        const vehicleId = asText(tripRow.vehicle_id);
-        const shouldLoadVehicle =
-          tripRow.trip_mode === 'driver_carpool' && vehicleId !== '';
 
-        const [meetupResponse, vehicleResponse, membersResponse] = await Promise.all([
+        const [meetupResponse, membersResponse] = await Promise.all([
           meetupPointId
             ? db
                 .from('campus_meetup_points')
                 .select('id, campus_id, name, landmark_hint')
                 .eq('id', meetupPointId)
-                .maybeSingle()
-            : Promise.resolve(null),
-          shouldLoadVehicle
-            ? db
-                .from('vehicles')
-                .select('make, model, color, plate_number')
-                .eq('id', vehicleId)
                 .maybeSingle()
             : Promise.resolve(null),
           // Member names (Taha, 2026-12-10): profile RLS hides other
@@ -614,11 +512,6 @@ export default function TripLobbyPage() {
         setMeetup(
           meetupResponse && !meetupResponse.error && meetupResponse.data
             ? (meetupResponse.data as unknown as MeetupPoint)
-            : null,
-        );
-        setVehicle(
-          vehicleResponse && !vehicleResponse.error && vehicleResponse.data
-            ? (vehicleResponse.data as unknown as VehicleRow)
             : null,
         );
         setError(null);
@@ -678,7 +571,6 @@ export default function TripLobbyPage() {
     setParticipants(mock.participants);
     setMessages(mock.messages);
     setMeetup(mock.meetup);
-    setVehicle(mock.vehicle);
     setError(null);
     setLoading(false);
   }, [isPreview, routeId]);
@@ -1111,14 +1003,9 @@ setLeaveError(
   }
 
   const tripRow = asRecord(trip);
-  const meetupRow = asRecord(meetup);
 
   const status = asText(tripRow.status) || 'matching';
-  const tripMode = asText(tripRow.trip_mode);
-  const isDriverCarpool = tripMode === 'driver_carpool';
   const destination = asText(tripRow.destination_label) || 'الوجهة لسه بتتحدد';
-  const meetupName = asText(meetupRow.name) || 'نقطة التجمع لسه بتتحدد';
-  const meetupHint = asText(meetupRow.landmark_hint);
   const creatorId = asText(tripRow.creator_id);
   // Round 16: the trip-owner controls (lock / start boarding) are only
   // usable by the creator (trips_update_creator RLS). In preview mode
@@ -1158,16 +1045,6 @@ setLeaveError(
     !isCreator &&
     ownActiveParticipant !== null &&
     (status === 'matching' || status === 'locked');
-  const boardingPin = asText(tripRow.boarding_pin);
-
-  const departureStart = tripRow.departure_window_start;
-  const departureDate = validDate(departureStart);
-  const remainingMilliseconds =
-    departureDate && now > 0 ? departureDate.getTime() - now : null;
-  const isDepartureSoon =
-    remainingMilliseconds !== null &&
-    remainingMilliseconds > 0 &&
-    remainingMilliseconds <= 5 * 60 * 1000;
 
   const totalSeats = Math.max(
     0,
@@ -1177,25 +1054,6 @@ setLeaveError(
     0,
     Math.round(asNumber(tripRow.seats_available, 0)),
   );
-  const reservedByParticipants = activeParticipants.reduce(
-    (sum, participant) => sum + participantSeats(participant),
-    0,
-  );
-  // Round 18: the driver is a participant row too (role 'driver') — the
-  // "riders in the lobby" count must not count them as a rider.
-  // Round 20: departed riders (status 'cancelled') don't count either.
-  const riderCount = activeParticipants.filter(
-    (participant) => asText(asRecord(participant).role) !== 'driver',
-  ).length;
-  const occupiedSeats =
-    totalSeats > 0
-      ? Math.min(
-          totalSeats,
-          Math.max(0, totalSeats - Math.min(availableSeats, totalSeats)),
-        )
-      : reservedByParticipants;
-  const seatFillPercent =
-    totalSeats > 0 ? Math.round((occupiedSeats / totalSeats) * 100) : 0;
   // Joining from the trip page itself: /home cards link here, and
   // reserve_trip_seat used to be reachable only through /matches — the
   // lobby was a dead end for a verified student who had not joined yet.
@@ -1212,16 +1070,6 @@ setLeaveError(
     ownActiveParticipant === null &&
     status === 'matching' &&
     availableSeats > 0;
-
-  const pricePerSeat = asNumber(tripRow.price_per_seat_egp, 0);
-  const maxWaitMinutes = Math.max(
-    0,
-    Math.round(asNumber(tripRow.max_wait_minutes, 0)),
-  );
-
-  const vehicleName = vehicle
-    ? [vehicle.make, vehicle.model].filter(Boolean).join(' ')
-    : '';
 
   // Member slots (Taha, 2026-12-10): every group is at most 4 seats —
   // shown as avatar slots in the top info bar; the chat is the page.
@@ -1258,10 +1106,6 @@ setLeaveError(
     'bg-[#F87171] text-[#3A0D0D]',
     'bg-[#A78BFA] text-[#241145]',
   ];
-  const memberNamesLine = memberSlots
-    .filter((slot) => !slot.extra)
-    .map((slot) => slot.name.split(' ')[0])
-    .join('، ');
 
   return (
     <main
