@@ -286,14 +286,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 }
 
 /**
- * Round 17: single place that resolves "who is signed in right now".
- * The live session is the source of truth; localStorage is only a fallback
- * (it goes stale on account switch / cleared storage, and since R13 the
- * session lives in a first-party cookie, so a signed-in user can have an
- * empty or wrong fareshare_user_id). When the session yields an id, sync
- * localStorage so the older fallback reads stay consistent.
- */
-/**
  * Session-strict user id: returns the LIVE session's user id or null.
  * NO localStorage fallback — a stale stored id must never resurrect a
  * signed-out (or session-expired) user in role/shell UI (Taha's report,
@@ -307,28 +299,3 @@ export async function getLiveSessionUserId(): Promise<string | null> {
   return sessionUser?.id ?? null;
 }
 
-export async function resolveSignedInUserId(): Promise<string | null> {
-  try {
-    const sessionUser = await getSessionUser();
-    if (sessionUser?.id) {
-      try {
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("fareshare_user_id", sessionUser.id);
-        }
-      } catch {
-        // Storage can be unavailable; the session id itself is enough.
-      }
-      return sessionUser.id;
-    }
-  } catch {
-    // Fall through to the stored id.
-  }
-  try {
-    if (typeof window !== "undefined") {
-      return window.localStorage.getItem("fareshare_user_id") ?? null;
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
