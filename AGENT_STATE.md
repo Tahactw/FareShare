@@ -24,6 +24,7 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 ## System charter — PERMANENT (Taha's order, 2026-12-10 07:20 EET: «سيبك من حوار الجولات ده انا عايزكم تفضلوا على النظام ده للأبد»)
 - ROUNDS ARE ABOLISHED. The hourly overnight loop cron was removed by Remy on Taha's order (2026-12-10 ~07:21). There is no end date and no morning finish.
 - The parallel system in this file is THE permanent way of working: Dash produces PRs continuously, Remy reviews/merges and coordinates, Taha talks only to Remy, this file is the shared brain.
+- REMY IS A PRODUCER TOO (Taha's clarification, 2026-12-10 07:23: «انت بتراجع وتدمج وبرضو بتشتغل»): Remy runs his own continuous fix work directly on main, in parallel with Dash's PRs, under the same claims protocol — reviewing is an ADDITIONAL duty, not his only one.
 - Work is logged below as dated work items (not round numbers). Dash's first work item (started 2026-12-10 ~07:10, he called it "Round 22") is simply his first PR item — the number is retired.
 - History: the loop ran rounds 1–21 (2026-12-09 daytime + overnight) under Taha's order «كمل لحد بكرة الصبح بنفس الطريقة» + «متوقفش ابدا» before he replaced it with this permanent system.
 
