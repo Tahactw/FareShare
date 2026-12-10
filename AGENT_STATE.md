@@ -1298,3 +1298,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — Remy pr-watch: PR #120 merged (~01:10 EET)
 - PR #120 (/home exact per-seat price): audit verified — both HomeClient price sites used integer numberFormatter (maxFractionDigits 0; node: 40.5→٤١, 40.4→٤٠) while summary money() charges exact (max 2 digits) and matches offer input is decimal; new moneyFormatter (2 digits) for the two price sites only, counts stay integer. tsc exit 0, build exit 0 on c917428; home chunk 3oh9kbom97ll3.js 21248B. AGENT_STATE conflict resolved as union (PR #119 live-verified line + Dash #120 log kept). Live verification after deploy — see follow-up entry.
+- PR #120 LIVE-VERIFIED ~01:10 EET on https://fareshare.amplify.app: home chunk 3oh9kbom97ll3.js (21248B, byte-identical to local merged build) serves 200 with «المقعد بـ» copy; /home 200.
