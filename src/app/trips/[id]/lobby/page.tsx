@@ -459,8 +459,19 @@ export default function TripLobbyPage() {
         if (error) throw error;
         setBlockedIds((current) => new Set(current).add(targetUserId));
       }
-    } catch {
-      setBlockError('معرفناش نحدّث الحظر دلوقتي. جرّب تاني.');
+    } catch (caughtError) {
+      const errorCode = (caughtError as { code?: unknown } | null)?.code;
+      const errorMessage =
+        caughtError instanceof Error ? caughtError.message : '';
+      // سباق تبويبين: لو نفس الحظر اتعمل من تبويب/جهاز تاني في نفس اللحظة،
+      // الإدراج التاني يصطدم بالمفتاح المركب (blocker_id, blocked_id) → 23505،
+      // مع إن الحظر فعّال أصلًا في قاعدة البيانات. نعتبره «محظور بالفعل» بدل
+      // رسالة فشل كاذبة، ونحدّث الحالة المحلية.
+      if (errorCode === '23505' || /duplicate key/i.test(errorMessage)) {
+        setBlockedIds((current) => new Set(current).add(targetUserId));
+      } else {
+        setBlockError('معرفناش نحدّث الحظر دلوقتي. جرّب تاني.');
+      }
     } finally {
       setBlockPendingId(null);
     }
