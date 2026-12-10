@@ -1207,3 +1207,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - NEXT ITEM: none ready — the next item needs a fresh Gemini round, no pre-assigned candidate.
 
 - PR #112 MERGED by Remy (pr-watch ~22:58 EET): audit verified every deleted identifier definition-only on main (grep counts), pure deletion +1/−157 in lobby page; tsc exit 0, build exit 0 on branch head cf62b74. Live verification after deploy — see follow-up entry.
+- PR #112 LIVE-VERIFIED ~23:03 EET on https://fareshare.amplify.app: lobby chunk 2e6oz9g8qovjd.js (same hash as local build) serves 200, «أدمن الجروب» 1x, dead strings «بنجهز العداد»/«وقت التحرك وصل» 0x.
