@@ -16,6 +16,11 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 - www.fare-share.me added as 301 redirect to apex, pending 2 DNS records at Namecheap.
 - Payments are CASH ONLY (Taha option 3, 2026-12-10): InstaPay/wallet UI removed everywhere; columns remain dormant. No cancel-trip anywhere; creator leaves and earliest member becomes admin (leave_trip RPC).
 
+## MIGRATION DECISION (Taha, 2026-12-10 17:54 EET: «عمري مهرقي هنستخدم Github ومعاه supabase ببلاش وزي الفل»)
+- NEVER upgrade AWS. FareShare migrates off Amplify Gen 3 before credits expire 2026-12-14: hosting on GitHub (Pages, static export), backend on Supabase free tier (Postgres + Auth + Storage + RLS).
+- Only src/lib/backend.ts + src/lib/server-auth.ts + upload/download/delete API routes touch Amplify; Supabase client keeps the PostgREST shape. Migrations are mostly standard Postgres; auth.uid() exists in Supabase.
+- SES plan is dead with AWS; password reset via Supabase Auth email instead.
+
 ## Parallel work protocol (Taha's order, 2026-12-10: both agents work at the SAME time)
 - Dash works ONLY on branches `dash/<item>` and opens Pull Requests. He never pushes main, never merges, never deploys. Remy is the only merger.
 - Remy's overnight loop keeps its rounds on main and reviews/merges Dash's PRs.
