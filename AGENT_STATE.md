@@ -1310,3 +1310,5 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — Remy remy-work: PR #121 merged (~01:35 EET)
 - PR #121 (profile phone 01-prefix validator): audit verified against src/app/profile/page.tsx saveProfileEdits — message promises «11 رقم يبدأ بـ 01» but old /^\+20[0-9]{10}$/ accepted 09123456789/03123456789 (node-replayed with the exact normalizer: old true, new /^\+201[0-9]{9}$/ false; 010/011/012/015 and +20 forms still pass). Merged aa1000a; tsc exit 0, build exit 0 (23 pages); profile chunk 0w1e82q5v53nh.js carries the new regex locally. Live verification after deploy — see follow-up entry.
+
+- PR #121 LIVE-VERIFIED ~01:40 EET on https://fare-share.me: /profile 200 references profile chunk 0w1e82q5v53nh.js (27611B, byte-identical to local merged build) containing the new /^\+201[0-9]{9}$/ regex.
