@@ -79,7 +79,7 @@ export default function LandingPage() {
             طلبة زيك، على نفس الخط
           </p>
         </div>
-        <LandingCtas variant="onLight" />
+        <LandingCtas />
       </section>
 
       <Reveal>
