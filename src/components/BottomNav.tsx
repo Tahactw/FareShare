@@ -34,6 +34,13 @@ export default function BottomNav() {
   // live session turns out to be a guest. Identity/authorization still
   // come from the live session alone.
   const [hasSessionHint, setHasSessionHint] = useState(false);
+  // Grace window: a transient session-check failure resolves as "guest"
+  // for a beat (useUserRole retries for ~4s when a hint exists). Keep the
+  // generic shell up during that window instead of flashing the bar away
+  // (Taha, 2026-12-10: «لسة برضو مش بيظهر البار الي تحت»). Driver/admin
+  // items still wait for the live role, and a truly expired session loses
+  // the bar when the window closes.
+  const [inGraceWindow, setInGraceWindow] = useState(true);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -43,12 +50,17 @@ export default function BottomNav() {
     setHasSessionHint(
       Boolean(window.localStorage.getItem("fareshare_user_id")),
     );
+    const timer = window.setTimeout(() => setInGraceWindow(false), 4500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Guests get NO app shell (Taha, 2026-12-10: «مفيش حساب مسجل يكون التطبيق
   // مختلف تمامًا»): the bottom navigation exists only inside the signed-in
   // app.
-  if (role === "guest" || (role === "loading" && !hasSessionHint)) {
+  if (
+    (role === "guest" && !(hasSessionHint && inGraceWindow)) ||
+    (role === "loading" && !hasSessionHint)
+  ) {
     return null;
   }
 

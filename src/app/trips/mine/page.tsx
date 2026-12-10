@@ -262,7 +262,24 @@ export default function MyTripsPage() {
           (first, second) => sortValue(second) - sortValue(first),
         );
 
-        if (active) setTrips(mergedTrips);
+        if (active) {
+          setTrips(mergedTrips);
+          const now = Date.now();
+          const hasUpcoming = mergedTrips.some((trip) => {
+            const windowEnded =
+              !!trip.departure_window_end &&
+              new Date(trip.departure_window_end).getTime() < now;
+            return !(
+              trip.status === "completed" ||
+              trip.status === "cancelled" ||
+              (windowEnded &&
+                (trip.status === "matching" || trip.status === "locked"))
+            );
+          });
+          if (!hasUpcoming && mergedTrips.length > 0) {
+            setTimeFilter("past");
+          }
+        }
       } catch {
         if (active) {
           setLoadError("حصلت مشكلة وإحنا بنجيب رحلاتك. جرّب تاني.");
@@ -361,24 +378,10 @@ export default function MyTripsPage() {
             <h2 className="mb-2 text-xl font-extrabold">
               لسه مفيش رحلات عندك
             </h2>
-            <p className="mb-4 text-[#9BAEB3]">
-              دوّر على رحلة رايحة منطقتك وادخل الجروب، أو اعمل رحلة وابدأ
-              الجروب بنفسك — وأول ما تعمل كده هتلاقيها هنا.
+            <p className="text-[#9BAEB3]">
+              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا — واللي
+              فاتت هتفضل موجودة في سجلّك.
             </p>
-            <div className="grid gap-2">
-              <Link
-                href="/home?browse=1"
-                className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
-              >
-                دوّر على رحلة
-              </Link>
-              <Link
-                href={isDriver ? "/commute/new?mode=drive" : "/commute/new"}
-                className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
-              >
-                إنشاء رحلة
-              </Link>
-            </div>
           </section>
         ) : (
           <div className="space-y-4">
@@ -445,29 +448,11 @@ export default function MyTripsPage() {
 
             {visibleTrips.length === 0 ? (
               <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-                <p className="mb-3 text-[#9BAEB3]">
+                <p className="text-[#9BAEB3]">
                   {timeFilter === "upcoming"
                     ? "مفيش رحلات قادمة عندك دلوقتي."
-                    : "مفيش رحلات في القسم ده."}
+                    : "مفيش رحلات فاتت لسه."}
                 </p>
-                {timeFilter === "upcoming" ? (
-                  <div className="grid gap-2">
-                    <Link
-                      href="/home?browse=1"
-                      className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
-                    >
-                      دوّر على رحلة
-                    </Link>
-                    <Link
-                      href={
-                        isDriver ? "/commute/new?mode=drive" : "/commute/new"
-                      }
-                      className="min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
-                    >
-                      إنشاء رحلة
-                    </Link>
-                  </div>
-                ) : null}
               </div>
             ) : null}
 

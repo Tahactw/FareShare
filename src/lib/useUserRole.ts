@@ -47,7 +47,7 @@ export function useUserRole() {
   useEffect(() => {
     let active = true;
 
-    async function load() {
+    async function load(): Promise<boolean> {
       const db = getDb();
 
       // Session-strict (2026-12-10): role/shell UI must reflect the LIVE
@@ -62,7 +62,14 @@ export function useUserRole() {
           setProfile(null);
           setRole("guest");
         }
-        return;
+        return false;
+      }
+
+      // Keep the optimistic-shell hint fresh for the next page load.
+      try {
+        window.localStorage.setItem("fareshare_user_id", storedUserId);
+      } catch {
+        // Storage may be unavailable; the hint is best-effort only.
       }
 
       try {
@@ -72,33 +79,70 @@ export function useUserRole() {
           .eq("user_id", storedUserId)
           .maybeSingle();
 
-        if (!active) return;
+        if (!active) return true;
 
         if (error || !data) {
           // Signed in but onboarding not finished yet: rider experience.
           setProfile(null);
           setRole("rider");
-          return;
+          return true;
         }
 
         const loaded = data as RoleProfile;
         setProfile(loaded);
         setRole(roleFromDriverStatus(loaded.driver_status));
+        return true;
       } catch {
         if (active) setRole("rider");
+        return true;
       }
     }
 
     void load();
 
-    // Post-login race guard: right after the auth redirect the session
-    // cookie can settle a beat after first paint, resolving a signed-in
-    // user as "guest" (an external audit caught the header showing guest
-    // links on /home). One idempotent re-check shortly after mount closes
-    // it; the focus re-check below covers later changes.
-    const retry = window.setTimeout(() => {
-      void load();
-    }, 1500);
+    // Session-resolution retries (Taha, 2026-12-10: «لسة برضو مش بيظهر
+    // البار الي تحت» on /home, greeting without his name): getSession()
+    // swallows network errors into null, so one transient mobile-network
+    // failure resolved a signed-in user as "guest" — no bottom bar, no
+    // name — until the next focus event. While a stored-id hint says a
+    // session probably exists, keep re-checking for a few seconds before
+    // settling on guest; only then drop the stale hint so a truly
+    // expired session gets the clean guest app on the next load. Guests
+    // with no hint get the single post-login-race re-check only.
+    const hasHint = (() => {
+      try {
+        return Boolean(window.localStorage.getItem("fareshare_user_id"));
+      } catch {
+        return false;
+      }
+    })();
+    const retryDelays = hasHint ? [800, 2000, 4000] : [1500];
+    const retryTimers: number[] = [];
+    let settled = false;
+    const scheduleRetry = (index: number) => {
+      if (index >= retryDelays.length) {
+        if (hasHint && !settled) {
+          try {
+            window.localStorage.removeItem("fareshare_user_id");
+          } catch {
+            // Best-effort cleanup only.
+          }
+        }
+        return;
+      }
+      retryTimers.push(
+        window.setTimeout(() => {
+          void load().then((found) => {
+            if (found) {
+              settled = true;
+              return;
+            }
+            scheduleRetry(index + 1);
+          });
+        }, retryDelays[index]),
+      );
+    };
+    scheduleRetry(0);
 
     const onFocus = () => {
       void load();
@@ -107,7 +151,7 @@ export function useUserRole() {
 
     return () => {
       active = false;
-      window.clearTimeout(retry);
+      retryTimers.forEach((timer) => window.clearTimeout(timer));
       window.removeEventListener("focus", onFocus);
     };
   }, []);
