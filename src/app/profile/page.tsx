@@ -572,6 +572,9 @@ export default function ProfilePage() {
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
             <User className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
             <h1 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h1>
+            {editError ? (
+              <p className="mb-4 font-bold text-[#F87171]">{editError}</p>
+            ) : null}
             <p className="mb-4 text-[#9BAEB3]">
               محتاجين نعرف حسابك عشان نعرض بياناتك وتوثيقك.
             </p>
@@ -669,6 +672,24 @@ export default function ProfilePage() {
         .select("user_id");
       if (error) throw error;
       if (!data || data.length === 0) {
+        // Oracle (PR #55 pattern): the select policy has the same
+        // user_id = current_auth_user_id() condition, so an unreadable row
+        // means the session expired or the account changed (profile rows
+        // are never deleted). No session check in the catch: getSessionUser()
+        // returns null on any error, including network errors.
+        const reRead = await db
+          .from("user_profiles")
+          .select("user_id")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (!reRead.error && !reRead.data) {
+          setEditError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+          setEditing(false);
+          setNeedsAuth(true);
+          return;
+        }
         throw new Error("Profile update matched no rows");
       }
       setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
