@@ -7,7 +7,7 @@ import {
   Car,
   Compass,
   FileText,
-  Home,
+
   Lock,
   Menu,
   Plus,
@@ -38,10 +38,12 @@ export default function BottomNav() {
     return null;
   }
 
-  // Taha (2026-12-10): the bottom bar is THREE buttons only, and the middle
-  // one is the centre of attention (raised, like the old + button) — it is
-  // «القائمة الرئيسية», opening the main menu sheet. Everything that used
-  // to crowd the bar (رحلاتي, driver surfaces, create) lives in the menu.
+  // Taha (2026-12-10): the bottom bar is THREE buttons only. The middle
+  // one is the centre of attention — raised and coloured — and it is
+  // «الرئيسية», shown as OUR LOGO (not the word, not an icon) with a
+  // professional spring press animation. «القائمة» moved to the side and
+  // still opens the main menu sheet; everything that used to crowd the
+  // bar (رحلاتي, driver surfaces, create) lives in that menu.
   const isDriver = role === "driver_verified";
   const isAdmin = profile?.role_flags?.includes("admin") ?? false;
 
@@ -73,12 +75,9 @@ export default function BottomNav() {
     { href: "/privacy", label: "سياسة الخصوصية", Icon: Lock },
   ];
 
-  const sideItems = [
-    { href: "/home", label: "الرئيسية", Icon: Home },
-    { href: "/profile", label: "حسابي", Icon: User },
-  ];
+  const profileItem = { href: "/profile", label: "حسابي", Icon: User };
 
-  const renderSideItem = ({ href, label, Icon }: (typeof sideItems)[number]) => {
+  const renderSideItem = ({ href, label, Icon }: typeof profileItem) => {
     const active =
       pathname === href || (href !== "/home" && pathname.startsWith(href));
     return (
@@ -110,25 +109,41 @@ export default function BottomNav() {
         aria-label="التنقل الرئيسي"
       >
         <div className="grid grid-cols-3 px-1 pt-1">
-          {renderSideItem(sideItems[0])}
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            className="tap relative flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold text-[#9BAEB3]"
+            className="tap relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold text-[#9BAEB3]"
+          >
+            <Menu className="relative h-5 w-5" strokeWidth={2} />
+            <span className="relative">القائمة</span>
+          </button>
+          <Link
+            href="/home"
+            aria-label="الرئيسية"
+            aria-current={pathname === "/home" ? "page" : undefined}
+            className="tap relative flex items-start justify-center px-1"
           >
             <motion.span
-              whileTap={{ scale: 0.88 }}
-              transition={{ type: "spring", stiffness: 500, damping: 22 }}
-              className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full text-[#171717] shadow-lg shadow-[#FF9605]/40 ring-4 ring-[#161E21]"
-              style={{ background: "var(--fs-brand-grad)" }}
+              whileTap={{ scale: 0.84, rotate: -4 }}
+              whileHover={{ scale: 1.06 }}
+              transition={{ type: "spring", stiffness: 480, damping: 17 }}
+              className={`-mt-7 block h-14 w-14 overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-[#161E21] ${
+                pathname === "/home"
+                  ? "shadow-[#FF9605]/60"
+                  : "shadow-[#FF9605]/30"
+              }`}
             >
-              <Menu className="h-7 w-7" strokeWidth={2.4} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/icons/logo.svg"
+                alt=""
+                className="h-full w-full object-cover"
+              />
             </motion.span>
-            <span>القائمة</span>
-          </button>
-          {renderSideItem(sideItems[1])}
+          </Link>
+          {renderSideItem(profileItem)}
         </div>
       </nav>
 
