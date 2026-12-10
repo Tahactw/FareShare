@@ -370,7 +370,9 @@ export default function TripLobbyPage() {
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
   useEffect(() => {
     let active = true;
-    for (const participant of participants.filter(isActiveParticipantRow)) {
+    for (const participant of participants.filter(
+        (row) => !['cancelled', 'canceled', 'declined', 'left'].includes(asText(asRecord(row).status)),
+      )) {
       const row = asRecord(participant);
       const userId = asText(row.user_id);
       const key = asText(participantProfile(participant).avatar_key);
