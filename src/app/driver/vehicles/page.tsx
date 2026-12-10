@@ -487,7 +487,7 @@ export default function DriverVehiclesPage() {
             wallet_phone: walletPhone.trim() || null,
           })
           .eq("user_id", userId)
-          .select("id");
+          .select("user_id");
 
         if (result.error) throw result.error;
         if (!result.data || result.data.length !== 1) {
