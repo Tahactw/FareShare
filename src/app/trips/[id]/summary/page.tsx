@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDb, getSessionUser, platformFeeFor } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, platformFeeFor } from "@/lib/backend";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -199,29 +199,12 @@ function requiredData<T>(result: DbResult<T>): T {
   return result.data;
 }
 
-// Round 17: the old version tried client.auth.getUser() on the PostgREST
-// client passed in — a PostgREST client has no .auth, so that branch was
-// dead and the identity silently came from localStorage only (stale after
-// an account switch / cleared storage). Resolve from the live session
-// first; localStorage is only the fallback.
-async function resolveCurrentUserId(): Promise<string | null> {
-  try {
-    const sessionUser = await getSessionUser();
-    if (sessionUser?.id) return sessionUser.id;
-  } catch {
-    // Fall back to the locally stored demo/session identity below.
-  }
-
-  try {
-    for (const key of ["fareshare_current_user_id", "fareshare_user_id", "user_id"]) {
-      const value = window.localStorage.getItem(key);
-      if (value) return value;
-    }
-  } catch {
-    // Storage can be unavailable in private browsing; the summary stays read-only.
-  }
-  return null;
-}
+// Session-strict identity (same pattern as PRs #31/#32/#33/#37/#38): the
+// live session is the only source of truth. A localStorage fallback would
+// resurrect a stale id after the session expires, hiding the guest notice
+// and rendering pay/receive/rate controls for a dead identity (writes fail
+// RLS). A signed-in user with cleared localStorage still resolves via the
+// live session. Preview mode sets "preview-rider" and returns before load().
 
 function createPreview(tripId: string): {
   trip: TripRow;
@@ -389,7 +372,7 @@ export default function TripSummaryPage() {
     }
 
     try {
-      const userId = await resolveCurrentUserId();
+      const userId = await getLiveSessionUserId();
       setCurrentUserId(userId);
 
       const tripResult = (await db
