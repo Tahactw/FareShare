@@ -79,6 +79,31 @@ function randomShareToken() {
   return `share-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+// Outcome of the live driver_status gate at submit (PR #94 pattern):
+// 'verified' → proceed with the driver insert; 'pending' → driver application
+// still under review; 'blocked' → driver account suspended/rejected;
+// 'not-driver' → never verified as a driver; 'no-profile' → no profile row;
+// 'fallback' → the live read did not run or failed, use the mount-time role.
+type LiveDriverGate =
+  | 'verified'
+  | 'pending'
+  | 'blocked'
+  | 'not-driver'
+  | 'no-profile'
+  | 'fallback';
+
+function classifyLiveDriverStatus(
+  liveDriverStatus: string | null | undefined,
+): LiveDriverGate {
+  if (liveDriverStatus === undefined) return 'fallback';
+  if (liveDriverStatus === null) return 'no-profile';
+  if (liveDriverStatus === 'verified') return 'verified';
+  if (liveDriverStatus === 'pending_review') return 'pending';
+  if (liveDriverStatus === 'suspended' || liveDriverStatus === 'rejected')
+    return 'blocked';
+  return 'not-driver';
+}
+
 export default function NewCommutePage() {
   const router = useRouter();
 
@@ -628,6 +653,55 @@ export default function NewCommutePage() {
       // The current intent payload has no direction column, so the complete
       // route is encoded in destination_label without adding any DB fields.
       const encodedDestinationLabel = `${finalDestinationLabel} (من ${originLabel})`;
+
+      // حالة السائق ممكن تتغيّر والفورم مفتوحة (إيقاف/رفض من الأدمن)، والـrole
+      // بتاع التحميل مبيتحدّثش غير على focus — فاقرأ driver_status حيّة لحظة
+      // الإرسال قبل ما نبعت الـintent، وإلا الـtrigger بيحوّلها بصمت لـrider_split.
+      // undefined = القراءة الحية لم تتم أو فشلت ونرجع لدور التحميل.
+      let liveDriverStatus: string | null | undefined;
+      if (db && activeUserId) {
+        try {
+          const { data, error } = await db
+            .from('user_profiles')
+            .select('driver_status')
+            .eq('user_id', activeUserId)
+            .maybeSingle();
+          if (!error) {
+            liveDriverStatus =
+              (data as { driver_status?: string | null } | null)
+                ?.driver_status ?? null;
+          }
+        } catch {
+          // Live read failed — fall back to the mount-time role below.
+        }
+      }
+
+      const driverGate = classifyLiveDriverStatus(liveDriverStatus);
+      if (driverGate === 'pending') {
+        setError(
+          'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.',
+        );
+        return;
+      }
+      if (driverGate === 'blocked') {
+        setError(
+          'حساب السائق بتاعك موقوف أو مرفوض حاليًا، فمش هينفع تعرض رحلة كسائق دلوقتي.',
+        );
+        return;
+      }
+      if (driverGate === 'not-driver') {
+        setError(
+          'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من ملفك الشخصي.',
+        );
+        return;
+      }
+      if (driverGate === 'no-profile') {
+        setError(
+          'محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.',
+        );
+        return;
+      }
+      // 'verified' أو 'fallback' (القراءة فشلت) → كمّل بإدخال السائق زي ما هو.
 
       const payload = {
         campus_id: campusId ?? 'preview-campus',
