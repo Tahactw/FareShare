@@ -2,9 +2,9 @@
 
 import { motion } from "motion/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Car, MapPin, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, Car, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
 import LottiePlayer from "@/components/LottiePlayer";
 import { useUserRole } from "@/lib/useUserRole";
@@ -62,9 +62,23 @@ function normalizeArabic(value: string): string {
 }
 
 export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomePageInner />
+    </Suspense>
+  );
+}
+
+function HomePageInner() {
   const [mode, setMode] = useState<Mode>("ride");
   const { role, profile } = useUserRole();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // Taha (2026-12-10): the home page must be SIMPLE — a greeting, his
+  // question, and two big buttons. The whole browse surface (search,
+  // zones, filters, trips list, driver dashboard) lives one tap away
+  // behind «دوّر على رحلة» at /home?browse=1.
+  const browse = searchParams.get("browse") === "1";
   const [myTrips, setMyTrips] = useState<Trip[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -277,25 +291,56 @@ export default function HomePage() {
 
   return (
     <div className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
-      <section>
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[#F2F6F7]">
-          <MapPin className="h-4 w-4" aria-hidden="true" />
-          <span>من: جامعة هليوبوليس</span>
-        </div>
-        <p className="text-sm font-bold text-sky-700">
-          أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
-        </p>
-        <h1 className="mt-1 text-[20px] font-bold text-[#F2F6F7]">رايح فين؟</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-600">
-          اختار اللي يناسبك، وهنقرّبلك المشاوير اللي على نفس خطك.
-        </p>
-      </section>
+      {browse ? (
+        <section>
+          <Link
+            href="/home"
+            className="tap inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
+          >
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            رجوع
+          </Link>
+          <h1 className="mt-2 text-[22px] font-black text-[#F2F6F7]">
+            دوّر على رحلة
+          </h1>
+        </section>
+      ) : (
+        <section className="pt-4">
+          <p className="text-base font-bold text-[#FFB03A]">
+            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}،
+          </p>
+          <h1 className="mt-1 text-[26px] font-black leading-snug text-[#F2F6F7]">
+            خلصت يومك في الجامعة؟
+          </h1>
+          <div className="mt-6 space-y-3">
+            <Link
+              href="/home?browse=1"
+              className="tap flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
+            >
+              <Search className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+              دوّر على رحلة
+            </Link>
+            <Link
+              href={
+                role === "driver_verified"
+                  ? "/commute/new?mode=drive"
+                  : "/commute/new"
+              }
+              className="tap flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#FF9605] bg-[rgba(255,150,5,0.08)] px-5 py-4 text-lg font-black text-[#FFB03A] transition hover:bg-[rgba(255,150,5,0.14)] active:scale-[0.99]"
+            >
+              <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+              إنشاء رحلة
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Round 21: signed-in students who are not verified yet saw an
           empty home list (the trips policy required verified status) with
           no explanation. The policy now lets them read open trips like
           guests; this banner names the blocker and points at the profile. */}
-      {role !== "guest" &&
+      {!browse &&
+      role !== "guest" &&
       role !== "loading" &&
       profile?.student_status &&
       profile.student_status !== "verified" ? (
@@ -319,7 +364,7 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      {role === "driver_verified" ? (
+      {browse && role === "driver_verified" ? (
         <section
           className="fs-pop-in rounded-[16px] p-5 text-white shadow-lg shadow-blue-600/20"
           style={{ background: "var(--fs-brand-grad)" }}
@@ -363,7 +408,7 @@ export default function HomePage() {
             </Link>
           </div>
         </section>
-      ) : role === "driver_pending" ? (
+      ) : !browse && role === "driver_pending" ? (
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
@@ -372,7 +417,7 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      {role === "driver_verified" && myTrips.length > 0 ? (
+      {browse && role === "driver_verified" && myTrips.length > 0 ? (
         <section aria-labelledby="my-trips-title">
           <h2 id="my-trips-title" className="text-xl font-black">
             رحلاتي المعروضة
@@ -425,7 +470,7 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      {role === "driver_verified" ? (
+      {browse && role === "driver_verified" ? (
         <div
           className="grid grid-cols-2 rounded-2xl bg-[var(--fs-surface-alt)] p-1"
           role="group"
@@ -468,6 +513,8 @@ export default function HomePage() {
         </div>
       ) : null}
 
+      {browse ? (
+        <>
       <section>
         <div className="fs-search-input">
           <Search
@@ -687,6 +734,8 @@ export default function HomePage() {
           ) : null}
         </div>
       </section>
+        </>
+      ) : null}
     </div>
   );
 }
