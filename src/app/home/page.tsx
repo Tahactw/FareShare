@@ -86,7 +86,10 @@ export default function HomePage() {
       }
 
       try {
-        const { data, error: queryError } = await db
+        // Trips and the blocked-ids lookup are independent — run them in
+        // parallel (they used to be sequential, which stacked two network
+        // round trips before the list could render).
+        const tripsQuery = db
           .from("trips")
           .select(
             "id,creator_id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
@@ -100,6 +103,15 @@ export default function HomePage() {
           .order("departure_window_start", { ascending: true })
           // Overfetch because client-side block filtering may drop some rows.
           .limit(20);
+
+        const blockedQuery = profile?.user_id
+          ? db.rpc("list_blocked_user_ids")
+          : Promise.resolve({ data: null, error: null });
+
+        const [{ data, error: queryError }, blockedResult] = await Promise.all([
+          tripsQuery,
+          blockedQuery,
+        ]);
 
         if (!active) {
           return;
@@ -117,9 +129,8 @@ export default function HomePage() {
         if (profile?.user_id) {
           // Block lookup is best effort so it can never break the home list.
           try {
-            const { data: blockedData, error: blockedError } = await db.rpc(
-              "list_blocked_user_ids",
-            );
+            const blockedData = blockedResult?.data;
+            const blockedError = blockedResult?.error;
 
             if (!blockedError) {
               const rows = (blockedData ?? []) as unknown as Array<{
@@ -242,7 +253,7 @@ export default function HomePage() {
   }, [role, profile]);
 
   return (
-    <div className="px-5 pb-8 pt-6">
+    <div className="px-5 pb-28 pt-6 md:pb-8">
       <section>
         <p className="text-sm font-bold text-sky-700">
           أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
@@ -497,6 +508,9 @@ export default function HomePage() {
         <div aria-live="polite">
           {loading ? (
             <div className="space-y-3" aria-label="بنحمّل الرحلات">
+              <p className="text-center text-sm font-semibold text-slate-500">
+                جاري تحميل الرحلات…
+              </p>
               {[0, 1, 2].map((item) => (
                 <div
                   key={item}
