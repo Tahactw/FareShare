@@ -529,7 +529,15 @@ function MatchesContent() {
         // cannot be created — before the R18 migration added the missing
         // trip_participants INSERT policy, this failed for every rider and
         // the hostless trip stayed visible on /home.
-        await db.from('trips').delete().eq('id', createdTrip.id);
+        // تحقّق من حذف الرحلة فعليًا قبل رمي الخطأ الأصلي.
+        const { data, error } = await db
+          .from('trips')
+          .delete()
+          .eq('id', createdTrip.id)
+          .select('id');
+        if (error || !data || data.length === 0) {
+          console.warn(`Orphan trip cleanup did not delete trip ${createdTrip.id}`);
+        }
         throw participantError;
       }
 
@@ -692,7 +700,15 @@ function MatchesContent() {
 
       if (driverParticipantError) {
         // Same orphan guard as the split lobby: no driver row, no trip.
-        await db.from('trips').delete().eq('id', createdTrip.id);
+        // تحقّق من حذف الرحلة فعليًا قبل رمي الخطأ الأصلي.
+        const { data, error } = await db
+          .from('trips')
+          .delete()
+          .eq('id', createdTrip.id)
+          .select('id');
+        if (error || !data || data.length === 0) {
+          console.warn(`Orphan trip cleanup did not delete trip ${createdTrip.id}`);
+        }
         throw driverParticipantError;
       }
 
