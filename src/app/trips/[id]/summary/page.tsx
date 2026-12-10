@@ -609,19 +609,23 @@ export default function TripSummaryPage() {
           status: "payer_sent",
         };
       } else if (ownSettlement) {
+        // Round 22: the update used to match by id only, so a stale client
+        // could flip an already-settled row back to payer_sent (while
+        // payee_confirmed_at stayed set). Guard on status like the earnings
+        // confirm (R15) and verify a row actually changed.
         const update = {
           payment_method: paymentMethod,
           payer_marked_paid_at: now,
           status: "payer_sent",
         };
-        let result: DbResult<SettlementRow>;
+        let result: DbResult<Array<Pick<SettlementRow, "id">>>;
         if (ownSettlement.id) {
           result = (await db
             .from("settlements")
             .update(update)
             .eq("id", ownSettlement.id)
-            .select("*")
-            .single()) as DbResult<SettlementRow>;
+            .eq("status", "pending")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         } else {
           result = (await db
             .from("settlements")
@@ -629,11 +633,46 @@ export default function TripSummaryPage() {
             .eq("trip_id", trip.id)
             .eq("payer_id", currentUserId)
             .eq("payee_id", payeeId)
-            .select("*")
-            .single()) as DbResult<SettlementRow>;
+            .eq("status", "pending")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         }
-        saved = requiredData(result);
+        const updatedRows = requiredData(result);
+        if (updatedRows.length === 0) {
+          await load();
+          setFeedback({
+            type: "error",
+            text: "التسوية دي اتغيرت حالتها قبل ما يتسجل الدفع. حدّثنا الصفحة بأحدث حالة.",
+          });
+          return;
+        }
+        const refreshedResult = (await db
+          .from("settlements")
+          .select("*")
+          .eq("id", updatedRows[0].id)
+          .single()) as DbResult<SettlementRow>;
+        saved = requiredData(refreshedResult);
       } else {
+        // Round 22: no unique constraint on (trip_id, payer_id, payee_id),
+        // and actionPending only guards one tab — a second tab/device
+        // clicking «دفعت» at the same time inserted a duplicate settlement
+        // row and earnings double-counted it. Re-check right before the
+        // insert; if a row already exists, refresh instead of duplicating.
+        const existingResult = (await db
+          .from("settlements")
+          .select("id,status")
+          .eq("trip_id", trip.id)
+          .eq("payer_id", currentUserId)
+          .eq("payee_id", payeeId)
+          .limit(1)) as DbResult<Array<Pick<SettlementRow, "id" | "status">>>;
+        const existingRows = requiredData(existingResult);
+        if (existingRows.length > 0) {
+          await load();
+          setFeedback({
+            type: "error",
+            text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
+          });
+          return;
+        }
         const result = (await db
           .from("settlements")
           .insert({
@@ -731,15 +770,20 @@ export default function TripSummaryPage() {
           status: "settled",
         };
       } else {
+        // Round 22: the confirm used to match by id only, so confirming an
+        // already-settled row (second tab, or confirmed from /driver/earnings)
+        // silently "succeeded", and a disputed/waived row could flip to
+        // settled. Same status guard + 0-row check as the earnings confirm
+        // (R15).
         const update = { payee_confirmed_at: now, status: "settled" };
-        let result: DbResult<SettlementRow>;
+        let result: DbResult<Array<Pick<SettlementRow, "id">>>;
         if (settlement.id) {
           result = (await db
             .from("settlements")
             .update(update)
             .eq("id", settlement.id)
-            .select("*")
-            .single()) as DbResult<SettlementRow>;
+            .eq("status", "payer_sent")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         } else {
           result = (await db
             .from("settlements")
@@ -747,10 +791,23 @@ export default function TripSummaryPage() {
             .eq("trip_id", settlement.trip_id)
             .eq("payer_id", settlement.payer_id)
             .eq("payee_id", settlement.payee_id)
-            .select("*")
-            .single()) as DbResult<SettlementRow>;
+            .eq("status", "payer_sent")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         }
-        saved = requiredData(result);
+        const updatedRows = requiredData(result);
+        if (updatedRows.length === 0) {
+          await load();
+          setFeedback({
+            type: "error",
+            text: "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة.",
+          });
+          return;
+        }
+        saved = {
+          ...settlement,
+          payee_confirmed_at: now,
+          status: "settled",
+        };
       }
 
       putSettlement(saved);
