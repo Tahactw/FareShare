@@ -15,7 +15,7 @@ import SavingsCalculator from "@/components/SavingsCalculator";
 import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
 import FaqList from "@/components/FaqList";
-import RouteVisual from "@/components/RouteVisual";
+import LottiePlayer from "@/components/LottiePlayer";
 
 const steps = [
   {
@@ -73,8 +73,11 @@ export default function LandingPage() {
           اتجمّع مع طلبة رايحين نفس منطقتك في غرفة واحدة: اتكلموا، اختاروا
           نقطة التجمع، واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة.
         </p>
-        <div className="fs-panel mt-5 px-4 pb-2 pt-4">
-          <RouteVisual />
+        <div className="mt-5 overflow-hidden rounded-[20px] bg-[#4C6971] px-4 py-5">
+          <LottiePlayer src="/lottie/group.lottie" className="mx-auto h-52 w-52" />
+          <p className="pb-1 text-center text-sm font-bold text-white/90">
+            طلبة زيك، على نفس الخط
+          </p>
         </div>
         <LandingCtas variant="onLight" />
       </section>

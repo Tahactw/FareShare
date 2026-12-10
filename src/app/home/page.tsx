@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Car, MapPin, Plus, Search, ShieldCheck, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getDb, type Trip } from "@/lib/backend";
+import LottiePlayer from "@/components/LottiePlayer";
 import { useUserRole } from "@/lib/useUserRole";
 
 type Mode = "ride" | "drive";
@@ -529,7 +530,7 @@ export default function HomePage() {
           </div>
           <Link
             href="/commute/new"
-            className="tap inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#0B63E5] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0954C4] active:scale-[0.98]"
+            className="tap inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#FF9605] px-4 py-2.5 text-sm font-bold text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             مشوار جديد
@@ -607,6 +608,7 @@ export default function HomePage() {
 
           {!loading && !error && visibleTrips.length === 0 ? (
             <div className="rounded-[16px] border border-dashed border-slate-300 bg-white p-7 text-center">
+              <LottiePlayer src="/lottie/group.lottie" className="mx-auto h-28 w-28" />
               <h3 className="mt-3 font-extrabold">لسه مفيش رحلات مناسبة</h3>
               <p className="mt-2 text-sm leading-7 text-slate-500">
                 {mode === "ride"
@@ -616,7 +618,7 @@ export default function HomePage() {
               <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
                 <Link
                   href="/commute/new"
-                  className="tap rounded-xl bg-[#0B63E5] px-5 py-2.5 text-sm font-bold text-white"
+                  className="tap rounded-xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
                 >
                   أضف طلب رحلة
                 </Link>
