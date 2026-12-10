@@ -574,6 +574,23 @@ export default function TripSummaryPage() {
       return;
     }
 
+    // Oracle: re-read the caller's settlement row for this trip (status only).
+    // The (trip_id, payer_id, payee_id) triple is unique per the
+    // settlements_trip_payer_payee_uidx index. Returns the row, or null when no
+    // row is visible under RLS; throws on a read error (via requiredData).
+    const reReadOwnSettlement = async (): Promise<Pick<SettlementRow, "status"> | null> => {
+      if (!db) return null;
+      const oracleResult = (await db
+        .from("settlements")
+        .select("status")
+        .eq("trip_id", trip.id)
+        .eq("payer_id", currentUserId)
+        .eq("payee_id", payeeId)
+        .limit(1)) as DbResult<Array<Pick<SettlementRow, "status">>>;
+      const oracleRows = requiredData(oracleResult);
+      return oracleRows[0] ?? null;
+    };
+
     setActionPending("pay");
     setFeedback(null);
     const now = new Date().toISOString();
@@ -635,10 +652,21 @@ export default function TripSummaryPage() {
         }
         const updatedRows = requiredData(result);
         if (updatedRows.length === 0) {
+          // صفر صفوف بلا خطأ قد يعني تغيّر الحالة، أو فشل RLS USING بعد
+          // انتهاء الجلسة/تبديل الحساب (current_auth_user_id() يصبح NULL أو
+          // ليس الـpayer). الصف لا يُحذف والمستخدم هو الـpayer، فاختفاؤه يثبت
+          // فقدان الوصول؛ ولو بقي pending فهذا المتبقي غير المتوقع عمليًا،
+          // لذلك نبقى محايدين من غير فحص للجلسة هنا.
+          const oracle = await reReadOwnSettlement();
           await load();
           setFeedback({
             type: "error",
-            text: "التسوية دي اتغيرت حالتها قبل ما يتسجل الدفع. حدّثنا الصفحة بأحدث حالة.",
+            text:
+              oracle === null
+                ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
+                : oracle.status !== "pending"
+                  ? "التسوية دي اتغيرت حالتها قبل ما يتسجل الدفع. حدّثنا الصفحة بأحدث حالة."
+                  : "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
           });
           return;
         }
@@ -715,11 +743,38 @@ export default function TripSummaryPage() {
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message)
       ) {
+        // WRITE_CONFLICT قد يكون رفض RLS وليس تكرارًا: WITH CHECK في
+        // settlements_insert_payer يفشل عند انتهاء الجلسة حتى بلا صف، وفحص
+        // ما قبل الإدخال لا يراه تحت RLS. نقرأ الصف أولًا؛ وجوده يؤكد التكرار،
+        // وغيابه يفصل بالجلسة الحية بعدما أثبتت القراءة عمل الشبكة، وفشل
+        // القراءة يبقى محايدًا.
+        let oracle: Pick<SettlementRow, "status"> | null | undefined;
+        try {
+          oracle = await reReadOwnSettlement();
+        } catch {
+          oracle = undefined;
+        }
         await load();
-        setFeedback({
-          type: "error",
-          text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
-        });
+        if (oracle) {
+          setFeedback({
+            type: "error",
+            text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
+          });
+        } else if (oracle === null) {
+          const liveId = await getLiveSessionUserId();
+          setFeedback({
+            type: "error",
+            text:
+              liveId === null || liveId !== currentUserId
+                ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
+                : "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
+          });
+        } else {
+          setFeedback({
+            type: "error",
+            text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
+          });
+        }
       } else {
         setFeedback({
           type: "error",
