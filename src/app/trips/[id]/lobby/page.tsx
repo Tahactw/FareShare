@@ -67,6 +67,33 @@ function asText(value: unknown): string {
   return '';
 }
 
+// 0-row oracle for lobby cancel (PR #55/#56/#57 family): decides the
+// honest message from the re-read trip row + the live session.
+// - oracleFailed => 'status' (oracle unreadable: keep the existing message)
+// - row returned with a different status => 'status' (it really changed)
+// - otherwise (row present with the same status, or row unreadable): only
+//   the live session can split "session expired / account changed" from
+//   "status changed to a value unreadable under the trips SELECT policies"
+//   ('cancelled' is in NO select policy; a non-matching status is visible
+//   only to verified students). Null/different live id => 'session';
+//   same live id => 'status' (includes the TOCTOU case where the session
+//   was restored between the failed update and the oracle read — retry
+//   works again, so the existing message stays).
+function classifyLobbyCancelZeroRows(input: {
+  oracleStatus: string | null;
+  oracleFailed: boolean;
+  liveUserId: string | null;
+  currentUserId: string;
+  currentStatus: string;
+}): 'session' | 'status' {
+  if (input.oracleFailed) return 'status';
+  if (input.oracleStatus !== null && input.oracleStatus !== input.currentStatus)
+    return 'status';
+  if (input.liveUserId === null || input.liveUserId !== input.currentUserId)
+    return 'session';
+  return 'status';
+}
+
 function asNumber(value: unknown, fallback = 0): number {
   const parsed =
     typeof value === 'number'
@@ -969,6 +996,40 @@ export default function TripLobbyPage() {
 
         if (updateError) throw updateError;
         if (!updatedRows || updatedRows.length !== 1) {
+          // 0 rows, no error: either the status changed since load, or the
+          // session expired after mount (trips_update_creator RLS fails with
+          // 0 rows, no error; identity is mount-only — currentUserId is set
+          // once at mount and fetchLobby never re-resolves it). Re-read the
+          // trip row (status only) as an oracle (PR #63 pattern) and split
+          // the two causes with the live session (PR #56 pattern).
+          const oracle = await db
+            .from('trips')
+            .select('status')
+            .eq('id', currentTripId)
+            .maybeSingle();
+          const oracleStatus =
+            !oracle.error && oracle.data
+              ? asText(asRecord(oracle.data).status)
+              : null;
+          // The oracle query itself succeeded, so the network is proven
+          // working — a live-session read is meaningful here, unlike a bare
+          // session check inside a catch (PR #52 rule: getSessionUser()
+          // returns null on any error, including network failure).
+          const liveUser = await getSessionUser();
+          if (
+            classifyLobbyCancelZeroRows({
+              oracleStatus,
+              oracleFailed: !!oracle.error,
+              liveUserId: liveUser?.id ?? null,
+              currentUserId,
+              currentStatus,
+            }) === 'session'
+          ) {
+            setActionError(
+              'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
+            );
+            return;
+          }
           throw new Error('status did not change');
         }
 
