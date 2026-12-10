@@ -1138,3 +1138,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - PR #103 (pending document card locked, head 8698e88): audited — pre-check + one-active-request rule block replacement while pending; pendingLocked disables input/label, preview exempt. tsc 0 + build 0.
 - PR #104 (remove dead payout handler, head f805c22): audited — handleSavePayout definition-only after cash-only JSX removal; states read only inside it; driverStatus kept. tsc 0 + build 0.
 - Merged all four into main (AGENT_STATE conflicts union-resolved); tsc+build on merged tree + live verification — see follow-up entry.
+- LIVE-VERIFIED ~21:42 EET on https://fareshare.amplify.app: /driver/vehicles serves chunk 2i-mnrapf6ehb.js (same hash as local merged build — PRs #103/#104), /home 200 with dead banner string absent (PR #102); PR #101 shipped in same push f4fc657. PRs #101–#104 live.
