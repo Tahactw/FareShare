@@ -29,3 +29,22 @@ export async function getVerificationDownloadUrl(
   const { url } = (await res.json()) as { url: string };
   return url;
 }
+
+// Best-effort orphan cleanup: deletes the just-uploaded file when the
+// verification-submission insert fails, so it does not linger in S3 with no
+// row referencing it. Never throws — cleanup must never mask the original
+// insert error (the caller shows the honest stage error either way).
+export async function deleteVerificationFile(key: string): Promise<void> {
+  try {
+    const res = await fetch("/api/delete-object", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+    if (!res.ok) {
+      console.warn("delete_object_failed", res.status);
+    }
+  } catch (error) {
+    console.warn("delete_object_failed", error);
+  }
+}
