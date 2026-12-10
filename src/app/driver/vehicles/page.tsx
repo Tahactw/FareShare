@@ -525,6 +525,8 @@ export default function DriverVehiclesPage() {
 
     const objectKey = `verifications/${userId}/${submissionType}-${Date.now()}.jpg`;
 
+    let stage: "upload" | "insert" | "profile" = "upload";
+
     try {
       const payload = {
         user_id: userId,
@@ -576,6 +578,7 @@ export default function DriverVehiclesPage() {
         }
 
         await uploadVerificationFile(file, objectKey);
+        stage = "insert";
 
         const insertResult = await db
           .from("verification_submissions")
@@ -599,6 +602,8 @@ export default function DriverVehiclesPage() {
           }
           throw insertResult.error;
         }
+
+        stage = "profile";
 
         const profileResult = await db
           .from("user_profiles")
@@ -631,7 +636,13 @@ export default function DriverVehiclesPage() {
       );
     } catch (caughtError) {
       console.error(caughtError);
-      setError("مقدرناش نسجّل المستند. جرّب تاني.");
+      if (stage === "profile") {
+        setError(
+          "المستند اترفع واتسجّل للمراجعة، بس معرفناش نحدّث حالة التوثيق. حدّث الصفحة واتأكد — ولو لقيته قيد المراجعة، مفيش حاجة محتاجة منك.",
+        );
+      } else {
+        setError("مقدرناش نسجّل المستند. جرّب تاني.");
+      }
     } finally {
       setUploadingType(null);
       input.value = "";
