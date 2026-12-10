@@ -843,10 +843,50 @@ export default function TripSummaryPage() {
         }
         const updatedRows = requiredData(result);
         if (updatedRows.length === 0) {
+          // 0 rows, no error: the update matched nothing. That happens
+          // both when the settlement was genuinely confirmed / changed
+          // status (second tab, or confirmed from /driver/earnings) AND
+          // when the RLS USING clause failed — session expired / account
+          // switched, so current_auth_user_id() is NULL / not the payee.
+          // The old message always claimed "already confirmed", which
+          // lies in the second case. Re-read the row (status only) as
+          // the oracle: a visible status change proves the first case;
+          // an unreadable row proves the caller lost RLS access
+          // (settlements are never deleted); a still-payer_sent row is
+          // the unreachable-in-practice remainder, so stay neutral.
+          // No session check here (getSessionUser() returns null on any
+          // error, incl. network — it would misclassify network failures
+          // as session expiry). A re-read failure throws into the catch
+          // below, which shows the honest generic retry message.
+          let reReadResult: DbResult<Array<Pick<SettlementRow, "status">>>;
+          if (settlement.id) {
+            reReadResult = (await db
+              .from("settlements")
+              .select("status")
+              .eq("id", settlement.id)) as DbResult<
+              Array<Pick<SettlementRow, "status">>
+            >;
+          } else {
+            reReadResult = (await db
+              .from("settlements")
+              .select("status")
+              .eq("trip_id", settlement.trip_id)
+              .eq("payer_id", settlement.payer_id)
+              .eq("payee_id", settlement.payee_id)) as DbResult<
+              Array<Pick<SettlementRow, "status">>
+            >;
+          }
+          const reReadRows = requiredData(reReadResult);
+          const feedbackText =
+            reReadRows.length === 0
+              ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
+              : reReadRows[0]?.status !== "payer_sent"
+                ? "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة."
+                : "مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.";
           await load();
           setFeedback({
             type: "error",
-            text: "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة.",
+            text: feedbackText,
           });
           return;
         }
