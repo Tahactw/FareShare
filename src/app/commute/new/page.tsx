@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
-import { getDb, getSessionUser, isBackendConfigured } from '@/lib/backend';
+import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
@@ -118,25 +118,21 @@ export default function NewCommutePage() {
       const db = getDb();
       if (!db) return;
 
-      // Round 17: resolve from the live session FIRST — a stale
-      // localStorage id used to win over the session (account switch) and
-      // the submit then ran as the wrong user.
+      // Session-strict identity — an expired session must never be
+      // resurrected by a stored id. Preview mode keeps its localStorage
+      // demo identity because this effect returns early when getDb() is null.
       let resolvedUserId: string | null = null;
       try {
-        // Round 16: getSession() puts the user at data.session.user;
-        // reading data.user always returned null here.
-        resolvedUserId = (await getSessionUser())?.id ?? null;
+        resolvedUserId = await getLiveSessionUserId();
       } catch {
         resolvedUserId = null;
-      }
-
-      if (!resolvedUserId) {
-        resolvedUserId = window.localStorage.getItem('fareshare_user_id');
       }
 
       if (resolvedUserId) {
         window.localStorage.setItem('fareshare_user_id', resolvedUserId);
         setUserId(resolvedUserId);
+      } else {
+        setUserId(null);
       }
 
       if (!window.localStorage.getItem('fareshare_campus_id')) {
