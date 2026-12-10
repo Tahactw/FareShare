@@ -405,6 +405,7 @@ export default function DriverVehiclesPage() {
     setDefaultBusyId(vehicleId);
     setError(null);
     setFeedback(null);
+    let defaultVerified = false;
 
     try {
       if (!isPreview) {
@@ -428,12 +429,14 @@ export default function DriverVehiclesPage() {
         if (!defaultResult.data || defaultResult.data.length !== 1) {
           throw new Error("default vehicle did not change");
         }
+        defaultVerified = true;
 
         const clearResult = await db
           .from("vehicles")
           .update({ is_default: false })
           .eq("driver_id", userId)
-          .neq("id", vehicleId);
+          .neq("id", vehicleId)
+          .select("id");
 
         if (clearResult.error) throw clearResult.error;
       }
@@ -447,7 +450,13 @@ export default function DriverVehiclesPage() {
       setFeedback("العربية دي بقت الافتراضية لمشاويرك.");
     } catch (caughtError) {
       console.error(caughtError);
-      setError("مقدرناش نغيّر العربية الافتراضية. جرّب تاني.");
+      if (defaultVerified) {
+        setError(
+          "العربية الافتراضية اتغيرت، بس تنظيف الافتراضية القديمة ما كملش — حدّث الصفحة واتأكد.",
+        );
+      } else {
+        setError("مقدرناش نغيّر العربية الافتراضية. جرّب تاني.");
+      }
     } finally {
       setDefaultBusyId(null);
     }
@@ -477,9 +486,13 @@ export default function DriverVehiclesPage() {
             instapay_handle: instapayHandle.trim() || null,
             wallet_phone: walletPhone.trim() || null,
           })
-          .eq("user_id", userId);
+          .eq("user_id", userId)
+          .select("id");
 
         if (result.error) throw result.error;
+        if (!result.data || result.data.length !== 1) {
+          throw new Error("payout profile row did not change");
+        }
       }
 
       setFeedback("اتحفظت بيانات استلام الفلوس.");
