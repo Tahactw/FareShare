@@ -6,8 +6,10 @@
 --     join_or_create_room (already-in-room branch) and every other function
 --     using the pattern. Fixed with SELECT * INTO.
 -- (2) join_or_create_room's OUT parameter `room_id` collided with the
---     departure_room_members.room_id column ('column reference is ambiguous').
---     Fixed with #variable_conflict use_column (OUT names/contract unchanged).
+--     departure_room_members.room_id column ('column reference is ambiguous')
+--     in the one unqualified count(*) subquery. Fixed by alias-qualifying it
+--     (m.room_id). (A #variable_conflict directive was tried first and the
+--     migrator's parser rejected it — 42601 at the '#'.)
 
 CREATE OR REPLACE FUNCTION public.join_or_create_room(p_destination_label TEXT)
 RETURNS TABLE (room_id UUID, is_new BOOLEAN, your_role TEXT)
@@ -16,7 +18,6 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  #variable_conflict use_column
   v_up public.user_profiles := public.departure_room_caller();
   v_room public.departure_rooms;
   v_member public.departure_room_members;
@@ -45,7 +46,7 @@ BEGIN
   v_room := public.open_room_for_zone(v_up.campus_id, p_destination_label);
 
   IF v_room.id IS NOT NULL THEN
-    IF (SELECT count(*) FROM public.departure_room_members WHERE room_id = v_room.id) >= 6 THEN
+    IF (SELECT count(*) FROM public.departure_room_members m WHERE m.room_id = v_room.id) >= 6 THEN
       RAISE EXCEPTION 'Room is full';
     END IF;
     INSERT INTO public.departure_room_members (room_id, user_id, role)
