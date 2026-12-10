@@ -311,8 +311,12 @@ export default function MyTripsPage() {
         (trip.status === "matching" || trip.status === "locked"));
     if (timeFilter === "past" ? !isPast : isPast) return false;
     if (!isDriver || roleFilter === "all") return true;
+    // "كسائق" means driving the trip: only a driver_carpool trip I created.
+    // A rider_split room I created is a ride I organize as a rider, not a
+    // trip I drive (its card says «غرفة تجمع»).
     const createdByMe = trip.creator_id === userId || trip.created_by === userId;
-    return roleFilter === "driver" ? createdByMe : !createdByMe;
+    const asDriver = createdByMe && trip.trip_mode === "driver_carpool";
+    return roleFilter === "driver" ? asDriver : !asDriver;
   });
 
   return (
@@ -447,9 +451,11 @@ export default function MyTripsPage() {
             {visibleTrips.length === 0 ? (
               <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
                 <p className="text-[#9BAEB3]">
-                  {timeFilter === "upcoming"
-                    ? "مفيش رحلات قادمة عندك دلوقتي."
-                    : "مفيش رحلات فاتت لسه."}
+                  {isDriver && roleFilter !== "all"
+                    ? "مفيش رحلات مطابقة للتصفية دي."
+                    : timeFilter === "upcoming"
+                      ? "مفيش رحلات قادمة عندك دلوقتي."
+                      : "مفيش رحلات فاتت لسه."}
                 </p>
               </div>
             ) : null}
