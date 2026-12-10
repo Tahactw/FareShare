@@ -2,6 +2,7 @@
 
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser } from "@/lib/backend";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
@@ -107,13 +108,11 @@ export default function AdminVerificationsPage() {
 
     try {
       const db = getDb();
-      // Round 16: resolve the admin from the live session first —
-      // localStorage can go stale (account switch / cleared storage),
-      // and reviewed_by must match the real reviewer.
+      // Round 16: resolve the admin from the live session only — a stale
+      // stored id must never stand in for the signed-in admin, because
+      // review() records reviewed_by and it must match the real reviewer.
       const sessionUser = await getSessionUser();
-      const userId =
-        sessionUser?.id ??
-        window.localStorage.getItem("fareshare_user_id");
+      const userId = sessionUser?.id ?? null;
 
       if (!db) {
         setPreview(true);
@@ -380,13 +379,28 @@ export default function AdminVerificationsPage() {
         )}
 
         {phase === "denied" && (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+          <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
             <h2 className="text-xl font-extrabold text-[#F2F6F7]">
               الصفحة دي للأدمن بس
             </h2>
             <p className="mt-2 text-[#9BAEB3]">
               سجّل الدخول بحساب أدمن عشان تقدر تشوف الطلبات وتراجعها.
             </p>
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="min-h-[48px] w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+              >
+                حاول تاني
+              </button>
+              <Link
+                href="/auth?mode=signin&redirect=/admin/verifications"
+                className="block min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
+              >
+                تسجيل الدخول
+              </Link>
+            </div>
           </section>
         )}
 
