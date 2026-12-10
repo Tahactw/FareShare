@@ -374,6 +374,28 @@ export default function AdminVerificationsPage() {
         }
       }
 
+      // Rejection must flip the car to "rejected" too: the approval path
+      // above sets vehicles.verification_status to "verified", but the
+      // reject path never touched it, so a rejected registration left the
+      // car badge stuck on «قيد المراجعة» while the driver chip showed
+      // «التوثيق مرفوض». Only pending cars flip, so a verified driver's
+      // car keeps "verified" when a re-uploaded document is rejected
+      // (same guard as the driver_status flip above). Zero rows is fine
+      // (driver may not have added the car yet).
+      if (
+        decision === "rejected" &&
+        item.submission_type === "vehicle_registration"
+      ) {
+        const { error: vehicleError } = await db
+          .from("vehicles")
+          .update({ verification_status: "rejected" })
+          .eq("driver_id", item.user_id)
+          .eq("verification_status", "pending")
+          .select("id");
+
+        if (vehicleError) throw vehicleError;
+      }
+
       setItems((current) => current.filter((row) => row.id !== item.id));
       setNotice(
         decision === "approved"
