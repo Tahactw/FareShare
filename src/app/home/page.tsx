@@ -89,7 +89,7 @@ export default function HomePage() {
         const { data, error: queryError } = await db
           .from("trips")
           .select(
-            "id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
+            "id,creator_id,status,departure_window_start,departure_window_end,seats_available,price_per_seat_egp,destination_label",
           )
           .eq("status", "matching")
           // Round 17: hide trips that can't take riders any more (full) or
@@ -98,7 +98,8 @@ export default function HomePage() {
           .gt("seats_available", 0)
           .gte("departure_window_end", new Date().toISOString())
           .order("departure_window_start", { ascending: true })
-          .limit(10);
+          // Overfetch because client-side block filtering may drop some rows.
+          .limit(20);
 
         if (!active) {
           return;
@@ -108,7 +109,61 @@ export default function HomePage() {
           throw new Error(queryError.message);
         }
 
-        setTrips(Array.isArray(data) ? (data as unknown as Trip[]) : []);
+        const loadedTrips = Array.isArray(data)
+          ? (data as unknown as Trip[])
+          : [];
+        const blockedUserIds = new Set<string>();
+
+        if (profile?.user_id) {
+          // Block lookup is best effort so it can never break the home list.
+          try {
+            const { data: blockedData, error: blockedError } = await db.rpc(
+              "list_blocked_user_ids",
+            );
+
+            if (!blockedError) {
+              const rows = (blockedData ?? []) as unknown as Array<{
+                user_id?: string;
+              }>;
+
+              for (const row of rows) {
+                if (row.user_id) {
+                  blockedUserIds.add(row.user_id);
+                }
+              }
+            } else {
+              // Pre-deploy fallback: this only returns blocks created by me.
+              const { data: myBlocksData, error: myBlocksError } =
+                await db.rpc("list_my_blocks");
+
+              if (!myBlocksError) {
+                const rows = (myBlocksData ?? []) as unknown as Array<{
+                  blocked_id?: string;
+                }>;
+
+                for (const row of rows) {
+                  if (row.blocked_id) {
+                    blockedUserIds.add(row.blocked_id);
+                  }
+                }
+              }
+            }
+          } catch {
+            // If both lookups are unavailable, show all trips.
+            blockedUserIds.clear();
+          }
+        }
+
+        if (!active) {
+          return;
+        }
+
+        // R18: /home used to show blocked creators' trips although matching and
+        // booking exclude blocks both ways; mirror that for the browse list.
+        const filtered = loadedTrips.filter(
+          (trip) => !blockedUserIds.has(trip.creator_id),
+        );
+        setTrips(filtered.slice(0, 10));
       } catch {
         if (active) {
           setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
@@ -125,7 +180,7 @@ export default function HomePage() {
     return () => {
       active = false;
     };
-  }, [reloadKey]);
+  }, [reloadKey, profile?.user_id]);
 
   useEffect(() => {
     let active = true;
