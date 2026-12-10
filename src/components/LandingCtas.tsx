@@ -2,12 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getSessionUser } from "@/lib/backend";
 
 /**
- * Hero call-to-action buttons on the landing page. Signed-in students must
- * not be greeted with "sign in / create account" buttons (Gemini prompt,
- * 2026-12-09): they get an "open the app" action instead.
+ * Hero call-to-action buttons on the landing page.
+ *
+ * The landing is the GUEST front door only (Taha, 2026-12-10: «يعني ايه
+ * ادخل التطبيق الاقي زرار ادخل التطبيق، اومال انا فين!»). A signed-in
+ * student who lands here is sent straight to /home — there is no "open
+ * the app" button for someone already inside the app. Guests get the two
+ * real actions: create an account, or sign in.
  */
 export default function LandingCtas({
   variant = "onBlue",
@@ -15,14 +20,14 @@ export default function LandingCtas({
   variant?: "onBlue" | "onLight";
 }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     let active = true;
 
     async function check() {
-      // Session is the only truth (2026-12-10): the old localStorage
-      // fallback showed «افتح التطبيق» to signed-out visitors whose
-      // browser still held a stale fareshare_user_id.
+      // Session is the only truth (2026-12-10): no localStorage fallback —
+      // a stale stored id must never resurrect a signed-in state.
       try {
         const sessionUser = await getSessionUser();
         if (active) setSignedIn(Boolean(sessionUser?.id));
@@ -53,6 +58,10 @@ export default function LandingCtas({
     };
   }, []);
 
+  useEffect(() => {
+    if (signedIn) router.replace("/home");
+  }, [signedIn, router]);
+
   const onLight = variant === "onLight";
   const primaryCls = onLight
     ? "tap fs-btn-primary flex items-center justify-center px-6 py-3 text-base font-extrabold transition"
@@ -60,22 +69,9 @@ export default function LandingCtas({
   const secondaryCls = onLight
     ? "tap fs-btn-secondary flex items-center justify-center px-6 py-3 text-base transition"
     : "tap flex items-center justify-center rounded-2xl border border-white/40 bg-white/10 px-6 py-3 text-base font-bold text-white transition hover:bg-white/15";
-  const ghostCls = onLight
-    ? "tap flex items-center justify-center gap-1 rounded-xl px-4 py-3 text-base font-semibold text-[#0B63E5] transition hover:bg-sky-50"
-    : "tap flex items-center justify-center gap-1 rounded-2xl px-4 py-3 text-base font-semibold text-blue-50 transition hover:bg-white/10";
 
-  if (signedIn) {
-    return (
-      <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-        <Link href="/home" className={primaryCls}>
-          افتح التطبيق
-        </Link>
-        <Link href="/commute/new" className={secondaryCls}>
-          اطلب مشوار
-        </Link>
-      </div>
-    );
-  }
+  // Signed-in: the redirect above is already taking them to /home.
+  if (signedIn) return null;
 
   return (
     <div className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -84,9 +80,6 @@ export default function LandingCtas({
       </Link>
       <Link href="/auth?mode=signin" className={secondaryCls}>
         تسجيل الدخول
-      </Link>
-      <Link href="/home" className={ghostCls}>
-        شوف الرحلات الأول
       </Link>
     </div>
   );
