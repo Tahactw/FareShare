@@ -764,25 +764,36 @@ export default function TripLobbyPage() {
     setMeetupPickerOpen(true);
   }
 
-type MeetupPointZeroRowOutcome = 'session' | 'generic';
+type MeetupPointZeroRowOutcome = 'session' | 'generic' | 'status';
 
 // Pure classifier for the saveMeetupPoint 0-row branch (oracle pattern,
 // PRs #55/#56/#57/#65): a guarded update returns 0 rows with no error
 // when the session expired / the account switched after mount
-// (trips_update_creator USING creator_id = current_auth_user_id() fails)
-// as well as for any other reason the row could not be written. The
-// oracle re-read (id only) plus the live session splits them (PR #56
-// pattern): for a 'matching' trip the oracle row is still readable as
-// anon, so the row's presence alone cannot prove the session is live —
-// only a live session id that is null/different from the mount-time id
-// proves the session is gone (PR #63 lesson, PR #65 fix in this file).
+// (trips_update_creator USING creator_id = current_auth_user_id() fails),
+// when the status guard rejects a trip that left matching/locked, or for
+// any other reason the row could not be written. The oracle re-read
+// (id, status) plus the live session splits them (PR #56 pattern): a
+// non-matching/non-locked oracle status proves the status outcome, not
+// the row's mere presence. For a 'matching' trip the oracle row is still
+// readable as anon and returns status 'matching', so it falls through to
+// the live-session split — only a live session id that is null/different
+// from the mount-time id proves the session is gone (PR #63 lesson,
+// PR #65 fix in this file).
 function classifyMeetupPointZeroRows(args: {
   oracleReadFailed: boolean;
   oracleRowExists: boolean;
+  oracleStatus: string | null;
   liveSessionUserId: string | null;
   mountUserId: string;
 }): MeetupPointZeroRowOutcome {
   if (args.oracleReadFailed) return 'generic';
+  if (
+    args.oracleRowExists &&
+    args.oracleStatus !== null &&
+    args.oracleStatus !== 'matching' &&
+    args.oracleStatus !== 'locked'
+  )
+    return 'status';
   if (
     args.liveSessionUserId === null ||
     args.liveSessionUserId !== args.mountUserId
@@ -801,32 +812,45 @@ function classifyMeetupPointZeroRows(args: {
         .from('trips')
         .update({ meetup_point_id: pointId })
         .eq('id', routeId)
+        .in('status', ['matching', 'locked'])
         .select('id');
       if (error) throw error;
       if (!data || data.length === 0) {
         // 0 rows, no error: either the session expired after mount
         // (trips_update_creator RLS fails with 0 rows, no error; identity
         // is mount-only — currentUserId is set once at mount and
-        // fetchLobby never re-resolves it) or the row could not be written
-        // for another reason. Re-read the trip row (id only) as an oracle
-        // (PR #65 pattern) and split by the live session: the oracle query
+        // fetchLobby never re-resolves it), the status guard rejected a
+        // trip that left matching/locked, or the row could not be written
+        // for another reason. Re-read the trip row (id, status) as an
+        // oracle (PR #65 pattern): its status identifies a status change,
+        // and the live session splits the rest. The oracle query
         // succeeding proves the network works, so a live-session read is
         // meaningful here (PR #52 rule — never a bare session check in a
         // catch, since getSessionUser() returns null on any error).
         const oracle = await db
           .from('trips')
-          .select('id')
+          .select('id, status')
           .eq('id', routeId)
           .maybeSingle();
         const liveUser = await getSessionUser();
-        if (
-          classifyMeetupPointZeroRows({
-            oracleReadFailed: !!oracle.error,
-            oracleRowExists: !oracle.error && !!oracle.data,
-            liveSessionUserId: liveUser?.id ?? null,
-            mountUserId: currentUserId,
-          }) === 'session'
-        ) {
+        const outcome = classifyMeetupPointZeroRows({
+          oracleReadFailed: !!oracle.error,
+          oracleRowExists: !oracle.error && !!oracle.data,
+          oracleStatus:
+            !oracle.error && oracle.data
+              ? asText((oracle.data as { status?: unknown }).status)
+              : null,
+          liveSessionUserId: liveUser?.id ?? null,
+          mountUserId: currentUserId,
+        });
+        if (outcome === 'status') {
+          setMeetupMsg(
+            'حالة الرحلة اتغيرت، فمش هينفع تغيّر نقطة التجمع دلوقتي.',
+          );
+          await fetchLobby(false);
+          return;
+        }
+        if (outcome === 'session') {
           setMeetupMsg(
             'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
           );
