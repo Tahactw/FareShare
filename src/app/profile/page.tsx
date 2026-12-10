@@ -8,7 +8,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { uploadVerificationFile } from "@/lib/upload";
-import { getAuth, getDb, getSessionUser, resolveSignedInUserId } from "@/lib/backend";
+import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 
 type ProfileRow = {
   id: string;
@@ -189,11 +189,13 @@ export default function ProfilePage() {
       const db = getDb();
       // Round 17: session first — a signed-in user with a cleared or stale
       // localStorage id used to be shown the "sign in first" screen.
-      const storedUserId = await resolveSignedInUserId();
+      // Session-strict: no localStorage fallback — a stale stored id must
+      // never resurrect an expired session (same pattern as /trips/mine + meetup).
+      const liveUserId = await getLiveSessionUserId();
 
       if (!db) {
         if (!active) return;
-        const previewUserId = storedUserId ?? "preview-user";
+        const previewUserId = liveUserId ?? "preview-user";
         setPreview(true);
         setUserId(previewUserId);
         setProfile({ ...previewProfile, id: previewUserId });
@@ -201,14 +203,14 @@ export default function ProfilePage() {
         return;
       }
 
-      if (!storedUserId) {
+      if (!liveUserId) {
         if (!active) return;
         setNeedsAuth(true);
         setLoading(false);
         return;
       }
 
-      setUserId(storedUserId);
+      setUserId(liveUserId);
 
       try {
         const storedEmail = window.localStorage.getItem("fareshare_user_email");
@@ -228,7 +230,7 @@ export default function ProfilePage() {
         const { data, error } = await db
           .from("user_profiles")
           .select("*")
-          .eq("user_id", storedUserId)
+          .eq("user_id", liveUserId)
           .maybeSingle();
 
         if (error) throw error;
@@ -244,7 +246,7 @@ export default function ProfilePage() {
         const submissionResponse = await db
           .from("verification_submissions")
           .select("id,status,rejection_reason,expires_at,created_at")
-          .eq("user_id", storedUserId)
+          .eq("user_id", liveUserId)
           .eq("submission_type", "student_id")
           .order("created_at", { ascending: false })
           .limit(1);
@@ -278,7 +280,7 @@ export default function ProfilePage() {
         const blocksResponse = await db
           .from("user_blocks")
           .select("blocked_id,created_at")
-          .eq("blocker_id", storedUserId)
+          .eq("blocker_id", liveUserId)
           .order("created_at", { ascending: false });
 
         if (!active) return;
