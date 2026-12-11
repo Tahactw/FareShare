@@ -646,12 +646,17 @@ export default function ProfilePage() {
 
       if (fileInputRef.current) fileInputRef.current.value = "";
 
+      // storedStatus is the DB-returned status after the flip: the guard
+      // (20261210110000) reverts the flip to OLD when OLD is not
+      // unverified/pending_review/rejected, so a non-pending_review
+      // storedStatus can only be "verified"/"suspended" — the old wording
+      // claiming the user was still rejected was false in every case it
+      // could fire. The request itself IS recorded, so one honest wording
+      // covers both.
       setUploadSuccess(
         !db
           ? "الفلو اتجرب بنجاح في وضع المعاينة؛ مفيش ملف اترفع أو طلب حقيقي اتسجل."
-          : storedStatus === "pending_review"
-            ? "طلب التوثيق اتسجل وهنراجعه. هتلاقي الحالة هنا أول ما تتغيّر."
-            : "طلب التوثيق الجديد اتسجل وهنراجعه. حالتك لسه مرفوضة لحد ما يتراجع الطلب الجديد.",
+          : "طلب التوثيق اتسجل وهنراجعه. هتلاقي الحالة هنا أول ما تتغيّر.",
       );
     } catch (caughtError: unknown) {
       const err = caughtError as { code?: unknown; message?: unknown } | null;
