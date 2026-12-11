@@ -31,6 +31,7 @@ This file is the single source of truth shared by Remy (leader, «القائد �
 | Item | Owner | Branch/PR | Status |
 |---|---|---|---|
 | Review/merge Dash PRs + coordination + own direct fixes | Remy | main (direct) | continuous |
+| FEATURE — PWA install experience (Taha 2026-12-11 08:59 «وضبطه بأجمد طريقة حاجة محترفة»): «ثبّت التطبيق» card on guest landing + signed-in home, iOS Safari instruction sheet, القائمة menu entry, manifest theme fix, minimal network-first service worker | Remy | main (direct) | IN PROGRESS 2026-12-11 (chat session; Gemini-designed) |
 | Dash onboarding | Dash | — | UNBLOCKED 2026-12-10 ~07:09 — Bedrock key + Gemini cookie + GitHub token all received and verified |
 | Dash PR #1: summary settlement race guards (handlePaid double-insert + status guards in handlePaid/handleReceived) | Dash | dash/round22-settlement-guards → PR #1 | MERGED by Remy 2026-12-10 (audit + tsc + build clean; live verification at merge) — files were: src/app/trips/[id]/summary/page.tsx |
 | Guard trigger silently reverts pending_review flips (student/driver status can never become pending_review; pending UX dead; re-upload invites duplicates) | Dash | dash/guard-pending-review | MERGED by Remy 2026-12-10 (audit + tsc + build clean; migration 20261210080000; live SDK probe after deploy) |
