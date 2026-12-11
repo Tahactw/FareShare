@@ -410,27 +410,34 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       (profile?.student_status && profile.student_status !== "verified"))
   ) {
     const rejected = profile?.student_status === "rejected";
+    // A suspended student can't lift the suspension by re-uploading an ID:
+    // the profile shows no upload form, and the DB guard excludes suspended.
+    const suspended = profile?.student_status === "suspended";
     return (
       <div className="flex min-h-[70svh] items-center px-5 py-8">
         <section className="fs-pop-in w-full rounded-[2rem] border border-[#2F3F44] bg-[#1A2326] p-7 text-center shadow-sm">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[rgba(255,150,5,0.14)] text-4xl">
-            {noProfile ? "📝" : rejected ? "⚠️" : "⏳"}
+            {noProfile ? "📝" : rejected ? "⚠️" : suspended ? "⛔" : "⏳"}
           </div>
           <h1 className="mt-5 text-2xl font-black text-[#F2F6F7]">
             {noProfile
               ? "كمّل بياناتك الأول"
               : rejected
                 ? "طلب التفعيل اترفض"
-                : "حسابك بانتظار التفعيل"}
+                : suspended
+                  ? "حسابك موقوف حاليًا"
+                  : "حسابك بانتظار التفعيل"}
           </h1>
           <p className="mt-3 text-sm leading-7 text-[#9BAEB3]">
             {noProfile
               ? "لسه ما كمّلتش بياناتك وصورة بطاقة الجامعة. كمّل التسجيل عشان نراجع حسابك ونفعّله، وبعدها هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
               : rejected
                 ? "صورة بطاقة الجامعة ماتقبلتش. ارفع صورة أوضح من حسابك وهنراجعها تاني."
-                : profile?.student_status === "pending_review"
-                  ? "استلمنا بياناتك وصورة بطاقة الجامعة، وبنراجعها دلوقتي. أول ما حسابك يتفعّل هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
-                  : "ارفع صورة بطاقة الجامعة من حسابك عشان نراجعها ونفعّل حسابك."}
+                : suspended
+                  ? "حسابك موقوف حاليًا، فمش هتقدر تدوّر على رحلات أو تنضم لمجموعات دلوقتي."
+                  : profile?.student_status === "pending_review"
+                    ? "استلمنا بياناتك وصورة بطاقة الجامعة، وبنراجعها دلوقتي. أول ما حسابك يتفعّل هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
+                    : "ارفع صورة بطاقة الجامعة من حسابك عشان نراجعها ونفعّل حسابك."}
           </p>
           <Link
             href={noProfile ? "/onboarding" : "/profile"}
@@ -438,7 +445,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           >
             {noProfile
               ? "كمّل التسجيل"
-              : rejected || profile?.student_status !== "pending_review"
+              : rejected || (!suspended && profile?.student_status !== "pending_review")
                 ? "ارفع صورة البطاقة"
                 : "شوف حالة حسابك"}
           </Link>
