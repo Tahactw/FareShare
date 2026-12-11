@@ -25,6 +25,7 @@ import {
   ShieldCheck,
   UserPlus,
   X,
+  XCircle,
 } from "lucide-react";
 import { loadBackend, loadPush } from "@/lib/backend-lazy";
 import { useUserRole } from "@/lib/useUserRole";
@@ -49,6 +50,7 @@ const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
   rejected: { Icon: BellOff, color: "#F87171" },
   admin_transfer: { Icon: Crown, color: "#FF9605" },
   left: { Icon: LogOut, color: "#9BAEB3" },
+  trip_cancelled: { Icon: XCircle, color: "#F87171" },
   new_student: { Icon: UserPlus, color: "#FFB03A" },
 };
 

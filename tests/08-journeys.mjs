@@ -353,13 +353,25 @@ async function journeyB(track) {
     !riderRejoin.error &&
     (await readTrip(drv, offerId))?.seats_available === 2, brief(riderRejoin.error));
 
-  // Live DB behavior (verified 2026-12-11, ahead of repo migrations at
-  // HEAD, which still transfer admin): a driver leaving a driver_carpool
-  // cancels the whole trip instead of leaving a driverless carpool with
-  // a rider as admin. REPO/LIVE DRIFT: the migration carrying
-  // cancelled_driver_left (+ reserve p_seats guard, advisory locks) is
-  // not on main yet — coordinator must land it or a fresh DB regresses.
+  // A second active rider, so the driver-cancel below must notify
+  // EVERY cancelled rider, not just one.
+  const rider2 = await mk(track, "j-rider2", { gender: "male", verify: true });
+  const rider2Join = await reserve(rider2, offerId);
+  await sleep();
+  check("B: second rider joins the offer (seats 2->1)",
+    !rider2Join.error &&
+    (await readTrip(drv, offerId))?.seats_available === 1,
+    brief(rider2Join.error));
+
+  // A driver leaving a driver_carpool cancels the whole trip instead of
+  // leaving a driverless carpool with a rider as admin
+  // (20261211124500). Migration 20261211130000 additionally notifies
+  // each cancelled rider (inbox + push, type trip_cancelled) and stops
+  // the participant-left trigger from sending the departing driver a
+  // spurious 'left' per cancelled rider.
   const riderNoticeIdsBefore = new Set((await inboxOf(rider)).map((n) => n.id));
+  const rider2NoticeIdsBefore = new Set((await inboxOf(rider2)).map((n) => n.id));
+  const driverNoticeIdsBefore = new Set((await inboxOf(drv)).map((n) => n.id));
   const driverLeave = await leave(drv, offerId);
   await sleep();
   const afterDriver = await readTrip(rider, offerId);
@@ -386,16 +398,33 @@ async function journeyB(track) {
   check("B: rider gets no admin_transfer on driver cancel",
     !newRiderNotices.some((n) => n.type === "admin_transfer"),
     newRiderNotices.map((n) => n.type).join(","));
-  // KNOWN GAP: the cancelled rider gets no inbox/push cancellation
-  // notification at all (only the system chat message); the participant-
-  // left trigger instead notifies the departing driver. Smallest fix is
-  // an additive trigger/migration notifying cancelled riders — flagged
-  // for the coordinator, not redefined here to avoid clashing with the
-  // batch that owns live leave_trip. Flip this check when fixed.
-  check("B: KNOWN GAP cancelled rider receives no cancellation notification",
-    !newRiderNotices.some((n) =>
-      /cancel/i.test(n.type ?? "") || String(n.body ?? "").includes("اتلغى")),
-    newRiderNotices.map((n) => n.type).join(","));
+  // Fixed by 20261211130000: the cancelled rider gets exactly one
+  // inbox (+push, same notify_push call) cancellation notification —
+  // Arabic, unread, deep-linking to /trips/mine/ (not the dead lobby).
+  const cancelNotices = newRiderNotices.filter((n) =>
+    n.type === "trip_cancelled" && n.trip_id === offerId);
+  check("B: cancelled rider receives trip_cancelled notification",
+    cancelNotices.length === 1 &&
+    cancelNotices[0].is_read === false &&
+    cancelNotices[0].url === "/trips/mine/" &&
+    String(cancelNotices[0].title ?? "").includes("اتلغى") &&
+    String(cancelNotices[0].body ?? "").includes("اتلغى"),
+    newRiderNotices.map((n) => `${n.type}:${n.url}`).join(","));
+  // ...and the departing driver gets nothing new: no spurious 'left'
+  // per cancelled rider, and no trip_cancelled addressed to himself.
+  const newDriverNotices = (await inboxOf(drv))
+    .filter((n) => !driverNoticeIdsBefore.has(n.id));
+  const newRider2Notices = (await inboxOf(rider2))
+    .filter((n) => !rider2NoticeIdsBefore.has(n.id));
+  check("B: second cancelled rider also receives trip_cancelled",
+    newRider2Notices.filter((n) =>
+      n.type === "trip_cancelled" && n.trip_id === offerId &&
+      n.url === "/trips/mine/").length === 1,
+    newRider2Notices.map((n) => `${n.type}:${n.url}`).join(","));
+  check("B: departing driver gets no spurious left/cancel notification",
+    !newDriverNotices.some((n) =>
+      n.type === "left" || n.type === "trip_cancelled"),
+    newDriverNotices.map((n) => n.type).join(","));
   const riderAfterCancel = await leave(rider, offerId);
   check("B: rider leave after driver cancel raises trip_not_open",
     /trip_not_open/.test(riderAfterCancel.error?.message ?? ""),
