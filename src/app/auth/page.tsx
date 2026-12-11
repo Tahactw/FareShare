@@ -2,16 +2,14 @@
 
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import AuthClient from "./AuthClient";
 
 function AuthPageInner() {
   const searchParams = useSearchParams();
   const mode = searchParams.get("mode");
   const redirect = searchParams.get("redirect");
-  const redirectTo =
-    redirect && redirect.startsWith("/") && !redirect.startsWith("//")
-      ? redirect
-      : null;
+  const redirectTo = safeInternalPath(redirect);
   const errorCode = searchParams.get("error");
   const initialError =
     errorCode === "university_email"

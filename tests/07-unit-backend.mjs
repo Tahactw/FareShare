@@ -6,6 +6,7 @@ import {
   PLATFORM_FEE_RATE,
   UNIVERSITY_EMAIL_DOMAIN,
 } from "../src/lib/backend.ts";
+import { safeInternalPath } from "../src/lib/safe-redirect.ts";
 
 check(
   "UNIVERSITY_EMAIL_DOMAIN is hu.edu.eg",
@@ -251,5 +252,31 @@ check(
     identities: [{ provider: "google", identity_data: {} }],
   }).emailVerified === false,
 );
+
+const redirectCases = [
+  ["allows /home", "/home", "/home"],
+  ["preserves the browse query", "/home?browse=1", "/home?browse=1"],
+  ["allows a nested lobby path", "/trips/abc/lobby", "/trips/abc/lobby"],
+  ["preserves %2F in queries", "/home?next=%2Ftrips", "/home?next=%2Ftrips"],
+  ["preserves hashes", "/home#upcoming", "/home#upcoming"],
+  ["rejects null", null, null],
+  ["rejects undefined", undefined, null],
+  ["rejects an empty string", "", null],
+  ["rejects relative paths", "home", null],
+  ["rejects absolute external URLs", "https://evil.com", null],
+  ["rejects protocol-relative URLs", "//evil.com", null],
+  ["rejects backslashes after the leading slash", "/\\evil.com", null],
+  ["rejects backslash-slash variants", "/\\/evil.com", null],
+  ["rejects tab control characters", "/\t/evil.com", null],
+  ["rejects newline control characters", "/\n/evil.com", null],
+  ["rejects backslashes in paths", "/home\\@evil.com", null],
+  ["rejects javascript URLs", "javascript:alert(1)", null],
+  ["rejects dot-segment protocol-relative", "/..//evil.com", null],
+  ["rejects encoded dot-segment protocol-relative", "/%2e%2e//evil.com", null],
+];
+
+for (const [name, input, expected] of redirectCases) {
+  check(name, safeInternalPath(input) === expected, { input, expected });
+}
 
 process.exit(summary("07-unit-backend") ? 1 : 0);

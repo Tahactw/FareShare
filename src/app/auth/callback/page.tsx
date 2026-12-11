@@ -3,15 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { releasePushSubscription } from "@/lib/push";
+import { safeInternalPath } from "@/lib/safe-redirect";
 import {
   getDb,
   getSupabaseClient,
   isUniversityEmail,
 } from "@/lib/backend";
-
-function safeInternalPath(value: string | null): string | null {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
-}
 
 function oauthErrorCode(): string | null {
   const query = new URLSearchParams(window.location.search);
