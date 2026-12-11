@@ -50,9 +50,20 @@ export default function AuthCallbackPage() {
         return;
       }
 
+      // The saved destination (if any) is carried on every early failure
+      // redirect below, so the retry round-trip lands where the user was
+      // headed instead of /home (same pattern as the profileError branch).
+      // Pure read — the key is still consumed (removed) only on success.
+      const savedRedirect = safeInternalPath(
+        window.localStorage.getItem("fareshare_auth_redirect"),
+      );
+      const redirectSuffix = savedRedirect
+        ? `&redirect=${encodeURIComponent(savedRedirect)}`
+        : "";
+
       const callbackError = oauthErrorCode();
       if (callbackError) {
-        router.replace(`/auth?mode=signin&error=${callbackError}`);
+        router.replace(`/auth?mode=signin&error=${callbackError}${redirectSuffix}`);
         return;
       }
 
@@ -80,7 +91,7 @@ export default function AuthCallbackPage() {
       const user = data.session?.user;
       if (!active) return;
       if (!user) {
-        router.replace("/auth?mode=signin&error=google_failed");
+        router.replace(`/auth?mode=signin&error=google_failed${redirectSuffix}`);
         return;
       }
 
@@ -95,7 +106,7 @@ export default function AuthCallbackPage() {
         } catch {
           // Storage cleanup is best-effort; the session is already gone.
         }
-        router.replace("/auth?mode=signin&error=university_email");
+        router.replace(`/auth?mode=signin&error=university_email${redirectSuffix}`);
         return;
       }
 
