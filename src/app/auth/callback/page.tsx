@@ -5,10 +5,8 @@ import { useRouter } from "next/navigation";
 import {
   getDb,
   getSupabaseClient,
-  googleProfileFromUser,
   isUniversityEmail,
 } from "@/lib/backend";
-import { importGoogleAvatar } from "@/lib/upload";
 
 function safeInternalPath(value: string | null): string | null {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
@@ -150,30 +148,16 @@ export default function AuthCallbackPage() {
       if (!profile) {
         // New Google account (or a password account that never finished):
         // faculty/gender/student-ID + manual activation still happen in
-        // onboarding. Name/photo are read there from Google metadata.
+        // onboarding. Name is read there from Google metadata; the profile
+        // photo is optional and only ever added by the student.
         router.replace("/onboarding");
         return;
       }
 
       // Existing profile (including an account first created with a
       // password and now linked by the same university email): never make
-      // a duplicate and never overwrite a photo the student chose. Only
-      // fill an empty avatar from Google, best-effort.
-      if (!profile.avatar_key) {
-        const googleProfile = googleProfileFromUser(user);
-        const avatarKey = await importGoogleAvatar(
-          googleProfile.avatarUrl,
-          user.id,
-        );
-        if (avatarKey && active) {
-          await db
-            .from("user_profiles")
-            .update({ avatar_key: avatarKey })
-            .eq("user_id", user.id)
-            .is("avatar_key", null)
-            .select("user_id");
-        }
-      }
+      // a duplicate. Profile photo is the student's choice — never import
+      // one from Google (university accounts have none anyway).
 
       if (active) router.replace(intendedRedirect ?? "/home");
     }

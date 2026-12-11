@@ -984,7 +984,7 @@ function classifyUnblockZeroRows(args: {
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={avatarBusy}
-              aria-label="غيّر صورة البروفايل"
+              aria-label={avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
               className="tap relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-2xl font-extrabold text-[#FFB03A] disabled:opacity-60"
             >
               {avatarUrl ? (
@@ -994,7 +994,7 @@ function classifyUnblockZeroRows(args: {
                 displayName.trim().charAt(0) || "ف"
               )}
               <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[10px] font-bold text-white">
-                {avatarBusy ? "..." : "غيّر الصورة"}
+                {avatarBusy ? "..." : avatarUrl ? "غيّر الصورة" : "حط صورة"}
               </span>
             </button>
             <input

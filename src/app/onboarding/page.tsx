@@ -16,7 +16,6 @@ import {
 } from "@/lib/backend";
 import {
   deleteVerificationFile,
-  importGoogleAvatar,
   uploadVerificationFile,
 } from "@/lib/upload";
 
@@ -95,8 +94,6 @@ export default function OnboardingPage() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateProfile, setDuplicateProfile] = useState(false);
-  const [googleAvatarUrl, setGoogleAvatarUrl] = useState<string | null>(null);
-  const [googleAvatarKey, setGoogleAvatarKey] = useState<string | null>(null);
   const [googleEmailVerified, setGoogleEmailVerified] = useState(false);
 
   useEffect(() => {
@@ -150,17 +147,6 @@ export default function OnboardingPage() {
         );
       }
       setGoogleEmailVerified(googleProfile.emailVerified);
-      if (googleProfile.avatarUrl && accountUser.id) {
-        setGoogleAvatarUrl(googleProfile.avatarUrl);
-        // Re-host now so the profile insert can reference our private
-        // bucket key. Failure is silent: the student can add a photo later
-        // from the profile page, and ID onboarding must not be blocked.
-        void importGoogleAvatar(googleProfile.avatarUrl, accountUser.id).then(
-          (key) => {
-            if (active && key) setGoogleAvatarKey(key);
-          },
-        );
-      }
     }
 
     void checkAuth();
@@ -344,7 +330,6 @@ export default function OnboardingPage() {
         gender,
         university_email: userEmail.trim().toLowerCase(),
         campus_id: campus.id,
-        ...(googleAvatarKey ? { avatar_key: googleAvatarKey } : {}),
       });
 
       if (insertError) {
@@ -542,27 +527,14 @@ export default function OnboardingPage() {
         </div>
       ) : null}
 
-      {(googleAvatarUrl || googleEmailVerified) && (
-        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4">
-          {googleAvatarUrl ? (
-            // Google-hosted preview only; the stored copy is re-hosted in
-            // our private bucket before the profile references it.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={googleAvatarUrl}
-              alt="صورتك من Google"
-              className="h-14 w-14 rounded-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-          ) : null}
-          <div>
-            <p className="font-bold text-[#F2F6F7]">جبنا اسمك وصورتك من Google</p>
-            <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
-              {googleEmailVerified
-                ? "إيميلك الجامعي متأكد من Google. فاضل كليتك ونوعك وصورة الـ ID للمراجعة."
-                : "فاضل كليتك ونوعك وصورة الـ ID للمراجعة."}
-            </p>
-          </div>
+      {googleEmailVerified && (
+        <div className="mb-5 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4">
+          <p className="font-bold text-[#F2F6F7]">جبنا اسمك من Google</p>
+          <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
+            إيميلك الجامعي متأكد من Google. فاضل كليتك ونوعك وصورة الـ ID
+            للمراجعة. صورة البروفايل اختيارية، تقدر تحطها بنفسك بعدين لو
+            حبيت.
+          </p>
         </div>
       )}
 

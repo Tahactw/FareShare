@@ -181,9 +181,11 @@ export function isUniversityEmail(email: string | null | undefined): boolean {
   return Boolean(email?.trim().toLowerCase().endsWith(`@${UNIVERSITY_EMAIL_DOMAIN}`));
 }
 
+// Taha (2026-12-11): university Google accounts have no photo, and the
+// profile photo is the student's free choice — we only take name + email
+// from Google, never a photo.
 export type GoogleProfileInfo = {
   fullName: string | null;
-  avatarUrl: string | null;
   emailVerified: boolean;
 };
 
@@ -192,8 +194,6 @@ type AuthMetadata = {
   full_name?: string | null;
   given_name?: string | null;
   family_name?: string | null;
-  avatar_url?: string | null;
-  picture?: string | null;
   email_verified?: boolean | string | null;
 };
 
@@ -224,16 +224,9 @@ export function googleProfileFromUser(user: unknown): GoogleProfileInfo {
     candidate?.name ??
     joinedName
   )?.trim() || null;
-  const avatarUrl = (
-    metadata.avatar_url ??
-    metadata.picture ??
-    googleIdentity.avatar_url ??
-    googleIdentity.picture
-  )?.trim() || null;
   const verified = metadata.email_verified ?? googleIdentity.email_verified;
   return {
     fullName,
-    avatarUrl,
     emailVerified: verified === true || verified === "true",
   };
 }
@@ -349,7 +342,6 @@ export type SessionUser = {
   id: string;
   email?: string | null;
   name?: string | null;
-  avatarUrl?: string | null;
   emailVerified?: boolean;
 };
 
@@ -382,7 +374,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       id: user.id,
       email: user.email ?? null,
       name: googleProfile.fullName,
-      avatarUrl: googleProfile.avatarUrl,
       emailVerified: googleProfile.emailVerified,
     };
   } catch {
