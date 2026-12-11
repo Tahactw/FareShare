@@ -432,7 +432,19 @@ export default function AdminVerificationsPage() {
       setItems((current) => current.filter((row) => row.id !== item.id));
       setNotice(
         alreadyReviewed
-          ? "الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة."
+          ? // Name the RECORDED decision: the old notice never said whether
+            // it was an approval or a rejection, so an admin who clicked
+            // "reject" (and typed a new reason) on a request recorded as
+            // approved walked away believing the rejection landed while the
+            // user was in fact verified. A freshly typed rejection reason is
+            // never saved here (the update matched 0 rows), so say that too.
+            `الطلب ده اتراجع قبل كده واتسجّل ${
+              effectiveDecision === "approved" ? "كمقبول" : "كمرفوض"
+            }${
+              decision === "rejected"
+                ? "، وسبب الرفض اللي كتبته ما اتحفظش"
+                : ""
+            }. حدّث الصفحة عشان تشوف آخر حالة.`
           : effectiveDecision === "approved"
             ? shouldVerifyDriver
               ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا."
