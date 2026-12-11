@@ -1,13 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
-  env: {
-    NEXT_PUBLIC_AMPLIFY_BACKEND_URL: process.env.AMPLIFY_BACKEND_URL ?? "",
-    NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY:
-      process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? "",
-  },
+  // Cloudflare Pages static hosting (migration 2026-12-11).
+  output: "export",
+  trailingSlash: true,
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

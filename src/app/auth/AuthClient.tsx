@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getAuth, isBackendConfigured } from "@/lib/backend";
@@ -21,12 +21,40 @@ export default function AuthClient({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState(false);
+
+  // Password-recovery link lands here with #...&type=recovery and a
+  // recovery session (Supabase). Show the set-new-password form.
+  useEffect(() => {
+    if (window.location.hash.includes("type=recovery")) setRecovery(true);
+  }, []);
   const configured = isBackendConfigured();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setNotice(null);
+    if (recovery) {
+      const auth = getAuth();
+      if (!auth) { setError("حصلت مشكلة في الاتصال بالخادم. جرّب تاني."); return; }
+      if (password !== confirmPassword) {
+        setError("كلمة السر وتأكيدها مش زي بعض، راجعهم وحاول تاني.");
+        return;
+      }
+      setBusy(true);
+      try {
+        const { error } = await auth.updatePassword(password);
+        if (error) throw new Error(error.message ?? "update failed");
+        setRecovery(false);
+        setNotice("كلمة السر اتغيّرت ✅ سجّل دخولك بيها دلوقتي.");
+        setMode("signin");
+      } catch (err) {
+        setError(friendlyAuthError(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (mode === "signup" && password !== confirmPassword) {
       setError("كلمة السر وتأكيدها مش زي بعض، راجعهم وحاول تاني.");
       return;
@@ -117,7 +145,7 @@ export default function AuthClient({
 
   return (
     <main className="mx-auto w-full max-w-[430px] px-4 py-8">
-      <h1 className="text-2xl font-bold text-[#F2F6F7]">أهلاً بيك في فير شير</h1>
+      <h1 className="text-2xl font-bold text-[#F2F6F7]">{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">
         سجّل بإيميلك الجامعي (@hu.edu.eg) عشان توصل لشبكة طلبة هليوبوليس
         الموثّقة.
@@ -129,7 +157,7 @@ export default function AuthClient({
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-gray-100 p-1">
+      {!recovery && (<div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-gray-100 p-1">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
@@ -142,10 +170,10 @@ export default function AuthClient({
             {m === "signin" ? "تسجيل الدخول" : "حساب جديد"}
           </button>
         ))}
-      </div>
+      </div>)}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-        {mode === "signup" && (
+        {!recovery && mode === "signup" && (
           <div>
             <label htmlFor="auth-name" className={labelCls}>
               الاسم بالكامل
@@ -160,7 +188,7 @@ export default function AuthClient({
             />
           </div>
         )}
-        <div>
+        {!recovery && (<div>
           <label htmlFor="auth-email" className={labelCls}>
             الإيميل الجامعي
           </label>
@@ -178,7 +206,7 @@ export default function AuthClient({
             لازم الإيميل ينتهي بـ @hu.edu.eg — ده إثبات إنك طالب في جامعة
             هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
           </p>
-        </div>
+        </div>)}
         <div>
           <label htmlFor="auth-password" className={labelCls}>
             كلمة السر
@@ -199,7 +227,7 @@ export default function AuthClient({
               كلمة السر لازم تكون ٨ حروف على الأقل.
             </p>
           )}
-          {mode === "signin" && (
+          {!recovery && mode === "signin" && (
             <button
               type="button"
               onClick={handleForgotPassword}
@@ -209,7 +237,7 @@ export default function AuthClient({
             </button>
           )}
         </div>
-        {mode === "signup" && (
+        {(recovery || mode === "signup") && (
           <div>
             <label htmlFor="auth-confirm" className={labelCls}>
               تأكيد كلمة السر
@@ -248,7 +276,7 @@ export default function AuthClient({
           disabled={busy}
           className="w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50 min-h-[48px]"
         >
-          {busy ? "لحظة…" : mode === "signin" ? "دخول" : "اعمل حساب"}
+          {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 

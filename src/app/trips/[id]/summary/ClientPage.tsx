@@ -1,0 +1,1459 @@
+"use client";
+
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { getDb, getLiveSessionUserId, platformFeeFor } from "@/lib/backend";
+import { resolveTripId } from "@/lib/trip-id";
+
+type TripMode = "driver_carpool" | "rider_split";
+type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
+type SettlementStatus = "pending" | "payer_sent" | "settled" | "disputed" | "waived";
+type Money = number | string | null;
+
+type TripRow = {
+  id: string;
+  creator_id: string;
+  trip_mode: TripMode;
+  destination_label: string | null;
+  departure_window_start: string | null;
+  price_per_seat_egp: Money;
+  estimated_total_fare_egp: Money;
+  actual_total_fare_egp: Money;
+  status: string | null;
+};
+
+type ParticipantRow = {
+  id?: string;
+  user_id: string;
+  seats_reserved: Money;
+  status?: string | null;
+  role?: string | null;
+  boarded_at?: string | null;
+  checked_in_at?: string | null;
+  seats_boarded?: Money;
+  boarded_seats?: Money;
+};
+
+type SettlementRow = {
+  id?: string;
+  trip_id: string;
+  payer_id: string;
+  payee_id: string;
+  gross_amount_egp: Money;
+  platform_fee_egp: Money;
+  net_payee_amount_egp: Money;
+  calculation_breakdown: Record<string, unknown> | null;
+  payment_method: PaymentMethod | null;
+  payer_marked_paid_at: string | null;
+  payee_confirmed_at: string | null;
+  status: SettlementStatus;
+};
+
+type ProfileRow = {
+  id: string;
+  user_id?: string;
+  full_name?: string | null;
+  display_name?: string | null;
+  name?: string | null;
+  instapay_handle?: string | null;
+  wallet_phone?: string | null;
+};
+
+type DbResult<T> = {
+  data: T | null;
+  error: { message: string; code?: string | null } | null;
+};
+
+const CARD = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+// Cash only (Taha, 2026-12-10, option 3): InstaPay/wallet details could
+// never reach the payer under RLS, so the misleading UI is removed.
+const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
+  { id: "cash", label: "كاش" },
+];
+
+type RatingDuplicateOutcome = "duplicate" | "session" | "generic";
+
+function classifyRatingDuplicateOutcome(args: {
+  rowExists: boolean;
+  oracleFailed: boolean;
+  liveId: string | null;
+  mountId: string;
+}): RatingDuplicateOutcome {
+  if (args.oracleFailed) return "generic";
+  if (args.rowExists) return "duplicate";
+  if (args.liveId === null || args.liveId !== args.mountId) return "session";
+  return "generic";
+}
+
+function toNumber(value: unknown): number {
+  const parsed = typeof value === "number" ? value : Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function seatsOf(participant: ParticipantRow): number {
+  return Math.max(0, Math.trunc(toNumber(participant.seats_reserved)));
+}
+
+function money(value: unknown): string {
+  return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(toNumber(value))} ج.م`;
+}
+
+function dateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("ar-EG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function hasBoardingMetadata(participant: ParticipantRow): boolean {
+  return (
+    participant.boarded_at != null ||
+    participant.checked_in_at != null ||
+    participant.seats_boarded != null ||
+    participant.boarded_seats != null ||
+    ["boarded", "completed", "no_show", "cancelled"].includes(participant.status ?? "")
+  );
+}
+
+function totalBoardedSeats(participants: ParticipantRow[]): number {
+  // Round 18: the driver is a participant row too (role 'driver', since R18)
+  // but never a paying rider — their seat must not count as a boarded seat.
+  // Round 20: riders who left (status 'cancelled') never rode — they must
+  // not count either, and must not make the "assume all boarded" fallback
+  // count them.
+  const riders = participants.filter(
+    (participant) =>
+      participant.role !== "driver" &&
+      participant.status !== "cancelled" &&
+      participant.status !== "left",
+  );
+  // Older trips without boarding metadata treat all reserved seats as boarded.
+  const assumeAllBoarded =
+    riders.length > 0 && !riders.some(hasBoardingMetadata);
+
+  return riders.reduce((total, participant) => {
+    const explicitSeats = participant.seats_boarded ?? participant.boarded_seats;
+    if (explicitSeats != null) {
+      return total + Math.max(0, Math.trunc(toNumber(explicitSeats)));
+    }
+    if (
+      assumeAllBoarded ||
+      participant.boarded_at ||
+      participant.checked_in_at ||
+      participant.status === "boarded" ||
+      participant.status === "completed"
+    ) {
+      return total + seatsOf(participant);
+    }
+    return total;
+  }, 0);
+}
+
+function calculateShare(
+  trip: TripRow,
+  participant: ParticipantRow,
+  boardedSeats: number,
+): number {
+  const seats = seatsOf(participant);
+  if (trip.trip_mode === "driver_carpool") {
+    return seats * toNumber(trip.price_per_seat_egp);
+  }
+
+  if (boardedSeats <= 0) return 0;
+  const fare = toNumber(
+    trip.actual_total_fare_egp ?? trip.estimated_total_fare_egp ?? 0,
+  );
+  const rawShare = (fare / boardedSeats) * seats;
+  return Math.round(rawShare / 5) * 5;
+}
+
+function shareBreakdown(
+  trip: TripRow,
+  participant: ParticipantRow,
+  boardedSeats: number,
+): Record<string, unknown> {
+  const seats = seatsOf(participant);
+  if (trip.trip_mode === "driver_carpool") {
+    return {
+      trip_mode: trip.trip_mode,
+      seats_reserved: seats,
+      price_per_seat_egp: toNumber(trip.price_per_seat_egp),
+      formula: "seats_reserved * price_per_seat_egp",
+    };
+  }
+
+  const fare = toNumber(
+    trip.actual_total_fare_egp ?? trip.estimated_total_fare_egp ?? 0,
+  );
+  const rawShare = boardedSeats > 0 ? (fare / boardedSeats) * seats : 0;
+  return {
+    trip_mode: trip.trip_mode,
+    seats_reserved: seats,
+    total_fare_egp: fare,
+    fare_source:
+      trip.actual_total_fare_egp != null ? "actual_total_fare_egp" : "estimated_total_fare_egp",
+    total_boarded_seats: boardedSeats,
+    unrounded_share_egp: rawShare,
+    rounding: "nearest_5_egp",
+    formula: "(total_fare / total_boarded_seats) * seats_reserved, rounded to nearest 5 EGP",
+  };
+}
+
+function requiredData<T>(result: DbResult<T>): T {
+  if (result.error) {
+    const error: Error & { code?: string } = new Error(result.error.message);
+    if (result.error.code != null) error.code = result.error.code;
+    throw error;
+  }
+  if (result.data == null) throw new Error("Empty database response");
+  return result.data;
+}
+
+// Session-strict identity (same pattern as PRs #31/#32/#33/#37/#38): the
+// live session is the only source of truth. A localStorage fallback would
+// resurrect a stale id after the session expires, hiding the guest notice
+// and rendering pay/receive/rate controls for a dead identity (writes fail
+// RLS). A signed-in user with cleared localStorage still resolves via the
+// live session. Preview mode sets "preview-rider" and returns before load().
+
+function createPreview(tripId: string): {
+  trip: TripRow;
+  participants: ParticipantRow[];
+  settlements: SettlementRow[];
+  profiles: ProfileRow[];
+} {
+  const now = new Date();
+  return {
+    trip: {
+      id: tripId,
+      creator_id: "preview-captain",
+      trip_mode: "rider_split",
+      destination_label: "مدينة زويل — البوابة الرئيسية",
+      departure_window_start: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
+      price_per_seat_egp: 75,
+      estimated_total_fare_egp: 240,
+      actual_total_fare_egp: 240,
+      status: "completed",
+    },
+    participants: [
+      {
+        id: "preview-participant-me",
+        user_id: "preview-rider",
+        seats_reserved: 2,
+        status: "boarded",
+        boarded_at: now.toISOString(),
+      },
+      {
+        id: "preview-participant-other",
+        user_id: "preview-rider-other",
+        seats_reserved: 1,
+        status: "boarded",
+        boarded_at: now.toISOString(),
+      },
+    ],
+    settlements: [
+      {
+        id: "preview-settlement-other",
+        trip_id: tripId,
+        payer_id: "preview-rider-other",
+        payee_id: "preview-captain",
+        gross_amount_egp: 80,
+        platform_fee_egp: 8,
+        net_payee_amount_egp: 72,
+        calculation_breakdown: { source: "preview" },
+        payment_method: "instapay",
+        payer_marked_paid_at: now.toISOString(),
+        payee_confirmed_at: null,
+        status: "payer_sent",
+      },
+    ],
+    profiles: [
+      {
+        id: "preview-captain",
+        full_name: "كريم — مستلم الفلوس",
+        instapay_handle: "karim.fareshare@instapay",
+        wallet_phone: "01001234567",
+      },
+      { id: "preview-rider", full_name: "مريم" },
+      { id: "preview-rider-other", full_name: "عمر" },
+    ],
+  };
+}
+
+function settlementStatusLabel(status: SettlementStatus): string {
+  const labels: Record<SettlementStatus, string> = {
+    pending: "مستني الدفع",
+    payer_sent: "الراكب قال إنه دفع",
+    settled: "الاستلام اتأكد",
+    disputed: "فيه مشكلة في الدفع",
+    waived: "المبلغ اتعفى منه",
+  };
+  return labels[status];
+}
+
+function paymentMethodLabel(method: PaymentMethod | null): string {
+  if (method === "instapay") return "InstaPay";
+  if (method === "mobile_wallet") return "محفظة موبايل";
+  if (method === "cash") return "كاش";
+  return "لسه محددش";
+}
+
+function PreviewNotice() {
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+      <strong>وضع المعاينة شغّال:</strong> مفيش اتصال بقاعدة البيانات دلوقتي. بنعرض
+      بيانات تجريبية، وأي دفع أو تأكيد هيتغيّر في الصفحة دي بس ومش هيتبعت للسيرفر.
+    </div>
+  );
+}
+
+export default function TripSummaryPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = resolveTripId(params.id);
+  const db = useMemo(() => getDb(), []);
+
+  const [trip, setTrip] = useState<TripRow | null>(null);
+  const [participants, setParticipants] = useState<ParticipantRow[]>([]);
+  const [settlements, setSettlements] = useState<SettlementRow[]>([]);
+  const [profiles, setProfiles] = useState<Record<string, ProfileRow>>({});
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionPending, setActionPending] = useState<string | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [rating, setRating] = useState(0);
+  const [ratingMessage, setRatingMessage] = useState<string | null>(null);
+  const [existingRating, setExistingRating] = useState<number | null>(null);
+  const [ratingSubmitting, setRatingSubmitting] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!tripId) {
+      setLoadError("رقم المشوار مش موجود في اللينك.");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError(null);
+
+    if (!db) {
+      const preview = createPreview(tripId);
+      setTrip(preview.trip);
+      setParticipants(preview.participants);
+      setSettlements(preview.settlements);
+      setProfiles(
+        Object.fromEntries(preview.profiles.map((profile) => [profile.id, profile])),
+      );
+      setCurrentUserId("preview-rider");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const userId = await getLiveSessionUserId();
+      setCurrentUserId(userId);
+
+      const tripResult = (await db
+        .from("trips")
+        .select("*")
+        .eq("id", tripId)
+        .single()) as DbResult<TripRow>;
+      const loadedTrip = requiredData(tripResult);
+
+      const participantsResult = (await db
+        .from("trip_participants")
+        .select("*")
+        .eq("trip_id", tripId)) as DbResult<ParticipantRow[]>;
+      const loadedParticipants = requiredData(participantsResult);
+
+      const settlementsResult = (await db
+        .from("settlements")
+        .select("*")
+        .eq("trip_id", tripId)
+        .order("created_at", { ascending: false })) as DbResult<SettlementRow[]>;
+      const loadedSettlements = requiredData(settlementsResult);
+
+      // Names resolve via the trip_participants embedded profile join.
+      // Direct user_profiles reads are own-row-only under RLS, so they
+      // return nothing for other users and nameOf() fell back to a raw id
+      // prefix. The trip creator is not a participant row on driver_carpool
+      // trips, so nameOf() falls back to «صاحب الرحلة» for them.
+      const nextProfiles: Record<string, ProfileRow> = {};
+      const namesResult = (await db
+        .from("trip_participants")
+        .select(
+          "user_id, user_profiles(full_name, faculty)",
+        )
+        .eq("trip_id", tripId)) as DbResult<
+        Array<{
+          user_id?: string;
+          user_profiles?:
+            | {
+                full_name?: string | null;
+                faculty?: string | null;
+                instapay_handle?: string | null;
+                wallet_phone?: string | null;
+              }
+            | Array<{
+                full_name?: string | null;
+                faculty?: string | null;
+                instapay_handle?: string | null;
+                wallet_phone?: string | null;
+              }>
+            | null;
+        }>
+      >;
+      for (const row of requiredData(namesResult)) {
+        const prof = Array.isArray(row.user_profiles)
+          ? row.user_profiles[0]
+          : row.user_profiles;
+        if (row.user_id && prof) {
+          nextProfiles[row.user_id] = {
+            id: row.user_id,
+            user_id: row.user_id,
+            full_name: prof.full_name ?? null,
+          };
+        }
+      }
+
+      setTrip(loadedTrip);
+      setParticipants(loadedParticipants);
+      setSettlements(loadedSettlements);
+      setProfiles(nextProfiles);
+
+      if (userId && userId !== loadedTrip.creator_id) {
+        try {
+          const ratingResult = (await db
+            .from("trip_ratings")
+            .select("stars")
+            .eq("trip_id", tripId)
+            .eq("rater_id", userId)) as DbResult<Array<{ stars: number }>>;
+          const existing = ratingResult.data?.[0];
+          if (existing) {
+            setExistingRating(existing.stars);
+            setRating(existing.stars);
+            setRatingMessage(`قيّمت المشوار ده بـ ${existing.stars} من ٥.`);
+          }
+        } catch {
+          // Ratings are best-effort on load; the widget still works without this.
+        }
+      }
+    } catch (caughtError) {
+      const code =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError &&
+        typeof (caughtError as { code?: unknown }).code === "string"
+          ? (caughtError as { code: string }).code
+          : undefined;
+
+      if (code === "PGRST116") {
+        // PGRST116 from the trip .single() means the trip is unreadable to this
+        // caller (guest/non-verified), not a transient failure; the !trip
+        // render's fallback already covers it.
+        return;
+      }
+
+      setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
+    } finally {
+      setLoading(false);
+    }
+  }, [db, tripId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const boardedSeats = useMemo(() => totalBoardedSeats(participants), [participants]);
+  const participantShares = useMemo(
+    () =>
+      trip
+        ? participants
+            .filter(
+              (participant) =>
+                participant.role !== "driver" &&
+                participant.status !== "cancelled" &&
+                participant.status !== "left",
+            )
+            .map((participant) => ({
+              participant,
+              share: calculateShare(trip, participant, boardedSeats),
+            }))
+        : [],
+    [boardedSeats, participants, trip],
+  );
+
+  const payeeId = trip?.creator_id ?? "";
+  const myParticipant = participants.find(
+    (participant) => participant.user_id === currentUserId,
+  );
+  const ownSettlement = settlements.find(
+    (settlement) =>
+      settlement.payer_id === currentUserId && settlement.payee_id === payeeId,
+  );
+  const ownSettlementMethod = ownSettlement?.payment_method ?? null;
+
+  useEffect(() => {
+    if (ownSettlementMethod) setPaymentMethod(ownSettlementMethod);
+  }, [ownSettlementMethod]);
+
+  const isPayee = Boolean(currentUserId && currentUserId === payeeId);
+  const isRider = Boolean(myParticipant && currentUserId) && !isPayee;
+  // Rating is participant-only by RLS (trip_ratings_insert_participant):
+  // the rater must be a participant with status in this set. Gate the
+  // widget on the same rule, otherwise guests get a dead submit button
+  // (submitRating returns silently) and non-participants get a misleading
+  // generic error when RLS rejects the insert.
+  const canRate =
+    isRider &&
+    ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+      myParticipant?.status ?? "",
+    );
+  // Paying is participant-only by RLS (settlements_insert_payer, migration
+  // 20261209203000): the payer must be a participant with status in the same
+  // set. Gate the pay section on the same rule, otherwise a rider who left
+  // the trip ('cancelled' via leave_trip) — or 'no_show' / 'requested' —
+  // sees «ادفع نصيبك» with a working «دفعت» button whose insert RLS always
+  // rejects (WRITE_CONFLICT → futile generic retry). Same pattern as canRate
+  // above (PR #22 / PR #117).
+  const canPay =
+    isRider &&
+    ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+      myParticipant?.status ?? "",
+    );
+  const myShare =
+    trip && myParticipant ? calculateShare(trip, myParticipant, boardedSeats) : 0;
+  const paymentLocked =
+    ownSettlement?.status === "payer_sent" || ownSettlement?.status === "settled";
+
+  function nameOf(userId: string): string {
+    if (userId === currentUserId) return "إنت";
+    if (trip && userId === trip.creator_id) return "صاحب الرحلة";
+    const profile = profiles[userId];
+    return (
+      profile?.full_name ||
+      profile?.display_name ||
+      profile?.name ||
+      `مستخدم ${userId.slice(0, 6)}`
+    );
+  }
+
+  function putSettlement(saved: SettlementRow) {
+    setSettlements((current) => {
+      const index = current.findIndex(
+        (item) =>
+          (saved.id != null && item.id === saved.id) ||
+          (item.trip_id === saved.trip_id &&
+            item.payer_id === saved.payer_id &&
+            item.payee_id === saved.payee_id),
+      );
+      if (index === -1) return [saved, ...current];
+      const next = [...current];
+      next[index] = saved;
+      return next;
+    });
+  }
+
+  async function handlePaid() {
+    if (
+      !trip ||
+      !myParticipant ||
+      !currentUserId ||
+      currentUserId !== myParticipant.user_id ||
+      !payeeId ||
+      currentUserId === payeeId ||
+      paymentLocked ||
+      !canPay
+    ) {
+      return;
+    }
+    if (trip.trip_mode === "rider_split" && boardedSeats <= 0) {
+      setFeedback({
+        type: "error",
+        text: "الحساب لسه مش جاهز لأن مفيش مقاعد اتأكد ركوبها.",
+      });
+      return;
+    }
+
+    // Oracle: re-read the caller's settlement row for this trip (status only).
+    // The (trip_id, payer_id, payee_id) triple is unique per the
+    // settlements_trip_payer_payee_uidx index. Returns the row, or null when no
+    // row is visible under RLS; throws on a read error (via requiredData).
+    const reReadOwnSettlement = async (): Promise<Pick<SettlementRow, "status"> | null> => {
+      if (!db) return null;
+      const oracleResult = (await db
+        .from("settlements")
+        .select("status")
+        .eq("trip_id", trip.id)
+        .eq("payer_id", currentUserId)
+        .eq("payee_id", payeeId)
+        .limit(1)) as DbResult<Array<Pick<SettlementRow, "status">>>;
+      const oracleRows = requiredData(oracleResult);
+      return oracleRows[0] ?? null;
+    };
+
+    setActionPending("pay");
+    setFeedback(null);
+    const now = new Date().toISOString();
+    const gross = myShare;
+    const platformFee = platformFeeFor(gross);
+    const calculationBreakdown = {
+      ...shareBreakdown(trip, myParticipant, boardedSeats),
+      gross_amount_egp: gross,
+      platform_fee_egp: platformFee,
+      net_payee_amount_egp: gross - platformFee,
+      calculated_at: now,
+    };
+
+    try {
+      let saved: SettlementRow;
+
+      if (!db) {
+        saved = {
+          id: ownSettlement?.id ?? `preview-settlement-${Date.now()}`,
+          trip_id: trip.id,
+          payer_id: currentUserId,
+          payee_id: payeeId,
+          gross_amount_egp: gross,
+          platform_fee_egp: platformFee,
+          net_payee_amount_egp: gross - platformFee,
+          calculation_breakdown: calculationBreakdown,
+          payment_method: paymentMethod,
+          payer_marked_paid_at: now,
+          payee_confirmed_at: ownSettlement?.payee_confirmed_at ?? null,
+          status: "payer_sent",
+        };
+      } else if (ownSettlement) {
+        // Round 22: the update used to match by id only, so a stale client
+        // could flip an already-settled row back to payer_sent (while
+        // payee_confirmed_at stayed set). Guard on status like the earnings
+        // confirm (R15) and verify a row actually changed.
+        const update = {
+          payment_method: paymentMethod,
+          payer_marked_paid_at: now,
+          status: "payer_sent",
+        };
+        let result: DbResult<Array<Pick<SettlementRow, "id">>>;
+        if (ownSettlement.id) {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("id", ownSettlement.id)
+            .eq("status", "pending")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
+        } else {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("trip_id", trip.id)
+            .eq("payer_id", currentUserId)
+            .eq("payee_id", payeeId)
+            .eq("status", "pending")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
+        }
+        const updatedRows = requiredData(result);
+        if (updatedRows.length === 0) {
+          // صفر صفوف بلا خطأ قد يعني تغيّر الحالة، أو فشل RLS USING بعد
+          // انتهاء الجلسة/تبديل الحساب (current_auth_user_id() يصبح NULL أو
+          // ليس الـpayer). الصف لا يُحذف والمستخدم هو الـpayer، فاختفاؤه يثبت
+          // فقدان الوصول؛ ولو بقي pending فهذا المتبقي غير المتوقع عمليًا،
+          // لذلك نبقى محايدين من غير فحص للجلسة هنا.
+          const oracle = await reReadOwnSettlement();
+          await load();
+          setFeedback({
+            type: "error",
+            text:
+              oracle === null
+                ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
+                : oracle.status !== "pending"
+                  ? "التسوية دي اتغيرت حالتها قبل ما يتسجل الدفع. حدّثنا الصفحة بأحدث حالة."
+                  : "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
+          });
+          return;
+        }
+        const refreshedResult = (await db
+          .from("settlements")
+          .select("*")
+          .eq("id", updatedRows[0].id)
+          .single()) as DbResult<SettlementRow>;
+        saved = requiredData(refreshedResult);
+      } else {
+        // Round 22: no unique constraint on (trip_id, payer_id, payee_id),
+        // and actionPending only guards one tab — a second tab/device
+        // clicking «دفعت» at the same time inserted a duplicate settlement
+        // row and earnings double-counted it. Re-check right before the
+        // insert; if a row already exists, refresh instead of duplicating.
+        const existingResult = (await db
+          .from("settlements")
+          .select("id,status")
+          .eq("trip_id", trip.id)
+          .eq("payer_id", currentUserId)
+          .eq("payee_id", payeeId)
+          .limit(1)) as DbResult<Array<Pick<SettlementRow, "id" | "status">>>;
+        const existingRows = requiredData(existingResult);
+        if (existingRows.length > 0) {
+          await load();
+          setFeedback({
+            type: "error",
+            text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
+          });
+          return;
+        }
+        const result = (await db
+          .from("settlements")
+          .insert({
+            trip_id: trip.id,
+            payer_id: currentUserId,
+            payee_id: payeeId,
+            gross_amount_egp: gross,
+            platform_fee_egp: platformFee,
+            net_payee_amount_egp: gross - platformFee,
+            calculation_breakdown: calculationBreakdown,
+            payment_method: paymentMethod,
+            payer_marked_paid_at: now,
+            payee_confirmed_at: null,
+            status: "payer_sent",
+          })
+          .select("*")
+          .single()) as DbResult<SettlementRow>;
+        saved = requiredData(result);
+      }
+
+      putSettlement(saved);
+      setFeedback({
+        type: "success",
+        text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
+      });
+    } catch (caughtError) {
+      // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
+      // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
+      // والرسالة — نفس النمط المعتمد في profile وvehicles (PRs رقم 24/25/26).
+      const code =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError &&
+        typeof (caughtError as { code?: unknown }).code === "string"
+          ? (caughtError as { code: string }).code
+          : undefined;
+      const message =
+        caughtError instanceof Error
+          ? caughtError.message
+          : String(caughtError ?? "");
+      if (
+        code === "23505" ||
+        code === "WRITE_CONFLICT" ||
+        /duplicate|unique|conflict/i.test(message)
+      ) {
+        // WRITE_CONFLICT قد يكون رفض RLS وليس تكرارًا: WITH CHECK في
+        // settlements_insert_payer يفشل عند انتهاء الجلسة حتى بلا صف، وفحص
+        // ما قبل الإدخال لا يراه تحت RLS. نقرأ الصف أولًا؛ وجوده يؤكد التكرار،
+        // وغيابه يفصل بالجلسة الحية بعدما أثبتت القراءة عمل الشبكة، وفشل
+        // القراءة يبقى محايدًا.
+        let oracle: Pick<SettlementRow, "status"> | null | undefined;
+        try {
+          oracle = await reReadOwnSettlement();
+        } catch {
+          oracle = undefined;
+        }
+        await load();
+        if (oracle) {
+          setFeedback({
+            type: "error",
+            text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
+          });
+        } else if (oracle === null) {
+          const liveId = await getLiveSessionUserId();
+          if (liveId === null || liveId !== currentUserId) {
+            setFeedback({
+              type: "error",
+              text: "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            });
+          } else {
+            // الجلسة حية والصف مش موجود: الخروج من المشوار في تاب تاني هو
+            // السبب التالت (نمط PR #117 للتقييم في نفس الملف) — leave_trip
+            // بيقلب صف المشارك لـ'cancelled'، وسياسة إدخال التسوية بتطلب
+            // status من مجموعة canPay، فالـinsert بيفشل RLS وبييجي
+            // WRITE_CONFLICT. صف المشارك نفسه لسه قابل للقراءة من اللي خرج
+            // (سياسة القراءة user_id = current_auth_user_id())، فبنقراه
+            // كـoracle: حالة برّه المجموعة معناها إن إعادة المحاولة مستحيلة.
+            // على فشل القراءة بنفضل على العامة.
+            let leftTrip = false;
+            // db غير null هنا (مسار الـinsert بس هو اللي بيوصل للـcatch ده)،
+            // بس TypeScript مش شايف التضييق فبنحرس صراحة.
+            if (db) {
+              try {
+                const partResult = (await db
+                  .from("trip_participants")
+                  .select("status")
+                  .eq("trip_id", trip.id)
+                  .eq("user_id", currentUserId)
+                  .maybeSingle()) as DbResult<{ status: string | null } | null>;
+                const partStatus = partResult.data?.status ?? null;
+                leftTrip =
+                  partResult.error === null &&
+                  partStatus !== null &&
+                  !["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+                    partStatus,
+                  );
+              } catch {
+                leftTrip = false;
+              }
+            }
+            if (leftTrip) {
+              await load();
+              setFeedback({
+                type: "error",
+                text: "الدفع متاح للمشاركين في المشوار بس.",
+              });
+            } else {
+              setFeedback({
+                type: "error",
+                text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
+              });
+            }
+          }
+        } else {
+          setFeedback({
+            type: "error",
+            text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
+          });
+        }
+      } else {
+        setFeedback({
+          type: "error",
+          text: "الدفع ما اتسجّلش. اتأكد من النت وجرب تاني.",
+        });
+      }
+    } finally {
+      setActionPending(null);
+    }
+  }
+
+  async function submitRating() {
+    if (
+      !db ||
+      !trip ||
+      !currentUserId ||
+      rating === 0 ||
+      existingRating !== null
+    ) {
+      return;
+    }
+    setRatingSubmitting(true);
+    setRatingMessage(null);
+    try {
+      const result = (await db
+        .from("trip_ratings")
+        .insert({
+          trip_id: trip.id,
+          rater_id: currentUserId,
+          ratee_id: trip.creator_id,
+          stars: rating,
+        })
+        .select("stars")
+        .single()) as DbResult<{ stars: number }>;
+      requiredData(result);
+      setExistingRating(rating);
+      setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
+    } catch (caughtError) {
+      // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
+      // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
+      // والرسالة — نفس النمط المعتمد في handlePaid (PR #27) في نفس الملف.
+      const code =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError &&
+        typeof (caughtError as { code?: unknown }).code === "string"
+          ? (caughtError as { code: string }).code
+          : undefined;
+      const message = (
+        caughtError instanceof Error
+          ? caughtError.message
+          : typeof caughtError === "object" &&
+              caughtError !== null &&
+              "message" in caughtError
+            ? String(
+                (caughtError as { message?: unknown }).message ?? "",
+              )
+            : String(caughtError ?? "")
+      ).toLowerCase();
+      if (
+        code === "23505" ||
+        code === "WRITE_CONFLICT" ||
+        /duplicate|unique|conflict/i.test(message)
+      ) {
+        // WRITE_CONFLICT ممكن يكون RLS بسبب انتهاء الجلسة أو تغيير الحساب
+        // أو الخروج من المشوار، مش تقييم مكرر — فبنقرأ صف التقييم كـoracle
+        // الأول قبل ما ندّعي إنه اتسجّل قبل كده (نمط PR #56).
+        let rowExists = false;
+        let oracleFailed = false;
+        try {
+          const oracleResult = (await db
+            .from("trip_ratings")
+            .select("stars")
+            .eq("trip_id", trip.id)
+            .eq("rater_id", currentUserId)) as DbResult<
+            Array<{ stars: number }>
+          >;
+          if (oracleResult.error !== null) {
+            oracleFailed = true;
+          } else {
+            rowExists = (oracleResult.data?.length ?? 0) > 0;
+          }
+        } catch {
+          oracleFailed = true;
+        }
+
+        // الجلسة الحية بتتقرأ بس بعد round-trip ناجح للـoracle من غير صف
+        // (قاعدة PR #52) — وعلى عكس الفرع القديم، load() مش بتتنادى هنا:
+        // على انتهاء الجلسة load() بتقلب currentUserId لـnull فـcanRate
+        // بيبقى false ورسالة التقييم بتختفي من الشاشة.
+        let liveId: string | null = null;
+        if (!oracleFailed && !rowExists) {
+          liveId = await getLiveSessionUserId();
+        }
+
+        const outcome = classifyRatingDuplicateOutcome({
+          rowExists,
+          oracleFailed,
+          liveId,
+          mountId: currentUserId,
+        });
+        switch (outcome) {
+          case "duplicate":
+            await load();
+            setRatingMessage("انت قيّمت المشوار ده قبل كده.");
+            break;
+          case "session":
+            setRatingMessage(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+            break;
+          case "generic": {
+            // الخروج من المشوار هو السبب التالت اللي التعليق فوق سمّاه:
+            // leave_trip بيقلب صف المشارك لـ'cancelled'، وسياسة إدخال
+            // التقييم بتطلب status من مجموعة canRate — فالتقييم بيفشل RLS
+            // وبييجي WRITE_CONFLICT، والـoracle بتاع التقييم مش بيلاقي صف.
+            // صف المشارك نفسه لسه قابل للقراءة من اللي خرج (سياسة القراءة
+            // user_id = current_auth_user_id())، فبنقراه كـoracle: حالة
+            // برّه مجموعة canRate معناها إن إعادة المحاولة مستحيلة، فبنعرض
+            // رسالة الأهلية الموجودة في الملف وبنحدّث الحالة بـload().
+            // الـoracle ده بيشتغل بس لما oracle التقييم نجح (liveId
+            // اتقرأ والجلسة حية) — على فشل الشبكة بنفضل على العامة.
+            let leftTrip = false;
+            if (!oracleFailed) {
+              try {
+                const partResult = (await db
+                  .from("trip_participants")
+                  .select("status")
+                  .eq("trip_id", trip.id)
+                  .eq("user_id", currentUserId)
+                  .maybeSingle()) as DbResult<{ status: string | null } | null>;
+                const partStatus = partResult.data?.status ?? null;
+                leftTrip =
+                  partResult.error === null &&
+                  partStatus !== null &&
+                  !["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+                    partStatus,
+                  );
+              } catch {
+                leftTrip = false;
+              }
+            }
+            if (leftTrip) {
+              await load();
+              setRatingMessage("التقييم متاح للمشاركين في المشوار بس.");
+            } else {
+              setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+            }
+            break;
+          }
+        }
+      } else {
+        setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+      }
+    } finally {
+      setRatingSubmitting(false);
+    }
+  }
+
+  async function handleReceived(settlement: SettlementRow) {
+    if (
+      !currentUserId ||
+      currentUserId !== settlement.payee_id ||
+      settlement.status === "settled"
+    ) {
+      return;
+    }
+
+    const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
+    setActionPending(pendingKey);
+    setFeedback(null);
+    const now = new Date().toISOString();
+
+    try {
+      let saved: SettlementRow;
+      if (!db) {
+        saved = {
+          ...settlement,
+          payee_confirmed_at: now,
+          status: "settled",
+        };
+      } else {
+        // Round 22: the confirm used to match by id only, so confirming an
+        // already-settled row (second tab, or confirmed from /driver/earnings)
+        // silently "succeeded", and a disputed/waived row could flip to
+        // settled. Same status guard + 0-row check as the earnings confirm
+        // (R15).
+        const update = { payee_confirmed_at: now, status: "settled" };
+        let result: DbResult<Array<Pick<SettlementRow, "id">>>;
+        if (settlement.id) {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("id", settlement.id)
+            .eq("status", "payer_sent")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
+        } else {
+          result = (await db
+            .from("settlements")
+            .update(update)
+            .eq("trip_id", settlement.trip_id)
+            .eq("payer_id", settlement.payer_id)
+            .eq("payee_id", settlement.payee_id)
+            .eq("status", "payer_sent")
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
+        }
+        const updatedRows = requiredData(result);
+        if (updatedRows.length === 0) {
+          // 0 rows, no error: the update matched nothing. That happens
+          // both when the settlement was genuinely confirmed / changed
+          // status (second tab, or confirmed from /driver/earnings) AND
+          // when the RLS USING clause failed — session expired / account
+          // switched, so current_auth_user_id() is NULL / not the payee.
+          // The old message always claimed "already confirmed", which
+          // lies in the second case. Re-read the row (status only) as
+          // the oracle: a visible status change proves the first case;
+          // an unreadable row proves the caller lost RLS access
+          // (settlements are never deleted); a still-payer_sent row is
+          // the unreachable-in-practice remainder, so stay neutral.
+          // No session check here (getSessionUser() returns null on any
+          // error, incl. network — it would misclassify network failures
+          // as session expiry). A re-read failure throws into the catch
+          // below, which shows the honest generic retry message.
+          let reReadResult: DbResult<Array<Pick<SettlementRow, "status">>>;
+          if (settlement.id) {
+            reReadResult = (await db
+              .from("settlements")
+              .select("status")
+              .eq("id", settlement.id)) as DbResult<
+              Array<Pick<SettlementRow, "status">>
+            >;
+          } else {
+            reReadResult = (await db
+              .from("settlements")
+              .select("status")
+              .eq("trip_id", settlement.trip_id)
+              .eq("payer_id", settlement.payer_id)
+              .eq("payee_id", settlement.payee_id)) as DbResult<
+              Array<Pick<SettlementRow, "status">>
+            >;
+          }
+          const reReadRows = requiredData(reReadResult);
+          const feedbackText =
+            reReadRows.length === 0
+              ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
+              : reReadRows[0]?.status !== "payer_sent"
+                ? "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة."
+                : "مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.";
+          await load();
+          setFeedback({
+            type: "error",
+            text: feedbackText,
+          });
+          return;
+        }
+        saved = {
+          ...settlement,
+          payee_confirmed_at: now,
+          status: "settled",
+        };
+      }
+
+      putSettlement(saved);
+      setFeedback({
+        type: "success",
+        text: "تمام، تأكد الاستلام والتسوية دي اتقفلت.",
+      });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "تأكيد الاستلام ما اتسجّلش. جرّب كمان مرة.",
+      });
+    } finally {
+      setActionPending(null);
+    }
+  }
+
+  if (loading && !trip) {
+    return (
+      <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
+        <div className="mx-auto max-w-3xl space-y-4 py-8">
+          {!db && <PreviewNotice />}
+          <div className={`${CARD} text-center`}>
+            <p className="font-bold">بنجهّز ملخص المشوار والحساب…</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!trip) {
+    return (
+      <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
+        <div className="mx-auto max-w-3xl space-y-4 py-8">
+          {!db && <PreviewNotice />}
+          <div className={`${CARD} space-y-4 text-center`}>
+            <p>{loadError ?? "ملخص المشوار ده مش متاح."}</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded-xl bg-slate-900 px-5 py-2.5 font-bold text-white"
+            >
+              جرّب تاني
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main dir="rtl" className="min-h-screen bg-slate-50 text-slate-950">
+      <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
+        {!db && <PreviewNotice />}
+
+        <header>
+          <Link
+            href={`/trips/${tripId}/lobby`}
+            className="text-sm font-bold text-emerald-700 hover:underline"
+          >
+            → رجوع للمشوار
+          </Link>
+          <h1 className="mt-3 text-2xl font-black sm:text-3xl">حساب المشوار</h1>
+          <p className="mt-1 text-sm leading-6 text-slate-600">
+            {trip.destination_label || "من غير وجهة محددة"} — كل واحد يعرف عليه كام،
+            والدفع واستلامه متسجّلين في مكان واحد.
+          </p>
+        </header>
+
+        {loadError && (
+          <div className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+            {loadError}
+          </div>
+        )}
+
+        {feedback && (
+          <div
+            role="status"
+            className={`rounded-2xl px-4 py-3 text-sm font-medium ${
+              feedback.type === "success"
+                ? "bg-emerald-50 text-emerald-800"
+                : "bg-rose-50 text-rose-800"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        <section className={CARD}>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="text-sm text-slate-500">نوع الحساب</p>
+              <h2 className="mt-1 text-lg font-black">
+                {trip.trip_mode === "driver_carpool"
+                  ? "مقاعد مع كابتن"
+                  : "مشوار تقاسم"}
+              </h2>
+            </div>
+            <div className="text-left">
+              <p className="text-xs text-slate-500">معاد الخروج</p>
+              <p className="mt-1 text-sm font-bold">{dateTime(trip.departure_window_start)}</p>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-950">
+            {trip.trip_mode === "driver_carpool" ? (
+              <>
+                حساب كل راكب = عدد المقاعد المحجوزة ×{" "}
+                <strong>{money(trip.price_per_seat_egp)}</strong> للمقعد.
+              </>
+            ) : (
+              <>
+                دي مجموعة تقاسم: اتجمعتوا في اللوبي، اتكلمتوا، واخترتوا نقطة
+                التجمع مع بعض. ترتيب المواصلات والحساب بينكم بيتم بينكم بره
+                التطبيق.
+              </>
+            )}
+          </div>
+
+          <div className="mt-5 divide-y divide-slate-100">
+            {participantShares.length === 0 ? (
+              <p className="py-4 text-sm text-slate-500">مفيش ركّاب ظاهرين في الملخص ده.</p>
+            ) : (
+              participantShares.map(({ participant, share }) => (
+                <div
+                  key={participant.id ?? participant.user_id}
+                  className="flex items-center justify-between gap-3 py-4"
+                >
+                  <div>
+                    <p className="font-bold">
+                      {nameOf(participant.user_id)}
+                      {participant.user_id === currentUserId && (
+                        <span className="mr-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
+                          حسابك
+                        </span>
+                      )}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {seatsOf(participant)} مقعد
+                      {participant.user_id === trip.creator_id ? " • منظّم المشوار" : ""}
+                    </p>
+                  </div>
+                  {trip.trip_mode === "driver_carpool" ? (
+                    <p className="whitespace-nowrap text-lg font-black">{money(share)}</p>
+                  ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+
+        {!currentUserId && (
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">
+            بنعرض الملخص للقراءة بس لأننا مش قادرين نحدّد حسابك. سجّل دخول وافتح الصفحة
+            تاني عشان تقدر تسجّل الدفع أو تؤكد الاستلام.
+          </section>
+        )}
+
+        {trip.trip_mode === "driver_carpool" && canPay && (
+          <section className={CARD}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-black">ادفع نصيبك</h2>
+                <p className="mt-1 text-sm text-slate-500">المستلم: {nameOf(payeeId)}</p>
+              </div>
+              <p className="text-2xl font-black text-emerald-700">{money(myShare)}</p>
+            </div>
+
+            <fieldset className="mt-5">
+              <legend className="mb-3 text-sm font-bold">اختار طريقة الدفع</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {PAYMENT_METHODS.map((method) => (
+                  <button
+                    key={method.id}
+                    type="button"
+                    aria-pressed={paymentMethod === method.id}
+                    disabled={paymentLocked || actionPending !== null}
+                    onClick={() => setPaymentMethod(method.id)}
+                    className={`rounded-2xl border px-3 py-3 text-sm font-bold transition disabled:opacity-50 ${
+                      paymentMethod === method.id
+                        ? "border-emerald-600 bg-emerald-600 text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    {method.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-4 space-y-3">
+              {paymentMethod === "cash" && (
+                <p className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+                  ادفع المبلغ كاش لمستلم الفلوس، وبعد ما تخلّص دوس «دفعت».
+                </p>
+              )}
+
+            </div>
+
+            <div className="mt-5">
+              {ownSettlement?.status === "settled" ? (
+                <p className="rounded-2xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">
+                  الفلوس اتأكد استلامها والحساب اتقفل ✓
+                </p>
+              ) : ownSettlement?.status === "payer_sent" ? (
+                <p className="rounded-2xl bg-blue-50 p-4 text-center text-sm font-bold text-blue-800">
+                  تسجيل الدفع تم — مستني تأكيد الاستلام.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handlePaid()}
+                  disabled={actionPending !== null}
+                  className="w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {actionPending === "pay" ? "ثواني، بنسجّل…" : "دفعت"}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {trip.trip_mode === "driver_carpool" && isPayee && (
+          <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950">
+            <h2 className="font-black">إنت مستلم فلوس المشوار</h2>
+            <p className="mt-1">
+              راجع كل عملية تحت، ودوس «استلمت» بس بعد ما تتأكد إن المبلغ وصلك فعلًا.
+            </p>
+          </section>
+        )}
+
+        {trip.trip_mode === "driver_carpool" && (
+        <section className={CARD}>
+          <h2 className="text-xl font-black">المدفوعات والتسويات</h2>
+          <div className="mt-4 space-y-3">
+            {settlements.length === 0 ? (
+              <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
+                لسه مفيش مدفوعات اتسجّلت للمشوار ده.
+              </p>
+            ) : (
+              settlements.map((settlement) => {
+                const key =
+                  settlement.id ??
+                  `${settlement.payer_id}-${settlement.payee_id}-${settlement.status}`;
+                const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
+                // الزر يظهر فقط بعد تسجيل الدفع: pending يعني الدافع لسه ما دفعش، وdisputed فيها مشكلة؛ وفحص 0-row في handleReceived يفضل شبكة أمان.
+                const canConfirm =
+                  currentUserId === settlement.payee_id &&
+                  settlement.status === "payer_sent";
+
+                return (
+                  <article key={key} className="rounded-2xl border border-slate-200 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold">
+                          {nameOf(settlement.payer_id)} يدفع إلى{" "}
+                          {nameOf(settlement.payee_id)}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {paymentMethodLabel(settlement.payment_method)} •{" "}
+                          {settlementStatusLabel(settlement.status)}
+                        </p>
+                      </div>
+                      <p className="text-lg font-black">{money(settlement.gross_amount_egp)}</p>
+                    </div>
+
+                    <dl className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                      <div>
+                        <dt className="inline">صافي المستلم: </dt>
+                        <dd className="inline font-bold text-slate-700">
+                          {money(settlement.net_payee_amount_egp)}
+                        </dd>
+                      </div>
+                      {toNumber(settlement.platform_fee_egp) > 0 && (
+                        <div>
+                          <dt className="inline">رسوم المنصة: </dt>
+                          <dd className="inline">{money(settlement.platform_fee_egp)}</dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt className="inline">تسجيل الدفع: </dt>
+                        <dd className="inline">{dateTime(settlement.payer_marked_paid_at)}</dd>
+                      </div>
+                      <div>
+                        <dt className="inline">تأكيد الاستلام: </dt>
+                        <dd className="inline">{dateTime(settlement.payee_confirmed_at)}</dd>
+                      </div>
+                    </dl>
+
+                    {canConfirm && (
+                      <button
+                        type="button"
+                        onClick={() => void handleReceived(settlement)}
+                        disabled={actionPending !== null}
+                        className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
+                      >
+                        {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
+                      </button>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </section>
+        )}
+
+        <section className={CARD}>
+          <h2 className="text-xl font-black">قيّم المشوار</h2>
+          <p className="mt-1 text-sm text-slate-500">التجربة كانت عاملة إيه معاك؟</p>
+          {isPayee ? (
+            <p className="mt-4 text-center text-sm font-bold text-slate-500">
+              دي رحلتك — الركّاب بيقيّموك من نفس الشاشة دي بعد المشوار.
+            </p>
+          ) : canRate ? (
+            <>
+          <div dir="ltr" className="mt-4 flex justify-center gap-1">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                aria-label={`${star} من ٥ نجوم`}
+                aria-pressed={rating === star}
+                disabled={existingRating !== null}
+                onClick={() => {
+                  setRating(star);
+                  setRatingMessage(null);
+                }}
+                className={`p-1 text-4xl leading-none transition hover:scale-110 ${
+                  star <= rating ? "text-amber-400" : "text-slate-300"
+                }`}
+              >
+                ★
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={rating === 0 || existingRating !== null || ratingSubmitting}
+            onClick={() => {
+              if (!db) {
+                setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح في المعاينة.`);
+                return;
+              }
+              void submitRating();
+            }}
+            className="mx-auto mt-4 block rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+          >
+            {existingRating !== null
+              ? "اتقيّم"
+              : ratingSubmitting
+                ? "بنسجّل…"
+                : "سجّل تقييمي"}
+          </button>
+          {ratingMessage && (
+            <p role="status" className="mt-3 text-center text-sm font-bold text-emerald-700">
+              {ratingMessage}
+            </p>
+          )}
+            </>
+          ) : (
+            <p className="mt-4 text-center text-sm font-bold text-slate-500">
+              التقييم متاح للمشاركين في المشوار بس.
+            </p>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

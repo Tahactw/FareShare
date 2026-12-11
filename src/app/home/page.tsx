@@ -1,10 +1,18 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import HomeClient from "./HomeClient";
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ browse?: string }>;
-}) {
-  const { browse } = await searchParams;
-  return <HomeClient browse={browse === "1"} />;
+function HomePageInner() {
+  const searchParams = useSearchParams();
+  return <HomeClient browse={searchParams.get("browse") === "1"} />;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomePageInner />
+    </Suspense>
+  );
 }

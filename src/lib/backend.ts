@@ -1,13 +1,9 @@
-import { createClient } from "@aws-amplifygen3/backend-client-js";
-import type { PostgrestClient } from "@aws-amplifygen3/postgrest-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_AMPLIFY_BACKEND_URL?.trim();
-const PUBLISHABLE_KEY =
-  process.env.NEXT_PUBLIC_AMPLIFY_BACKEND_PUBLISHABLE_KEY?.trim();
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
-type BackendClient = ReturnType<typeof createClient>;
-
-let backendClient: BackendClient | null = null;
+let supabaseClient: SupabaseClient | null = null;
 let initializationFailed = false;
 
 export type Gender = "male" | "female" | "unspecified";
@@ -173,79 +169,78 @@ export interface VerificationSubmission {
 }
 
 export function isBackendConfigured(): boolean {
-  return Boolean(BACKEND_URL && PUBLISHABLE_KEY);
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
-function getBackendClient(): BackendClient | null {
-  if (!BACKEND_URL || !PUBLISHABLE_KEY || initializationFailed) {
-    return null;
-  }
-
-  if (backendClient) {
-    return backendClient;
-  }
-
+export function getSupabaseClient(): SupabaseClient | null {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || initializationFailed) return null;
+  if (supabaseClient) return supabaseClient;
   try {
-    // Round 13: keep the session in a first-party cookie on the app's host
-    // (instead of localStorage) so the Next.js route handlers can validate it
-    // server-side via createServerAuth (@aws-amplifygen3/auth-js/server).
-    // One-time effect: sessions stored in localStorage are not picked up, so
-    // signed-in users sign in once again after this deploy.
-    backendClient = createClient(BACKEND_URL, PUBLISHABLE_KEY, {
-      auth: { sessionStore: "cookie" },
-    });
-    return backendClient;
+    supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    return supabaseClient;
   } catch {
     initializationFailed = true;
     return null;
   }
 }
 
-export function getDb(): PostgrestClient | null {
-  const client = getBackendClient();
-
-  if (!client) {
-    return null;
-  }
-
-  const candidate = client as unknown as {
-    db?: PostgrestClient;
-    postgrest?: PostgrestClient;
-    rest?: PostgrestClient;
-  };
-
-  const db = candidate.postgrest ?? candidate.db ?? candidate.rest;
-
-  if (db) {
-    return db;
-  }
-
-  if (
-    typeof (client as unknown as { from?: unknown }).from === "function"
-  ) {
-    return client as unknown as PostgrestClient;
-  }
-
-  return null;
+// Supabase client itself is the PostgREST client (.from/.rpc), same shape
+// the Amplify backend client exposed — callers unchanged.
+export function getDb(): SupabaseClient | null {
+  return getSupabaseClient();
 }
 
 export interface AuthClientShape {
   signIn: { email: (args: { email: string; password: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
   signUp: { email: (args: { email: string; password: string; name: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
   signOut: () => Promise<unknown>;
-  getSession: () => Promise<{ data: { session?: { user?: { id?: string } } } | null }>;
+  getSession: () => Promise<{ data: { session?: { user?: { id?: string } } | null } | null }>;
+  requestPasswordReset: (args: { email: string; redirectTo: string }) => Promise<{ error: { message?: string } | null }>;
+  updatePassword: (password: string) => Promise<{ error: { message?: string } | null }>;
 }
 
-// IMPORTANT: use the BackendClient's built-in auth, NOT the standalone
-// @aws-amplifygen3/auth-js createAuthClient. Only createClient(url, key)
-// attaches the branch publishable key to auth requests; the standalone
-// client sends no apikey and the gateway rejects sign-in/sign-up with
-// "No apikey was sent" (bug found by Taha on his phone, 2026-12-09).
+// Better-Auth-shaped wrapper over Supabase Auth so AuthClient/onboarding/
+// profile call sites stay unchanged. Confirm-email must be OFF in the
+// Supabase dashboard (manual student-ID activation is the trust gate).
 export function getAuth(): AuthClientShape | null {
-  const client = getBackendClient() as unknown as {
-    auth?: AuthClientShape;
-  } | null;
-  return client?.auth ?? null;
+  const client = getSupabaseClient();
+  if (!client) return null;
+  return {
+    signIn: {
+      email: async ({ email, password }) => {
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        return { data, error };
+      },
+    },
+    signUp: {
+      email: async ({ email, password, name }) => {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: { data: { name } },
+        });
+        return { data, error };
+      },
+    },
+    signOut: () => client.auth.signOut(),
+    getSession: async () => {
+      const { data } = await client.auth.getSession();
+      return { data };
+    },
+    requestPasswordReset: async ({ email, redirectTo }) => {
+      const absolute = redirectTo.startsWith("http")
+        ? redirectTo
+        : `${window.location.origin}${redirectTo}`;
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: absolute,
+      });
+      return { error };
+    },
+    updatePassword: async (password) => {
+      const { error } = await client.auth.updateUser({ password });
+      return { error };
+    },
+  };
 }
 
 export type SessionUser = {
@@ -270,15 +265,15 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const result = (await auth?.getSession()) as unknown as {
       data?: {
         session?: {
-          user?: { id?: string; email?: string | null; name?: string | null } | null;
+          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null } } | null;
         } | null;
-        user?: { id?: string; email?: string | null; name?: string | null } | null;
+        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null } } | null;
       } | null;
     } | null;
     const user =
       result?.data?.session?.user ?? result?.data?.user ?? null;
     if (!user?.id) return null;
-    return { id: user.id, email: user.email ?? null, name: user.name ?? null };
+    return { id: user.id, email: user.email ?? null, name: user.name ?? user.user_metadata?.name ?? null };
   } catch {
     return null;
   }
