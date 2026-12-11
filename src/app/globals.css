@@ -75,8 +75,8 @@ a {
 :root {
   /* Legacy names (kept working) */
   --fs-primary: #0B63E5;
-  --fs-secondary: #0D9488;
-  --fs-success: #0D9488;
+  --fs-secondary: #14B8A6;
+  --fs-success: #14B8A6; /* was #0D9488: 4.27:1 on surface, failed AA */
   --fs-warning: #D97706;
   --fs-danger: #DC2626;
   --fs-text: #F2F6F7;
@@ -205,7 +205,7 @@ body { background: var(--fs-bg); color: var(--fs-text); }
     color: var(--fs-navy);
   }
   .fs-search-input input::placeholder {
-    color: var(--fs-text-subtle);
+    color: #82989F;
   }
 }
 
@@ -327,7 +327,7 @@ body { background: var(--fs-bg); color: var(--fs-text); }
 .border-green-100, .border-amber-200, .border-red-200, .border-sky-200, .border-blue-200,
 .border-\[\#BBF7D0\], .border-\[\#FECACA\], .border-\[\#FED7AA\] { border-color: var(--fs-border); }
 input, textarea, select { color-scheme: dark; }
-::placeholder { color: #7E939A; opacity: 1; }
+::placeholder { color: #82989F; opacity: 1; } /* was #7E939A: 4.28:1 on surface-alt */
 
 /* ——— Taha's Main Button, dark variant (centre nav «الرئيسية») ——— */
 .fs-mainbtn {
@@ -571,4 +571,22 @@ body {
   .fs-ink-f1 { opacity: 1; }
   .fs-ink-btn, .fs-ink-squiggle path { transition: none; }
   .fs-ink-primary:hover .fs-ink-arrow { animation: none; }
+}
+
+/* ——— Keyboard focus (a11y audit 2026-12-11) ———
+   .fs-mainbtn / .fs-ink-btn set outline:none in unlayered rules above,
+   which beat the global :focus-visible outline and left keyboard users
+   with NO visible focus on the logo, centre nav button and landing CTAs.
+   Inputs likewise used outline-none + border-color only. These rules are
+   last + unlayered so they win; pointer/touch visuals are unchanged
+   (:focus-visible does not fire for taps). */
+.fs-mainbtn:focus-visible,
+.fs-ink-btn:focus-visible {
+  outline: 3px solid rgba(255, 176, 58, 0.85);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+:is(input, textarea, select):focus-visible {
+  outline: 3px solid rgba(255, 176, 58, 0.55);
+  outline-offset: 1px;
 }

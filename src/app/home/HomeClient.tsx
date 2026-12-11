@@ -415,7 +415,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     // the profile shows no upload form, and the DB guard excludes suspended.
     const suspended = profile?.student_status === "suspended";
     return (
-      <div className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
+      <main className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
         <section className="fs-pop-in w-full rounded-[2rem] border border-[#2F3F44] bg-[#1A2326] p-7 text-center shadow-sm">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[rgba(255,150,5,0.14)] text-4xl">
             {noProfile ? "📝" : rejected ? "⚠️" : suspended ? "⛔" : "⏳"}
@@ -454,12 +454,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         {/* Install card on every home state (Taha 2026-12-11 screenshot:
             pending-activation home had no install card). */}
         <InstallCard variant="home" />
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
+    <main className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
       {browse ? (
         <section className="flex items-center justify-between">
           <Link
@@ -852,6 +852,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         ) : null}
         </section>
       ) : null}
-    </div>
+    </main>
   );
 }

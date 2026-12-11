@@ -1,0 +1,29 @@
+# Cloudflare Pages headers (perf/a11y/SEO audit 2026-12-11).
+# Hashed build assets are immutable — cache them for a year so repeat
+# visits never revalidate JS/CSS/fonts chunk by chunk.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The service worker and manifest must always revalidate, or students
+# can be stuck on an old SW / stale install metadata.
+/sw.js
+  Cache-Control: no-cache, must-revalidate
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+  Content-Type: application/manifest+json; charset=utf-8
+
+# Icons/lottie are unversioned filenames: a day of fresh cache plus a
+# week of stale-while-revalidate (the SW also SWRs these).
+/icons/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/lottie/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Baseline hardening that cannot break Supabase/OAuth/push. No CSP here:
+# a static export has inline Next bootstrap scripts, so an enforced CSP
+# needs its own tested rollout (report-only first) — deliberately skipped.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
