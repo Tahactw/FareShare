@@ -1679,3 +1679,6 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — CREDIT BURN guard follow-up merged, migration applied, suite 03 25/25
 - Rating-average failure was a test bug (guard already forced 5.00); gmail email failure was trigger-order masking (silent revert before domain guard). Migration 20261211123000 applied live: university_email update now raises 23514 (domain/must-match-account), own email normalized. Split-lobby host seats from intent. Suite 03 re-run live: 25/25, cleanup zero residue.
+
+### 2026-12-11 — CREDIT BURN wave2B rooms security + bundle merged, migration applied
+- Departure-rooms: verified-vehicle offers/convert, block checks join/offer/convert/reserve, unified advisory-lock contract (one-room/intent races), driver-leave cancels carpool, restricted gates. Migration 20261211124500 applied live (201) after rollback probe suite PASS. Schema bundle regenerated 51/52 migrations, supabase/bundle.mjs verify byte-identical. 2 Kimi calls.
