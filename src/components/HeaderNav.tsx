@@ -35,10 +35,12 @@ const guestItems = [
  * «أرباحي» renders only for verified drivers, «عربيتي» renders for
  * verified drivers and for pending drivers (their application/doc statuses
  * live on /driver/vehicles), and a signed-in user never sees the guest
- * sign-in buttons.
+ * sign-in buttons. Admins (profile.role_flags includes "admin") also get
+ * «مراجعة التوثيقات» — the only in-app link to /admin/verifications on
+ * desktop, since BottomNav is mobile-only (md:hidden).
  */
 export default function HeaderNav() {
-  const { role } = useUserRole();
+  const { role, profile } = useUserRole();
 
   if (role === "loading") {
     return (
@@ -46,7 +48,7 @@ export default function HeaderNav() {
     );
   }
 
-  const items =
+  const baseItems =
     role === "guest"
       ? guestItems
       : role === "driver_verified"
@@ -54,6 +56,16 @@ export default function HeaderNav() {
         : role === "driver_pending"
           ? driverPendingItems
           : riderItems;
+
+  // Admins get the verifications queue link on desktop too: BottomNav
+  // (the only other link to /admin/verifications) is mobile-only
+  // (md:hidden), and /profile shows just an «أدمن» badge. The admin
+  // page re-checks role_flags live and fail-closes to "denied", so a
+  // stale cached flag can only ever show a link, never data.
+  const isAdmin = profile?.role_flags?.includes("admin") ?? false;
+  const items = isAdmin
+    ? [...baseItems, { href: "/admin/verifications", label: "مراجعة التوثيقات" }]
+    : baseItems;
 
   return (
     <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
