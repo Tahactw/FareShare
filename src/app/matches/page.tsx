@@ -666,6 +666,9 @@ function MatchesContent() {
     try {
       const db = getDb();
       const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+      // Host party size from the intent (1..3), same accounting as the
+      // commute/new direct-create path: total 4, host occupies hostSeats.
+      const hostSeats = Math.min(Math.max(Math.round(Number(intent.seats_needed ?? 1)) || 1, 1), 3);
 
       if (!db) {
         const previewTripId = `preview-split-${Date.now()}`;
@@ -682,7 +685,7 @@ function MatchesContent() {
           departure_window_end: intent.departure_window_end,
           max_wait_minutes: intent.max_wait_minutes ?? 15,
           total_seats: 4,
-          seats_available: 3,
+          seats_available: 4 - hostSeats,
           gender_policy: intent.gender_policy ?? 'any',
           price_per_seat_egp: null,
           estimated_total_fare_egp: 200,
@@ -729,7 +732,7 @@ function MatchesContent() {
           departure_window_end: intent.departure_window_end,
           max_wait_minutes: intent.max_wait_minutes ?? 15,
           total_seats: 4,
-          seats_available: 3,
+          seats_available: 4 - hostSeats,
           gender_policy: intent.gender_policy ?? 'any',
           price_per_seat_egp: null,
           estimated_total_fare_egp: null,
@@ -757,7 +760,7 @@ function MatchesContent() {
           user_id: intent.user_id,
           role: 'split_host',
           status: 'confirmed',
-          seats_reserved: 1,
+          seats_reserved: hostSeats,
           dropoff_label: intent.destination_label,
         });
 

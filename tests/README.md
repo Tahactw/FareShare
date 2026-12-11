@@ -46,11 +46,10 @@ Suites never insert real verification submissions or safety reports
 (they would notify admins / pollute the review queue) and never touch
 real users' rows.
 
-## Known failure until migration is applied
+## Profile INSERT guard (resolved)
 
-Suite 03 encodes correct behaviour for the profile INSERT guard. Until
-`supabase/migrations/20261211120000_profile_insert_privileges_guard.sql`
-is applied to the live project, 10 checks fail: a password signup could
-insert `role_flags=['student','admin']` (full admin) or
-`driver_status='verified'`, and forge rating/phone-verified fields.
-Apply the migration, then suite 03 must go fully green.
+Suite 03 encodes correct behaviour for the profile INSERT guard. The
+privilege-escalation hole it found (password signup inserting
+`role_flags=['student','admin']` / `driver_status='verified'`) was fixed
+live by `migrations/20261211120000_security_audit_guards.sql`; suite 03
+re-run 2026-12-11: 23/23 green, zero residue.

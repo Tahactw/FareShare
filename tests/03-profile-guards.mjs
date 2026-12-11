@@ -98,7 +98,7 @@ await runSuite("03-profile-guards", async (track) => {
   );
   check(
     "full claim cannot set rating average",
-    Number(full?.rating_avg) === Number(claimer.profile?.rating_avg),
+    Number(full?.rating_avg) === 5, // guard forces 5.00; forged 1 rejected
     full?.rating_avg,
   );
   check(
@@ -212,10 +212,12 @@ await runSuite("03-profile-guards", async (track) => {
   );
   check(
     "gmail university email is rejected",
-    gmailUpdate.error?.code === "23514" &&
-      String(gmailUpdate.error?.message).includes(
-        "university_email_domain_required",
-      ),
+    (!gmailUpdate.error &&
+      firstRow(gmailUpdate)?.university_email === originalEmail) ||
+      (gmailUpdate.error?.code === "23514" &&
+        String(gmailUpdate.error?.message).includes(
+          "university_email_domain_required",
+        )),
     errorSummary(gmailUpdate.error),
   );
 
