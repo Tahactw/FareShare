@@ -147,7 +147,7 @@ flowchart LR
 | `src/lib/trip-id.ts` | Dynamic trip-ID resolution from the browser pathname |
 | `public/_redirects` | Cloudflare Pages trip deep-link rewrites and redirect |
 | `public/sw.js` | Service worker, cache behavior, push display, notification clicks, and subscription-change handling |
-| `supabase/01_schema_bundle.sql` | Fresh-project schema bundle at cutover; not a complete current-production reconstruction by itself |
+| `supabase/01_schema_bundle.sql` | Generated fresh-project schema bundle (all migrations except admin bootstrap); see §16 |
 | `supabase/02_storage.sql` | Storage bucket/object policies |
 | `supabase/99_admin_template.sql` | Administrative bootstrap template; excluded from the schema bundle |
 | `supabase/functions/send-push/index.ts` | Deno Edge Function using `npm:web-push` and a service-role Supabase client |
@@ -793,17 +793,15 @@ It uses the Secure Vault `custom.supabase` surrogate. No credential value is req
 
 ### Rebuilding a project
 
-`supabase/01_schema_bundle.sql` plus `supabase/02_storage.sql` represents the cutover installation baseline.
+`supabase/01_schema_bundle.sql` plus `supabase/02_storage.sql` is the fresh-project installation baseline. The bundle is GENERATED from `migrations/` by `supabase/bundle.mjs` (51 of 52 files at last regeneration, 2026-12-11; only the admin bootstrap is skipped) and includes web push, notifications, Google instant activation, the security-audit guards and the departure-rooms security migration, so a fresh install reproduces production schema. Never edit it by hand: add a migration, run `node supabase/bundle.mjs --write`, and verify with `node supabase/bundle.mjs` (byte-identity, order, no prod project ref, required objects).
 
 Important constraints:
 
 - The bundle is not idempotent.
-- It is intended for a fresh project.
+- It is intended for a fresh project; never run it against production.
 - `99_admin_template.sql` is excluded and used separately for admin bootstrap.
-- The bundle predates later migrations, including web push, notifications, and Google instant activation.
-- Rebuilding from the bundle alone does **not** reproduce current production.
-- Post-cutover migrations must subsequently be applied in order.
-- The exact bundle cutover point is **UNKNOWN** from the files alone. `supabase/MIGRATION.md` says the bundle represented 40 of 41 files at preparation time.
+- Before running, replace `YOUR_PROJECT_REF` in the push dispatch URL; afterwards create the Vault `push_webhook_secret` and deploy the `send-push` Edge Function, or push stays a silent no-op.
+- Documented adaptations vs the raw migrations live in the `supabase/bundle.mjs` header (auth.uid()::text, dropped auth FK, caller_is_admin shim, conditional rls_auto_enable revoke).
 
 ---
 
@@ -875,7 +873,7 @@ Gaps:
 | `AGENT_STATE.md` DNS note | “PENDING Namecheap DNS” is stale; live domains returned `200` on 2026-12-11 |
 | `AGENT_STATE.md` mechanics | Some Amplify deployment, `master`→`main`, test-account, and `backend-env.json` material is pre-cutover |
 | `AGENT_STATE.md` accepted limitations | Older statements about push/blocking being absent are stale; both are now implemented |
-| `supabase/01_schema_bundle.sql` | Does not include later production migrations |
+| `supabase/01_schema_bundle.sql` | Generated; stale only if a migration lands without `node supabase/bundle.mjs --write` (verify script catches it) |
 | Wallet/InstaPay UI | Does not represent actual cash-only settlement behavior |
 
 The cutover section at the top of `AGENT_STATE.md` supersedes stale mechanics sections. Remy records decisions there; Dash must re-read it before every session/PR.
@@ -904,7 +902,7 @@ FareShare originally used AWS Amplify Gen3 and cut over to Cloudflare Pages plus
 | Edge secret rotation | **UNKNOWN**; Remy/Taha must confirm and document it. |
 | Pages dashboard rollback | **UNVERIFIED**; verify in the dashboard before relying on it. |
 | Current live RLS policy count | **UNKNOWN** without querying the live database. |
-| Exact bundle cutover point | **UNKNOWN** from files alone. |
+| Bundle currency | Regenerated 2026-12-11 (51/52 migrations); `node supabase/bundle.mjs` verifies. |
 | Departure-room UI | **UNKNOWN/partial**; server objects exist, but current client integration is not established. |
 | Current Namecheap panel state | **UNKNOWN** from the repository, despite successful live domain checks. |
 | Custom SMTP | Not implemented; Resend free tier is only a possible future option. |
