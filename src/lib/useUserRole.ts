@@ -78,6 +78,7 @@ let cachedUserId: string | null = null;
 const listeners = new Set<() => void>();
 let loadInFlight: Promise<boolean> | null = null;
 let globalListenersStarted = false;
+let authListenerAttached = false;
 let retryTimer: number | null = null;
 // Bumped by clearToGuest(): an in-flight load that started before a
 // sign-out must not resurrect the signed-in role/profile/hint when its
@@ -168,10 +169,14 @@ async function loadOnce(): Promise<boolean> {
   } catch {
     // Chunk failed to load (offline/flaky): same retry path as a
     // transient session failure; never settle guest on it.
-    if (generation === loadGeneration && sessionHint) scheduleRetry();
+    const fresh = readHints();
+    if (generation === loadGeneration && (sessionHint || fresh.hint || fresh.token)) {
+      scheduleRetry();
+    }
     return false;
   }
   if (generation !== loadGeneration) return false;
+  attachAuthListener(getDb);
   const db = getDb();
 
   const storedUserId = await getLiveSessionUserId();
@@ -316,6 +321,34 @@ function load(): Promise<boolean> {
   return loadInFlight;
 }
 
+type GetDb = Awaited<ReturnType<typeof loadBackend>>["getDb"];
+
+/**
+ * Attach the Supabase auth listener exactly once, whenever the backend
+ * chunk first arrives. Called from startGlobalListeners AND from every
+ * successful loadOnce import, so a failed first chunk load cannot
+ * permanently lose SIGNED_OUT handling (Kimi review 2026-12-11).
+ */
+function attachAuthListener(getDb: GetDb) {
+  if (authListenerAttached) return;
+  const db = getDb();
+  if (!db) return;
+  authListenerAttached = true;
+  db.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+      try {
+        window.localStorage.removeItem("fareshare_user_id");
+      } catch {
+        // Best-effort.
+      }
+      clearToGuest();
+      return;
+    }
+    // INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, …
+    void load();
+  });
+}
+
 function startGlobalListeners() {
   if (globalListenersStarted) return;
   globalListenersStarted = true;
@@ -323,24 +356,10 @@ function startGlobalListeners() {
   // Auth listener attaches once the backend chunk arrives; the window
   // listeners below register synchronously and call load() as before.
   void loadBackend()
-    .then(({ getDb }) => {
-      getDb()?.auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_OUT") {
-          try {
-            window.localStorage.removeItem("fareshare_user_id");
-          } catch {
-            // Best-effort.
-          }
-          clearToGuest();
-          return;
-        }
-        // INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, …
-        void load();
-      });
-    })
+    .then(({ getDb }) => attachAuthListener(getDb))
     .catch(() => {
-      // Backend chunk unavailable; focus/online/storage retries below
-      // still drive load(), which re-attempts the import.
+      // Backend chunk unavailable; load() retries re-attempt the import
+      // and attachAuthListener runs on the first success.
     });
 
   window.addEventListener("focus", () => void load());

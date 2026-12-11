@@ -6,10 +6,6 @@
   "start_url": "/home",
   "scope": "/",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
   "dir": "rtl",
   "lang": "ar",
   "theme_color": "#12181A",
@@ -40,7 +36,7 @@
       "name": "دوّر على رحلة",
       "short_name": "دوّر على رحلة",
       "description": "شوف الرحلات المتاحة من الجامعة",
-      "url": "/home?browse=1",
+      "url": "/home/?browse=1",
       "icons": [
         {
           "src": "/icons/icon-192.png",

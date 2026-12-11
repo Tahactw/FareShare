@@ -7,16 +7,16 @@ export default function Footer() {
         فير شير — منصة مشاوير طلبة جامعة هليوبوليس.
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
-        <Link href="/home" className="font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/home" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
           تصفح الرحلات
         </Link>
-        <Link href="/safety" className="font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/safety" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
           الأمان
         </Link>
-        <Link href="/terms" className="font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/terms" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
           شروط الاستخدام
         </Link>
-        <Link href="/privacy" className="font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/privacy" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
           سياسة الخصوصية
         </Link>
       </div>

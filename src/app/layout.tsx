@@ -44,7 +44,6 @@ export const metadata: Metadata = {
   description: "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
   applicationName: "فير شير",
   manifest: "/manifest.webmanifest",
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "ar_EG",
@@ -90,12 +89,27 @@ export const viewport: Viewport = {
   themeColor: "#12181A",
 };
 
+// The backend chunk now loads after hydration; warming the Supabase
+// connection in parallel shaves the TLS handshake off the first query.
+const supabaseOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" className={`${chewy.variable} ${playpen.variable}`}>
       <body>
+        {supabaseOrigin ? (
+          <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
+        ) : null}
         <MotionProvider>
         {/* Keyboard/screen-reader shortcut past the header into the page.
             Visually hidden until focused; targets the internal scroller

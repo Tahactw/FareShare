@@ -72,12 +72,36 @@ export default function LandingPage() {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": "https://fare-share.me/#organization",
+        name: "فير شير | FareShare",
+        url: "https://fare-share.me/",
+        logo: {
+          "@type": "ImageObject",
+          url: "https://fare-share.me/icons/icon-512.png",
+          width: 512,
+          height: 512,
+        },
+      },
+      {
         "@type": "WebSite",
+        "@id": "https://fare-share.me/#website",
         name: "فير شير | FareShare",
         url: "https://fare-share.me/",
         inLanguage: "ar-EG",
+        publisher: { "@id": "https://fare-share.me/#organization" },
         description:
           "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://fare-share.me/#app",
+        name: "فير شير | FareShare",
+        url: "https://fare-share.me/",
+        applicationCategory: "TravelApplication",
+        operatingSystem: "Any",
+        inLanguage: "ar-EG",
+        publisher: { "@id": "https://fare-share.me/#organization" },
       },
       {
         "@type": "FAQPage",
@@ -94,7 +118,9 @@ export default function LandingPage() {
     <main className="px-5 pb-28 pt-7 md:px-8 md:pb-10">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <section className="relative">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,150,5,0.14)] px-3 py-1.5 text-xs font-bold text-[#FFB03A]">
