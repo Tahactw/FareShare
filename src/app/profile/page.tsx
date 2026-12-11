@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type ProfileRow = {
   id: string;
@@ -185,6 +186,34 @@ export default function ProfilePage() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [profileReloadKey, setProfileReloadKey] = useState(0);
+
+  // Cross-tab sign-out / account switch: clear every private field of
+  // the previous account (profile, email, submission, blocks, edit
+  // form, avatar) immediately, then reload under the live identity.
+  useAuthIdentityInvalidation(() => {
+    setProfile(null);
+    setUserId(null);
+    setSessionEmail(null);
+    setLatestSubmission(null);
+    setBlockedUsers([]);
+    setBlockListError(null);
+    setNeedsAuth(false);
+    setLoadError(null);
+    setEditing(false);
+    setEditFaculty("");
+    setEditPhone("");
+    setEditError(null);
+    setEditSuccess(null);
+    setSelectedFile(null);
+    setUploadError(null);
+    setUploadSuccess(null);
+    setGeneratedObjectKey(null);
+    setAvatarUrl(null);
+    setAvatarError(null);
+    setLoading(true);
+    setProfileReloadKey((key) => key + 1);
+  });
 
   useEffect(() => {
     let active = true;
@@ -338,6 +367,7 @@ export default function ProfilePage() {
         return;
       }
 
+      if (!active) return;
       setUserId(liveUserId);
 
       try {
@@ -465,7 +495,7 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [profileReloadKey]);
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
@@ -736,11 +766,15 @@ export default function ProfilePage() {
     // mounted shell component (BottomNav/HeaderNav role state) re-resolves
     // as guest instead of holding the stale role.
     // Stop this device receiving this account's pushes after sign-out
-    // (must run while the session is alive for RLS; best-effort).
+    // (must run while the session is alive for RLS). Release confirms
+    // + retries internally and falls back to revoking the endpoint;
+    // if even that is unconfirmed, sign-out still proceeds but the
+    // failure is surfaced on /auth instead of swallowed.
+    let pushReleaseConfirmed = false;
     try {
-      await releasePushSubscription();
+      pushReleaseConfirmed = await releasePushSubscription();
     } catch {
-      // Best effort only; sign-out must continue.
+      pushReleaseConfirmed = false;
     }
     try {
       await getAuth()?.signOut();
@@ -751,7 +785,9 @@ export default function ProfilePage() {
     window.localStorage.removeItem("fareshare_user_id");
     window.localStorage.removeItem("fareshare_campus_id");
     window.localStorage.removeItem("fareshare_user_email");
-    window.location.assign("/auth");
+    window.location.assign(
+      pushReleaseConfirmed ? "/auth" : "/auth?error=push_release_failed",
+    );
   }
 
 type UnblockZeroRowOutcome = "already-removed" | "session";

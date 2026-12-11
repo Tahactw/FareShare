@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getSessionUser, TRIP_PUBLIC_COLUMNS } from '@/lib/backend';
 import { getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
+import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import type {
   MeetupPoint,
   Trip,
@@ -277,6 +278,12 @@ export default function TripLobbyPage() {
   const [blockError, setBlockError] = useState<string | null>(null);
 
   const fetchingRef = useRef(false);
+  // Bumped on cross-tab identity change: an in-flight poll/identity
+  // load started for the previous account must not repopulate the
+  // cleared lobby when it resolves.
+  const identityEpochRef = useRef(0);
+  const refetchAfterInFlightRef = useRef(false);
+  const [identityReloadKey, setIdentityReloadKey] = useState(0);
   const mountedRef = useRef(true);
   // Tracks whether a trip ever loaded successfully; fetchLobby's catch cannot read trip state without a stale closure.
   const tripLoadedRef = useRef(false);
@@ -326,7 +333,7 @@ export default function TripLobbyPage() {
     return () => {
       active = false;
     };
-  }, [db]);
+  }, [db, identityReloadKey]);
 
   async function toggleBlock(targetUserId: string) {
     if (
@@ -430,7 +437,15 @@ export default function TripLobbyPage() {
 
   const fetchLobby = useCallback(
     async (showLoading = false) => {
-      if (!db || !routeId || fetchingRef.current) return;
+      if (!db || !routeId) return;
+      if (fetchingRef.current) {
+        // A foreground (identity-change) fetch blocked by an
+        // in-flight poll must not be dropped: the poll's finally
+        // re-runs it under the new epoch.
+        if (showLoading) refetchAfterInFlightRef.current = true;
+        return;
+      }
+      const epoch = identityEpochRef.current;
 
       fetchingRef.current = true;
       if (showLoading) setLoading(true);
@@ -473,7 +488,7 @@ export default function TripLobbyPage() {
           db.rpc('get_trip_members', { p_trip_id: routeId }),
         ]);
 
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || epoch !== identityEpochRef.current) return;
 
         setTrip(nextTrip);
         tripLoadedRef.current = true;
@@ -517,7 +532,7 @@ export default function TripLobbyPage() {
         );
         setError(null);
       } catch (caughtError) {
-        if (mountedRef.current) {
+        if (mountedRef.current && epoch === identityEpochRef.current) {
           const errorObject =
             typeof caughtError === 'object' && caughtError !== null
               ? (caughtError as { code?: unknown; message?: unknown })
@@ -557,7 +572,13 @@ export default function TripLobbyPage() {
         }
       } finally {
         fetchingRef.current = false;
-        if (mountedRef.current) setLoading(false);
+        if (mountedRef.current && epoch === identityEpochRef.current) {
+          setLoading(false);
+        }
+        if (refetchAfterInFlightRef.current && mountedRef.current) {
+          refetchAfterInFlightRef.current = false;
+          void fetchLobby(true);
+        }
       }
     },
     [db, routeId],
@@ -603,6 +624,33 @@ export default function TripLobbyPage() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [fetchLobby, isPreview, routeId]);
+
+  // Cross-tab sign-out / account switch: clear the previous account's
+  // identity, blocks and chat immediately, then re-resolve identity
+  // (identityReloadKey) and refetch under the live session. The 2s
+  // poll keeps running but its pre-change results are epoch-discarded.
+  useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
+    tripLoadedRef.current = false;
+    setCurrentUserId('');
+    setBlockedIds(new Set());
+    setTrip(null);
+    setParticipants([]);
+    setMessages([]);
+    setMeetup(null);
+    setAvatarUrls({});
+    setDraft('');
+    setChatError(null);
+    setJoinError(null);
+    setLeaveArmed(false);
+    setLeaveError(null);
+    setBlockError(null);
+    setMeetupMsg(null);
+    setError(null);
+    setLoading(true);
+    setIdentityReloadKey((key) => key + 1);
+    void fetchLobby(true);
+  });
 
   useEffect(() => {
     const container = chatScrollRef.current;

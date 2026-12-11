@@ -20,7 +20,9 @@ function AuthPageInner() {
         ? "تسجيل Google اتلغى. تقدر تحاول تاني أو تسجّل بالإيميل وكلمة السر."
         : errorCode === "google_failed"
           ? "تسجيل Google ما كمّلش. جرّب تاني، ولو اتكررت سجّل بالإيميل وكلمة السر."
-          : null;
+          : errorCode === "push_release_failed"
+            ? "خرجت من حسابك، بس مش قدرنا نتأكد إن إشعارات الجهاز ده اتفصلت. لو لسه بتوصلك إشعارات من الحساب القديم، اقفل إشعارات الموقع من إعدادات المتصفح."
+            : null;
   return (
     <AuthClient
       initialMode={mode === "signup" ? "signup" : "signin"}

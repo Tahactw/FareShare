@@ -6,6 +6,7 @@ import { Car, Route } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type TripRow = {
   id: string;
@@ -152,6 +153,19 @@ export default function MyTripsPage() {
   const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Cross-tab sign-out / account switch: clear the previous account's
+  // trips immediately, then reload under the live identity.
+  useAuthIdentityInvalidation(() => {
+    setTrips([]);
+    setUserId(null);
+    setIsDriver(false);
+    setNeedsAuth(false);
+    setLoadError(null);
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  });
+
   useEffect(() => {
     let active = true;
 
@@ -184,6 +198,7 @@ export default function MyTripsPage() {
         return;
       }
 
+      if (!active) return;
       setPreview(false);
       setUserId(storedUserId);
 

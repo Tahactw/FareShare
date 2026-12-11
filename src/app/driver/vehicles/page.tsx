@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -18,6 +19,7 @@ import {
   type VerificationSubmission,
 } from "@/lib/backend";
 import { deleteVerificationFile, uploadVerificationFile } from "@/lib/upload";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type VehicleRow = Pick<
   Vehicle,
@@ -199,8 +201,13 @@ export default function DriverVehiclesPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const userId = identity.userId ?? (isPreview ? PREVIEW_USER_ID : null);
+  // Sequence guard: a load started for the previous account must not
+  // commit after a cross-tab identity change cleared the page.
+  const loadSeqRef = useRef(0);
 
   const loadPage = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     setLoading(true);
     setError(null);
     setVehicleLoadFailed(false);
@@ -210,6 +217,7 @@ export default function DriverVehiclesPage() {
     // must reach «محتاجين تسجيل الدخول». A signed-in user with cleared
     // localStorage still resolves via the live session (Round 17 case).
     const sessionUser = await getSessionUser();
+    if (stale()) return;
     const liveUserId = sessionUser?.id ?? null;
     const campusId = window.localStorage.getItem("fareshare_campus_id");
     setIdentity({ userId: liveUserId, campusId });
@@ -259,6 +267,7 @@ export default function DriverVehiclesPage() {
             .maybeSingle(),
         ]);
 
+      if (stale()) return;
       // Apply each successful read independently: discarding a loaded
       // vehicle because submissions/profile failed rendered a false,
       // actionable «no car — add yours» state (one-car constraint then
@@ -284,17 +293,34 @@ export default function DriverVehiclesPage() {
         setError("جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة.");
       }
     } catch (caughtError) {
+      if (stale()) return;
       console.error(caughtError);
       setVehicleLoadFailed(true);
       setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadPage();
   }, [loadPage]);
+
+  // Cross-tab sign-out / account switch: clear the previous driver's
+  // vehicle/submissions/form immediately, then reload as the live user.
+  useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    setIdentity({ userId: null, campusId: null });
+    setVehicle(null);
+    setSubmissions([]);
+    setDriverStatus("");
+    setForm(createEmptyVehicleForm());
+    setShowVehicleForm(false);
+    setError(null);
+    setFeedback(null);
+    setVehicleLoadFailed(false);
+    void loadPage();
+  });
 
   function openVehicleForm() {
     if (vehicle) {

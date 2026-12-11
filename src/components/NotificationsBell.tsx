@@ -82,7 +82,9 @@ function PushTogglePill() {
         ? "مقفولة من المتصفح"
         : state === "ios-needs-install"
           ? "ثبّت التطبيق الأول"
-          : "فعّل التنبيهات";
+          : state === "rebind-failed"
+            ? "التنبيهات مش مربوطة — حاول تاني"
+            : "فعّل التنبيهات";
   const Icon = on ? BellRing : state === "denied" ? BellOff : Bell;
 
   return (
@@ -168,31 +170,105 @@ export default function NotificationsBell() {
   }, []);
 
   // Rebind this browser's existing push endpoint promptly after sign-in or
-  // an account switch. Resetting on sign-out also lets the same account
-  // reclaim the endpoint after its released row was deleted.
+  // an account switch. Only a confirmed claim marks the user rebound;
+  // a failed claim retries with backoff (and on reconnect) instead of
+  // silently leaving pushes bound to the previous account. Resetting
+  // on sign-out lets the same account reclaim after release.
   useEffect(() => {
     if (!signedIn) {
       reboundForUserRef.current = null;
       return;
     }
+
     let cancelled = false;
-    const rebind = async () => {
+    let running = false;
+    let retryTimer: number | undefined;
+    let retryIndex = 0;
+    const retryDelays = [1500, 5000, 15000];
+
+    function clearRetry() {
+      if (retryTimer !== undefined) {
+        window.clearTimeout(retryTimer);
+        retryTimer = undefined;
+      }
+    }
+
+    function scheduleRetry() {
+      if (cancelled || retryTimer !== undefined) return;
+
+      const wait = retryDelays[retryIndex];
+      if (wait === undefined) return;
+
+      retryIndex += 1;
+      retryTimer = window.setTimeout(() => {
+        retryTimer = undefined;
+        void rebind();
+      }, wait);
+    }
+
+    async function rebind() {
+      if (cancelled || running) return;
+      running = true;
+      let shouldRetry = false;
+
       try {
         const { getSessionUser } = await loadBackend();
         const user = await getSessionUser();
-        if (cancelled || !user) return;
+
+        if (cancelled) return;
+        if (!user) {
+          shouldRetry = true;
+          return;
+        }
         if (reboundForUserRef.current === user.id) return;
-        reboundForUserRef.current = user.id;
-        void loadPush()
-          .then(({ currentPushState }) => currentPushState())
-          .catch(() => undefined);
+
+        const { currentPushState } = await loadPush();
+        const state = await currentPushState();
+        if (cancelled) return;
+
+        if (state === "subscribed") {
+          // Only a successful claim marks an actual endpoint as rebound.
+          reboundForUserRef.current = user.id;
+          retryIndex = 0;
+          clearRetry();
+        } else if (
+          state === "unsubscribed" ||
+          state === "default" ||
+          state === "denied" ||
+          state === "ios-needs-install"
+        ) {
+          // There is no usable browser endpoint to rebind. Remember that the
+          // check completed so this effect does not poll needlessly.
+          reboundForUserRef.current = user.id;
+          retryIndex = 0;
+          clearRetry();
+        } else {
+          // rebind-failed/loading/unsupported: never mark this user as rebound.
+          // currentPushState has already published rebind-failed to the menu.
+          shouldRetry = true;
+        }
       } catch {
-        // Auth transitions and push rebinding are both best effort here.
+        shouldRetry = true;
+      } finally {
+        running = false;
+        if (shouldRetry) scheduleRetry();
       }
-    };
+    }
+
+    function retryWhenOnline() {
+      if (cancelled) return;
+      clearRetry();
+      retryIndex = 0;
+      void rebind();
+    }
+
+    window.addEventListener("online", retryWhenOnline);
     void rebind();
+
     return () => {
       cancelled = true;
+      clearRetry();
+      window.removeEventListener("online", retryWhenOnline);
     };
   }, [signedIn, profileUserId]);
 
