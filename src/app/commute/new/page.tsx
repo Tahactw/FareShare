@@ -30,6 +30,14 @@ type CommuteDraft = {
 
 const DRAFT_STORAGE_KEY = 'fareshare_commute_draft';
 
+// The two driver-gate notices (role-gate effect below). They are constants
+// so the effect can tell which notice is on screen when the role moves on
+// while the tab stays open.
+const DRIVER_PENDING_NOTICE =
+  'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.';
+const DRIVER_ONLY_NOTICE =
+  'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من ملفك الشخصي.';
+
 const CORRIDORS: Corridor[] = [
   { label: 'مدينة نصر', lat: 30.0566, lng: 31.326 },
   { label: 'الكوربة ومصر الجديدة', lat: 30.0919, lng: 31.3256 },
@@ -282,17 +290,36 @@ export default function NewCommutePage() {
   // Role gate (Gemini modification prompt, 2026-12-09): driver modes exist
   // only for verified drivers. A deep link (?mode=drive) or a saved draft
   // must never activate them for a regular student or a pending driver.
+  // The notice is set when the gate forces the mode back to rider_split —
+  // but the role can move on while the tab stays open (an admin approval
+  // or rejection lands on focus via useUserRole), so a notice set for an
+  // earlier role must be re-checked on every role change, not left stale.
   useEffect(() => {
-    if (role === 'loading' || role === 'driver_verified') {
+    if (role === 'loading') {
+      return;
+    }
+
+    if (role === 'driver_verified') {
+      setDriverNotice(null);
       return;
     }
 
     if (mode !== 'rider_split') {
       setMode('rider_split');
       setDriverNotice(
-        role === 'driver_pending'
-          ? 'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.'
-          : 'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من ملفك الشخصي.',
+        role === 'driver_pending' ? DRIVER_PENDING_NOTICE : DRIVER_ONLY_NOTICE,
+      );
+      return;
+    }
+
+    // Mode is already rider_split. The generic notice stays true for every
+    // non-verified role, but the pending-review notice is only true while
+    // the role is still driver_pending — an approval/rejection that lands
+    // on focus must not leave it on screen. The functional updater reads
+    // the latest notice, so no driverNotice dependency is needed.
+    if (role !== 'driver_pending') {
+      setDriverNotice((prev) =>
+        prev === DRIVER_PENDING_NOTICE ? DRIVER_ONLY_NOTICE : prev,
       );
     }
   }, [role, mode]);
