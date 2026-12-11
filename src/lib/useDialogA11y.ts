@@ -21,8 +21,12 @@ import { useEffect, useRef } from "react";
  * - Everything outside [data-dialog-root] becomes inert while open
  *   (pre-existing inert states are preserved and restored).
  * - Focus returns to the opener on close.
+ * - Stacked dialogs are handled topmost-only (stack); inert is ref-counted.
  * RTL needs no special casing: tab order is DOM order.
  */
+
+const dialogStack: HTMLElement[] = [];
+const inertCounts = new WeakMap<HTMLElement, number>();
 
 const FOCUSABLE = [
   'a[href]',
@@ -52,28 +56,34 @@ function inertOutside(dialog: HTMLElement): () => void {
   // management still applies, inert is skipped rather than risk
   // disabling the backdrop.
   if (!overlayRoot) return () => {};
-  const undo: Array<() => void> = [];
+  const affected: HTMLElement[] = [];
   let branch: HTMLElement = overlayRoot;
   while (branch.parentElement) {
     const parent: HTMLElement = branch.parentElement;
     for (const sibling of Array.from(parent.children)) {
-      if (
-        sibling === branch ||
-        !(sibling instanceof HTMLElement) ||
-        sibling.hasAttribute("inert")
-      ) {
+      if (sibling === branch || !(sibling instanceof HTMLElement)) {
         continue;
       }
-      sibling.setAttribute("inert", "");
-      undo.push(() => {
-        if (sibling.isConnected) sibling.removeAttribute("inert");
-      });
+      const count = inertCounts.get(sibling) ?? 0;
+      // Pre-existing app-level inert: never touched, never tracked.
+      if (count === 0 && sibling.hasAttribute("inert")) continue;
+      inertCounts.set(sibling, count + 1);
+      if (count === 0) sibling.setAttribute("inert", "");
+      affected.push(sibling);
     }
     if (parent === document.body) break;
     branch = parent;
   }
   return () => {
-    for (const restore of undo.reverse()) restore();
+    for (const sibling of affected.reverse()) {
+      const count = (inertCounts.get(sibling) ?? 1) - 1;
+      if (count <= 0) {
+        inertCounts.delete(sibling);
+        if (sibling.isConnected) sibling.removeAttribute("inert");
+      } else {
+        inertCounts.set(sibling, count);
+      }
+    }
   };
 }
 
@@ -97,9 +107,11 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>(
         ? document.activeElement
         : null;
     if (!dialog.hasAttribute("tabindex")) dialog.tabIndex = -1;
+    dialogStack.push(dialog);
     const restoreInert = inertOutside(dialog);
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (dialogStack[dialogStack.length - 1] !== dialog) return;
       if (event.defaultPrevented) return;
       if (event.key === "Escape") {
         event.preventDefault();
@@ -140,6 +152,8 @@ export function useDialogA11y<T extends HTMLElement = HTMLDivElement>(
     });
 
     return () => {
+      const stackIndex = dialogStack.lastIndexOf(dialog);
+      if (stackIndex !== -1) dialogStack.splice(stackIndex, 1);
       cancelAnimationFrame(focusFrame);
       document.removeEventListener("keydown", handleKeyDown, true);
       restoreInert();
