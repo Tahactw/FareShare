@@ -37,6 +37,10 @@ const inputClass =
 
 type AuthSessionUser = {
   name?: string | null;
+  // Supabase stores the signup name in user_metadata (full_name, older
+  // accounts name) — there is no top-level .name on a Supabase user, so
+  // reading only .name left onboarding asking for the name again.
+  user_metadata?: { full_name?: string | null; name?: string | null } | null;
 };
 
 function readSessionUser(sessionResult: unknown): AuthSessionUser | null {
@@ -105,7 +109,7 @@ export default function OnboardingPage() {
 
       setAuthChecking(false);
 
-      const accountName = accountUser?.name?.trim();
+      const accountName = (accountUser?.user_metadata?.full_name ?? accountUser?.user_metadata?.name ?? accountUser?.name)?.trim();
 
       if (accountName) {
         setFullName((currentName) =>

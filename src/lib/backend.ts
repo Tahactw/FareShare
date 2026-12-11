@@ -217,7 +217,7 @@ export function getAuth(): AuthClientShape | null {
         const { data, error } = await client.auth.signUp({
           email,
           password,
-          options: { data: { name } },
+          options: { data: { name: name.trim(), full_name: name.trim() } },
         });
         return { data, error };
       },
@@ -265,15 +265,15 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const result = (await auth?.getSession()) as unknown as {
       data?: {
         session?: {
-          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null } } | null;
+          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null; full_name?: string | null } } | null;
         } | null;
-        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null } } | null;
+        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null; full_name?: string | null } } | null;
       } | null;
     } | null;
     const user =
       result?.data?.session?.user ?? result?.data?.user ?? null;
     if (!user?.id) return null;
-    return { id: user.id, email: user.email ?? null, name: user.name ?? user.user_metadata?.name ?? null };
+    return { id: user.id, email: user.email ?? null, name: user.name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? null };
   } catch {
     return null;
   }
