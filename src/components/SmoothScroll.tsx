@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import Lenis from "lenis";
+import type Lenis from "lenis";
 
 /**
  * Buttery smooth scrolling (Lenis — the scroll-experience skill's pick for
@@ -24,22 +24,34 @@ export default function SmoothScroll() {
     const content = wrapper?.firstElementChild as HTMLElement | null;
     if (!wrapper || !content) return;
 
-    const lenis = new Lenis({
-      wrapper,
-      content,
-      lerp: 0.11,
-      wheelMultiplier: 1,
-    });
+    // Lenis is dynamically imported so its code stays out of the initial
+    // JS of every route; native scrolling covers the brief gap.
+    let disposed = false;
+    let lenis: Lenis | null = null;
     let raf = 0;
-    const loop = (time: number) => {
-      lenis.raf(time);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
+    void import("lenis")
+      .then(({ default: LenisCtor }) => {
+        if (disposed) return;
+        lenis = new LenisCtor({
+          wrapper,
+          content,
+          lerp: 0.11,
+          wheelMultiplier: 1,
+        });
+        const loop = (time: number) => {
+          lenis?.raf(time);
+          raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+      })
+      .catch(() => {
+        // No smooth scroll this session; native scrolling still works.
+      });
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
-      lenis.destroy();
+      lenis?.destroy();
     };
   }, [pathname]);
 

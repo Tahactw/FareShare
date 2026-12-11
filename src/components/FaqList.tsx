@@ -20,6 +20,8 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
               type="button"
               onClick={() => setOpen(isOpen ? -1 : i)}
               aria-expanded={isOpen}
+              aria-controls={`faq-panel-${i}`}
+              id={`faq-button-${i}`}
               className="flex w-full items-center justify-between gap-3 p-4 text-start font-bold"
             >
               <span>{faq.q}</span>
@@ -35,6 +37,9 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
               {isOpen && (
                 <motion.div
                   key="content"
+                  id={`faq-panel-${i}`}
+                  role="region"
+                  aria-labelledby={`faq-button-${i}`}
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}

@@ -10,6 +10,7 @@ import {
   type Settlement,
   type Trip,
 } from "@/lib/backend";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 
 type SettlementRecord = Pick<
   Settlement,
@@ -189,6 +190,12 @@ export default function DriverEarningsPage() {
   const [selectedSettlement, setSelectedSettlement] =
     useState<SettlementView | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const receiptDialogRef = useDialogA11y<HTMLElement>(
+    selectedSettlement !== null,
+    () => {
+      if (!confirming) setSelectedSettlement(null);
+    },
+  );
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -701,6 +708,7 @@ export default function DriverEarningsPage() {
 
       {selectedSettlement ? (
         <div
+          data-dialog-root
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
           role="presentation"
           onClick={() => {
@@ -708,6 +716,7 @@ export default function DriverEarningsPage() {
           }}
         >
           <section
+            ref={receiptDialogRef}
             dir="rtl"
             role="dialog"
             aria-modal="true"

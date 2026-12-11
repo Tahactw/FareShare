@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getDb, getLiveSessionUserId, getSessionUser } from "@/lib/backend";
+import { loadBackend } from "@/lib/backend-lazy";
 
 export type UserRole =
   | "loading"
@@ -79,6 +79,7 @@ const listeners = new Set<() => void>();
 let loadInFlight: Promise<boolean> | null = null;
 let loadQueued = false;
 let globalListenersStarted = false;
+let authListenerAttached = false;
 let retryTimer: number | null = null;
 // Bumped by clearToGuest(): an in-flight load that started before a
 // sign-out must not resurrect the signed-in role/profile/hint when its
@@ -155,13 +156,29 @@ function scheduleRetry() {
 
 async function loadOnce(): Promise<boolean> {
   const generation = loadGeneration;
-  const db = getDb();
+  // Hint first, before the backend chunk loads: the optimistic shell
+  // (bottom bar / header) must not wait on Supabase arriving.
   const { hint, token } = readHints();
   const sessionHint = hint || token;
   if (store.sessionHint !== sessionHint) {
     store.sessionHint = sessionHint;
     emit();
   }
+  let getDb, getLiveSessionUserId, getSessionUser;
+  try {
+    ({ getDb, getLiveSessionUserId, getSessionUser } = await loadBackend());
+  } catch {
+    // Chunk failed to load (offline/flaky): same retry path as a
+    // transient session failure; never settle guest on it.
+    const fresh = readHints();
+    if (generation === loadGeneration && (sessionHint || fresh.hint || fresh.token)) {
+      scheduleRetry();
+    }
+    return false;
+  }
+  if (generation !== loadGeneration) return false;
+  attachAuthListener(getDb);
+  const db = getDb();
 
   const storedUserId = await getLiveSessionUserId();
   if (generation !== loadGeneration) return false;
@@ -315,12 +332,20 @@ function load(): Promise<boolean> {
   return loadInFlight;
 }
 
-function startGlobalListeners() {
-  if (globalListenersStarted) return;
-  globalListenersStarted = true;
+type GetDb = Awaited<ReturnType<typeof loadBackend>>["getDb"];
 
+/**
+ * Attach the Supabase auth listener exactly once, whenever the backend
+ * chunk first arrives. Called from startGlobalListeners AND from every
+ * successful loadOnce import, so a failed first chunk load cannot
+ * permanently lose SIGNED_OUT handling (Kimi review 2026-12-11).
+ */
+function attachAuthListener(getDb: GetDb) {
+  if (authListenerAttached) return;
   const db = getDb();
-  db?.auth.onAuthStateChange((event) => {
+  if (!db) return;
+  authListenerAttached = true;
+  db.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
       try {
         window.localStorage.removeItem("fareshare_user_id");
@@ -333,6 +358,20 @@ function startGlobalListeners() {
     // INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, …
     void load();
   });
+}
+
+function startGlobalListeners() {
+  if (globalListenersStarted) return;
+  globalListenersStarted = true;
+
+  // Auth listener attaches once the backend chunk arrives; the window
+  // listeners below register synchronously and call load() as before.
+  void loadBackend()
+    .then(({ getDb }) => attachAuthListener(getDb))
+    .catch(() => {
+      // Backend chunk unavailable; load() retries re-attempt the import
+      // and attachAuthListener runs on the first success.
+    });
 
   window.addEventListener("focus", () => void load());
   window.addEventListener("online", () => void load());

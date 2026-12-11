@@ -25,17 +25,49 @@ const chewy = Chewy({
 // Playpen Sans Arabic is the site font (Taha, 2026-12-10: «استخدم الفونت
 // ده في الموقع كله») — body, headings, and his ink-edged CTA buttons.
 const playpen = Playpen_Sans_Arabic({
-  subsets: ["arabic", "latin"],
+  // Only the Arabic subset is preloaded (79KB): the Latin subset file is
+  // 151KB and was competing with the Arabic text for early bandwidth on
+  // every page. Its @font-face stays in the CSS, so Latin glyphs/digits
+  // still render in Playpen — fetched on demand via unicode-range.
+  subsets: ["arabic"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-playpen",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "فير شير | FareShare",
+  metadataBase: new URL("https://fare-share.me"),
+  title: {
+    default: "فير شير | FareShare",
+    template: "%s | فير شير",
+  },
   description: "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
   applicationName: "فير شير",
   manifest: "/manifest.webmanifest",
+  openGraph: {
+    type: "website",
+    locale: "ar_EG",
+    url: "/",
+    siteName: "فير شير | FareShare",
+    title: "فير شير | مشاوير طلبة جامعة هليوبوليس",
+    description:
+      "اتجمّع مع طلبة جامعة هليوبوليس رايحين نفس منطقتك، أو اركب مع سائق موثّق من الجامعة — بتكلفة أقل وصحبة أحلى.",
+    images: [
+      {
+        url: "/icons/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "فير شير | FareShare",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "فير شير | مشاوير طلبة جامعة هليوبوليس",
+    description: "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
+    images: ["/icons/icon-512.png"],
+  },
+  robots: { index: true, follow: true },
   appleWebApp: {
     capable: true,
     title: "فير شير",
@@ -57,13 +89,37 @@ export const viewport: Viewport = {
   themeColor: "#12181A",
 };
 
+// The backend chunk now loads after hydration; warming the Supabase
+// connection in parallel shaves the TLS handshake off the first query.
+const supabaseOrigin = (() => {
+  try {
+    return process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+      : null;
+  } catch {
+    return null;
+  }
+})();
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="ar" dir="rtl" className={`${chewy.variable} ${playpen.variable}`}>
       <body>
+        {supabaseOrigin ? (
+          <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
+        ) : null}
         <MotionProvider>
+        {/* Keyboard/screen-reader shortcut past the header into the page.
+            Visually hidden until focused; targets the internal scroller
+            (the window itself never scrolls in this shell). */}
+        <a
+          href="#app-scroll"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[90] focus:rounded-xl focus:bg-[#FF9605] focus:px-4 focus:py-2.5 focus:font-black focus:text-[#171717]"
+        >
+          تخطَّ إلى المحتوى
+        </a>
         <InstallManager />
         <PushManager />
         <Suspense fallback={null}><SmoothScroll /></Suspense>
@@ -88,17 +144,28 @@ export default function RootLayout({
             </div>
           </header>
 
-          <main id="app-scroll" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-10">
+          {/* The scroller is a plain div, NOT <main>: every page renders
+              its own single <main> landmark inside it (nested mains were
+              invalid and confused landmark navigation). */}
+          <div
+            id="app-scroll"
+            tabIndex={-1}
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-10 outline-none"
+          >
             <Suspense
               fallback={
-                <div className="flex min-h-[50svh] items-center justify-center" aria-label="بنحمّل الصفحة">
+                <div
+                  role="status"
+                  className="flex min-h-[50svh] items-center justify-center"
+                >
+                  <span className="sr-only">بنحمّل الصفحة</span>
                   <Logo className="h-20 w-20" />
                 </div>
               }
             >
               {children}
             </Suspense>
-          </main>
+          </div>
 
           <Suspense
             fallback={

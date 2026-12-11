@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "سياسة الخصوصية",
+  description: "إزاي فير شير بيجمع بيانات طلبة جامعة هليوبوليس وبيستخدمها وبيحميها، وحقك في حذف حسابك وبياناتك.",
+  alternates: { canonical: "/privacy/" },
+  openGraph: { title: "سياسة الخصوصية | فير شير", description: "إزاي فير شير بيجمع بيانات طلبة جامعة هليوبوليس وبيستخدمها وبيحميها، وحقك في حذف حسابك وبياناتك.", url: "/privacy/" },
+};
+
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import { ArrowRight } from "lucide-react";
@@ -23,7 +32,7 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <div className="px-5 py-8 md:px-8">
+    <main className="px-5 py-8 md:px-8">
       <Link
         href="/"
         className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
@@ -43,6 +52,6 @@ export default function PrivacyPage() {
       </div>
       <Footer />
 
-    </div>
+    </main>
   );
 }

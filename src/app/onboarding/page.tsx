@@ -618,7 +618,7 @@ export default function OnboardingPage() {
     const firstName = fullName.trim().split(/\s+/)[0];
 
     return (
-      <div className="flex min-h-[70svh] items-center px-5 py-8">
+      <main className="flex min-h-[70svh] items-center px-5 py-8">
         <section className="w-full rounded-[2rem] border border-emerald-100 bg-white p-7 text-center shadow-sm">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-11 w-11" strokeWidth={2.2} aria-hidden="true" />
@@ -638,7 +638,7 @@ export default function OnboardingPage() {
             {doneInstant ? "يلا بينا على المشاوير" : "فهمت، هستنى التفعيل"}
           </Link>
         </section>
-      </div>
+      </main>
     );
   }
 
@@ -682,7 +682,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="px-5 pb-8 pt-7">
+    <main className="px-5 pb-8 pt-7">
       <div className="mb-6">
         <span className="text-sm font-bold text-sky-700">آخر خطوة وبس</span>
         <h1 className="mt-2 text-3xl font-black">عرّفنا على نفسك</h1>
@@ -859,6 +859,6 @@ export default function OnboardingPage() {
           {saving ? "ثواني بنحفظ..." : "احفظ وكمّل"}
         </button>
       </form>
-    </div>
+    </main>
   );
 }

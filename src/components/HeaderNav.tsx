@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useUserRole } from "@/lib/useUserRole";
 
 const riderItems = [
@@ -41,6 +42,7 @@ const guestItems = [
  */
 export default function HeaderNav() {
   const { role, profile, sessionHint } = useUserRole();
+  const pathname = usePathname();
 
   // Same class as the BottomNav missing-bar bug (2026-12-11): while a
   // session hint exists but the role has not resolved, never flash the
@@ -76,7 +78,8 @@ export default function HeaderNav() {
         <Link
           key={href + label}
           href={href}
-          className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-[#232F33] hover:text-[#FFB03A]"
+          aria-current={pathname === href ? "page" : undefined}
+          className="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-[#232F33] hover:text-[#FFB03A]"
         >
           {label}
         </Link>

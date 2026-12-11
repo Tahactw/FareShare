@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { getSessionUser } from "@/lib/backend";
+import { loadBackend } from "@/lib/backend-lazy";
 
 /**
  * Hero call-to-action buttons on the landing page.
@@ -25,6 +25,7 @@ export default function LandingCtas() {
       // Session is the only truth (2026-12-10): no localStorage fallback —
       // a stale stored id must never resurrect a signed-in state.
       try {
+        const { getSessionUser } = await loadBackend();
         const sessionUser = await getSessionUser();
         if (active) setSignedIn(Boolean(sessionUser?.id));
         return;

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import {
@@ -58,9 +59,69 @@ const faqs = [
   },
 ] as const;
 
+
+export const metadata: Metadata = {
+  title: "فير شير | مشاوير طلبة جامعة هليوبوليس",
+  description:
+    "اتجمّع مع طلبة جامعة هليوبوليس رايحين نفس منطقتك في غرفة واحدة، أو اركب مع سائق موثّق من الجامعة — بتكلفة أقل وصحبة أحلى.",
+  alternates: { canonical: "/" },
+};
+
 export default function LandingPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://fare-share.me/#organization",
+        name: "فير شير | FareShare",
+        url: "https://fare-share.me/",
+        logo: {
+          "@type": "ImageObject",
+          url: "https://fare-share.me/icons/icon-512.png",
+          width: 512,
+          height: 512,
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://fare-share.me/#website",
+        name: "فير شير | FareShare",
+        url: "https://fare-share.me/",
+        inLanguage: "ar-EG",
+        publisher: { "@id": "https://fare-share.me/#organization" },
+        description:
+          "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://fare-share.me/#app",
+        name: "فير شير | FareShare",
+        url: "https://fare-share.me/",
+        applicationCategory: "TravelApplication",
+        operatingSystem: "Any",
+        inLanguage: "ar-EG",
+        publisher: { "@id": "https://fare-share.me/#organization" },
+      },
+      {
+        "@type": "FAQPage",
+        inLanguage: "ar-EG",
+        mainEntity: faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.q,
+          acceptedAnswer: { "@type": "Answer", text: faq.a },
+        })),
+      },
+    ],
+  };
   return (
-    <div className="px-5 pb-28 pt-7 md:px-8 md:pb-10">
+    <main className="px-5 pb-28 pt-7 md:px-8 md:pb-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <section className="relative">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(255,150,5,0.14)] px-3 py-1.5 text-xs font-bold text-[#FFB03A]">
           <GraduationCap className="h-4 w-4" strokeWidth={2} />
@@ -209,6 +270,6 @@ export default function LandingPage() {
       </Reveal>
 
       <Footer />
-    </div>
+    </main>
   );
 }

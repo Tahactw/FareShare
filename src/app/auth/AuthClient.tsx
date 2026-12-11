@@ -262,6 +262,8 @@ export default function AuthClient({
             </label>
             <input
               id="auth-name"
+              name="name"
+              autoComplete="name"
               className={inputCls}
               placeholder="مثال: أحمد محمد علي"
               value={name}
@@ -276,8 +278,14 @@ export default function AuthClient({
           </label>
           <input
             id="auth-email"
+            name="email"
             className={inputCls}
             type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             dir="ltr"
             placeholder="name@hu.edu.eg"
             value={email}
@@ -295,8 +303,14 @@ export default function AuthClient({
           </label>
           <input
             id="auth-password"
+            name="password"
             className={inputCls}
             type="password"
+            autoComplete={
+              recovery || mode === "signup"
+                ? "new-password"
+                : "current-password"
+            }
             dir="ltr"
             placeholder="٨ حروف على الأقل"
             value={password}
@@ -326,8 +340,10 @@ export default function AuthClient({
             </label>
             <input
               id="auth-confirm"
+              name="confirm-password"
               className={inputCls}
               type="password"
+              autoComplete="new-password"
               dir="ltr"
               placeholder="اكتب كلمة السر تاني"
               value={confirmPassword}
@@ -338,12 +354,18 @@ export default function AuthClient({
           </div>
         )}
         {error && (
-          <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#F87171]">
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#F87171]"
+          >
             {error}
           </p>
         )}
         {notice && (
-          <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-[#16A34A]">
+          <p
+            role="status"
+            className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-[#16A34A]"
+          >
             {notice}
           </p>
         )}

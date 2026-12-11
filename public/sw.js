@@ -4,9 +4,37 @@
 // only fall back to cache when the network is gone; only immutable,
 // content-hashed /_next/static/ assets are cache-first. Bump VERSION
 // if this file's strategy ever changes.
+// VERSION intentionally stays fs-sw-v2 for the trim/SWR additions below:
+// bumping it would delete the whole static cache on activate, breaking
+// already-open pages that still reference old hashed chunks. The new
+// caches are additive and the old ones are trimmed instead.
 const VERSION = "fs-sw-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
+const MEDIA_CACHE = `${VERSION}-media`;
+// Caps so hashed chunks / cached shells / icons cannot grow forever on a
+// student's phone. FIFO by insertion order (cache.keys() order) — an
+// evicted chunk is simply refetched online.
+const STATIC_LIMIT = 150;
+const PAGE_LIMIT = 30;
+const MEDIA_LIMIT = 32;
+
+async function trimCache(cacheName, maxEntries) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  const excess = keys.length - maxEntries;
+  if (excess <= 0) return;
+  await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
+}
+
+async function putAndTrim(cacheName, request, response, maxEntries) {
+  if (!response || response.status !== 200 || response.type !== "basic") {
+    return;
+  }
+  const cache = await caches.open(cacheName);
+  await cache.put(request, response);
+  await trimCache(cacheName, maxEntries);
+}
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -42,7 +70,14 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok) {
+          await putAndTrim(
+            STATIC_CACHE,
+            request,
+            response.clone(),
+            STATIC_LIMIT,
+          );
+        }
         return response;
       })(),
     );
@@ -57,8 +92,12 @@ self.addEventListener("fetch", (event) => {
         try {
           const response = await fetch(request);
           if (response.ok) {
-            const cache = await caches.open(PAGE_CACHE);
-            cache.put(request, response.clone());
+            await putAndTrim(
+              PAGE_CACHE,
+              request,
+              response.clone(),
+              PAGE_LIMIT,
+            );
           }
           return response;
         } catch {
@@ -74,7 +113,28 @@ self.addEventListener("fetch", (event) => {
       })(),
     );
   }
-  // Everything else (icons, manifest, lottie): plain network.
+  // Icons + lottie (unversioned filenames): stale-while-revalidate so
+  // repeat/offline loads are instant but a changed file lands next visit.
+  // Manifest/sw.js deliberately stay network-only (update checks).
+  if (
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/lottie/")
+  ) {
+    const network = (async () => {
+      const response = await fetch(request);
+      await putAndTrim(MEDIA_CACHE, request, response.clone(), MEDIA_LIMIT);
+      return response;
+    })();
+    event.waitUntil(network.then(() => undefined, () => undefined));
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(MEDIA_CACHE);
+        const cached = await cache.match(request);
+        return cached || network;
+      })(),
+    );
+  }
+  // Everything else: plain network.
 });
 
 // --- Web Push (2026-12-11) -------------------------------------------------

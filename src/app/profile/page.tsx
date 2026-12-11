@@ -1032,7 +1032,7 @@ function classifyUnblockZeroRows(args: {
             >
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt="" className="h-full w-full object-cover" />
+                <img src={avatarUrl} alt="" decoding="async" className="h-full w-full object-cover" />
               ) : (
                 displayName.trim().charAt(0) || "ف"
               )}

@@ -1292,7 +1292,7 @@ setLeaveError(
                       '+'
                     ) : avatarUrls[slot.userId] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={avatarUrls[slot.userId]} alt="" className="h-full w-full object-cover" />
+                      <img src={avatarUrls[slot.userId]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
                       slot.name.trim().charAt(0) || '؟'
                     )}

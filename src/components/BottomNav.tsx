@@ -23,11 +23,15 @@ import { useUserRole } from "@/lib/useUserRole";
 import MainButton from "@/components/MainButton";
 import { InstallMenuItem } from "@/components/InstallApp";
 import { PushMenuItem } from "@/components/PushNotifications";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 
 export default function BottomNav() {
   const { role, profile, sessionHint } = useUserRole();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuDialogRef = useDialogA11y<HTMLDivElement>(menuOpen, () =>
+    setMenuOpen(false),
+  );
   // Optimistic shell (Taha, 2026-12-10: «اول ما بخش الزراير مبتظهرش»):
   // waiting for the live session + profile roundtrips left signed-in
   // users staring at a missing bar. A stored user id is only a HINT that
@@ -166,6 +170,8 @@ export default function BottomNav() {
       <AnimatePresence>
         {menuOpen ? (
           <div
+            ref={menuDialogRef}
+            data-dialog-root
             className="fixed inset-0 z-[70] md:hidden"
             role="dialog"
             aria-modal="true"
@@ -173,6 +179,7 @@ export default function BottomNav() {
           >
             <motion.button
               type="button"
+              tabIndex={-1}
               aria-label="اقفل القائمة"
               className="absolute inset-0 h-full w-full cursor-default bg-black/60"
               initial={{ opacity: 0 }}

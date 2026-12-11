@@ -1,3 +1,12 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "شروط الاستخدام",
+  description: "شروط استخدام فير شير لمشاركة مشاوير طلبة جامعة هليوبوليس: التوثيق، الدفع الكاش، ورسوم الخدمة.",
+  alternates: { canonical: "/terms/" },
+  openGraph: { title: "شروط الاستخدام | فير شير", description: "شروط استخدام فير شير لمشاركة مشاوير طلبة جامعة هليوبوليس: التوثيق، الدفع الكاش، ورسوم الخدمة.", url: "/terms/" },
+};
+
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import { ArrowRight } from "lucide-react";
@@ -27,7 +36,7 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <div className="px-5 py-8 md:px-8">
+    <main className="px-5 py-8 md:px-8">
       <Link
         href="/"
         className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
@@ -47,6 +56,6 @@ export default function TermsPage() {
       </div>
       <Footer />
 
-    </div>
+    </main>
   );
 }

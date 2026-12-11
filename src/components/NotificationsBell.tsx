@@ -26,10 +26,10 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { getDb, getSessionUser } from "@/lib/backend";
-import { currentPushState } from "@/lib/push";
+import { loadBackend, loadPush } from "@/lib/backend-lazy";
 import { useUserRole } from "@/lib/useUserRole";
 import { usePushState } from "@/components/PushNotifications";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 
 type InboxRow = {
   id: string;
@@ -110,6 +110,7 @@ export default function NotificationsBell() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const dialogRef = useDialogA11y<HTMLDivElement>(open, () => setOpen(false));
   const [rows, setRows] = useState<InboxRow[] | null>(null);
   const [unread, setUnread] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -126,6 +127,7 @@ export default function NotificationsBell() {
       if (rowsRef.current === null) setLoadFailed(true);
     };
     try {
+      const { getDb, getSessionUser } = await loadBackend();
       const db = getDb();
       if (!db) {
         failInitialLoad();
@@ -176,11 +178,14 @@ export default function NotificationsBell() {
     let cancelled = false;
     const rebind = async () => {
       try {
+        const { getSessionUser } = await loadBackend();
         const user = await getSessionUser();
         if (cancelled || !user) return;
         if (reboundForUserRef.current === user.id) return;
         reboundForUserRef.current = user.id;
-        void currentPushState().catch(() => undefined);
+        void loadPush()
+          .then(({ currentPushState }) => currentPushState())
+          .catch(() => undefined);
       } catch {
         // Auth transitions and push rebinding are both best effort here.
       }
@@ -226,6 +231,7 @@ export default function NotificationsBell() {
   if (role === "guest" && !sessionHint) return null;
 
   const markAllRead = async () => {
+    const { getDb } = await loadBackend();
     const db = getDb();
     const uid = userIdRef.current;
     if (!db || !uid || unread === 0) return;
@@ -246,6 +252,9 @@ export default function NotificationsBell() {
   };
 
   const openRow = async (row: InboxRow) => {
+    const { getDb } = await loadBackend().catch(() => ({
+      getDb: () => null,
+    }));
     const db = getDb();
     if (!row.is_read) {
       setRows(
@@ -295,6 +304,8 @@ export default function NotificationsBell() {
       <AnimatePresence>
         {open ? (
           <div
+            ref={dialogRef}
+            data-dialog-root
             className="fixed inset-0 z-[80]"
             role="dialog"
             aria-modal="true"
@@ -302,6 +313,7 @@ export default function NotificationsBell() {
           >
             <motion.button
               type="button"
+              tabIndex={-1}
               aria-label="اقفل الإشعارات"
               className="absolute inset-0 h-full w-full cursor-default bg-black/60"
               initial={{ opacity: 0 }}

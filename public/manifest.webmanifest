@@ -10,6 +10,7 @@
   "lang": "ar",
   "theme_color": "#12181A",
   "background_color": "#12181A",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -28,6 +29,47 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "دوّر على رحلة",
+      "short_name": "دوّر على رحلة",
+      "description": "شوف الرحلات المتاحة من الجامعة",
+      "url": "/home/?browse=1",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "إنشاء رحلة",
+      "short_name": "إنشاء رحلة",
+      "description": "ابدأ مجموعة رحلة جديدة",
+      "url": "/commute/new/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "رحلاتي",
+      "short_name": "رحلاتي",
+      "description": "رحلاتك الحالية والسابقة",
+      "url": "/trips/mine/",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "categories": [

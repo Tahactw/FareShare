@@ -16,6 +16,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, ChevronLeft, Download, MoreVertical, Plus, Share, X } from "lucide-react";
 import Logo from "@/components/Logo";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -266,6 +267,9 @@ export function InstallManager() {
       ? "خطوتين من قائمة المتصفح، وهيبقى عندك زي أي تطبيق."
       : "خطوتين من قائمة المتصفح، وهيبقى على شاشتك الرئيسية.";
   const reduceMotion = useReducedMotion();
+  const dialogRef = useDialogA11y<HTMLDivElement>(sheetOpen, () =>
+    setState({ sheetOpen: false }),
+  );
 
   return (
     <>
@@ -302,6 +306,8 @@ export function InstallManager() {
       <AnimatePresence>
         {sheetOpen ? (
           <div
+            ref={dialogRef}
+            data-dialog-root
             className="fixed inset-0 z-[80]"
             role="dialog"
             aria-modal="true"
@@ -309,6 +315,7 @@ export function InstallManager() {
           >
             <motion.button
               type="button"
+              tabIndex={-1}
               aria-label="اقفل"
               className="absolute inset-0 h-full w-full cursor-default bg-black/60"
               initial={{ opacity: 0 }}
