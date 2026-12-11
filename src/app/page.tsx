@@ -15,6 +15,7 @@ import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
 import FaqList from "@/components/FaqList";
 import LottiePlayer from "@/components/LottiePlayer";
+import { InstallCard } from "@/components/InstallApp";
 
 const steps = [
   {
@@ -78,6 +79,9 @@ export default function LandingPage() {
           <p className="pb-1 text-center text-sm font-bold text-white/90">
             طلبة زيك، على نفس الخط
           </p>
+        </div>
+      <div className="mt-6">
+          <InstallCard variant="landing" />
         </div>
       </section>
 

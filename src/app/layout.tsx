@@ -9,6 +9,7 @@ import BottomNav from "@/components/BottomNav";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
+import { InstallManager } from "@/components/InstallApp";
 import "./globals.css";
 
 // Chewy draws the "Fare Share" lettering inside Taha's ink logo.
@@ -33,6 +34,11 @@ export const metadata: Metadata = {
   description: "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
   applicationName: "فير شير",
   manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "فير شير",
+    statusBarStyle: "black-translucent",
+  },
   icons: {
     icon: [
       { url: "/icons/logo.svg", type: "image/svg+xml" },
@@ -56,6 +62,7 @@ export default function RootLayout({
     <html lang="ar" dir="rtl" className={`${chewy.variable} ${playpen.variable}`}>
       <body>
         <MotionProvider>
+        <InstallManager />
         <Suspense fallback={null}><SmoothScroll /></Suspense>
         <ScrollProgress />
         <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[#12181A] md:max-w-4xl lg:max-w-7xl">

@@ -1,0 +1,459 @@
+"use client";
+
+// PWA install experience (Taha, 2026-12-11: «وضبطه بأجمد طريقة حاجة
+// محترفة»). Design spec by Gemini (local API), audited against the app:
+// doodle accents on the dark tokens, Egyptian copy, no store badges or
+// dishonest claims — installing just puts the FareShare icon on the home
+// screen and opens the same app full-screen.
+//
+// One module store captures `beforeinstallprompt` as early as the layout
+// mounts (Chrome fires it once; missing it means no native prompt), and
+// every surface (landing card, home card, القائمة menu entry) reads the
+// same state. iOS Safari has no install event, so it gets an instruction
+// sheet instead. Installed (standalone) hides everything, everywhere.
+
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Check, ChevronLeft, Download, Plus, Share, X } from "lucide-react";
+import Logo from "@/components/Logo";
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
+type InstallState = {
+  /** Chrome/Android gave us a native prompt we can fire. */
+  canPrompt: boolean;
+  /** iPhone/iPad Safari: manual Share → Add to Home Screen flow. */
+  isIOS: boolean;
+  /** Already running as the installed app (or appinstalled just fired). */
+  installed: boolean;
+  /** Brief thank-you state right after a successful install. */
+  justInstalled: boolean;
+  iosSheetOpen: boolean;
+};
+
+const DISMISS_KEY = "fs_install_dismissed_at";
+const DISMISS_COUNT_KEY = "fs_install_dismiss_count";
+const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000; // 14 days, never nag
+const MAX_DISMISSALS = 2; // after that the card never auto-shows again
+
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let state: InstallState = {
+  canPrompt: false,
+  isIOS: false,
+  installed: false,
+  justInstalled: false,
+  iosSheetOpen: false,
+};
+const listeners = new Set<() => void>();
+
+function setState(patch: Partial<InstallState>) {
+  state = { ...state, ...patch };
+  listeners.forEach((fn) => fn());
+}
+
+function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
+function detectIOS() {
+  const ua = navigator.userAgent;
+  const iosDevice =
+    /iPhone|iPad|iPod/.test(ua) ||
+    // iPadOS 13+ reports as Macintosh but has touch points.
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  // Only Safari can Add to Home Screen on iOS; Chrome/Firefox on iOS
+  // cannot, so the sheet would send them nowhere. CriOS/FxiOS/EdgiOS
+  // are the giveaway tokens.
+  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  return iosDevice && safari;
+}
+
+function detectStandalone() {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+let listenersArmed = false;
+function armListeners() {
+  if (listenersArmed || typeof window === "undefined") return;
+  listenersArmed = true;
+
+  setState({ isIOS: detectIOS(), installed: detectStandalone() });
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e as BeforeInstallPromptEvent;
+    setState({ canPrompt: true });
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    setState({ canPrompt: false, installed: true, justInstalled: true });
+    window.setTimeout(() => setState({ justInstalled: false }), 3400);
+  });
+
+  window
+    .matchMedia("(display-mode: standalone)")
+    .addEventListener("change", (e) => {
+      if (e.matches) setState({ installed: true });
+    });
+
+  // Installability on Chrome requires a service worker with a fetch
+  // handler. Ours is network-first for navigations and never serves a
+  // stale app shell (see public/sw.js).
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // A failed registration only costs the native prompt; the site
+      // itself is unaffected.
+    });
+  }
+}
+
+export function useInstall() {
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => state,
+  );
+  useEffect(armListeners, []);
+  return snapshot;
+}
+
+/** Fire the native prompt (Android/Chrome) or open the iOS sheet. */
+export async function requestInstall() {
+  if (deferredPrompt) {
+    const promptEvent = deferredPrompt;
+    deferredPrompt = null;
+    setState({ canPrompt: false });
+    await promptEvent.prompt();
+    await promptEvent.userChoice;
+    // appinstalled (if accepted) flips the thank-you state; a dismissal
+    // just leaves the card — Chrome will not re-fire the event this
+    // session, and the menu entry hides until it does.
+    return;
+  }
+  if (state.isIOS) setState({ iosSheetOpen: true });
+}
+
+function cardSuppressed() {
+  try {
+    const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
+    if (count >= MAX_DISMISSALS) return true;
+    const at = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
+    return at > 0 && Date.now() - at < COOLDOWN_MS;
+  } catch {
+    return false;
+  }
+}
+
+function rememberDismissal() {
+  try {
+    const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
+    localStorage.setItem(DISMISS_COUNT_KEY, String(count + 1));
+    localStorage.setItem(DISMISS_KEY, String(Date.now()));
+  } catch {
+    // Private mode: the card simply returns next visit.
+  }
+}
+
+/**
+ * Mounted once in the root layout: arms the install listeners + service
+ * worker, renders the iOS instruction sheet and the post-install
+ * thank-you toast. Renders nothing otherwise.
+ */
+export function InstallManager() {
+  const { iosSheetOpen, justInstalled } = useInstall();
+  const reduceMotion = useReducedMotion();
+
+  return (
+    <>
+      <AnimatePresence>
+        {justInstalled ? (
+          <motion.div
+            key="install-thanks"
+            role="status"
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 380, damping: 30 }
+            }
+            className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto flex w-[calc(100%-2rem)] max-w-[398px] items-center gap-3 rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4 shadow-2xl shadow-black/60"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,150,5,0.16)] text-[#FFB03A]">
+              <Check className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-black text-[#F2F6F7]">
+                تمام! التطبيق اتثبّت 🎉
+              </span>
+              <span className="block text-[13px] font-bold leading-5 text-[#9BAEB3]">
+                هتلاقي أيقونة فير شير على شاشتك الرئيسية، افتحه منها على طول.
+              </span>
+            </span>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {iosSheetOpen ? (
+          <div
+            className="fixed inset-0 z-[80]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="تثبيت فير شير على الآيفون"
+          >
+            <motion.button
+              type="button"
+              aria-label="اقفل"
+              className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setState({ iosSheetOpen: false })}
+            />
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 360, damping: 34 }
+              }
+              className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-[28px] border-t border-[#2F3F44] bg-[#1A2326] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3"
+            >
+              <div
+                className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#2F3F44]"
+                aria-hidden="true"
+              />
+              <div className="flex items-start gap-3">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#2F3F44] bg-[#12181A]">
+                  <Logo className="h-12 w-12" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-black leading-6 text-[#F2F6F7]">
+                    ثبّت فير شير على الآيفون
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
+                    خطوتين بس من متصفح سفاري، وهيبقى على شاشتك الرئيسية.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="اقفل"
+                  onClick={() => setState({ iosSheetOpen: false })}
+                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]">
+                    ١
+                  </span>
+                  <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
+                    دوس على زرار <span className="text-[#FFB03A]">المشاركة</span>{" "}
+                    في شريط سفاري تحت
+                  </p>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
+                    <Share className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                </div>
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]">
+                    ٢
+                  </span>
+                  <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
+                    انزل تحت واختار{" "}
+                    <span className="text-[#FFB03A]">
+                      «إضافة إلى الشاشة الرئيسية»
+                    </span>
+                  </p>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#F2F6F7]">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-[7px] border-2 border-current">
+                      <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setState({ iosSheetOpen: false })}
+                className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
+              >
+                تمام، فهمت
+              </button>
+            </motion.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/**
+ * The install card for the guest landing and the signed-in home hub.
+ * Shows only when installation is actually possible (native prompt
+ * captured, or iOS Safari), never when already installed, and respects
+ * the dismissal cooldown.
+ */
+export function InstallCard({
+  variant,
+}: {
+  variant: "landing" | "home";
+}) {
+  const { canPrompt, isIOS, installed } = useInstall();
+  const reduceMotion = useReducedMotion();
+  const [dismissed, setDismissed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setDismissed(cardSuppressed());
+  }, []);
+
+  if (installed || dismissed === null || dismissed) return null;
+  if (!canPrompt && !isIOS) return null;
+
+  const title =
+    variant === "landing"
+      ? "نزّل فير شير على موبايلك"
+      : "خلّي مشوارك أسرع";
+  const benefit =
+    variant === "landing"
+      ? "افتحه بلمسة واحدة من الشاشة الرئيسية، من غير ما ياخد مساحة من موبايلك."
+      : "ثبّت فير شير على شاشتك وتابع جروبك بلمسة واحدة.";
+
+  return (
+    <motion.section
+      aria-label="تثبيت التطبيق"
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : { type: "spring", stiffness: 320, damping: 30, delay: 0.35 }
+      }
+      className="relative overflow-hidden rounded-[24px] border border-[#2F3F44] bg-[#1A2326] p-4"
+    >
+      {/* Doodle accents: hand-drawn dashed arrow + squiggle (Gemini spec). */}
+      <svg
+        className="pointer-events-none absolute left-3 top-2 h-10 w-14 text-[#F2F6F7] opacity-20"
+        viewBox="0 0 56 40"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M50 4C38 2 18 8 12 26"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="1 6"
+        />
+        <path
+          d="M6 20l6 8 7-5"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <div className="relative flex items-start gap-3">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#2F3F44] bg-[#12181A]">
+          <Logo className="h-12 w-12" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[17px] font-black leading-6 text-[#F2F6F7]">
+            {title}
+          </p>
+          <svg
+            className="mt-0.5 h-[6px] w-24 text-[#FF9605]"
+            viewBox="0 0 96 6"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M2 4c10-3 18 2 28-1s18 2 28-1 18 2 36 0"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          <p className="mt-1 text-[13px] font-bold leading-5 text-[#9BAEB3]">
+            {benefit}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="مش دلوقتي"
+          onClick={() => {
+            rememberDismissal();
+            setDismissed(true);
+          }}
+          className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#9BAEB3] transition hover:bg-[#232F33] hover:text-[#F2F6F7]"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+      <motion.button
+        type="button"
+        whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 500, damping: 28 }}
+        onClick={() => void requestInstall()}
+        className="tap relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+      >
+        <Download className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+        ثبّت التطبيق
+      </motion.button>
+    </motion.section>
+  );
+}
+
+/**
+ * «ثبّت التطبيق» row for the القائمة sheet. Always available while not
+ * installed (even after the card was dismissed) — the permanent,
+ * non-nagging way in.
+ */
+export function InstallMenuItem({ onNavigate }: { onNavigate?: () => void }) {
+  const { canPrompt, isIOS, installed } = useInstall();
+  if (installed || (!canPrompt && !isIOS)) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        onNavigate?.();
+        void requestInstall();
+      }}
+      className="tap flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-[var(--fs-surface-alt)]"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[#FFB03A]">
+        <Download className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-bold text-[#F2F6F7]">
+          ثبّت التطبيق على موبايلك
+        </span>
+        <span className="block text-xs font-bold text-[#9BAEB3]">
+          وصول سريع من الشاشة الرئيسية
+        </span>
+      </span>
+      <ChevronLeft
+        className="h-4 w-4 shrink-0 text-[#9BAEB3]"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}

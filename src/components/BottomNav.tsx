@@ -21,6 +21,7 @@ import {
 import { useEffect, useState } from "react";
 import { useUserRole } from "@/lib/useUserRole";
 import MainButton from "@/components/MainButton";
+import { InstallMenuItem } from "@/components/InstallApp";
 
 export default function BottomNav() {
   const { role, profile, sessionHint } = useUserRole();
@@ -214,6 +215,7 @@ export default function BottomNav() {
                     </span>
                   </Link>
                 ))}
+                <InstallMenuItem onNavigate={() => setMenuOpen(false)} />
               </div>
             </motion.div>
           </div>

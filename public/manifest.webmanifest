@@ -1,6 +1,6 @@
 {
-  "name": "فير شير",
-  "short_name": "FareShare",
+  "name": "فير شير | FareShare",
+  "short_name": "فير شير",
   "description": "مشاوير طلبة جامعة هليوبوليس بتكلفة أقل وصحبة أحلى.",
   "id": "/home",
   "start_url": "/home",
@@ -8,8 +8,8 @@
   "display": "standalone",
   "dir": "rtl",
   "lang": "ar",
-  "theme_color": "#3B82F6",
-  "background_color": "#ffffff",
+  "theme_color": "#12181A",
+  "background_color": "#12181A",
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -29,5 +29,9 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "categories": [
+    "travel",
+    "social"
   ]
 }

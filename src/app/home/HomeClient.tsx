@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
+import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
 import { getAvatarUrl } from "@/lib/upload";
 
@@ -527,6 +528,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
               إنشاء رحلة
             </Link>
+          </div>
+        <div className="mt-6">
+            <InstallCard variant="home" />
           </div>
         </section>
       )}
