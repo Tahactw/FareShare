@@ -1652,11 +1652,19 @@ setLeaveError(
             )}
           </div>
 
+          {/* The join invitation must only show when joining is actually
+              possible: the join button renders only on canJoin, and
+              reserve_trip_seat rejects locked/boarding trips and full trips
+              server-side — inviting a join there is a dead end. */}
           {!canChat && !loading && (
             <p className="mt-3 shrink-0 text-center text-xs font-bold text-[#9BAEB3]">
               {currentUserId === ''
-                ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
-                : 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'}
+                ? status === 'matching' && availableSeats > 0
+                  ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
+                  : 'الشات للأعضاء النشطين بس.'
+                : canJoin
+                  ? 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'
+                  : 'الشات للأعضاء النشطين بس.'}
             </p>
           )}
 
