@@ -456,6 +456,15 @@ export default function OnboardingPage() {
       }
 
       if (!idFile) {
+        // Cross-tab account switch (Google → email/password) between mount
+        // and submit: handleSubmit re-derives instantActivation from the
+        // LIVE session, but googleInstant is mount-time state and hides
+        // the ID field ({!googleInstant && (...)}). Without this sync the
+        // error below demands an upload the UI never offers — a dead-end
+        // until a manual reload (no reload affordance on the page).
+        // Reveal the field (and drop the now-false Google banner) so the
+        // user can actually upload.
+        setGoogleInstant(false);
         setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
         setSaving(false);
         return;
