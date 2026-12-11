@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type MeetupTrip = {
   id: string;
@@ -192,6 +193,24 @@ export default function MeetupPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
+  // Cross-tab sign-out / account switch: the creator PIN and the
+  // participant list are identity-scoped — clear them (and the actor)
+  // immediately, then reload under the live identity. reloadKey also
+  // re-runs the actor-id effect below.
+  useAuthIdentityInvalidation(() => {
+    setTrip(null);
+    setMeetupPoint(null);
+    setParticipants([]);
+    setActorId(null);
+    setCreatorPin(null);
+    setPin("");
+    setActionError(null);
+    setActionMessage(null);
+    setLoadError(null);
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  });
+
   useEffect(() => {
     if (isPreview) {
       setActorId(PREVIEW_RIDER_ID);
@@ -209,12 +228,17 @@ export default function MeetupPage() {
     return () => {
       cancelled = true;
     };
-  }, [isPreview]);
+  }, [isPreview, reloadKey]);
 
   useEffect(() => {
     // Creator-only PIN (server RPC): the captain reads it to riders.
     // boarding_pin is not a readable column anymore.
-    if (!db || !trip || !actorId || trip.creator_id !== actorId) return;
+    if (!db || !trip || !actorId || trip.creator_id !== actorId) {
+      // Not (or no longer) the creator: a previously fetched PIN must
+      // never linger for a different actor.
+      setCreatorPin(null);
+      return;
+    }
     let cancelled = false;
     void (async () => {
       const { data, error } = await db.rpc("get_trip_boarding_pin", {

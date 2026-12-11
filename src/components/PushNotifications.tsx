@@ -158,12 +158,26 @@ export function PushManager() {
   );
 }
 
+// Keep identical to PUSH_STATE_EVENT in push.ts; the string stays
+// local to preserve the dynamic-import code splitting. Bell rebind
+// results publish here so every mounted toggle stays honest.
+const PUSH_STATE_EVENT = "fareshare:push-state";
+
 export function usePushState() {
   const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
+
+    const onPublishedState = (event: Event) => {
+      if (!alive) return;
+      const next = (event as CustomEvent<PushState>).detail;
+      if (next) setState(next);
+    };
+
+    window.addEventListener(PUSH_STATE_EVENT, onPublishedState);
+
     void loadPush()
       .then(({ currentPushState }) => currentPushState())
       .then((s) => {
@@ -172,13 +186,16 @@ export function usePushState() {
       .catch(() => {
         if (alive) setState("unsupported");
       });
+
     return () => {
       alive = false;
+      window.removeEventListener(PUSH_STATE_EVENT, onPublishedState);
     };
   }, []);
 
   const toggle = useCallback(async () => {
     if (busy) return;
+
     if (state === "denied") {
       sheetOpener?.("denied");
       return;
@@ -187,10 +204,14 @@ export function usePushState() {
       sheetOpener?.("ios");
       return;
     }
+
     setBusy(true);
     try {
       const { currentPushState, disablePush, enablePush } = await loadPush();
       try {
+        // rebind-failed deliberately goes through enablePush: permission and
+        // the browser endpoint normally already exist, so this retries only
+        // the account claim and does not unsubscribe/resubscribe.
         setState(
           state === "subscribed" ? await disablePush() : await enablePush(),
         );
@@ -216,11 +237,13 @@ export function PushMenuItem() {
   const sub =
     state === "subscribed"
       ? "الإشعارات شغالة وهتوصلك أول بأول"
-      : state === "denied"
-        ? "مقفولة من إعدادات المتصفح"
-        : state === "ios-needs-install"
-          ? "ضيف التطبيق للشاشة الرئيسية الأول"
-          : "فعّلها عشان تتابع جروبك لحظة بلحظة";
+      : state === "rebind-failed"
+        ? "الإشعارات مش مربوطة بالحساب ده — دوس للمحاولة تاني"
+        : state === "denied"
+          ? "مقفولة من إعدادات المتصفح"
+          : state === "ios-needs-install"
+            ? "ضيف التطبيق للشاشة الرئيسية الأول"
+            : "فعّلها عشان تتابع جروبك لحظة بلحظة";
 
   return (
     <button
@@ -237,13 +260,27 @@ export function PushMenuItem() {
           <Bell className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         )}
       </span>
+
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-bold text-[#F2F6F7]">
           إشعارات الجروب
         </span>
-        <span className="block text-xs font-bold text-[#9BAEB3]">{sub}</span>
+        <span
+          aria-live="polite"
+          className={`block text-xs font-bold ${
+            state === "rebind-failed" ? "text-[#FFB03A]" : "text-[#9BAEB3]"
+          }`}
+        >
+          {sub}
+        </span>
       </span>
-      {state === "denied" || state === "ios-needs-install" ? (
+
+      {state === "rebind-failed" ? (
+        <span className="flex shrink-0 items-center gap-1 rounded-full border border-[#FFB03A] px-2.5 py-1 text-xs font-black text-[#FFB03A]">
+          حاول تاني
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+      ) : state === "denied" || state === "ios-needs-install" ? (
         <span className="flex shrink-0 items-center gap-1 rounded-full border border-[#FFB03A] px-2.5 py-1 text-xs font-black text-[#FFB03A]">
           {state === "denied" ? "إزاي أفتحها؟" : "طريقة التثبيت"}
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />

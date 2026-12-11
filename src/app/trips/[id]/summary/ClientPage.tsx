@@ -3,9 +3,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getDb, getLiveSessionUserId, platformFeeFor, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -335,15 +336,30 @@ export default function TripSummaryPage() {
   const [existingRating, setExistingRating] = useState<number | null>(null);
   const [ratingSubmitting, setRatingSubmitting] = useState(false);
 
-  const load = useCallback(async () => {
+  // Epoch guard: results from a load started before a cross-tab
+  // identity change must never commit over the cleared page.
+  const loadEpochRef = useRef(0);
+  const refreshInFlightRef = useRef(false);
+
+  // silent=true is the two-party refresh path (poll/focus/post-action):
+  // it replaces only the server snapshot — no loading flash, and it
+  // never touches rating/paymentMethod/feedback/actionPending.
+  const load = useCallback(async (options: { silent?: boolean } = {}) => {
+    const silent = options.silent === true;
+    const epoch = loadEpochRef.current;
+    const epochIsCurrent = () => epoch === loadEpochRef.current;
     if (!tripId) {
-      setLoadError("رقم المشوار مش موجود في اللينك.");
-      setLoading(false);
+      if (!silent) {
+        setLoadError("رقم المشوار مش موجود في اللينك.");
+        setLoading(false);
+      }
       return;
     }
 
-    setLoading(true);
-    setLoadError(null);
+    if (!silent) {
+      setLoading(true);
+      setLoadError(null);
+    }
 
     if (!db) {
       const preview = createPreview(tripId);
@@ -354,13 +370,12 @@ export default function TripSummaryPage() {
         Object.fromEntries(preview.profiles.map((profile) => [profile.id, profile])),
       );
       setCurrentUserId("preview-rider");
-      setLoading(false);
+      if (!silent) setLoading(false);
       return;
     }
 
     try {
       const userId = await getLiveSessionUserId();
-      setCurrentUserId(userId);
 
       const tripResult = (await db
         .from("trips")
@@ -453,11 +468,20 @@ export default function TripSummaryPage() {
         }
       }
 
+      if (!epochIsCurrent()) return;
+      // A successful (silent) recovery must clear a previous load
+      // error, or the recovered snapshot stays hidden behind it.
+      setLoadError(null);
+      setCurrentUserId(userId);
       setTrip(loadedTrip);
       setParticipants(loadedParticipants);
       setSettlements(loadedSettlements);
       setProfiles(nextProfiles);
 
+      // Rating sync is safe on silent refresh too: it only writes
+      // when a stored rating exists (already-rated truth, e.g. rated
+      // in another tab); with no stored rating it touches nothing, so
+      // an in-progress star selection is never reset.
       if (userId && userId !== loadedTrip.creator_id) {
         try {
           const ratingResult = (await db
@@ -465,6 +489,7 @@ export default function TripSummaryPage() {
             .select("stars")
             .eq("trip_id", tripId)
             .eq("rater_id", userId)) as DbResult<Array<{ stars: number }>>;
+          if (!epochIsCurrent()) return;
           const existing = ratingResult.data?.[0];
           if (existing) {
             setExistingRating(existing.stars);
@@ -476,6 +501,7 @@ export default function TripSummaryPage() {
         }
       }
     } catch (caughtError) {
+      if (!epochIsCurrent()) return;
       const code =
         typeof caughtError === "object" &&
         caughtError !== null &&
@@ -495,15 +521,96 @@ export default function TripSummaryPage() {
         return;
       }
 
-      setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
+      // A failed silent refresh keeps the last good snapshot and
+      // retries on the next poll/focus — no error takeover.
+      if (!silent) {
+        setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
+      }
     } finally {
-      setLoading(false);
+      if (!silent && epochIsCurrent()) setLoading(false);
     }
   }, [db, tripId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Cross-tab sign-out / account switch: clear the previous account's
+  // snapshot + rating/action state immediately, then foreground-load
+  // under the live identity.
+  useAuthIdentityInvalidation(() => {
+    loadEpochRef.current += 1;
+    setCurrentUserId(null);
+    setTrip(null);
+    setParticipants([]);
+    setSettlements([]);
+    setProfiles({});
+    setExistingRating(null);
+    setRating(0);
+    setRatingMessage(null);
+    setRatingSubmitting(false);
+    setPaymentMethod("cash");
+    setFeedback(null);
+    setActionPending(null);
+    setLoadError(null);
+    void load();
+  });
+
+  // Two-party settlement refresh: the counterparty's action (rider
+  // «دفعت» -> payer_sent, driver confirm -> settled) must appear
+  // without a manual reload. Visible-tab poll + immediate refresh on
+  // focus/visibility return; backs off once everything is settled
+  // (never hard-stops: a new participant/settlement can still land).
+  const refreshSilently = useCallback(async () => {
+    if (refreshInFlightRef.current || document.visibilityState !== "visible") {
+      return;
+    }
+    refreshInFlightRef.current = true;
+    try {
+      await load({ silent: true });
+    } finally {
+      refreshInFlightRef.current = false;
+    }
+  }, [load]);
+
+  const allSettlementsSettled =
+    settlements.length > 0 &&
+    settlements.every((settlement) => settlement.status === "settled");
+  const summaryPollMs = allSettlementsSettled ? 30_000 : 5_000;
+
+  useEffect(() => {
+    if (!db || !tripId || loading) return;
+    let intervalId: number | undefined;
+    const stopPolling = () => {
+      if (intervalId !== undefined) {
+        window.clearInterval(intervalId);
+        intervalId = undefined;
+      }
+    };
+    const startPolling = () => {
+      stopPolling();
+      if (document.visibilityState !== "visible") return;
+      intervalId = window.setInterval(() => {
+        void refreshSilently();
+      }, summaryPollMs);
+    };
+    const refreshOnReturn = () => {
+      if (document.visibilityState !== "visible") {
+        stopPolling();
+        return;
+      }
+      void refreshSilently();
+      startPolling();
+    };
+    startPolling();
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      stopPolling();
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [db, tripId, loading, summaryPollMs, refreshSilently]);
 
   const boardedSeats = useMemo(() => totalBoardedSeats(participants), [participants]);
   const participantShares = useMemo(
@@ -699,7 +806,7 @@ export default function TripSummaryPage() {
           // فقدان الوصول؛ ولو بقي pending فهذا المتبقي غير المتوقع عمليًا،
           // لذلك نبقى محايدين من غير فحص للجلسة هنا.
           const oracle = await reReadOwnSettlement();
-          await load();
+          await load({ silent: true });
           setFeedback({
             type: "error",
             text:
@@ -732,7 +839,7 @@ export default function TripSummaryPage() {
           .limit(1)) as DbResult<Array<Pick<SettlementRow, "id" | "status">>>;
         const existingRows = requiredData(existingResult);
         if (existingRows.length > 0) {
-          await load();
+          await load({ silent: true });
           setFeedback({
             type: "error",
             text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
@@ -795,7 +902,7 @@ export default function TripSummaryPage() {
         } catch {
           oracle = undefined;
         }
-        await load();
+        await load({ silent: true });
         if (oracle) {
           setFeedback({
             type: "error",
@@ -840,7 +947,7 @@ export default function TripSummaryPage() {
               }
             }
             if (leftTrip) {
-              await load();
+              await load({ silent: true });
               setFeedback({
                 type: "error",
                 text: "الدفع متاح للمشاركين في المشوار بس.",
@@ -961,7 +1068,7 @@ export default function TripSummaryPage() {
         });
         switch (outcome) {
           case "duplicate":
-            await load();
+            await load({ silent: true });
             setRatingMessage("انت قيّمت المشوار ده قبل كده.");
             break;
           case "session":
@@ -1001,7 +1108,7 @@ export default function TripSummaryPage() {
               }
             }
             if (leftTrip) {
-              await load();
+              await load({ silent: true });
               setRatingMessage("التقييم متاح للمشاركين في المشوار بس.");
             } else {
               setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
@@ -1106,7 +1213,7 @@ export default function TripSummaryPage() {
               : reReadRows[0]?.status !== "payer_sent"
                 ? "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة."
                 : "مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.";
-          await load();
+          await load({ silent: true });
           setFeedback({
             type: "error",
             text: feedbackText,
