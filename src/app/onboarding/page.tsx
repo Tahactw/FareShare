@@ -721,6 +721,7 @@ export default function OnboardingPage() {
             required
             autoComplete="name"
             value={fullName}
+            maxLength={200}
             onChange={(event) => setFullName(event.target.value)}
             placeholder="زي: مريم أحمد محمد"
             className={inputClass}

@@ -893,6 +893,7 @@ export default function DriverVehiclesPage() {
                       <input
                         className={inputClassName}
                         value={form.make}
+                        maxLength={60}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
@@ -908,6 +909,7 @@ export default function DriverVehiclesPage() {
                       <input
                         className={inputClassName}
                         value={form.model}
+                        maxLength={60}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
@@ -943,6 +945,7 @@ export default function DriverVehiclesPage() {
                       <input
                         className={inputClassName}
                         value={form.color}
+                        maxLength={60}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
@@ -959,6 +962,7 @@ export default function DriverVehiclesPage() {
                     <input
                       className={inputClassName}
                       value={form.plateNumber}
+                        maxLength={30}
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
