@@ -132,7 +132,17 @@ export default function AuthClient({
       setNotice(
         "لو الإيميل ده مسجل عندنا، هيوصلك رابط تغيير كلمة السر على إيميلك الجامعي. لو موصلش حاجة، كلّم إدارة المنصة.",
       );
-    } catch {
+    } catch (err) {
+      // Rate-limit 429: Supabase /auth/v1/recover has a per-user 60s window —
+      // a second tap inside it returns "For security purposes, you can only
+      // request this after 60 seconds" (code over_email_send_rate_limit).
+      // That is a cooldown, not a broken flow: waiting + retrying works, so
+      // name it instead of the admin notice.
+      const raw = err instanceof Error ? err.message : "";
+      if (/rate limit|after \d+ seconds/i.test(raw)) {
+        setNotice("طلبت روابط كتير في وقت قصير. استنى دقيقة وجرّب تاني.");
+        return;
+      }
       setNotice(
         "استعادة كلمة السر بتتم حاليًا عن طريق إدارة المنصة — كلّمنا من إيميلك الجامعي وهنساعدك ترجع حسابك.",
       );
