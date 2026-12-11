@@ -1414,3 +1414,4 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - NEXT ITEM: none ready — the next item needs a fresh Gemini round, no pre-assigned candidate.
 
 - PR #134 MERGED 2026-12-11 ~05:30 EET (pr-watch): privacy phone statements (audit: phone_e164 only in profile own display :990 + backend type, no tel: to user phone — only safety 122/123; profile collects phone with validator). tsc 0 + build 0 on branch head 7ac3945. Live verification after deploy — follow-up below.
+- PR #134 LIVE-VERIFIED 2026-12-11 ~05:35 EET on https://fareshare.amplify.app/privacy (HTTP 200): new sentence «رقم موبايلك مبيظهرش لأي مستخدم تاني» 1×, old «بيظهر لهم فقط عند الحاجة» 0×, §1 «رقم الموبايل، الكلية» 1×.
