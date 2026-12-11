@@ -1595,3 +1595,8 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - Same session, /trips/mine full-file Gemini audit: NO real item — requested/no_show participant statuses have no writer (reserve inserts confirmed; no_show is a safety category), price-0 hidden consistently app-wide, tab auto-switch cannot fight a user pick (tabs unmounted while loading/error). Logs in ~/workspace/logs/fareshare-mine-audit/ and ~/workspace/logs/fareshare-install-audit/.
 - VERIFICATION: UA decision table 12/12; tsc exit 0; build exit 0 (explicit codes); built chunk 2wgc7i2exdomi.js carries FBAN + «على جهازك»; out/sw.js carries /home/ + / fallbacks. Deploy + live verification follow in this session.
 - LIVE-VERIFIED ~09:45 EET: commit 90af2cc pushed, wrangler deploy 618236ad; fareshare-7i8.pages.dev / + /home/ 200, fare-share.me 200; live sw.js carries cache.match("/home/") + cache.match("/"); live chunk 2wgc7i2exdomi.js carries FBAN in-app exclusion.
+
+### 2026-12-11 — Remy: install card on all home states + Firefox/manual browsers (main direct, ~10:00 EET, Taha screenshot)
+- Bug: pending-activation /home gate returned early with no InstallCard; Firefox Android (no beforeinstallprompt) hid card + القائمة entry entirely.
+- Fix: InstallCard below gate card (pending/rejected/no-profile/suspended); manualKind detection (firefox-android/android/desktop, webviews excluded) shows card+menu with manual-steps sheet (⋮ قائمة المتصفح ← «تثبيت»/«إضافة إلى الشاشة الرئيسية»); native prompt + iOS sheet unchanged; standalone/dismissal rules unchanged.
+- VERIFICATION: tsc exit 0; build exit 0 explicit. Deploy + live verify below.

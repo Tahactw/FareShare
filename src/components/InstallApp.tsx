@@ -14,7 +14,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, ChevronLeft, Download, Plus, Share, X } from "lucide-react";
+import { Check, ChevronLeft, Download, MoreVertical, Plus, Share, X } from "lucide-react";
 import Logo from "@/components/Logo";
 
 type BeforeInstallPromptEvent = Event & {
@@ -35,7 +35,13 @@ type InstallState = {
   installed: boolean;
   /** Brief thank-you state right after a successful install. */
   justInstalled: boolean;
-  iosSheetOpen: boolean;
+  sheetOpen: boolean;
+  /**
+   * Browsers without beforeinstallprompt that can still install via
+   * their own menu (Firefox Android, Samsung Internet, desktop
+   * Firefox/Safari...). They get manual-steps sheet instead of hiding.
+   */
+  manualKind: "firefox-android" | "android" | "desktop" | null;
 };
 
 const DISMISS_KEY = "fs_install_dismissed_at";
@@ -52,7 +58,8 @@ let state: InstallState = {
   isDesktop: false,
   installed: false,
   justInstalled: false,
-  iosSheetOpen: false,
+  sheetOpen: false,
+  manualKind: null,
 };
 const listeners = new Set<() => void>();
 
@@ -96,6 +103,26 @@ function detectStandalone() {
   );
 }
 
+function detectManualKind(
+  ua: string,
+  isIOS: boolean,
+): InstallState["manualKind"] {
+  if (isIOS) return null; // Safari sheet handles iOS; other iOS browsers cannot install.
+  // In-app webviews cannot install; manual steps would send them nowhere.
+  if (
+    /FBAN|FBAV|Instagram|WhatsApp|Telegram|BytedanceWebview|musical_ly|Snapchat|MicroMessenger|Line\/|GSA\//.test(
+      ua,
+    )
+  )
+    return null;
+  if (/Android/.test(ua)) {
+    return /Firefox|FxiOS/.test(ua) ? "firefox-android" : "android";
+  }
+  // Desktop: Chrome/Edge usually fire beforeinstallprompt; Firefox and
+  // Safari do not, but their menus can still install / add to dock.
+  return "desktop";
+}
+
 let listenersArmed = false;
 
 // Chrome's one-shot events can precede hydration. Buffer them immediately
@@ -137,6 +164,7 @@ function armListeners() {
     isIPad: isIOS && iPadDevice,
     isDesktop,
     installed: detectStandalone(),
+    manualKind: detectManualKind(ua, isIOS),
   });
 
   if (pendingInstalled) {
@@ -187,7 +215,7 @@ export async function requestInstall() {
     // session, and the menu entry hides until it does.
     return;
   }
-  if (state.isIOS) setState({ iosSheetOpen: true });
+  if (state.isIOS || state.manualKind) setState({ sheetOpen: true });
 }
 
 function cardSuppressed() {
@@ -217,7 +245,19 @@ function rememberDismissal() {
  * thank-you toast. Renders nothing otherwise.
  */
 export function InstallManager() {
-  const { iosSheetOpen, isIPad, justInstalled } = useInstall();
+  const { sheetOpen, isIOS, isIPad, manualKind, justInstalled } = useInstall();
+  const sheetTitle = isIOS
+    ? isIPad
+      ? "ثبّت فير شير على الآيباد"
+      : "ثبّت فير شير على الآيفون"
+    : manualKind === "desktop"
+      ? "ثبّت فير شير على جهازك"
+      : "ثبّت فير شير على موبايلك";
+  const sheetSub = isIOS
+    ? "خطوتين بس من متصفح سفاري، وهيبقى على شاشتك الرئيسية."
+    : manualKind === "desktop"
+      ? "خطوتين من قائمة المتصفح، وهيبقى عندك زي أي تطبيق."
+      : "خطوتين من قائمة المتصفح، وهيبقى على شاشتك الرئيسية.";
   const reduceMotion = useReducedMotion();
 
   return (
@@ -253,16 +293,12 @@ export function InstallManager() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {iosSheetOpen ? (
+        {sheetOpen ? (
           <div
             className="fixed inset-0 z-[80]"
             role="dialog"
             aria-modal="true"
-            aria-label={
-              isIPad
-                ? "تثبيت فير شير على الآيباد"
-                : "تثبيت فير شير على الآيفون"
-            }
+            aria-label={sheetTitle}
           >
             <motion.button
               type="button"
@@ -271,7 +307,7 @@ export function InstallManager() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setState({ iosSheetOpen: false })}
+              onClick={() => setState({ sheetOpen: false })}
             />
             <motion.div
               initial={{ y: "100%" }}
@@ -294,18 +330,16 @@ export function InstallManager() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-lg font-black leading-6 text-[#F2F6F7]">
-                    {isIPad
-                      ? "ثبّت فير شير على الآيباد"
-                      : "ثبّت فير شير على الآيفون"}
+                    {sheetTitle}
                   </p>
                   <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
-                    خطوتين بس من متصفح سفاري، وهيبقى على شاشتك الرئيسية.
+                    {sheetSub}
                   </p>
                 </div>
                 <button
                   type="button"
                   aria-label="اقفل"
-                  onClick={() => setState({ iosSheetOpen: false })}
+                  onClick={() => setState({ sheetOpen: false })}
                   className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
@@ -318,13 +352,26 @@ export function InstallManager() {
                     ١
                   </span>
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
-                    دوس على زرار <span className="text-[#FFB03A]">المشاركة</span>{" "}
-                    {isIPad
-                      ? "في شريط سفاري فوق"
-                      : "في شريط سفاري تحت"}
+                    {isIOS ? (
+                      <>
+                        دوس على زرار{" "}
+                        <span className="text-[#FFB03A]">المشاركة</span>{" "}
+                        {isIPad ? "في شريط سفاري فوق" : "في شريط سفاري تحت"}
+                      </>
+                    ) : (
+                      <>
+                        دوس على{" "}
+                        <span className="text-[#FFB03A]">قائمة المتصفح ⋮</span>{" "}
+                        {manualKind === "desktop" ? "فوق على اليمين" : "فوق"}
+                      </>
+                    )}
                   </p>
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
-                    <Share className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                    {isIOS ? (
+                      <Share className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                    ) : (
+                      <MoreVertical className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                    )}
                   </span>
                 </div>
                 <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
@@ -332,10 +379,28 @@ export function InstallManager() {
                     ٢
                   </span>
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
-                    انزل تحت واختار{" "}
-                    <span className="text-[#FFB03A]">
-                      «إضافة إلى الشاشة الرئيسية»
-                    </span>
+                    {isIOS ? (
+                      <>
+                        انزل تحت واختار{" "}
+                        <span className="text-[#FFB03A]">
+                          «إضافة إلى الشاشة الرئيسية»
+                        </span>
+                      </>
+                    ) : manualKind === "desktop" ? (
+                      <>
+                        اختار{" "}
+                        <span className="text-[#FFB03A]">
+                          «تثبيت التطبيق» أو «إضافة إلى سطح المكتب»
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        اختار{" "}
+                        <span className="text-[#FFB03A]">
+                          «تثبيت» أو «إضافة إلى الشاشة الرئيسية»
+                        </span>
+                      </>
+                    )}
                   </p>
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#F2F6F7]">
                     <span className="flex h-6 w-6 items-center justify-center rounded-[7px] border-2 border-current">
@@ -347,7 +412,7 @@ export function InstallManager() {
 
               <button
                 type="button"
-                onClick={() => setState({ iosSheetOpen: false })}
+                onClick={() => setState({ sheetOpen: false })}
                 className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
               >
                 تمام، فهمت
@@ -362,16 +427,17 @@ export function InstallManager() {
 
 /**
  * The install card for the guest landing and the signed-in home hub.
- * Shows only when installation is actually possible (native prompt
- * captured, or iOS Safari), never when already installed, and respects
- * the dismissal cooldown.
+ * Shows whenever installation is actually possible: native prompt
+ * captured, iOS Safari sheet, or manual menu steps on browsers without
+ * beforeinstallprompt (Firefox Android etc). Never when already
+ * installed; respects the dismissal cooldown.
  */
 export function InstallCard({
   variant,
 }: {
   variant: "landing" | "home";
 }) {
-  const { canPrompt, isIOS, isDesktop, installed } = useInstall();
+  const { canPrompt, isIOS, isDesktop, installed, manualKind } = useInstall();
   const reduceMotion = useReducedMotion();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
 
@@ -380,7 +446,7 @@ export function InstallCard({
   }, []);
 
   if (installed || dismissed === null || dismissed) return null;
-  if (!canPrompt && !isIOS) return null;
+  if (!canPrompt && !isIOS && !manualKind) return null;
 
   // Only the landing variant changes copy on desktop; home stays unchanged.
   const title =
@@ -487,8 +553,8 @@ export function InstallCard({
  * non-nagging way in.
  */
 export function InstallMenuItem({ onNavigate }: { onNavigate?: () => void }) {
-  const { canPrompt, isIOS, installed } = useInstall();
-  if (installed || (!canPrompt && !isIOS)) return null;
+  const { canPrompt, isIOS, installed, manualKind } = useInstall();
+  if (installed || (!canPrompt && !isIOS && !manualKind)) return null;
 
   return (
     <button
