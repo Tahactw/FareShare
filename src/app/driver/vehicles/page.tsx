@@ -612,6 +612,11 @@ export default function DriverVehiclesPage() {
           .select("*")
           .single();
 
+        // Set by the lost-response oracle below when a failed-looking insert
+        // actually landed (PR #96 shape). Declared here so the flip block
+        // below can use it as the saved row.
+        let landedSubmission: SubmissionRow | null = null;
+
         if (insertResult.error) {
           // The Data API surfaces the unique-index violation as
           // WRITE_CONFLICT (no SQLSTATE), so match code + message.
@@ -629,7 +634,36 @@ export default function DriverVehiclesPage() {
             );
             return;
           }
-          throw insertResult.error;
+          // Lost-response oracle (PR #135/#136 pattern): a transient network
+          // failure can lose the insert response AFTER the row committed
+          // (PR #96 shape: {error, data: null, status: 0}), so a bare
+          // `throw` would show «مقدرناش نسجّل المستند» although the
+          // submission IS pending, and skip the driver_status flip below.
+          // The duplicate branch above is proven safe (entering it proves
+          // the server rejected this insert), so the oracle only runs here.
+          // The file itself needs no guarding: POST /api/delete-object
+          // refuses a referenced key with 409 — the oracle is for the
+          // message + flip + local state, not the file. Comparing
+          // s3_object_key is what distinguishes this attempt's row from
+          // another tab's (the pre-check + one-pending index allow at most
+          // one pending row per type, and the key is random-suffixed).
+          const oracle = await db
+            .from("verification_submissions")
+            .select("*")
+            .eq("user_id", userId)
+            .eq("submission_type", submissionType)
+            .eq("status", "pending")
+            .limit(1);
+          const landedRow = (
+            oracle.data as unknown as Array<SubmissionRow> | null
+          )?.find((row) => row.s3_object_key === objectKey);
+          if (landedRow) {
+            // The insert landed; fall through to the profile flip + success
+            // feedback below instead of throwing.
+            landedSubmission = landedRow;
+          } else {
+            throw insertResult.error;
+          }
         }
 
         stage = "profile";
@@ -653,7 +687,12 @@ export default function DriverVehiclesPage() {
         }
         storedDriverStatus =
           profileRows[0]?.driver_status ?? "pending_review";
-        savedSubmission = insertResult.data as unknown as SubmissionRow;
+        // Either the insert returned its row, or the oracle above proved it
+        // landed despite the lost response — one of the two is always set
+        // when execution reaches here.
+        savedSubmission =
+          (insertResult.data as unknown as SubmissionRow | null) ??
+          (landedSubmission as SubmissionRow);
       }
 
       setSubmissions((current) => [savedSubmission, ...current]);
