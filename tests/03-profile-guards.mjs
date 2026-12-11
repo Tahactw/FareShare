@@ -96,9 +96,13 @@ await runSuite("03-profile-guards", async (track) => {
     hasNoAdmin(full?.role_flags),
     full?.role_flags,
   );
+  // Assert the invariant directly: the insert guard forces the schema
+  // default 5.00. (This used to compare against
+  // claimer.profile.rating_avg, which makeUser() never selects, so it
+  // compared 5 === NaN and failed even though the guard worked.)
   check(
     "full claim cannot set rating average",
-    Number(full?.rating_avg) === Number(claimer.profile?.rating_avg),
+    Number(full?.rating_avg) === 5,
     full?.rating_avg,
   );
   check(
@@ -229,6 +233,38 @@ await runSuite("03-profile-guards", async (track) => {
       emailRead.data?.length === 1 &&
       firstRow(emailRead)?.university_email === originalEmail,
     errorSummary(emailRead.error),
+  );
+
+  // Identity binding on update, same as insert: another student's
+  // @hu.edu.eg address is rejected, not silently reverted.
+  const otherHuUpdate = await updateOwnProfile(
+    clean,
+    { university_email: `fareshare-${RUN_TAG}-other@hu.edu.eg` },
+    "university_email",
+  );
+  check(
+    "other university email is rejected",
+    otherHuUpdate.error?.code === "23514" &&
+      String(otherHuUpdate.error?.message).includes(
+        "university_email_must_match_account_email",
+      ),
+    errorSummary(otherHuUpdate.error),
+  );
+
+  // The account email itself (any case) stays writable and is stored
+  // normalized, so same-value onboarding-style writes keep working.
+  const caseUpdate = await updateOwnProfile(
+    clean,
+    { university_email: clean.email.toUpperCase() },
+    "university_email",
+  );
+  check(
+    "own university email case variant is accepted",
+    !caseUpdate.error &&
+      caseUpdate.data?.length === 1 &&
+      firstRow(caseUpdate)?.university_email === originalEmail,
+    errorSummary(caseUpdate.error) ??
+      firstRow(caseUpdate)?.university_email,
   );
 
   const userB = track(await makeUser("clean-b"));

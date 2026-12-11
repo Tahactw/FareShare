@@ -666,6 +666,13 @@ function MatchesContent() {
     try {
       const db = getDb();
       const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+      // The host's own seats come from the intent (DB CHECK 1..3), same
+      // clamp as the commute/new creation path — hardcoding 1 reserved /
+      // 3 available over-advertised free seats for a host needing 2-3.
+      const requestedHostSeats = Number(intent.seats_needed ?? 1);
+      const hostSeats = Number.isFinite(requestedHostSeats)
+        ? Math.min(Math.max(Math.trunc(requestedHostSeats), 1), 3)
+        : 1;
 
       if (!db) {
         const previewTripId = `preview-split-${Date.now()}`;
@@ -682,7 +689,7 @@ function MatchesContent() {
           departure_window_end: intent.departure_window_end,
           max_wait_minutes: intent.max_wait_minutes ?? 15,
           total_seats: 4,
-          seats_available: 3,
+          seats_available: 4 - hostSeats,
           gender_policy: intent.gender_policy ?? 'any',
           price_per_seat_egp: null,
           estimated_total_fare_egp: 200,
@@ -729,7 +736,7 @@ function MatchesContent() {
           departure_window_end: intent.departure_window_end,
           max_wait_minutes: intent.max_wait_minutes ?? 15,
           total_seats: 4,
-          seats_available: 3,
+          seats_available: 4 - hostSeats,
           gender_policy: intent.gender_policy ?? 'any',
           price_per_seat_egp: null,
           estimated_total_fare_egp: null,
@@ -757,7 +764,7 @@ function MatchesContent() {
           user_id: intent.user_id,
           role: 'split_host',
           status: 'confirmed',
-          seats_reserved: 1,
+          seats_reserved: hostSeats,
           dropoff_label: intent.destination_label,
         });
 
