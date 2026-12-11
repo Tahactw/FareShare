@@ -40,9 +40,12 @@ const guestItems = [
  * desktop, since BottomNav is mobile-only (md:hidden).
  */
 export default function HeaderNav() {
-  const { role, profile } = useUserRole();
+  const { role, profile, sessionHint } = useUserRole();
 
-  if (role === "loading") {
+  // Same class as the BottomNav missing-bar bug (2026-12-11): while a
+  // session hint exists but the role has not resolved, never flash the
+  // guest sign-in buttons at a signed-in user.
+  if (role === "loading" || (role === "guest" && sessionHint)) {
     return (
       <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي" />
     );

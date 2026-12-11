@@ -23,7 +23,7 @@ import { useUserRole } from "@/lib/useUserRole";
 import MainButton from "@/components/MainButton";
 
 export default function BottomNav() {
-  const { role, profile } = useUserRole();
+  const { role, profile, sessionHint } = useUserRole();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   // Optimistic shell (Taha, 2026-12-10: «اول ما بخش الزراير مبتظهرش»):
@@ -34,32 +34,51 @@ export default function BottomNav() {
   // live session turns out to be a guest. Identity/authorization still
   // come from the live session alone.
   const [hasSessionHint, setHasSessionHint] = useState(false);
-  // Grace window: a transient session-check failure resolves as "guest"
-  // for a beat (useUserRole retries for ~4s when a hint exists). Keep the
-  // generic shell up during that window instead of flashing the bar away
-  // (Taha, 2026-12-10: «لسة برضو مش بيظهر البار الي تحت»). Driver/admin
-  // items still wait for the live role, and a truly expired session loses
-  // the bar when the window closes.
-  const [inGraceWindow, setInGraceWindow] = useState(true);
+  // NO grace-window expiry (Taha, 2026-12-11: «احيانا مبتطلعش الزراير الي
+  // تحت»): the old 4.5s window closed while useUserRole was still
+  // retrying a slow Supabase token-refresh, and the bar vanished for a
+  // signed-in user. While a session hint/token exists the generic shell
+  // stays up; it only disappears on a CONFIRMED sign-out, which clears
+  // the hint (useUserRole auth listener) and flips sessionHint false.
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    setHasSessionHint(
-      Boolean(window.localStorage.getItem("fareshare_user_id")),
-    );
-    const timer = window.setTimeout(() => setInGraceWindow(false), 4500);
-    return () => window.clearTimeout(timer);
+    const readHint = () => {
+      try {
+        let token = false;
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const key = window.localStorage.key(i);
+          if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
+            token = true;
+            break;
+          }
+        }
+        setHasSessionHint(
+          token || Boolean(window.localStorage.getItem("fareshare_user_id")),
+        );
+      } catch {
+        setHasSessionHint(false);
+      }
+    };
+    readHint();
+    window.addEventListener("focus", readHint);
+    window.addEventListener("storage", readHint);
+    return () => {
+      window.removeEventListener("focus", readHint);
+      window.removeEventListener("storage", readHint);
+    };
   }, []);
 
   // Guests get NO app shell (Taha, 2026-12-10: «مفيش حساب مسجل يكون التطبيق
   // مختلف تمامًا»): the bottom navigation exists only inside the signed-in
   // app.
   if (
-    (role === "guest" && !(hasSessionHint && inGraceWindow)) ||
-    (role === "loading" && !hasSessionHint)
+    (role === "guest" || role === "loading") &&
+    !hasSessionHint &&
+    !sessionHint
   ) {
     return null;
   }
