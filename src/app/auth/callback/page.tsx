@@ -35,6 +35,7 @@ export default function AuthCallbackPage() {
   const startedRef = useRef(false);
   const [message, setMessage] = useState("بنكمّل تسجيل دخولك بحساب الجامعة…");
   const [failed, setFailed] = useState(false);
+  const [failedRedirect, setFailedRedirect] = useState<string | null>(null);
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -113,7 +114,6 @@ export default function AuthCallbackPage() {
       const intendedRedirect = safeInternalPath(
         window.localStorage.getItem("fareshare_auth_redirect"),
       );
-      window.localStorage.removeItem("fareshare_auth_redirect");
 
       const { data: profile, error: profileError } = await db
         .from("user_profiles")
@@ -123,10 +123,18 @@ export default function AuthCallbackPage() {
 
       if (!active) return;
       if (profileError) {
+        // Keep the saved destination for the retry: the failed screen's
+        // button carries it back to /auth as ?redirect=, and the next Google
+        // tap re-saves it before the round-trip. Removing the key here (as
+        // before) would strand the retry on /home.
+        setFailedRedirect(intendedRedirect);
         setMessage("دخلت بحساب الجامعة، بس معرفناش نجيب بياناتك دلوقتي.");
         setFailed(true);
         return;
       }
+
+      // Consume the saved destination only once the profile read succeeded.
+      window.localStorage.removeItem("fareshare_auth_redirect");
 
       if (!profile) {
         // New Google account (or a password account that never finished):
@@ -181,7 +189,13 @@ export default function AuthCallbackPage() {
       {failed && (
         <button
           type="button"
-          onClick={() => router.replace("/auth?mode=signin")}
+          onClick={() =>
+            router.replace(
+              failedRedirect
+                ? `/auth?mode=signin&redirect=${encodeURIComponent(failedRedirect)}`
+                : "/auth?mode=signin",
+            )
+          }
           className="tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
         >
           ارجع لتسجيل الدخول
