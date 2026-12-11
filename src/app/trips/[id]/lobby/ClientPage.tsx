@@ -459,11 +459,19 @@ export default function TripLobbyPage() {
               .select('*, user_profiles(full_name, faculty, rating_avg)')
               .eq('trip_id', routeId)
               .order('user_id', { ascending: true }),
+            // Latest 200 only: this poll runs every 2s, so an
+            // unbounded history download grows forever (a scripted
+            // participant at the 20/min cap inflates every member's
+            // poll). Desc + id tiebreak, reversed below for display.
+            // The meetup point renders separately in the header, so
+            // system lines older than the window lose no meetup info.
             db
               .from('trip_messages')
               .select('*')
               .eq('trip_id', routeId)
-              .order('created_at', { ascending: true }),
+              .order('created_at', { ascending: false })
+              .order('id', { ascending: false })
+              .limit(200),
           ]);
 
         if (tripResponse.error) throw tripResponse.error;
@@ -524,7 +532,9 @@ export default function TripLobbyPage() {
             },
           ),
         );
-        setMessages((messagesResponse.data ?? []) as unknown as MessageRow[]);
+        setMessages(
+          [...((messagesResponse.data ?? []) as unknown as MessageRow[])].reverse(),
+        );
         setMeetup(
           meetupResponse && !meetupResponse.error && meetupResponse.data
             ? (meetupResponse.data as unknown as MeetupPoint)
