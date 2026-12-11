@@ -52,6 +52,23 @@ function seatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} مقاعد فاضية`;
 }
 
+function sonarCaption(loadedCount: number, visibleCount: number): string {
+  const action = "دوس على أي واحدة وادخل الجروب";
+
+  if (loadedCount > visibleCount) {
+    return loadedCount === 20
+      ? `لقينا ٢٠+ رحلة — بنعرض أقرب ١٠ منهم. ${action}`
+      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أقرب ١٠ منهم. ${action}`;
+  }
+  if (visibleCount === 1) {
+    return "لقينا رحلة واحدة — دوس عليها وادخل الجروب";
+  }
+  if (visibleCount === 2) {
+    return `لقينا رحلتين — ${action}`;
+  }
+  return `لقينا ${numberFormatter.format(visibleCount)} رحلات — ${action}`;
+}
+
 export default function HomeClient({ browse }: { browse: boolean }) {
   const { role, profile, profileResolved } = useUserRole();
   // Taha (2026-12-10): the home page must be SIMPLE — a greeting, his
@@ -85,15 +102,22 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       const [ownTrip, joined] = await Promise.all([
         db
           .from("trips")
-          .select("id,destination_label,seats_available,total_seats,status")
+          .select(
+            "id,destination_label,seats_available,total_seats,status,departure_window_end",
+          )
           .eq("creator_id", userId)
           .in("status", activeStatuses)
-          .limit(1),
+          .order("created_at", { ascending: false })
+          .limit(5),
         db
           .from("trip_participants")
-          .select("trip_id,trips(id,destination_label,seats_available,total_seats,status)")
+          .select(
+            "trip_id,trips(id,destination_label,seats_available,total_seats,status,departure_window_end,created_at)",
+          )
           .eq("user_id", userId)
           .neq("status", "cancelled")
+          // trip_participants has no created_at/joined_at column; rows
+          // are sorted client-side by the trip's created_at below.
           .limit(5),
       ]);
       if (!active) return;
@@ -103,14 +127,43 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         seats_available?: number | null;
         total_seats?: number | null;
         status?: string | null;
+        departure_window_end?: string | null;
+        created_at?: string | null;
       };
       let found: TripRow | null = null;
-      if (!ownTrip.error && Array.isArray(ownTrip.data) && ownTrip.data[0]) {
-        found = ownTrip.data[0] as TripRow;
-      } else if (!joined.error && Array.isArray(joined.data)) {
-        for (const row of joined.data as Array<{ trips?: TripRow | TripRow[] | null }>) {
+      const hasEndedDepartureWindow = (trip: TripRow): boolean => {
+        // Boarding and in-progress groups stay available after pickup time.
+        if (trip.status !== "matching" && trip.status !== "locked") {
+          return false;
+        }
+        const end = trip.departure_window_end
+          ? new Date(trip.departure_window_end).getTime()
+          : Number.NaN;
+        return !Number.isNaN(end) && end <= Date.now();
+      };
+      if (!ownTrip.error && Array.isArray(ownTrip.data)) {
+        found =
+          (ownTrip.data as TripRow[]).find(
+            (trip) => !hasEndedDepartureWindow(trip),
+          ) ?? null;
+      }
+      if (!found && !joined.error && Array.isArray(joined.data)) {
+        const joinedRows = [
+          ...(joined.data as Array<{ trips?: TripRow | TripRow[] | null }>),
+        ].sort((a, b) => {
+          const tripOf = (row: { trips?: TripRow | TripRow[] | null }) =>
+            Array.isArray(row.trips) ? row.trips[0] : row.trips;
+          return (tripOf(b)?.created_at ?? "").localeCompare(
+            tripOf(a)?.created_at ?? "",
+          );
+        });
+        for (const row of joinedRows) {
           const trip = Array.isArray(row.trips) ? row.trips[0] : row.trips;
-          if (trip && activeStatuses.includes(trip.status ?? "")) {
+          if (
+            trip &&
+            activeStatuses.includes(trip.status ?? "") &&
+            !hasEndedDepartureWindow(trip)
+          ) {
             found = trip;
             break;
           }
@@ -505,7 +558,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </span>
                 <span className="block text-sm font-bold text-[#FFB03A]">
                   {activeGroup.seatsAvailable > 0
-                    ? `لسه فاضل ${activeGroup.seatsAvailable} ${activeGroup.seatsAvailable === 1 ? "مكان" : "أماكن"} — دوس وارجع للشات`
+                    ? activeGroup.seatsAvailable === 1
+                      ? "لسه فاضل مكان واحد — دوس وارجع للشات"
+                      : activeGroup.seatsAvailable === 2
+                        ? "لسه فاضل مكانين — دوس وارجع للشات"
+                        : `لسه فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} أماكن — دوس وارجع للشات`
                     : "الجروب اكتمل — دوس وارجع للشات"}
                 </span>
               </span>
@@ -542,7 +599,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
-            أول ما يتوافق عليه هتتفتح لك لوحة السائق هنا على طول.
+            أول ما يتوافق عليه هتقدر تعرض رحلات كسائق، وتتابع أرباحك من صفحة
+            الأرباح.
           </p>
         </section>
       ) : null}
@@ -647,9 +705,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </>
             ) : (
               <p className="text-[15px] font-black text-[#F2F6F7]">
-                لقينا {numberFormatter.format(visibleTrips.length)}{" "}
-                {visibleTrips.length === 1 ? "رحلة" : "رحلات"} — دوس على أي
-                واحدة وادخل الجروب
+                {sonarCaption(trips.length, visibleTrips.length)}
               </p>
             )}
             {previewMode ? (
@@ -719,7 +775,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </div>
 
               {/* Members: 4 slots exactly, filled with avatar + name. */}
-              <div className="mt-5 flex items-start justify-center gap-4">
+              <div className="mt-5 flex flex-wrap items-start justify-center gap-4">
                 {cardMembersError ? (
                   profile?.user_id ? (
                     <div className="flex w-full flex-col items-center justify-center text-center">
@@ -841,7 +897,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </button>
               ) : (
                 <Link
-                  href="/auth?mode=signin"
+                  href="/auth?mode=signin&redirect=%2Fhome%3Fbrowse%3D1"
                   className="tap mt-5 block w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-center text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
                 >
                   سجّل دخول وانضم

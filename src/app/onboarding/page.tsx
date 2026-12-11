@@ -3,7 +3,7 @@
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { releasePushSubscription } from "@/lib/push";
 import {
   getAuth,
@@ -95,131 +95,202 @@ export default function OnboardingPage() {
   const [campusError, setCampusError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
   const [authChecking, setAuthChecking] = useState(isBackendConfigured());
+  const [authCheckError, setAuthCheckError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [doneInstant, setDoneInstant] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateProfile, setDuplicateProfile] = useState(false);
   const [googleInstant, setGoogleInstant] = useState(false);
+  const authRunRef = useRef(0);
+  const campusRunRef = useRef(0);
 
-  useEffect(() => {
-    let active = true;
-
-    async function checkAuth() {
-      if (!isBackendConfigured()) {
-        return;
-      }
-
-      let accountUser: AuthSessionUser | null = null;
-
-      try {
-        const sessionResult = await getAuth()?.getSession();
-        accountUser = readSessionUser(sessionResult);
-      } catch {
-        accountUser = null;
-      }
-
-      if (!active) {
-        return;
-      }
-
-      // Session-strict: only a live session decides; a stale stored id must
-      // never skip the /auth redirect (same pattern as PRs #31-#40).
-      if (!accountUser) {
-        router.replace("/auth?mode=signin&redirect=/onboarding");
-        return;
-      }
-
-      // Defense in depth behind the OAuth callback: onboarding can never
-      // create a profile for a non-university session.
-      if (!isUniversityEmail(accountUser.email)) {
-        await releasePushSubscription();
-        await getAuth()?.signOut();
-        try {
-          window.localStorage.removeItem("fareshare_user_id");
-          window.localStorage.removeItem("fareshare_user_email");
-        } catch {
-          // Best-effort hint cleanup.
-        }
-        router.replace("/auth?mode=signin&error=university_email");
-        return;
-      }
-
-      const googleProfile = googleProfileFromUser(accountUser);
-      if (googleProfile.fullName) {
-        setFullName((currentName) =>
-          currentName.trim().length > 0 ? currentName : googleProfile.fullName as string,
-        );
-      }
-      // Taha (2026-12-11 10:34): Google + @hu.edu.eg = instant activation,
-      // no student-ID step. Set before clearing authChecking so the ID
-      // field never flashes for Google users.
-      setGoogleInstant(googleProfile.isGoogleUniversity);
-      setAuthChecking(false);
+  const checkAuth = useCallback(async () => {
+    if (!isBackendConfigured()) {
+      return;
     }
 
-    void checkAuth();
+    // Retries supersede older runs, and the effect cleanup invalidates the
+    // latest run on unmount so no late continuation can set state.
+    const runId = ++authRunRef.current;
+    const isCurrent = () => authRunRef.current === runId;
+    const timeoutMarker = Symbol("getSession timeout");
+    let sessionTimeout: number | undefined;
 
-    return () => {
-      active = false;
-    };
+    setAuthCheckError(null);
+    setAuthChecking(true);
+
+    let accountUser: AuthSessionUser | null = null;
+
+    try {
+      const sessionResult = await Promise.race([
+        getAuth()?.getSession(),
+        new Promise<never>((_, reject) => {
+          sessionTimeout = window.setTimeout(() => {
+            reject(timeoutMarker);
+          }, 10_000);
+        }),
+      ]);
+      accountUser = readSessionUser(sessionResult);
+    } catch (caughtError) {
+      if (caughtError === timeoutMarker) {
+        // A hung getSession leaves auth state unknown; it is not a signed-out
+        // session. Do not redirect, sign out, or clear stored hints here.
+        if (isCurrent()) {
+          setAuthCheckError(
+            "التحقق من حسابك خد وقت أطول من المعتاد. اتأكد من النت وجرّب تاني.",
+          );
+          setAuthChecking(false);
+        }
+        return;
+      }
+      accountUser = null;
+    } finally {
+      if (sessionTimeout !== undefined) {
+        window.clearTimeout(sessionTimeout);
+      }
+    }
+
+    if (!isCurrent()) {
+      return;
+    }
+
+    // Session-strict: only a live session decides; a stale stored id must
+    // never skip the /auth redirect (same pattern as PRs #31-#40).
+    if (!accountUser) {
+      router.replace("/auth?mode=signin&redirect=/onboarding");
+      return;
+    }
+
+    // Defense in depth behind the OAuth callback: onboarding can never
+    // create a profile for a non-university session.
+    if (!isUniversityEmail(accountUser.email)) {
+      await releasePushSubscription();
+      await getAuth()?.signOut();
+      try {
+        window.localStorage.removeItem("fareshare_user_id");
+        window.localStorage.removeItem("fareshare_user_email");
+      } catch {
+        // Best-effort hint cleanup.
+      }
+      router.replace("/auth?mode=signin&error=university_email");
+      return;
+    }
+
+    // A stored profile means onboarding already finished. Any query failure
+    // falls through to the form: it must never redirect or block onboarding.
+    const sessionUserId = accountUser.id;
+    if (sessionUserId) {
+      try {
+        const db = getDb();
+        if (db) {
+          const { data: existingProfile, error: profileError } = await db
+            .from("user_profiles")
+            .select("user_id")
+            .eq("user_id", sessionUserId)
+            .maybeSingle();
+
+          if (!isCurrent()) {
+            return;
+          }
+
+          if (!profileError && existingProfile) {
+            router.replace("/home");
+            return;
+          }
+        }
+      } catch {
+        // The duplicate-submit handling remains the backstop on query failure.
+      }
+    }
+
+    if (!isCurrent()) {
+      return;
+    }
+
+    const googleProfile = googleProfileFromUser(accountUser);
+    if (googleProfile.fullName) {
+      setFullName((currentName) =>
+        currentName.trim().length > 0 ? currentName : googleProfile.fullName as string,
+      );
+    }
+    // Taha (2026-12-11 10:34): Google + @hu.edu.eg = instant activation,
+    // no student-ID step. Set before clearing authChecking so the ID
+    // field never flashes for Google users.
+    setGoogleInstant(googleProfile.isGoogleUniversity);
+    setAuthChecking(false);
   }, [router]);
 
   useEffect(() => {
-    let active = true;
+    void checkAuth();
 
-    async function loadCampus() {
-      const db = getDb();
+    return () => {
+      authRunRef.current += 1;
+    };
+  }, [checkAuth]);
 
-      if (!db) {
-        if (active) {
-          setPreviewMode(true);
-          setCampus(PREVIEW_CAMPUS);
-          setCampusLoading(false);
-        }
+  const loadCampus = useCallback(async () => {
+    // A retry invalidates any older request; cleanup invalidates the latest
+    // request on unmount so late responses cannot restore a stale error.
+    const runId = ++campusRunRef.current;
+    const isCurrent = () => campusRunRef.current === runId;
+
+    setCampusLoading(true);
+    setCampusError(null);
+    setCampus(null);
+
+    const db = getDb();
+
+    if (!db) {
+      if (isCurrent()) {
+        setPreviewMode(true);
+        setCampus(PREVIEW_CAMPUS);
+        setCampusLoading(false);
+      }
+      return;
+    }
+
+    try {
+      const { data, error: queryError } = await db
+        .from("campuses")
+        .select("id,name,is_active")
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+
+      if (!isCurrent()) {
         return;
       }
 
-      try {
-        const { data, error: queryError } = await db
-          .from("campuses")
-          .select("id,name,is_active")
-          .eq("is_active", true)
-          .limit(1)
-          .maybeSingle();
+      if (queryError) {
+        throw new Error(queryError.message);
+      }
 
-        if (!active) {
-          return;
-        }
+      const campusRow = data as Campus | null;
 
-        if (queryError) {
-          throw new Error(queryError.message);
-        }
-
-        const campusRow = data as Campus | null;
-
-        if (!campusRow) {
-          setCampusError("مش لاقيين حرم جامعي شغّال دلوقتي. جرّب تاني بعد شوية.");
-        } else {
-          setCampus(campusRow);
-        }
-      } catch {
-        if (active) {
-          setCampusError("معرفناش نجيب بيانات الجامعة. اتأكد من النت وافتح الصفحة تاني.");
-        }
-      } finally {
-        if (active) {
-          setCampusLoading(false);
-        }
+      if (!campusRow) {
+        setCampusError("مش لاقيين حرم جامعي شغّال دلوقتي. جرّب تاني بعد شوية.");
+      } else {
+        setCampus(campusRow);
+      }
+    } catch {
+      if (isCurrent()) {
+        setCampusError("معرفناش نجيب بيانات الجامعة. اتأكد من النت وجرّب تاني.");
+      }
+    } finally {
+      if (isCurrent()) {
+        setCampusLoading(false);
       }
     }
+  }, []);
 
+  useEffect(() => {
     void loadCampus();
 
     return () => {
-      active = false;
+      campusRunRef.current += 1;
     };
-  }, []);
+  }, [loadCampus]);
 
   // PR #56 oracle pattern for the duplicate branch below (same shape as
   // classifySubmissionInsertConflict in profile/vehicles, PR #80): the
@@ -571,6 +642,31 @@ export default function OnboardingPage() {
     );
   }
 
+  if (authCheckError) {
+    return (
+      <main
+        className="mx-auto w-full max-w-[430px] px-4 py-8"
+        aria-label="مشكلة في التحقق من حسابك"
+      >
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700"
+        >
+          <p className="text-sm leading-7">{authCheckError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              void checkAuth();
+            }}
+            className="tap mt-4 flex w-full items-center justify-center rounded-2xl bg-sky-500 px-5 py-3 font-extrabold text-white"
+          >
+            جرّب التحقق تاني
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (authChecking) {
   return (
     <main className="mx-auto w-full max-w-[430px] px-4 py-8" aria-label="بنتحقق من حسابك">
@@ -720,9 +816,22 @@ export default function OnboardingPage() {
         )}
 
         {campusError ? (
-          <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm leading-6 text-red-700">
-            {campusError}
-          </p>
+          <div
+            role="alert"
+            className="rounded-2xl bg-red-50 p-4 text-sm leading-6 text-red-700"
+          >
+            <p>{campusError}</p>
+            <button
+              type="button"
+              disabled={campusLoading}
+              onClick={() => {
+                void loadCampus();
+              }}
+              className="tap mt-3 rounded-xl bg-red-100 px-4 py-2 font-bold text-red-800 disabled:opacity-60"
+            >
+              جرّب تاني
+            </button>
+          </div>
         ) : null}
 
         {error ? (

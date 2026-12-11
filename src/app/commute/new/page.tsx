@@ -54,11 +54,8 @@ const MODE_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  {
-    value: 'either',
-    label: 'الاتنين ينفعوا',
-    description: 'هنطابقك كراكب أو كسائق حسب أنسب مشوار متاح على خطك.',
-  },
+  // No 'either' option: it promised driver matching but routed to the
+  // rider_split group flow (isDriverOffer is driver_carpool-only).
   {
     value: 'driver_carpool',
     label: 'أسوق وأكسب (سائق)',
@@ -213,7 +210,7 @@ export default function NewCommutePage() {
           draft.mode === 'driver_carpool' ||
           draft.mode === 'rider_split'
         ) {
-          setMode(draft.mode);
+          setMode(draft.mode === 'either' ? 'rider_split' : draft.mode);
         }
 
         if (typeof draft.destination === 'string') {
@@ -738,7 +735,7 @@ export default function NewCommutePage() {
       if (/gender policy does not match/i.test(message)) {
         setError('مينفعش تعمل رحلة للنوع التاني بس — اختار «مفيش تفضيل» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
-        setError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين اعمل واحدة جديدة.');
+        setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
       } else if (isConflict && isDriverOffer) {
         if (activeUserId) {
           const found = await loadExistingIntent(activeUserId);
@@ -880,7 +877,7 @@ export default function NewCommutePage() {
           <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#F2F6F7]">
             <p>
               {profile.student_status === 'pending_review'
-                ? 'توثيق كارنيهك قيد المراجعة. تقدر تسيب طلبك دلوقتي، والحجز بيكمل أول ما التوثيق يخلص.'
+                ? 'كارنيهك لسه بيتراجع — أول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
                 : profile.student_status === 'suspended'
                   ? 'حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.'
                   : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تكمل حجز مشاويرك.'}
@@ -942,7 +939,7 @@ export default function NewCommutePage() {
           {role === 'driver_verified' ? (
             <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
               <label className="mb-3 block text-lg font-black">نفسك في إيه؟</label>
-              <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#232F33] p-1.5">
+              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#232F33] p-1.5">
                 {MODE_OPTIONS.map((option) => (
                   <button
                     key={option.value}

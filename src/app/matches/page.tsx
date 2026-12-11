@@ -31,6 +31,7 @@ type IntentRecord = {
   destination_point: string | null;
   departure_window_start: string;
   departure_window_end: string;
+  expires_at: string | null;
   seats_needed: number | null;
   gender_policy: string | null;
   max_wait_minutes: number | null;
@@ -67,6 +68,7 @@ function readPreviewIntent(intentId: string): IntentRecord {
     destination_point: 'POINT(31.4289 30.0074)',
     departure_window_start: start.toISOString(),
     departure_window_end: end.toISOString(),
+    expires_at: null,
     seats_needed: 1,
     gender_policy: 'any',
     max_wait_minutes: 15,
@@ -143,6 +145,22 @@ function matchPercentage(score: number) {
   return Math.min(100, Math.max(0, Math.round(percentage)));
 }
 
+const arabicNumberFormatter = new Intl.NumberFormat('ar-EG');
+
+function formatArabicNumber(value: number) {
+  return arabicNumberFormatter.format(value);
+}
+
+function formatSeatCount(count: number) {
+  if (count === 1) {
+    return 'مكان واحد';
+  }
+  if (count === 2) {
+    return 'مكانين';
+  }
+  return `${formatArabicNumber(count)} أماكن`;
+}
+
 function randomShareToken() {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
     return globalThis.crypto.randomUUID();
@@ -175,6 +193,8 @@ function MatchesContent() {
   const [requestMissing, setRequestMissing] = useState(false);
   // The loaded intent is no longer 'searching' (consumed by a reserve, or ended).
   const [requestEnded, setRequestEnded] = useState(false);
+  // A searching intent is still terminal once its expiry/window has passed.
+  const [requestExpired, setRequestExpired] = useState(false);
   // The intent row was unreadable AND the live session is gone: the request
   // exists, only the session ended. Separate from requestMissing (genuinely
   // no such intent, or another user's) so the message + sign-in link render
@@ -193,6 +213,8 @@ function MatchesContent() {
   // One car per driver (Taha, 2026-12-10): the offer uses the driver's
   // single verified car — there is no vehicle picker.
   const [offerVehicle, setOfferVehicle] = useState<OfferVehicle | null>(null);
+  const [offerVehicleError, setOfferVehicleError] = useState(false);
+  const [offerVehicleReload, setOfferVehicleReload] = useState(0);
   const [offerLoading, setOfferLoading] = useState(false);
   const [offerSeats, setOfferSeats] = useState('3');
   const [offerPrice, setOfferPrice] = useState('');
@@ -211,6 +233,7 @@ function MatchesContent() {
       setVerificationBlock(false);
       setRequestMissing(false);
       setRequestEnded(false);
+      setRequestExpired(false);
       setSessionExpired(false);
     }
 
@@ -293,6 +316,27 @@ function MatchesContent() {
         return;
       }
 
+      // A searching status is not enough once the request's own time is up.
+      // This runs for silent sweeps too, so the radar can transition the page.
+      // Earliest of the two: expires_at is window_end+2h, but actions
+      // already reject after departure_window_end, so either passing
+      // makes the request terminal.
+      const intentExpiresAt = [currentIntent.expires_at, currentIntent.departure_window_end]
+        .filter(Boolean)
+        .sort()[0];
+      const intentExpiresAtTime = intentExpiresAt
+        ? new Date(intentExpiresAt).getTime()
+        : Number.NaN;
+      if (
+        Number.isFinite(intentExpiresAtTime) &&
+        intentExpiresAtTime <= Date.now()
+      ) {
+        setMatches([]);
+        setRequestExpired(true);
+        clearStaleLoadError();
+        return;
+      }
+
       const { data, error: matchError } = await db.rpc(
         'find_matching_trips',
         { p_intent_id: intentId },
@@ -366,14 +410,29 @@ function MatchesContent() {
   // لحظة» — without this the page never re-checked and the claim was
   // false. Paused while an action is in flight or the tab is hidden.
   useEffect(() => {
-    if (!intent || intent.status !== 'searching' || previewMode) return;
+    if (
+      !intent ||
+      intent.status !== 'searching' ||
+      previewMode ||
+      requestExpired
+    ) {
+      return;
+    }
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       if (reservingId !== null || startingLobby || offering) return;
       void loadMatches(true);
     }, 20000);
     return () => window.clearInterval(timer);
-  }, [intent, previewMode, reservingId, startingLobby, offering, loadMatches]);
+  }, [
+    intent,
+    previewMode,
+    requestExpired,
+    reservingId,
+    startingLobby,
+    offering,
+    loadMatches,
+  ]);
 
   // Load the driver's verified vehicles when this is a driver offer intent.
   useEffect(() => {
@@ -387,6 +446,7 @@ function MatchesContent() {
       ) {
         if (active) {
           setOfferVehicle(null);
+          setOfferVehicleError(false);
           setOfferLoading(false);
         }
         return;
@@ -394,11 +454,15 @@ function MatchesContent() {
 
       const db = getDb();
       if (!db) {
-        if (active) setOfferLoading(false);
+        if (active) {
+          setOfferVehicleError(false);
+          setOfferLoading(false);
+        }
         return;
       }
 
       setOfferLoading(true);
+      setOfferVehicleError(false);
       try {
         const { data, error: vehiclesError } = await db
           .from('vehicles')
@@ -421,7 +485,10 @@ function MatchesContent() {
           );
         }
       } catch {
-        if (active) setOfferVehicle(null);
+        if (active) {
+          setOfferVehicle(null);
+          setOfferVehicleError(true);
+        }
       } finally {
         if (active) setOfferLoading(false);
       }
@@ -432,11 +499,14 @@ function MatchesContent() {
     return () => {
       active = false;
     };
-  }, [intent, role]);
+  }, [intent, role, offerVehicleReload]);
 
   const showNoRequestState = !intentId || requestMissing;
   const requestStepComplete =
-    Boolean(intent) && !showNoRequestState && !requestEnded;
+    Boolean(intent) &&
+    !showNoRequestState &&
+    !requestEnded &&
+    !requestExpired;
   const journeySteps = [
     {
       number: '١',
@@ -457,6 +527,35 @@ function MatchesContent() {
       current: false,
     },
   ];
+
+  // The trip + participant are already committed when this runs. Consuming the
+  // intent is best-effort: a failed update must not block or fail that trip.
+  async function consumeIntentAfterTripCreation(intentToConsume: IntentRecord) {
+    try {
+      const db = getDb();
+      if (!db) return;
+
+      const { error: consumeError } = await db
+        .from('commute_intents')
+        .update({ status: 'matched' })
+        .eq('id', intentToConsume.id)
+        .eq('user_id', intentToConsume.user_id)
+        .eq('status', 'searching')
+        .select('id');
+
+      if (consumeError) {
+        console.warn(
+          `Could not consume commute intent ${intentToConsume.id} after trip creation`,
+          consumeError,
+        );
+      }
+    } catch (consumeError) {
+      console.warn(
+        `Could not consume commute intent ${intentToConsume.id} after trip creation`,
+        consumeError,
+      );
+    }
+  }
 
   async function reserveSeat(match: MatchRow) {
     if (!intent) {
@@ -679,13 +778,15 @@ function MatchesContent() {
         throw participantError;
       }
 
+      await consumeIntentAfterTripCreation(intent);
+
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       const caughtMessage = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
       if (/already have an active trip/i.test(caughtMessage)) {
-        setError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين ابدأ لوبي جديد.');
+        setError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين ابدأ لوبي جديد.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern, same as
         // startDriverOffer PR #70): the button renders from mount-time
@@ -875,7 +976,7 @@ function classifyMatchesLoadError(args: {
       seats > vehicle.max_passenger_seats
     ) {
       setOfferError(
-        `عدد المقاعد لازم يكون من ١ لـ ${vehicle.max_passenger_seats}.`,
+        `عدد المقاعد لازم يكون من ١ لـ ${formatArabicNumber(vehicle.max_passenger_seats)}.`,
       );
       return;
     }
@@ -1006,13 +1107,15 @@ function classifyMatchesLoadError(args: {
         throw driverParticipantError;
       }
 
+      await consumeIntentAfterTripCreation(intent);
+
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       const caughtMessage = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
       if (/already have an active trip/i.test(caughtMessage)) {
-        setOfferError('عندك رحلة فعالة بالفعل — خلّصها أو ألغيها الأول وبعدين اعرض واحدة جديدة.');
+        setOfferError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين اعرض واحدة جديدة.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern): the offer button
         // renders from mount-time role/profile state and useUserRole only
@@ -1097,6 +1200,20 @@ function classifyMatchesLoadError(args: {
 
       {offerLoading ? (
         <p className="mt-4 font-bold text-slate-600">بنجهّز عربيتك…</p>
+      ) : offerVehicleError ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-800"
+        >
+          <p>معرفناش نحمّل عربيتك دلوقتي. ممكن يكون النت وقع، جرّب تاني.</p>
+          <button
+            type="button"
+            onClick={() => setOfferVehicleReload((reload) => reload + 1)}
+            className="mt-3 inline-flex rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+          >
+            حاول تاني
+          </button>
+        </div>
       ) : !offerVehicle ? (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
           <p>
@@ -1229,16 +1346,20 @@ function classifyMatchesLoadError(args: {
             </p>
             <h1 className="mt-1 text-3xl font-black">مشاوير على خطك</h1>
             <p className="mt-2 text-slate-600">
-              {sessionExpired ? 'انتهت جلستك — سجّل دخول من الأول وجرّب تاني' : requestEnded
-                ? 'طلب المشوار ده مبقاش شغال'
-                : intent
-                  ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
-                  : showNoRequestState
-                    ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
-                    : 'بنجهّز أقرب المشاوير ليك'}
+              {sessionExpired
+                ? 'انتهت جلستك — سجّل دخول من الأول وجرّب تاني'
+                : requestExpired
+                  ? 'وقت الطلب خلص'
+                  : requestEnded
+                    ? 'طلب المشوار ده مبقاش شغال'
+                    : intent
+                      ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
+                      : showNoRequestState
+                        ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
+                        : 'بنجهّز أقرب المشاوير ليك'}
             </p>
           </div>
-          {!showNoRequestState && !requestEnded && (
+          {!showNoRequestState && !requestEnded && !requestExpired && (
             <button
               type="button"
               onClick={() => void loadMatches()}
@@ -1346,6 +1467,35 @@ function classifyMatchesLoadError(args: {
               </Link>
             </div>
           </section>
+        ) : requestExpired ? (
+          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+              <Compass
+                className="h-10 w-10"
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+            </div>
+            <h2 className="mt-6 text-2xl font-black">وقت الطلب خلص</h2>
+            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+              وقت طلب المشوار ده خلص، فمبقاش ينفع تحجز أو تبدأ لوبي منه.
+              اعمل طلب جديد عشان ندوّر لك على مشاوير طالعة دلوقتي.
+            </p>
+            <Link
+              href="/commute/new"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+            >
+              ابدأ مشوار جديد
+            </Link>
+            <div className="mt-5">
+              <Link
+                href="/home"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+              >
+                ارجع للرئيسية
+              </Link>
+            </div>
+          </section>
         ) : requestEnded ? (
           <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
@@ -1388,6 +1538,9 @@ function classifyMatchesLoadError(args: {
             {matches.map((match, matchIndex) => {
               const percentage = matchPercentage(match.score);
               const seats = Number(match.seats_available);
+              const seatsNeeded = Number(intent?.seats_needed ?? 1);
+              const notEnoughSeats =
+                Number.isFinite(seatsNeeded) && seatsNeeded > seats;
 
               return (
                 <motion.article
@@ -1421,7 +1574,7 @@ function classifyMatchesLoadError(args: {
                     </div>
                     <div className="rounded-2xl bg-emerald-50 px-4 py-2 text-center">
                       <div className="text-xl font-black text-emerald-700">
-                        {percentage}%
+                        {formatArabicNumber(percentage)}٪
                       </div>
                       <div className="text-xs font-bold text-emerald-800">
                         نسبة تطابق
@@ -1449,13 +1602,13 @@ function classifyMatchesLoadError(args: {
                             ? 'المشوار اتملى'
                             : seats === 1
                               ? 'متاح مكان واحد بس'
-                              : `متاح ${seats} أماكن`}
+                              : `متاح ${formatSeatCount(seats)}`}
                         </span>
                       </p>
                     </div>
                     {seats > 0 ? (
                       <span className="h-fit shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
-                        متاح {seats === 1 ? 'مكان' : `${seats} أماكن`}
+                        متاح {formatSeatCount(seats)}
                       </span>
                     ) : null}
                   </div>
@@ -1466,20 +1619,24 @@ function classifyMatchesLoadError(args: {
                       <p className="mt-0.5 text-xl font-black text-[#FFB03A]">
                         {match.price_per_seat_egp == null
                           ? 'بعد المشوار'
-                          : `${Number(match.price_per_seat_egp)} ج.م`}
+                          : `${formatArabicNumber(Number(match.price_per_seat_egp))} ج.م`}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => void reserveSeat(match)}
-                      disabled={reservingId !== null || seats < 1}
+                      disabled={
+                        reservingId !== null || seats < 1 || notEnoughSeats
+                      }
                       className="tap flex-1 rounded-2xl bg-[#FF9605] px-5 py-3.5 font-black text-[#171717] shadow-sm shadow-blue-600/25 transition hover:bg-[#F08C00] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {reservingId === match.trip_id
                         ? 'بنحجز مكانك…'
                         : seats < 1
                           ? 'المشوار اتملى'
-                          : 'احجز كرسي'}
+                          : notEnoughSeats
+                            ? `مش كفاية — متاح ${formatSeatCount(seats)} بس`
+                            : 'احجز كرسي'}
                     </button>
                   </div>
                 </motion.article>
