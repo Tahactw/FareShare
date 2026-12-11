@@ -280,7 +280,13 @@ function MatchesContent() {
       // the caller, or not searching' when the intent stopped searching
       // between the load above and this call (another tab reserved in the
       // meantime). The thrown value is the raw PostgREST error object, so
-      // read the message off it directly — instanceof Error is dead here.
+      // read the code + message off it directly — instanceof Error is dead here.
+      const errorCode =
+        typeof caughtError === "object" &&
+        caughtError !== null &&
+        "code" in caughtError
+          ? String((caughtError as { code?: unknown }).code ?? "")
+          : "";
       const message =
         caughtError instanceof Error
           ? caughtError.message
@@ -290,7 +296,20 @@ function MatchesContent() {
             ? String((caughtError as { message?: unknown }).message ?? "")
             : "";
 
-      if (/not searching/i.test(message)) {
+      const outcome = classifyMatchesLoadError({
+        errorCode,
+        errorMessage: message,
+      });
+      if (outcome === 'malformedId') {
+        // A malformed ?intent= value (e.g. /matches?intent=abc) fails the
+        // intent SELECT on the UUID PK with PostgREST 400 code 22P02 — the
+        // same shape PR #125 classified in the lobby. There is no such
+        // request, so the honest state is requestMissing (no-request
+        // section + «ابدأ مشوار جديد» link), not a futile «حدّث الصفحة».
+        setIntent(null);
+        setMatches([]);
+        setRequestMissing(true);
+      } else if (outcome === 'notSearching') {
         setMatches([]);
         setRequestEnded(true);
       } else {
@@ -751,6 +770,32 @@ function classifyDriverOfferFailure(args: {
     return args.profileNotVerified ? 'verification' : 'generic';
   }
   return 'session';
+}
+
+type MatchesLoadErrorOutcome = 'malformedId' | 'notSearching' | 'generic';
+
+// Pure classifier for the loadMatches catch (PR #125 pattern in the lobby):
+// the intent SELECT runs .eq('id', intentId) on the commute_intents UUID
+// PK with the raw ?intent= value, so a malformed link fails with PostgREST
+// 400 code 22P02 «invalid input syntax for type uuid» — a permanent
+// failure the generic «حدّث الصفحة» can never fix. That case is honestly
+// "no such request" (requestMissing), not a load error. The /not searching/i
+// branch is unchanged: find_matching_trips raises one combined message
+// ('...not found, not owned by the caller, or not searching'), so the
+// phrase always matches when the RPC rejects. 22P02 here can only come
+// from the intent SELECT — the RPC is only reached after the SELECT
+// succeeded, which proves intentId is a valid UUID.
+function classifyMatchesLoadError(args: {
+  errorCode: string;
+  errorMessage: string;
+}): MatchesLoadErrorOutcome {
+  if (
+    args.errorCode === '22P02' ||
+    /invalid input syntax for type uuid/i.test(args.errorMessage)
+  )
+    return 'malformedId';
+  if (/not searching/i.test(args.errorMessage)) return 'notSearching';
+  return 'generic';
 }
 
   async function startDriverOffer() {
