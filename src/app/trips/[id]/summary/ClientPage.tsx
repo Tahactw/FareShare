@@ -382,11 +382,13 @@ export default function TripSummaryPage() {
         .order("created_at", { ascending: false })) as DbResult<SettlementRow[]>;
       const loadedSettlements = requiredData(settlementsResult);
 
-      // Names resolve via the trip_participants embedded profile join.
-      // Direct user_profiles reads are own-row-only under RLS, so they
-      // return nothing for other users and nameOf() fell back to a raw id
-      // prefix. The trip creator is not a participant row on driver_carpool
-      // trips, so nameOf() falls back to «صاحب الرحلة» for them.
+      // Names come from get_trip_members (SECURITY DEFINER, lobby pattern):
+      // the embedded join below returns null for other users under the
+      // own-row-or-admin user_profiles SELECT policy, so on its own it can
+      // only ever resolve the caller's own row (or an admin's view) and
+      // nameOf() fell back to a raw id prefix for everyone else. The trip
+      // creator is not a participant row on driver_carpool trips, so
+      // nameOf() falls back to «صاحب الرحلة» for them.
       const nextProfiles: Record<string, ProfileRow> = {};
       const namesResult = (await db
         .from("trip_participants")
@@ -421,6 +423,30 @@ export default function TripSummaryPage() {
             id: row.user_id,
             user_id: row.user_id,
             full_name: prof.full_name ?? null,
+          };
+        }
+      }
+
+      // Fail-soft: an RPC error (or a guest caller, for whom the RPC's
+      // WHERE clause returns an empty set) keeps the embed-derived names.
+      const membersResult = await db.rpc("get_trip_members", {
+        p_trip_id: tripId,
+      });
+      if (!membersResult.error && Array.isArray(membersResult.data)) {
+        for (const member of membersResult.data as Array<
+          Record<string, unknown>
+        >) {
+          const memberId =
+            typeof member.user_id === "string" ? member.user_id : "";
+          const memberName =
+            typeof member.full_name === "string" ? member.full_name : "";
+          if (!memberId || !memberName) continue;
+          const existing = nextProfiles[memberId];
+          nextProfiles[memberId] = {
+            ...existing,
+            id: memberId,
+            user_id: memberId,
+            full_name: memberName,
           };
         }
       }
