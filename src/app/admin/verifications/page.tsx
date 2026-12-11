@@ -210,10 +210,14 @@ export default function AdminVerificationsPage() {
 
       let shouldVerifyDriver = false;
 
+      // Computed for both decisions, not just approvals: the 0-row oracle
+      // below can reconcile a half-finished review whose RECORDED decision
+      // was "approved" even when this click was "rejected", and then the
+      // driver flip needs the same value. One extra SELECT on driver-doc
+      // rejections; the flip itself still only runs on approvals.
       if (
-        decision === "approved" &&
-        (item.submission_type === "driver_license" ||
-          item.submission_type === "vehicle_registration")
+        item.submission_type === "driver_license" ||
+        item.submission_type === "vehicle_registration"
       ) {
         const otherType =
           item.submission_type === "driver_license"
@@ -231,6 +235,16 @@ export default function AdminVerificationsPage() {
         if (otherError) throw otherError;
         shouldVerifyDriver = Array.isArray(otherData) && otherData.length > 0;
       }
+
+      // The flips below run for the RECORDED decision, not necessarily the
+      // clicked one: when the update below matches 0 rows because a previous
+      // attempt already recorded the decision, the oracle branch sets
+      // effectiveDecision to that recorded status and falls through to the
+      // flips, so a half-finished review (update landed, flip failed on a
+      // transient network error) is healed by the retry instead of leaving
+      // the user stuck with an approved submission and an unflipped status.
+      let effectiveDecision: Decision = decision;
+      let alreadyReviewed = false;
 
       const { data: reviewedRows, error: reviewError } = await db
         .from("verification_submissions")
@@ -275,17 +289,36 @@ export default function AdminVerificationsPage() {
           return;
         }
         if (!oracleError && oracle && oracle.status !== "pending") {
-          setItems((current) => current.filter((row) => row.id !== item.id));
-          setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
-          return;
+          if (oracle.status === "approved" || oracle.status === "rejected") {
+            // Recorded decision found: reconcile instead of just dropping
+            // the item. The previous attempt may have recorded the decision
+            // and then failed a follow-up flip (transient network error
+            // between awaits) — the flips below are idempotent (approve
+            // flips set the same value, reject flips are guarded on the
+            // pending state), so re-running them for the RECORDED decision
+            // heals the half-finished review. The clicked decision is
+            // deliberately ignored here: the recorded one is the truth.
+            effectiveDecision = oracle.status;
+            alreadyReviewed = true;
+          } else {
+            // Any other recorded status (e.g. expired): nothing to
+            // reconcile, just drop the item with the honest notice.
+            setItems((current) => current.filter((row) => row.id !== item.id));
+            setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
+            return;
+          }
         }
         // Still pending, or the oracle read itself failed: never claim the
         // request was reviewed — fall through to the generic catch and keep
-        // the item in the queue.
-        throw new Error("verification review matched 0 rows");
+        // the item in the queue. (Skipped when alreadyReviewed: the recorded
+        // decision was found above, so execution falls through to the flips
+        // instead.)
+        if (!alreadyReviewed) {
+          throw new Error("verification review matched 0 rows");
+        }
       }
 
-      if (decision === "approved" && item.submission_type === "student_id") {
+      if (effectiveDecision === "approved" && item.submission_type === "student_id") {
         const { data: studentRows, error: studentError } = await db
           .from("user_profiles")
           .update({ student_status: "verified" })
@@ -309,7 +342,7 @@ export default function AdminVerificationsPage() {
       // is fine (driver may not have added the car yet; the insert guard
       // then verifies it on creation).
       if (
-        decision === "approved" &&
+        effectiveDecision === "approved" &&
         item.submission_type === "vehicle_registration"
       ) {
         const { error: vehicleError } = await db
@@ -321,7 +354,7 @@ export default function AdminVerificationsPage() {
         if (vehicleError) throw vehicleError;
       }
 
-      if (decision === "approved" && shouldVerifyDriver) {
+      if (effectiveDecision === "approved" && shouldVerifyDriver) {
         const { data: driverRows, error: driverError } = await db
           .from("user_profiles")
           .update({ driver_status: "verified" })
@@ -340,7 +373,7 @@ export default function AdminVerificationsPage() {
       // المراجعة" while the rejection reason is shown and no re-apply
       // path exists. Only pending_review rows flip, so a verified driver
       // whose re-uploaded doc is rejected keeps "verified".
-      if (decision === "rejected" && item.submission_type === "student_id") {
+      if (effectiveDecision === "rejected" && item.submission_type === "student_id") {
         const { data: rejectRows, error: rejectError } = await db
           .from("user_profiles")
           .update({ student_status: "rejected" })
@@ -356,7 +389,7 @@ export default function AdminVerificationsPage() {
       }
 
       if (
-        decision === "rejected" &&
+        effectiveDecision === "rejected" &&
         (item.submission_type === "driver_license" ||
           item.submission_type === "vehicle_registration")
       ) {
@@ -383,7 +416,7 @@ export default function AdminVerificationsPage() {
       // (same guard as the driver_status flip above). Zero rows is fine
       // (driver may not have added the car yet).
       if (
-        decision === "rejected" &&
+        effectiveDecision === "rejected" &&
         item.submission_type === "vehicle_registration"
       ) {
         const { error: vehicleError } = await db
@@ -398,11 +431,13 @@ export default function AdminVerificationsPage() {
 
       setItems((current) => current.filter((row) => row.id !== item.id));
       setNotice(
-        decision === "approved"
-          ? shouldVerifyDriver
-            ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا."
-            : "تمت الموافقة على الطلب بنجاح."
-          : "تم رفض الطلب وتسجيل سبب الرفض.",
+        alreadyReviewed
+          ? "الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة."
+          : effectiveDecision === "approved"
+            ? shouldVerifyDriver
+              ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا."
+              : "تمت الموافقة على الطلب بنجاح."
+            : "تم رفض الطلب وتسجيل سبب الرفض.",
       );
     } catch (error) {
       console.error("Failed to review verification:", error);
