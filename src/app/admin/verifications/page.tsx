@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 
 type AdminProfile = Pick<UserProfile, "role_flags">;
@@ -241,6 +242,19 @@ export default function AdminVerificationsPage() {
       setPhase("error");
     }
   }, []);
+
+  // Cross-tab sign-out / account switch: clear the previous admin's queue
+  // immediately, then reload as the live user. review() already re-reads
+  // the live admin at action time; this closes the display leak (queue +
+  // doc links of other users staying visible after a switch).
+  useAuthIdentityInvalidation(() => {
+    setItems([]);
+    setAdminId("");
+    setLoadError("");
+    setActionError("");
+    setNotice("");
+    void load();
+  });
 
   useEffect(() => {
     void load();
