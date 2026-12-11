@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
+import { releasePushSubscription } from "@/lib/push";
 
 type ProfileRow = {
   id: string;
@@ -700,6 +701,9 @@ export default function ProfilePage() {
     // session first, then clear local state, then HARD-navigate so every
     // mounted shell component (BottomNav/HeaderNav role state) re-resolves
     // as guest instead of holding the stale role.
+    // Stop this device receiving this account's pushes after sign-out
+    // (must run while the session is alive for RLS; best-effort).
+    await releasePushSubscription();
     try {
       await getAuth()?.signOut();
     } catch {

@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { getDb, getSessionUser } from "@/lib/backend";
+import { currentPushState } from "@/lib/push";
 import { useUserRole } from "@/lib/useUserRole";
 import { usePushState } from "@/components/PushNotifications";
 
@@ -104,33 +105,87 @@ function PushTogglePill() {
 }
 
 export default function NotificationsBell() {
-  const { role, sessionHint } = useUserRole();
+  const { role, sessionHint, profile } = useUserRole();
+  const profileUserId = profile?.user_id ?? null;
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<InboxRow[] | null>(null);
   const [unread, setUnread] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const userIdRef = useRef<string | null>(null);
+  const rowsRef = useRef<InboxRow[] | null>(null);
+  const reboundForUserRef = useRef<string | null>(null);
 
   const signedIn = role !== "guest" && role !== "loading";
 
   const load = useCallback(async () => {
-    const db = getDb();
-    if (!db) return;
-    const user = await getSessionUser();
-    if (!user) return;
-    userIdRef.current = user.id;
-    const { data, error } = await db
-      .from("notifications")
-      .select("id,type,title,body,url,is_read,created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (error || !data) return;
-    const list = data as InboxRow[];
-    setRows(list);
-    setUnread(list.filter((r) => !r.is_read).length);
+    const failInitialLoad = () => {
+      if (rowsRef.current === null) setLoadFailed(true);
+    };
+    try {
+      const db = getDb();
+      if (!db) {
+        failInitialLoad();
+        return;
+      }
+      const user = await getSessionUser();
+      if (!user) {
+        failInitialLoad();
+        return;
+      }
+      if (userIdRef.current && userIdRef.current !== user.id) {
+        // Account switch: never show the previous account's inbox.
+        rowsRef.current = null;
+        setRows(null);
+        setUnread(0);
+      }
+      userIdRef.current = user.id;
+      const { data, error } = await db
+        .from("notifications")
+        .select("id,type,title,body,url,is_read,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error || !data) {
+        failInitialLoad();
+        return;
+      }
+      const list = data as InboxRow[];
+      rowsRef.current = list;
+      setRows(list);
+      setUnread(list.filter((r) => !r.is_read).length);
+      setLoadFailed(false);
+    } catch {
+      failInitialLoad();
+    }
   }, []);
+
+  // Rebind this browser's existing push endpoint promptly after sign-in or
+  // an account switch. Resetting on sign-out also lets the same account
+  // reclaim the endpoint after its released row was deleted.
+  useEffect(() => {
+    if (!signedIn) {
+      reboundForUserRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    const rebind = async () => {
+      try {
+        const user = await getSessionUser();
+        if (cancelled || !user) return;
+        if (reboundForUserRef.current === user.id) return;
+        reboundForUserRef.current = user.id;
+        void currentPushState().catch(() => undefined);
+      } catch {
+        // Auth transitions and push rebinding are both best effort here.
+      }
+    };
+    void rebind();
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, profileUserId]);
 
   // Badge freshness: on mount, on focus/visibility, and a slow poll
   // while the tab is visible. No realtime channel needed for this.
@@ -278,7 +333,23 @@ export default function NotificationsBell() {
               ) : null}
 
               <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                {rows === null ? (
+                {rows === null && loadFailed ? (
+                  <div className="flex flex-col items-center px-6 py-10 text-center">
+                    <p className="text-sm font-bold text-[#9BAEB3]">
+                      مش قادرين نحمّل إشعاراتك دلوقتي.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoadFailed(false);
+                        void load();
+                      }}
+                      className="tap mt-4 rounded-full border border-[#2F3F44] bg-[#232F33] px-4 py-2 text-sm font-black text-[#FFB03A] transition hover:border-[#FF9605]"
+                    >
+                      جرّب تاني
+                    </button>
+                  </div>
+                ) : rows === null ? (
                   <p className="py-10 text-center text-sm font-bold text-[#9BAEB3]">
                     بنحمّل إشعاراتك…
                   </p>
@@ -372,4 +443,3 @@ export default function NotificationsBell() {
     </>
   );
 }
-

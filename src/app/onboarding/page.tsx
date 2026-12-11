@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { releasePushSubscription } from "@/lib/push";
 import {
   getAuth,
   getDb,
@@ -127,6 +128,7 @@ export default function OnboardingPage() {
       // Defense in depth behind the OAuth callback: onboarding can never
       // create a profile for a non-university session.
       if (!isUniversityEmail(accountUser.email)) {
+        await releasePushSubscription();
         await getAuth()?.signOut();
         try {
           window.localStorage.removeItem("fareshare_user_id");
@@ -310,6 +312,7 @@ export default function OnboardingPage() {
         return;
       }
       if (!isUniversityEmail(userEmail)) {
+        await releasePushSubscription();
         await getAuth()?.signOut();
         setError("لازم تسجل بإيميل الجامعة hu.edu.eg.");
         setSaving(false);

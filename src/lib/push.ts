@@ -63,24 +63,45 @@ async function saveSubscription(sub: PushSubscription): Promise<boolean> {
   if (!db || !user) return false;
   const json = sub.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return false;
-  const { error } = await db.from("push_subscriptions").upsert(
-    {
-      user_id: user.id,
-      endpoint: json.endpoint,
-      p256dh: json.keys.p256dh,
-      auth: json.keys.auth,
-      user_agent: navigator.userAgent.slice(0, 300),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "endpoint" },
-  );
-  return !error;
+  const { data, error } = await db.rpc("claim_push_subscription", {
+    p_endpoint: json.endpoint,
+    p_p256dh: json.keys.p256dh,
+    p_auth: json.keys.auth,
+    p_user_agent: navigator.userAgent.slice(0, 300),
+  });
+  return !error && data === true;
 }
 
 async function deleteSubscription(endpoint: string): Promise<void> {
   const db = getDb();
   if (!db) return;
   await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
+}
+
+export async function releasePushSubscription(): Promise<void> {
+  if (typeof window === "undefined") return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    if (!pushSupported()) return;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, 1500);
+    });
+    const release = (async () => {
+      const reg = await registration();
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      // Sign-out privacy: deleting the row stops this device receiving the
+      // previous account's pushes. Keep the browser subscription and
+      // permission so this or the next account can rebind instantly through
+      // the claim RPC.
+      await deleteSubscription(sub.endpoint);
+    })();
+    await Promise.race([release, timeout]);
+  } catch {
+    // Best effort only: sign-out must never be blocked by push cleanup.
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 export async function currentPushState(): Promise<PushState> {

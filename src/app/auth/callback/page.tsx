@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { releasePushSubscription } from "@/lib/push";
 import {
   getDb,
   getSupabaseClient,
@@ -96,6 +97,7 @@ export default function AuthCallbackPage() {
       // `hd=hu.edu.eg` only hints the account picker. This is the actual
       // enforcement: a personal Google account never keeps a session here.
       if (!isUniversityEmail(user.email)) {
+        await releasePushSubscription();
         await supabase.auth.signOut();
         try {
           window.localStorage.removeItem("fareshare_user_id");
