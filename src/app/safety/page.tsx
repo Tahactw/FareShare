@@ -178,11 +178,18 @@ export default function SafetyPage() {
       // message with a trip link, or the generic message without.
       const rawError =
         typeof caughtError === "object" && caughtError !== null
-          ? (caughtError as { code?: string })
+          ? (caughtError as { code?: string; message?: string })
           : null;
       const errorCode = rawError?.code;
 
-      if (errorCode === "WRITE_CONFLICT") {
+      // DB guard (migration 20261211193500): 5 reports/24h per reporter
+      // raises report_rate_limited (23514) — honest wait message with the
+      // emergency number, not the generic retry.
+      if (/report_rate_limited/i.test(rawError?.message ?? "")) {
+        setFormError(
+          "بعتّ بلاغات كتير في آخر ٢٤ ساعة. استنى شوية وجرّب تاني، ولو في خطر دلوقتي كلم الطوارئ ١٢٢.",
+        );
+      } else if (errorCode === "WRITE_CONFLICT") {
         let revealSignIn = false;
 
         try {

@@ -1038,7 +1038,12 @@ function classifySendMessageWriteConflict(args: {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
-      if (code === "WRITE_CONFLICT") {
+      // DB guard (migration 20261211193500): 20 messages/60s per sender
+      // raises message_rate_limited (23514) — honest wait message, not the
+      // generic retry.
+      if (/message_rate_limited/i.test(message)) {
+        setChatError('بتبعت رسايل بسرعة أوي. استنى دقيقة وجرّب تاني.');
+      } else if (code === "WRITE_CONFLICT") {
         // Session expiry / account switch after mount fails the same RLS
         // policy (sender_id must equal the LIVE uid) and folds into the
         // same WRITE_CONFLICT — the old code blamed "no longer a
