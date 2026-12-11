@@ -75,11 +75,14 @@ const store: Store = {
   sessionHint: false,
 };
 let cachedUserId: string | null = null;
-let hintPersisted = false;
 const listeners = new Set<() => void>();
 let loadInFlight: Promise<boolean> | null = null;
 let globalListenersStarted = false;
 let retryTimer: number | null = null;
+// Bumped by clearToGuest(): an in-flight load that started before a
+// sign-out must not resurrect the signed-in role/profile/hint when its
+// awaits resolve after SIGNED_OUT already cleared the store.
+let loadGeneration = 0;
 
 function emit() {
   listeners.forEach((fn) => fn());
@@ -127,8 +130,12 @@ function markProfileResolved() {
 }
 
 function clearToGuest() {
+  loadGeneration += 1;
+  if (retryTimer !== null) {
+    window.clearTimeout(retryTimer);
+    retryTimer = null;
+  }
   cachedUserId = null;
-  hintPersisted = false;
   store.profile = null;
   store.profileResolved = false;
   store.sessionHint = false;
@@ -146,6 +153,7 @@ function scheduleRetry() {
 }
 
 async function loadOnce(): Promise<boolean> {
+  const generation = loadGeneration;
   const db = getDb();
   const { hint, token } = readHints();
   const sessionHint = hint || token;
@@ -155,27 +163,45 @@ async function loadOnce(): Promise<boolean> {
   }
 
   const storedUserId = await getLiveSessionUserId();
+  if (generation !== loadGeneration) return false;
 
   if (!db || !storedUserId) {
-    if (!sessionHint) {
-      // No hint and no Supabase token: confirmed guest (or signed out in
-      // another tab — logout removes both). Safe to settle on guest.
+    if (!token && db) {
+      // No Supabase auth token in storage: there is no session to
+      // recover, whatever the fareshare_user_id hint says. The hint can
+      // outlive the token (logout in another tab, tab closed mid-logout)
+      // and trusting it alone retried every 3s forever, keeping the
+      // signed-in shell up for a guest. Confirmed guest: drop the stale
+      // hint. (Token present but live check failed = transient refresh
+      // failure — that path still retries below; settling guest there
+      // was the missing-bar bug.)
+      try {
+        window.localStorage.removeItem("fareshare_user_id");
+      } catch {
+        // Best-effort.
+      }
       clearToGuest();
-    } else if (hintPersisted && !hint && !token) {
+    } else if (!sessionHint) {
       clearToGuest();
     } else {
-      // Hint/token says a session probably exists but the live check
-      // failed (transient network / token-refresh race). Keep whatever
-      // we have — loading shell or resolved role — and keep retrying.
-      // NEVER settle on guest here: that was the missing-bar bug.
       scheduleRetry();
     }
     return false;
   }
 
+  if (cachedUserId !== null && storedUserId !== cachedUserId) {
+    // Account switch: the cached role/profile belong to the previous
+    // account. Reset BEFORE the profile fetch so admin/driver items
+    // from the old account never render for the new one.
+    cachedUserId = null;
+    store.profile = null;
+    store.profileResolved = false;
+    store.role = "loading";
+    emit();
+  }
+
   try {
     window.localStorage.setItem("fareshare_user_id", storedUserId);
-    hintPersisted = true;
   } catch {
     // Storage may be unavailable; the hint is best-effort only.
   }
@@ -190,6 +216,8 @@ async function loadOnce(): Promise<boolean> {
       .select("user_id,full_name,driver_status,student_status,campus_id,role_flags,gender")
       .eq("user_id", storedUserId)
       .maybeSingle();
+
+    if (generation !== loadGeneration) return false;
 
     if (error) {
       // PostgREST resolves fetch rejections as { error, status: 0 }.

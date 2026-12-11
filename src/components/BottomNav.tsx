@@ -33,53 +33,17 @@ export default function BottomNav() {
   // admin items) while the role resolves, and the bar disappears if the
   // live session turns out to be a guest. Identity/authorization still
   // come from the live session alone.
-  const [hasSessionHint, setHasSessionHint] = useState(false);
-  // NO grace-window expiry (Taha, 2026-12-11: «احيانا مبتطلعش الزراير الي
-  // تحت»): the old 4.5s window closed while useUserRole was still
-  // retrying a slow Supabase token-refresh, and the bar vanished for a
-  // signed-in user. While a session hint/token exists the generic shell
-  // stays up; it only disappears on a CONFIRMED sign-out, which clears
-  // the hint (useUserRole auth listener) and flips sessionHint false.
-
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  useEffect(() => {
-    const readHint = () => {
-      try {
-        let token = false;
-        for (let i = 0; i < window.localStorage.length; i++) {
-          const key = window.localStorage.key(i);
-          if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
-            token = true;
-            break;
-          }
-        }
-        setHasSessionHint(
-          token || Boolean(window.localStorage.getItem("fareshare_user_id")),
-        );
-      } catch {
-        setHasSessionHint(false);
-      }
-    };
-    readHint();
-    window.addEventListener("focus", readHint);
-    window.addEventListener("storage", readHint);
-    return () => {
-      window.removeEventListener("focus", readHint);
-      window.removeEventListener("storage", readHint);
-    };
-  }, []);
-
   // Guests get NO app shell (Taha, 2026-12-10: «مفيش حساب مسجل يكون التطبيق
   // مختلف تمامًا»): the bottom navigation exists only inside the signed-in
   // app.
-  if (
-    (role === "guest" || role === "loading") &&
-    !hasSessionHint &&
-    !sessionHint
-  ) {
+  // sessionHint comes from the shared role store alone: a local copy
+  // desynced on same-tab sign-out (the storage event never fires in the
+  // tab that changed localStorage), leaving the bar up for a guest.
+  if ((role === "guest" || role === "loading") && !sessionHint) {
     return null;
   }
 
@@ -219,7 +183,7 @@ export default function BottomNav() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 72, opacity: 0 }}
               transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-[24px] border-t border-[var(--fs-border)] bg-[#1A2326] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
+              className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[24px] border-t border-[var(--fs-border)] bg-[#1A2326] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
             >
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-base font-black text-[#F2F6F7]">
@@ -239,6 +203,7 @@ export default function BottomNav() {
                   <Link
                     key={href + label}
                     href={href}
+                    onClick={() => setMenuOpen(false)}
                     className="tap flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-[var(--fs-surface-alt)]"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-alt)] text-[#FFB03A]">
