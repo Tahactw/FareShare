@@ -3,8 +3,9 @@
 // Web Push opt-in UX (Taha, 2026-12-11). Design spec by Gemini (local
 // API), audited: doodle bell on the dark tokens, Egyptian copy, soft
 // prompt only — permission is NEVER requested on load, only from the
-// student's own tap. Card on home (every signed-in state incl.
-// pending-activation), permanent toggle row in القائمة, honest denied
+// student's own tap. Small bell pill in the notifications sheet
+// header (NotificationsBell.tsx, Taha 2026-12-11 10:19 — big home
+// card removed), permanent toggle row in القائمة, honest denied
 // help sheet, iOS install-first guidance (push needs the installed
 // PWA on iOS 16.4+).
 
@@ -19,33 +20,11 @@ import {
   type PushState,
 } from "@/lib/push";
 
-const DISMISS_KEY = "fs_push_dismissed_at";
-const DISMISS_COUNT_KEY = "fs_push_dismiss_count";
-const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
-const MAX_DISMISSALS = 2;
-
-function cardSuppressed() {
-  try {
-    const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
-    if (count >= MAX_DISMISSALS) return true;
-    const at = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
-    return at > 0 && Date.now() - at < COOLDOWN_MS;
-  } catch {
-    return false;
-  }
-}
-
-function rememberDismissal() {
-  try {
-    const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
-    localStorage.setItem(DISMISS_COUNT_KEY, String(count + 1));
-    localStorage.setItem(DISMISS_KEY, String(Date.now()));
-  } catch {
-    // Private mode: card simply returns next visit.
-  }
-}
-
 let sheetOpener: ((kind: "denied" | "ios") => void) | null = null;
+
+export function openPushSheet(kind: "denied" | "ios") {
+  sheetOpener?.(kind);
+}
 
 /** Mounted once in the root layout: renders the help sheets. */
 export function PushManager() {
@@ -176,7 +155,7 @@ export function PushManager() {
   );
 }
 
-function usePushState() {
+export function usePushState() {
   const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
 
@@ -213,107 +192,6 @@ function usePushState() {
   }, [busy, state]);
 
   return { state, busy, toggle };
-}
-
-/** Contextual soft-prompt card for the signed-in home (all states). */
-export function PushCard() {
-  const { state, busy, toggle } = usePushState();
-  const reduceMotion = useReducedMotion();
-  const [dismissed, setDismissed] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setDismissed(cardSuppressed());
-  }, []);
-
-  if (dismissed === null || dismissed) return null;
-  if (
-    state === "loading" ||
-    state === "subscribed" ||
-    state === "unsupported" ||
-    state === "denied"
-  )
-    return null;
-
-  const ios = state === "ios-needs-install";
-
-  return (
-    <motion.section
-      aria-label="تفعيل الإشعارات"
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={
-        reduceMotion
-          ? { duration: 0 }
-          : { type: "spring", stiffness: 320, damping: 30, delay: 0.2 }
-      }
-      className="relative overflow-hidden rounded-[24px] border border-[#2F3F44] bg-[#1A2326] p-4"
-    >
-      <div className="relative flex items-start gap-3">
-        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
-          <BellRing className="h-7 w-7" strokeWidth={2.2} aria-hidden="true" />
-          <svg
-            className="pointer-events-none absolute -left-1 -top-1 h-4 w-4 text-[#FF9605]"
-            viewBox="0 0 16 16"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M2 14C4 8 8 4 14 2M2 9c2-3 5-5 8-6"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeDasharray="1 4"
-            />
-          </svg>
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-black leading-6 text-[#F2F6F7]">
-            ماتضيعش مكانك في المشوار!
-          </p>
-          <svg
-            className="mt-0.5 h-[6px] w-24 text-[#FF9605]"
-            viewBox="0 0 96 6"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M2 4c10-3 18 2 28-1s18 2 28-1 18 2 36 0"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          <p className="mt-1 text-[13px] font-bold leading-5 text-[#9BAEB3]">
-            {ios
-              ? "ثبّت التطبيق الأول، وبعدها هنبعتلك تنبيه أول ما حد ينضم لجروبك."
-              : "هنبعتلك تنبيه أول ما حد ينضم لجروبك، أو توصلك رسالة، أو حسابك يتفعّل."}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="مش دلوقتي"
-          onClick={() => {
-            rememberDismissal();
-            setDismissed(true);
-          }}
-          className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#9BAEB3] transition hover:bg-[#232F33] hover:text-[#F2F6F7]"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
-      <motion.button
-        type="button"
-        disabled={busy}
-        whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-        transition={{ type: "spring", stiffness: 500, damping: 28 }}
-        onClick={() => void toggle()}
-        className="tap relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-60"
-      >
-        <Bell className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
-        {busy ? "ثانية واحدة…" : ios ? "إزاي أفعّلها؟" : "فعّل الإشعارات"}
-      </motion.button>
-    </motion.section>
-  );
 }
 
 /** Permanent toggle row for the القائمة sheet. */

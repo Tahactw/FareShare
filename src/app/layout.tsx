@@ -11,6 +11,7 @@ import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
 import { InstallManager } from "@/components/InstallApp";
 import { PushManager } from "@/components/PushNotifications";
+import NotificationsBell from "@/components/NotificationsBell";
 import "./globals.css";
 
 // Chewy draws the "Fare Share" lettering inside Taha's ink logo.
@@ -78,9 +79,12 @@ export default function RootLayout({
                 <Logo className="h-[66px] w-[66px] shrink-0" />
               </Link>
               <HeaderNav />
-              <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
-                طلبة هليوبوليس
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
+                  طلبة هليوبوليس
+                </span>
+                <NotificationsBell />
+              </div>
             </div>
           </header>
 

@@ -1,0 +1,375 @@
+"use client";
+
+// Header bell + notifications inbox (Taha, 2026-12-11 10:19 EET:
+// «خليه جمب طلبة هيليوبليس فوق لما تدوسها تفتح وتكون قائمة بكل
+// الاشعارات وفيه زي جرس عشان يفعل الاشعارت بس صغير»). Replaces the
+// big home PushCard. Design spec by Gemini (local API), audited:
+// small doodle bell next to the «طلبة هليوبوليس» chip, orange unread
+// badge, bottom sheet (mobile) / dropdown panel (desktop) listing
+// public.notifications newest first, small push-enable bell pill in
+// the sheet header. Signed-in only (pending-activation included);
+// guests see no bell.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  Bell,
+  BellOff,
+  BellRing,
+  CheckCheck,
+  Crown,
+  LogOut,
+  MessageCircle,
+  PartyPopper,
+  ShieldCheck,
+  UserPlus,
+  X,
+} from "lucide-react";
+import { getDb, getSessionUser } from "@/lib/backend";
+import { useUserRole } from "@/lib/useUserRole";
+import { usePushState } from "@/components/PushNotifications";
+
+type InboxRow = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  url: string;
+  is_read: boolean;
+  created_at: string;
+};
+
+const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
+  join: { Icon: UserPlus, color: "#FFB03A" },
+  full: { Icon: PartyPopper, color: "#FF9605" },
+  chat: { Icon: MessageCircle, color: "#F2F6F7" },
+  activated: { Icon: ShieldCheck, color: "#34D399" },
+  rejected: { Icon: BellOff, color: "#F87171" },
+  admin_transfer: { Icon: Crown, color: "#FF9605" },
+  left: { Icon: LogOut, color: "#9BAEB3" },
+  new_student: { Icon: UserPlus, color: "#FFB03A" },
+};
+
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "دلوقتي";
+  if (min < 60) return `من ${min} دقيقة`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return hours === 1 ? "من ساعة" : `من ${hours} ساعات`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "امبارح";
+  if (days < 7) return `من ${days} أيام`;
+  return new Date(iso).toLocaleDateString("ar-EG", {
+    day: "numeric",
+    month: "long",
+  });
+}
+
+/** Small push-enable bell pill for the sheet header. */
+function PushTogglePill() {
+  const { state, busy, toggle } = usePushState();
+  if (state === "loading" || state === "unsupported") return null;
+
+  const on = state === "subscribed";
+  const label = busy
+    ? "ثانية…"
+    : on
+      ? "التنبيهات شغالة"
+      : state === "denied"
+        ? "مقفولة من المتصفح"
+        : state === "ios-needs-install"
+          ? "ثبّت التطبيق الأول"
+          : "فعّل التنبيهات";
+  const Icon = on ? BellRing : state === "denied" ? BellOff : Bell;
+
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void toggle()}
+      aria-pressed={on}
+      aria-label={label}
+      className={`tap flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
+        on
+          ? "border border-[#FF9605] bg-[rgba(255,150,5,0.14)] text-[#FFB03A]"
+          : "border border-dashed border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]"
+      }`}
+    >
+      <Icon className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+      {label}
+    </button>
+  );
+}
+
+export default function NotificationsBell() {
+  const { role, sessionHint } = useUserRole();
+  const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<InboxRow[] | null>(null);
+  const [unread, setUnread] = useState(0);
+  const userIdRef = useRef<string | null>(null);
+
+  const signedIn = role !== "guest" && role !== "loading";
+
+  const load = useCallback(async () => {
+    const db = getDb();
+    if (!db) return;
+    const user = await getSessionUser();
+    if (!user) return;
+    userIdRef.current = user.id;
+    const { data, error } = await db
+      .from("notifications")
+      .select("id,type,title,body,url,is_read,created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error || !data) return;
+    const list = data as InboxRow[];
+    setRows(list);
+    setUnread(list.filter((r) => !r.is_read).length);
+  }, []);
+
+  // Badge freshness: on mount, on focus/visibility, and a slow poll
+  // while the tab is visible. No realtime channel needed for this.
+  useEffect(() => {
+    if (!signedIn) return;
+    void load();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    const timer = setInterval(onVisible, 60000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      clearInterval(timer);
+    };
+  }, [signedIn, load]);
+
+  if (!signedIn && !sessionHint) return null;
+  if (role === "guest" && !sessionHint) return null;
+
+  const markAllRead = async () => {
+    const db = getDb();
+    const uid = userIdRef.current;
+    if (!db || !uid || unread === 0) return;
+    setRows((prev) => prev?.map((r) => ({ ...r, is_read: true })) ?? prev);
+    setUnread(0);
+    await db
+      .from("notifications")
+      .update({ is_read: true })
+      .eq("user_id", uid)
+      .eq("is_read", false);
+  };
+
+  const openRow = async (row: InboxRow) => {
+    const db = getDb();
+    if (!row.is_read) {
+      setRows(
+        (prev) =>
+          prev?.map((r) => (r.id === row.id ? { ...r, is_read: true } : r)) ??
+          prev,
+      );
+      setUnread((n) => Math.max(0, n - 1));
+      if (db) {
+        void db
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("id", row.id)
+          .then(() => undefined);
+      }
+    }
+    setOpen(false);
+    router.push(row.url || "/home/");
+  };
+
+  return (
+    <>
+      <motion.button
+        type="button"
+        whileTap={reduceMotion ? undefined : { scale: 0.92 }}
+        transition={{ type: "spring", stiffness: 500, damping: 28 }}
+        onClick={() => {
+          setOpen(true);
+          void load();
+        }}
+        aria-label={
+          unread > 0 ? `الإشعارات، ${unread} غير مقروءة` : "الإشعارات"
+        }
+        className="tap relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
+      >
+        <Bell className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+        {unread > 0 ? (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 start-[-4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#161E21] bg-[#FF9605] px-1 text-[10px] font-black leading-none text-[#171717]"
+          >
+            {unread > 9 ? "9+" : unread}
+          </span>
+        ) : null}
+      </motion.button>
+
+      <AnimatePresence>
+        {open ? (
+          <div
+            className="fixed inset-0 z-[80]"
+            role="dialog"
+            aria-modal="true"
+            aria-label="الإشعارات"
+          >
+            <motion.button
+              type="button"
+              aria-label="اقفل الإشعارات"
+              className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpen(false)}
+            />
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 360, damping: 34 }
+              }
+              className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[82svh] w-full max-w-[430px] flex-col rounded-t-[28px] border-t border-[#2F3F44] bg-[#1A2326] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-auto md:end-6 md:top-[76px] md:max-h-[70svh] md:rounded-[24px] md:border"
+            >
+              <div
+                className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[#2F3F44] md:hidden"
+                aria-hidden="true"
+              />
+              <div className="flex shrink-0 items-center gap-2">
+                <p className="flex items-center gap-2 text-lg font-black text-[#F2F6F7]">
+                  الإشعارات
+                  {unread > 0 ? (
+                    <span className="rounded-full bg-[#232F33] px-2 py-0.5 text-xs font-black text-[#FFB03A]">
+                      {unread} جديدة
+                    </span>
+                  ) : null}
+                </p>
+                <span className="flex-1" />
+                <PushTogglePill />
+                <button
+                  type="button"
+                  aria-label="اقفل"
+                  onClick={() => setOpen(false)}
+                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {unread > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => void markAllRead()}
+                  className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-black text-[#FFB03A] transition hover:text-[#FF9605]"
+                >
+                  <CheckCheck className="h-4 w-4" aria-hidden="true" />
+                  علّم الكل كمقروء
+                </button>
+              ) : null}
+
+              <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {rows === null ? (
+                  <p className="py-10 text-center text-sm font-bold text-[#9BAEB3]">
+                    بنحمّل إشعاراتك…
+                  </p>
+                ) : rows.length === 0 ? (
+                  <div className="flex flex-col items-center px-6 py-12 text-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-3xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
+                      <BellOff
+                        className="h-8 w-8"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <p className="mt-4 text-base font-black text-[#F2F6F7]">
+                      مفيش إشعارات لسه
+                    </p>
+                    <p className="mt-1 text-[13px] font-bold leading-5 text-[#9BAEB3]">
+                      أول ما حد ينضم لجروبك أو توصلك رسالة، هتلاقيها هنا.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-[#2F3F44]">
+                    {rows.map((row) => {
+                      const meta = TYPE_ICON[row.type] ?? {
+                        Icon: Bell,
+                        color: "#FFB03A",
+                      };
+                      return (
+                        <li key={row.id}>
+                          <button
+                            type="button"
+                            onClick={() => void openRow(row)}
+                            className={`tap relative flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-start transition hover:bg-[#232F33] ${
+                              row.is_read ? "" : "bg-[#232F33]/70"
+                            }`}
+                          >
+                            {!row.is_read ? (
+                              <span
+                                aria-hidden="true"
+                                className="absolute inset-y-3 start-0 w-[3px] rounded-full bg-[#FF9605]"
+                              />
+                            ) : null}
+                            <span
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A]"
+                              style={{ color: meta.color }}
+                            >
+                              <meta.Icon
+                                className="h-5 w-5"
+                                strokeWidth={2.2}
+                                aria-hidden="true"
+                              />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`block text-[15px] font-black leading-5 ${
+                                  row.is_read
+                                    ? "text-[#D5E0E3]"
+                                    : "text-[#F2F6F7]"
+                                }`}
+                              >
+                                {row.title}
+                              </span>
+                              <span className="mt-0.5 block text-[13px] font-bold leading-5 text-[#9BAEB3]">
+                                {row.body}
+                              </span>
+                              <span className="mt-1 block text-[11px] font-bold text-[#9BAEB3]/80">
+                                {relativeTime(row.created_at)}
+                              </span>
+                            </span>
+                            {!row.is_read ? (
+                              <span
+                                aria-hidden="true"
+                                className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#FF9605]"
+                              />
+                            ) : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              <p className="mt-3 shrink-0 text-center text-[11px] font-bold text-[#9BAEB3]/80">
+                التنبيهات الفورية بتوصلك حتى وانت قافل الموقع، لو مفعّلها
+                من الجرس الصغير فوق.
+              </p>
+            </motion.div>
+          </div>
+        ) : null}
+      </AnimatePresence>
+    </>
+  );
+}
+
