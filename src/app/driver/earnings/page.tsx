@@ -259,7 +259,9 @@ export default function DriverEarningsPage() {
       }
       setDriverGate(null);
     } catch {
-      // If the role check itself fails, fall through to the settlements load.
+      // If the role check itself fails, fall through to the settlements
+      // load — but never keep a previous load/account's gate.
+      setDriverGate(null);
     }
 
     try {
@@ -369,6 +371,9 @@ export default function DriverEarningsPage() {
       setSettlements(views);
     } catch (caughtError) {
       console.error(caughtError);
+      // Never render a previous account's settlements under a new
+      // identity, and never show «no earnings» for a failed load.
+      setSettlements([]);
       setError("مقدرناش نحمّل مستحقاتك. جرّب تحديث الصفحة.");
     } finally {
       setLoading(false);
@@ -621,7 +626,7 @@ export default function DriverEarningsPage() {
               {settlements.length === 0 ? (
                 <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
                   <p className="font-extrabold text-[#F2F6F7]">
-                    لسه مفيش مستحقات
+                    {error ? "مقدرناش نحمّل مستحقاتك" : "لسه مفيش مستحقات"}
                   </p>
                   <p className="mt-2 text-[#9BAEB3]">
                     أول ما تكمّل مشاوير، التحويلات هتظهر هنا.

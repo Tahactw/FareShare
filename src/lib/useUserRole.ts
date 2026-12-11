@@ -77,6 +77,7 @@ const store: Store = {
 let cachedUserId: string | null = null;
 const listeners = new Set<() => void>();
 let loadInFlight: Promise<boolean> | null = null;
+let loadQueued = false;
 let globalListenersStarted = false;
 let retryTimer: number | null = null;
 // Bumped by clearToGuest(): an in-flight load that started before a
@@ -297,9 +298,19 @@ async function loadOnce(): Promise<boolean> {
 }
 
 function load(): Promise<boolean> {
-  if (loadInFlight) return loadInFlight;
+  if (loadInFlight) {
+    // A request during an in-flight (possibly generation-aborted) load
+    // must not be dropped: SIGNED_IN right after SIGNED_OUT used to
+    // coalesce into the aborted load and leave the store guest.
+    loadQueued = true;
+    return loadInFlight;
+  }
   loadInFlight = loadOnce().finally(() => {
     loadInFlight = null;
+    if (loadQueued) {
+      loadQueued = false;
+      void load();
+    }
   });
   return loadInFlight;
 }

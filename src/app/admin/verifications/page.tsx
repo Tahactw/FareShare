@@ -207,6 +207,16 @@ export default function AdminVerificationsPage() {
 
       const db = getDb();
       if (!db || !adminId) throw new Error("Admin session unavailable");
+      // reviewed_by must be the live reviewer, not mount-time identity:
+      // an account switch to another admin would misattribute the review.
+      const liveAdmin = await getSessionUser();
+      if (!liveAdmin || liveAdmin.id !== adminId) {
+        setAdminId("");
+        setItems([]);
+        setPhase("denied");
+        setActionError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+        return;
+      }
 
       let shouldVerifyDriver = false;
 
@@ -651,12 +661,17 @@ export default function AdminVerificationsPage() {
                             <button
                               type="button"
                               onClick={async () => {
+                                // Open synchronously: window.open after an
+                                // await is popup-blocked (Safari) silently.
+                                const win = window.open("", "_blank");
                                 try {
                                   const url = await getVerificationDownloadUrl(
                                     item.s3_object_key as string,
                                   );
-                                  window.open(url, "_blank", "noopener");
+                                  if (win) win.location.href = url;
+                                  else window.location.assign(url);
                                 } catch (caughtError: unknown) {
+                                  win?.close();
                                   const message = caughtError instanceof Error ? caughtError.message : "";
                                   if (/download_url_failed:(401|403)/.test(message)) {
                                     setAdminId("");

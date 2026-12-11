@@ -189,9 +189,14 @@ export default function ProfilePage() {
   useEffect(() => {
     let active = true;
     if (profile?.avatar_key) {
-      void getAvatarUrl(profile.avatar_key).then((url) => {
-        if (active) setAvatarUrl(url);
-      });
+      setAvatarUrl(null);
+      void getAvatarUrl(profile.avatar_key)
+        .then((url) => {
+          if (active) setAvatarUrl(url);
+        })
+        .catch(() => {
+          if (active) setAvatarUrl(null);
+        });
     } else {
       setAvatarUrl(null);
     }
@@ -241,9 +246,18 @@ export default function ProfilePage() {
       if (error || !data || data.length === 0) {
         const reRead = await db
           .from("user_profiles")
-          .select("user_id")
+          .select("user_id, avatar_key")
           .eq("user_id", userId)
           .maybeSingle();
+        if (
+          !reRead.error &&
+          (reRead.data as { avatar_key?: string } | null)?.avatar_key === key
+        ) {
+          // Update committed but response was lost: keep the file.
+          uploadedKey = null;
+          setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
+          return;
+        }
         if (!reRead.error && !reRead.data) {
           // Keep PR #73's orphan cleanup on this early-return path too
           // (best-effort: it 401s/403s if the session really is gone).
@@ -251,6 +265,9 @@ export default function ProfilePage() {
           setAvatarError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
           return;
         }
+        // Only delete the upload when a successful re-read proves it is
+        // unreferenced; an inconclusive oracle must not delete a live avatar.
+        if (reRead.error) uploadedKey = null;
         throw new Error("save_failed");
       }
       setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
@@ -293,7 +310,16 @@ export default function ProfilePage() {
       // localStorage id used to be shown the "sign in first" screen.
       // Session-strict: no localStorage fallback — a stale stored id must
       // never resurrect an expired session (same pattern as /trips/mine + meetup).
-      const liveUserId = await getLiveSessionUserId();
+      let liveUserId: string | null;
+      try {
+        liveUserId = await getLiveSessionUserId();
+      } catch {
+        if (active) {
+          setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
+          setLoading(false);
+        }
+        return;
+      }
 
       if (!db) {
         if (!active) return;
@@ -315,15 +341,11 @@ export default function ProfilePage() {
       setUserId(liveUserId);
 
       try {
-        const storedEmail = window.localStorage.getItem("fareshare_user_email");
-        if (storedEmail) {
-          setSessionEmail(storedEmail);
-        } else {
-          // Round 16: the user lives at data.session.user, not data.user.
-          const sessionUser = await getSessionUser();
-          const emailFromSession = sessionUser?.email ?? null;
-          if (emailFromSession && active) setSessionEmail(emailFromSession);
-        }
+        // Never trust the unscoped cached email: it can belong to the
+        // previous account on this device. Live session only.
+        const sessionUser = await getSessionUser();
+        const emailFromSession = sessionUser?.email ?? null;
+        if (emailFromSession && active) setSessionEmail(emailFromSession);
       } catch {
         // Email display falls back to the profile row.
       }
@@ -389,7 +411,10 @@ export default function ProfilePage() {
 
         if (!active) return;
 
-        if (!blocksResponse.error && blocksResponse.data?.length) {
+        if (blocksResponse.error) {
+          if (active)
+            setBlockListError("مقدرناش نحمّل قائمة المحظورين. حدّث الصفحة وجرّب تاني.");
+        } else if (blocksResponse.data?.length) {
           const blockRows = blocksResponse.data as unknown as BlockedRow[];
           const blockedIds = blockRows
             .map((row) => row.blocked_id)
@@ -578,6 +603,7 @@ export default function ProfilePage() {
             .eq("submission_type", "student_id")
             .eq("status", "pending")
             .limit(1);
+          const oracleFailed = Boolean(oracle.error);
           const landedRow =
             !oracle.error &&
             Array.isArray(oracle.data) &&
@@ -601,6 +627,14 @@ export default function ProfilePage() {
               void deleteVerificationFile(objectKey);
               setUploadError(
                 await classifySubmissionInsertConflict(userId),
+              );
+              return;
+            }
+            if (oracleFailed) {
+              // Inconclusive: insert may have landed; deleting the file
+              // would orphan a live pending submission. Keep it.
+              setUploadError(
+                "مش متأكدين الطلب اتسجل ولا لأ. حدّث الصفحة قبل ما ترفع تاني.",
               );
               return;
             }
@@ -703,7 +737,11 @@ export default function ProfilePage() {
     // as guest instead of holding the stale role.
     // Stop this device receiving this account's pushes after sign-out
     // (must run while the session is alive for RLS; best-effort).
-    await releasePushSubscription();
+    try {
+      await releasePushSubscription();
+    } catch {
+      // Best effort only; sign-out must continue.
+    }
     try {
       await getAuth()?.signOut();
     } catch {
@@ -712,6 +750,7 @@ export default function ProfilePage() {
     }
     window.localStorage.removeItem("fareshare_user_id");
     window.localStorage.removeItem("fareshare_campus_id");
+    window.localStorage.removeItem("fareshare_user_email");
     window.location.assign("/auth");
   }
 
@@ -1081,6 +1120,9 @@ function classifyUnblockZeroRows(args: {
                   onChange={(event) => setEditFaculty(event.target.value)}
                   className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3"
                 >
+                  <option value="" disabled>
+                    اختار الكلية
+                  </option>
                   {editFaculty &&
                   !["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].includes(editFaculty) ? (
                     <option value={editFaculty}>{editFaculty}</option>
@@ -1202,6 +1244,7 @@ function classifyUnblockZeroRows(args: {
                 accept="image/*,.pdf"
                 capture="environment"
                 onChange={handleFileChange}
+                disabled={uploading}
                 className="hidden"
               />
               <label

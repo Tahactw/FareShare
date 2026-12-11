@@ -135,7 +135,8 @@ export interface Settlement {
 export const PLATFORM_FEE_RATE = 0.1;
 
 export function platformFeeFor(gross: number): number {
-  return Math.round(gross * PLATFORM_FEE_RATE * 100) / 100;
+  // Integer piasters first: gross*0.1*100 misrounds e.g. 10.05 -> 1.00 not 1.01.
+  return Math.round(Math.round(gross * 100) * PLATFORM_FEE_RATE) / 100;
 }
 
 export interface Vehicle {
