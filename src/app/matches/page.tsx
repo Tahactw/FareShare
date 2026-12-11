@@ -773,6 +773,7 @@ function classifyDriverOfferFailure(args: {
     const seats = Number(offerSeats);
     if (
       !Number.isFinite(seats) ||
+      !Number.isInteger(seats) ||
       seats < 1 ||
       seats > vehicle.max_passenger_seats
     ) {
