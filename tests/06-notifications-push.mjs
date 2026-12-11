@@ -74,7 +74,25 @@ await runSuite("06-notifications-push", async (track) => {
       rows(afterRotation).length === 1,
   );
 
-  const reboundClaim = await claim(b, endpoint1, "b-rebind");
+  const wrongKeyRebind = await claim(b, endpoint1, "b-wrong");
+  const aAfterWrongKeyRebind = await a.client
+    .from("push_subscriptions")
+    .select("user_id,endpoint")
+    .eq("endpoint", endpoint1);
+  check(
+    "Wrong-key rebind refused",
+    wrongKeyRebind.data !== true &&
+      !aAfterWrongKeyRebind.error &&
+      rows(aAfterWrongKeyRebind).length === 1 &&
+      rows(aAfterWrongKeyRebind)[0].user_id === a.id,
+  );
+
+  const reboundClaim = await b.client.rpc("claim_push_subscription", {
+    p_endpoint: endpoint1,
+    p_p256dh: `p256dh-${RUN_TAG}-a-rotated`,
+    p_auth: `auth-${RUN_TAG}-a-rotated`,
+    p_user_agent: "FareShare integration test",
+  });
   const aAfterRebind = await a.client
     .from("push_subscriptions")
     .select("user_id,endpoint")
@@ -301,8 +319,8 @@ await runSuite("06-notifications-push", async (track) => {
       .eq("id", target.id);
     check(
       "Notification delete remains denied",
-      !attemptedDelete.error &&
-        rows(attemptedDelete).length === 0 &&
+      (attemptedDelete.error?.code === "42501" ||
+        rows(attemptedDelete).length === 0) &&
         !remaining.error &&
         rows(remaining).length === 1,
     );

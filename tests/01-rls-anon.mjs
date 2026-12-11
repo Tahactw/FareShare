@@ -53,7 +53,7 @@ runSuite("01-rls-anon", async (track) => {
     detail(meetups.error, { count: rowCount(meetups.data) }),
   );
 
-  const tripResult = await anon.from("trips").select("*").limit(25);
+  const tripResult = await anon.from("trips").select("id,status").limit(25);
   const trips = Array.isArray(tripResult.data) ? tripResult.data : [];
   check(
     "anon trips matching only",
@@ -61,6 +61,12 @@ runSuite("01-rls-anon", async (track) => {
       Array.isArray(tripResult.data) &&
       trips.every((trip) => trip.status === "matching"),
     detail(tripResult.error, { count: trips.length }),
+  );
+  const tripStar = await anon.from("trips").select("*").limit(1);
+  check(
+    "anon trips select-star denied",
+    tripStar.error?.code === "42501",
+    detail(tripStar.error),
   );
   const hasMatchingTrip = trips.some((trip) => trip.status === "matching");
 
@@ -123,7 +129,7 @@ runSuite("01-rls-anon", async (track) => {
   });
   check(
     "anon members fake empty",
-    emptyRows(members),
+    members.error?.code === "42501",
     detail(members.error, { count: rowCount(members.data) }),
   );
 

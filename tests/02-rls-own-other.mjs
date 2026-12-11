@@ -50,11 +50,11 @@ await runSuite("02 rls own other", async (track) => {
 
   const profileOtherDelete = await b.client.from("user_profiles")
     .delete().eq("user_id", a.id).select("user_id");
-  check("profile other delete blocked", noRows(profileOtherDelete), detail(profileOtherDelete));
+  check("profile other delete blocked", profileOtherDelete.error?.code === "42501", detail(profileOtherDelete));
 
   const profileOwnDelete = await a.client.from("user_profiles")
     .delete().eq("user_id", a.id).select("user_id");
-  check("profile own delete blocked", noRows(profileOwnDelete), detail(profileOwnDelete));
+  check("profile own delete blocked", profileOwnDelete.error?.code === "42501", detail(profileOwnDelete));
 
   const profileAfterDelete = await a.client.from("user_profiles")
     .select("user_id").eq("user_id", a.id);
@@ -184,13 +184,25 @@ await runSuite("02 rls own other", async (track) => {
   const verificationOtherInsert = await a.client.from("verification_submissions").insert({
     user_id: b.id,
     submission_type: "student_id",
-    s3_object_key: `tests/${RUN_TAG}/not-a-real-submission.jpg`,
+    s3_object_key: `verifications/${b.id}/tests-${RUN_TAG}.jpg`,
     status: "pending",
   }).select("user_id");
   check(
     "verification other insert denied",
     verificationOtherInsert.error?.code === "42501",
     detail(verificationOtherInsert),
+  );
+
+  const verificationMalformedKey = await a.client.from("verification_submissions").insert({
+    user_id: b.id,
+    submission_type: "student_id",
+    s3_object_key: `tests/${RUN_TAG}/x.jpg`,
+    status: "pending",
+  }).select("user_id");
+  check(
+    "verification malformed key rejected",
+    verificationMalformedKey.error?.code === "23514",
+    detail(verificationMalformedKey),
   );
 
   const verificationOther = await a.client.from("verification_submissions")

@@ -72,8 +72,7 @@ await runSuite("04-rpc-trips", async (track) => {
     !exposesContacts);
 
   const anonMembers = await getMembers({ client: anon }, trip.id);
-  check("anon members empty", !anonMembers.error &&
-    Array.isArray(anonMembers.data) && anonMembers.data.length === 0);
+  check("anon members empty", anonMembers.error?.code === "42501");
 
   const unverifiedReserve = await reserveSeat(unverified, trip.id, "unverified");
   check("unverified reserve rejected", Boolean(unverifiedReserve.error));

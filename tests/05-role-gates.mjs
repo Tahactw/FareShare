@@ -1,6 +1,6 @@
 import {
   check, skip, anonClient, makeUser, getCampus, tripPayload,
-  createGroupTrip, runSuite, hasAdminSql, RUN_TAG,
+  createGroupTrip, runSuite, hasAdminSql, adminSql, RUN_TAG,
 } from "./helpers.mjs";
 
 const brief = (e) => e ? { code: e.code, message: e.message } : undefined;
@@ -11,9 +11,9 @@ await runSuite("05-role-gates", async (track) => {
   const { campusId, meetupId } = await getCampus();
 
   const insertTrip = (user, over = {}) => user.client.from("trips")
-    .insert(tripPayload({ campusId, meetupId, creatorId: user.id, ...over })).select();
+    .insert(tripPayload({ campusId, meetupId, creatorId: user.id, ...over })).select("id,trip_mode,vehicle_id,gender_policy,status");
   const cancelTrip = (user, id) => user.client.from("trips")
-    .update({ status: "cancelled" }).eq("id", id).eq("creator_id", user.id).select();
+    .update({ status: "cancelled" }).eq("id", id).eq("creator_id", user.id).select("id,status");
   const insertIntent = (user, mode) => user.client.from("commute_intents")
     .insert({
       user_id: user.id, campus_id: campusId, preferred_mode: mode,
@@ -188,26 +188,43 @@ await runSuite("05-role-gates", async (track) => {
   if (!driverCar?.id) {
     skip("driver carpool trip", "vehicle setup failed");
   } else {
-    const driverTripRes = await insertTrip(driver, {
+    const pendingVehicleTripRes = await insertTrip(driver, {
       trip_mode: "driver_carpool",
       vehicle_id: driverCar.id,
       price_per_seat_egp: 50,
     });
-    const driverTrip = driverTripRes.data?.[0];
     check(
-      "driver carpool trip allowed",
-      !driverTripRes.error && driverTripRes.data?.length === 1 &&
-        driverTrip?.trip_mode === "driver_carpool" &&
-        driverTrip?.vehicle_id === driverCar.id,
-      brief(driverTripRes.error),
+      "pending vehicle carpool rejected",
+      pendingVehicleTripRes.error?.code === "23514" &&
+        String(pendingVehicleTripRes.error?.message || "").includes("verified_vehicle_required"),
+      brief(pendingVehicleTripRes.error),
     );
-    if (driverTrip?.id) {
-      const cancelled = await cancelTrip(driver, driverTrip.id);
+
+    if (hasAdminSql) {
+      await adminSql(`update public.vehicles set verification_status='verified' where id='${driverCar.id}';`);
+      const driverTripRes = await insertTrip(driver, {
+        trip_mode: "driver_carpool",
+        vehicle_id: driverCar.id,
+        price_per_seat_egp: 50,
+      });
+      const driverTrip = driverTripRes.data?.[0];
       check(
-        "driver trip cancelled",
-        !cancelled.error && cancelled.data?.length === 1,
-        brief(cancelled.error),
+        "driver carpool trip allowed",
+        !driverTripRes.error && driverTripRes.data?.length === 1 &&
+          driverTrip?.trip_mode === "driver_carpool" &&
+          driverTrip?.vehicle_id === driverCar.id,
+        brief(driverTripRes.error),
       );
+      if (driverTrip?.id) {
+        const cancelled = await cancelTrip(driver, driverTrip.id);
+        check(
+          "driver trip cancelled",
+          !cancelled.error && cancelled.data?.length === 1,
+          brief(cancelled.error),
+        );
+      }
+    } else {
+      skip("driver carpool trip", "no admin SQL to verify vehicle");
     }
   }
 
