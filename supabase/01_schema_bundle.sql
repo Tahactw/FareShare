@@ -1,6 +1,6 @@
 -- FareShare Supabase bundle — generated 2026-12-11 from migrations/ (43 files, ordered)
 -- Adaptations: auth."user" FK dropped (user_id stays TEXT = Supabase auth uuid as text);
--- auth.uid()::text; admin bootstrap excluded (see 99_admin_template.sql); storage bucket+policies appended.
+-- auth.uid()::text; admin bootstrap excluded (see 99_admin_template.sql); storage bucket+policies are in 02_storage.sql — run it after this file.
 -- Run once in Supabase SQL Editor on a FRESH project. NOT idempotent as a whole.
 
 -- ===== migrations/20261209163000_init_fareshare.sql =====
