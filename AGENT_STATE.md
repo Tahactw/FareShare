@@ -1667,3 +1667,6 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — CREDIT BURN batch 2/6 tests merged
 - tests/ 7 suites, 209 checks (199 pass + 10 fail = same profile-INSERT admin P0 batch 1 already fixed live via 20261211120000_security_audit_guards; duplicate guard migration from this branch dropped as superseded). 9 Kimi calls. Cleanup verified zero residue. Re-run suite 03 post-fix expected 23/23 (queue).
+
+### 2026-12-11 — CREDIT BURN batch 3/6 perf/a11y/SEO/PWA merged+deployed
+- Landing initial JS 327->247KB gz, privacy/terms 311->241, font preload 246->95KB (Supabase lazy, arabic font subset, _headers immutable). SEO: OG/canonical/robots/sitemap/JSON-LD/Arabic 404/noindex app routes. A11y: dialog hook x6, focus-visible, single main + skip link, contrast fixes. PWA shortcuts + SW cache caps. 5 Kimi calls. Queue: OG 1200x630 image (Taha visual gate), www->apex 301 (Cloudflare), viewport-fit cover (Taha eye).
