@@ -15,6 +15,7 @@ import { Bell, BellOff, BellRing, ChevronLeft, X } from "lucide-react";
 import { requestInstall } from "@/components/InstallApp";
 import { loadPush } from "@/lib/backend-lazy";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import { useUserRole } from "@/lib/useUserRole";
 import type { PushState } from "@/lib/push";
 
 let sheetOpener: ((kind: "denied" | "ios") => void) | null = null;
@@ -228,9 +229,14 @@ export function usePushState() {
   return { state, busy, toggle };
 }
 
-/** Permanent toggle row for the القائمة sheet. */
+/** Permanent toggle row for the القائمة sheet. Guests never see it: push
+ * subscriptions are claimed to a live account (push.ts "no-user"), so a
+ * guest toggle could only request permission + create an unclaimable
+ * browser subscription, or loop on "rebind-failed" with a stale token. */
 export function PushMenuItem() {
   const { state, busy, toggle } = usePushState();
+  const { role } = useUserRole();
+  if (role === "guest" || role === "loading") return null;
   if (state === "loading" || state === "unsupported") return null;
 
   const on = state === "subscribed";
