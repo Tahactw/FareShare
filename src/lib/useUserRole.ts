@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getDb, getLiveSessionUserId, getSessionUser } from "@/lib/backend";
+import { loadBackend } from "@/lib/backend-lazy";
 
 export type UserRole =
   | "loading"
@@ -154,13 +154,25 @@ function scheduleRetry() {
 
 async function loadOnce(): Promise<boolean> {
   const generation = loadGeneration;
-  const db = getDb();
+  // Hint first, before the backend chunk loads: the optimistic shell
+  // (bottom bar / header) must not wait on Supabase arriving.
   const { hint, token } = readHints();
   const sessionHint = hint || token;
   if (store.sessionHint !== sessionHint) {
     store.sessionHint = sessionHint;
     emit();
   }
+  let getDb, getLiveSessionUserId, getSessionUser;
+  try {
+    ({ getDb, getLiveSessionUserId, getSessionUser } = await loadBackend());
+  } catch {
+    // Chunk failed to load (offline/flaky): same retry path as a
+    // transient session failure; never settle guest on it.
+    if (generation === loadGeneration && sessionHint) scheduleRetry();
+    return false;
+  }
+  if (generation !== loadGeneration) return false;
+  const db = getDb();
 
   const storedUserId = await getLiveSessionUserId();
   if (generation !== loadGeneration) return false;
@@ -308,20 +320,28 @@ function startGlobalListeners() {
   if (globalListenersStarted) return;
   globalListenersStarted = true;
 
-  const db = getDb();
-  db?.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") {
-      try {
-        window.localStorage.removeItem("fareshare_user_id");
-      } catch {
-        // Best-effort.
-      }
-      clearToGuest();
-      return;
-    }
-    // INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, …
-    void load();
-  });
+  // Auth listener attaches once the backend chunk arrives; the window
+  // listeners below register synchronously and call load() as before.
+  void loadBackend()
+    .then(({ getDb }) => {
+      getDb()?.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_OUT") {
+          try {
+            window.localStorage.removeItem("fareshare_user_id");
+          } catch {
+            // Best-effort.
+          }
+          clearToGuest();
+          return;
+        }
+        // INITIAL_SESSION, SIGNED_IN, TOKEN_REFRESHED, USER_UPDATED, …
+        void load();
+      });
+    })
+    .catch(() => {
+      // Backend chunk unavailable; focus/online/storage retries below
+      // still drive load(), which re-attempts the import.
+    });
 
   window.addEventListener("focus", () => void load());
   window.addEventListener("online", () => void load());

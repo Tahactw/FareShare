@@ -13,12 +13,9 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Bell, BellOff, BellRing, ChevronLeft, X } from "lucide-react";
 import { requestInstall } from "@/components/InstallApp";
-import {
-  currentPushState,
-  disablePush,
-  enablePush,
-  type PushState,
-} from "@/lib/push";
+import { loadPush } from "@/lib/backend-lazy";
+import { useDialogA11y } from "@/lib/useDialogA11y";
+import type { PushState } from "@/lib/push";
 
 let sheetOpener: ((kind: "denied" | "ios") => void) | null = null;
 
@@ -30,6 +27,9 @@ export function openPushSheet(kind: "denied" | "ios") {
 export function PushManager() {
   const [sheet, setSheet] = useState<"denied" | "ios" | null>(null);
   const reduceMotion = useReducedMotion();
+  const dialogRef = useDialogA11y<HTMLDivElement>(sheet !== null, () =>
+    setSheet(null),
+  );
 
   useEffect(() => {
     sheetOpener = setSheet;
@@ -55,6 +55,8 @@ export function PushManager() {
     <AnimatePresence>
       {sheet ? (
         <div
+          ref={dialogRef}
+          data-dialog-root
           className="fixed inset-0 z-[80]"
           role="dialog"
           aria-modal="true"
@@ -64,6 +66,7 @@ export function PushManager() {
         >
           <motion.button
             type="button"
+            tabIndex={-1}
             aria-label="اقفل"
             className="absolute inset-0 h-full w-full cursor-default bg-black/60"
             initial={{ opacity: 0 }}
@@ -161,9 +164,14 @@ export function usePushState() {
 
   useEffect(() => {
     let alive = true;
-    void currentPushState().then((s) => {
-      if (alive) setState(s);
-    });
+    void loadPush()
+      .then(({ currentPushState }) => currentPushState())
+      .then((s) => {
+        if (alive) setState(s);
+      })
+      .catch(() => {
+        if (alive) setState("unsupported");
+      });
     return () => {
       alive = false;
     };
@@ -181,11 +189,16 @@ export function usePushState() {
     }
     setBusy(true);
     try {
-      setState(
-        state === "subscribed" ? await disablePush() : await enablePush(),
-      );
+      const { currentPushState, disablePush, enablePush } = await loadPush();
+      try {
+        setState(
+          state === "subscribed" ? await disablePush() : await enablePush(),
+        );
+      } catch {
+        setState(await currentPushState());
+      }
     } catch {
-      setState(await currentPushState());
+      // Push chunk unavailable: leave the toggle state as-is.
     } finally {
       setBusy(false);
     }

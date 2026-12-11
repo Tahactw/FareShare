@@ -9,6 +9,7 @@ import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 import { getAvatarUrl } from "@/lib/upload";
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {
@@ -143,6 +144,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     avatar_key?: string | null;
   };
   const [cardTrip, setCardTrip] = useState<Trip | null>(null);
+  const cardDialogRef = useDialogA11y<HTMLDivElement>(cardTrip !== null, () =>
+    setCardTrip(null),
+  );
   const cardRequestRef = useRef(0);
   const [cardMembers, setCardMembers] = useState<CardMember[] | null>(null);
   const [cardMembersError, setCardMembersError] = useState(false);
@@ -661,6 +665,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </div>
         {cardTrip ? (
           <div
+            ref={cardDialogRef}
+            data-dialog-root
             className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60"
             role="dialog"
             aria-modal="true"
@@ -771,6 +777,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                               <img
                                 src={cardAvatarUrls[member.user_id]}
                                 alt=""
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-full object-cover"
                               />
                             ) : (
