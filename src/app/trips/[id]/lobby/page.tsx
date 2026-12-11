@@ -517,13 +517,6 @@ export default function TripLobbyPage() {
         setError(null);
       } catch (caughtError) {
         if (mountedRef.current) {
-          // First load, trip never seen: a not-found error (PGRST116 from
-          // .single() on 0 rows, or the defensive 'Trip not found' throw)
-          // means the trip is gone or unreadable — say so with the existing
-          // fallback copy instead of the refresh message, which claims
-          // stale data is displayed when the screen is empty. After a
-          // successful load the refresh message stays: stale data IS on
-          // screen and the 2s poll retries automatically.
           const errorObject =
             typeof caughtError === 'object' && caughtError !== null
               ? (caughtError as { code?: unknown; message?: unknown })
@@ -534,20 +527,26 @@ export default function TripLobbyPage() {
             typeof errorObject?.message === 'string'
               ? errorObject.message
               : '';
-          if (
-            !tripLoadedRef.current &&
-            (errorCode === 'PGRST116' || /trip not found/i.test(errorMessage))
-          ) {
+          const outcome = classifyLobbyLoadError({
+            tripLoaded: tripLoadedRef.current,
+            errorCode,
+            errorMessage,
+          });
+          if (outcome === 'notFound') {
             setError('ممكن الرحلة تكون اتلغت أو اللينك مش صح.');
-          } else if (
-            !tripLoadedRef.current &&
-            /fetch|network|failed to fetch/i.test(`${errorCode} ${errorMessage}`)
-          ) {
+          } else if (outcome === 'network') {
             // First load displayed nothing, so the refresh message's
             // «بنعرض آخر بيانات وصلتنا» clause is false here. The 2s poll keeps
             // auto-retrying, so «هنحاول تاني تلقائيًا» stays true.
             setError(
               'مش قادرين نحمّل بيانات الرحلة — اتأكد من النت وهنحاول تاني تلقائيًا.',
+            );
+          } else if (outcome === 'firstLoadGeneric') {
+            // Same false-clause problem as the network branch: nothing is
+            // on screen yet, so the refresh message must not claim stale
+            // data is displayed. The 2s poll keeps auto-retrying.
+            setError(
+              'مش قادرين نحمّل بيانات الرحلة دلوقتي. هنحاول تاني تلقائيًا.',
             );
           } else {
             setError(
@@ -695,6 +694,47 @@ export default function TripLobbyPage() {
     );
     setMeetupPickerOpen(true);
   }
+
+type LobbyLoadErrorOutcome =
+  | 'notFound'
+  | 'network'
+  | 'firstLoadGeneric'
+  | 'refresh';
+
+// Pure classifier for the fetchLobby catch (PR #78/#82 family): on first
+// load the screen is empty, so no message may claim stale data is being
+// shown. PGRST116 / 'Trip not found' means the trip is gone or unreadable;
+// a 22P02 / uuid-syntax error means the link itself is malformed (a
+// non-UUID route id — .eq('id', ...) on the UUID PK returns 400
+// «invalid input syntax for type uuid», e.g. /trips/abc/lobby); both get
+// the existing not-found copy. A network failure gets the honest no-data
+// message. Any other first-load error (e.g. a transient PostgREST 500)
+// gets a first-load generic without the «بنعرض آخر بيانات وصلتنا» clause —
+// the 2s poll keeps auto-retrying, so «هنحاول تاني تلقائيًا» stays true.
+// After a successful load the refresh message stays: stale data IS on screen.
+function classifyLobbyLoadError(args: {
+  tripLoaded: boolean;
+  errorCode: string;
+  errorMessage: string;
+}): LobbyLoadErrorOutcome {
+  if (
+    !args.tripLoaded &&
+    (args.errorCode === 'PGRST116' ||
+      args.errorCode === '22P02' ||
+      /trip not found/i.test(args.errorMessage) ||
+      /invalid input syntax for type uuid/i.test(args.errorMessage))
+  )
+    return 'notFound';
+  if (
+    !args.tripLoaded &&
+    /fetch|network|failed to fetch/i.test(
+      `${args.errorCode} ${args.errorMessage}`,
+    )
+  )
+    return 'network';
+  if (!args.tripLoaded) return 'firstLoadGeneric';
+  return 'refresh';
+}
 
 type MeetupPointZeroRowOutcome = 'session' | 'generic' | 'status';
 
