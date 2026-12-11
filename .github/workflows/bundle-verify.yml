@@ -1,0 +1,29 @@
+name: bundle-verify
+# Guards the fresh-project install bundle against drift: every migration
+# in migrations/ must be regenerated into supabase/01_schema_bundle.sql
+# (node supabase/bundle.mjs --write) in the same change. Drift found
+# 2026-12-11: 20261211130000 was applied live but never bundled.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "migrations/**"
+      - "supabase/01_schema_bundle.sql"
+      - "supabase/bundle.mjs"
+      - ".github/workflows/bundle-verify.yml"
+  pull_request:
+    paths:
+      - "migrations/**"
+      - "supabase/01_schema_bundle.sql"
+      - "supabase/bundle.mjs"
+      - ".github/workflows/bundle-verify.yml"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bundle matches migrations
+        run: node supabase/bundle.mjs verify

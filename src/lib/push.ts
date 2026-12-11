@@ -25,6 +25,8 @@ export type PushState =
   | "denied";
 
 const CLAIM_TIMEOUT_MS = 6000;
+const PUSH_RELEASE_TOMBSTONE_KEY = "fareshare_push_released";
+const PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS = 10000;
 
 // releasePushSubscription blocks sign-out for at most roughly 3.3 seconds.
 // (Audit-B leftover 2026-12-11: release must CONFIRM, retry, and
@@ -131,6 +133,29 @@ function enqueuePushOp<T>(op: () => Promise<T>): Promise<T> {
   return run;
 }
 
+type PushLockManager = {
+  request<T>(name: string, callback: () => Promise<T>): Promise<T>;
+};
+
+function getPushLockManager(): PushLockManager | undefined {
+  if (typeof navigator === "undefined") return undefined;
+  try {
+    const locks = (navigator as unknown as { locks?: PushLockManager }).locks;
+    return locks && typeof locks.request === "function" ? locks : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const pushLockAvailable = (): boolean =>
+  getPushLockManager() !== undefined;
+
+// enqueuePushOp serializes this tab; Web Locks also serialize other tabs.
+function withPushLock<T>(fn: () => Promise<T>): Promise<T> {
+  const locks = getPushLockManager();
+  return locks ? locks.request("fareshare-push", fn) : fn();
+}
+
 function hasAuthToken(): boolean {
   try {
     for (let i = 0; i < window.localStorage.length; i++) {
@@ -146,6 +171,62 @@ function hasAuthToken(): boolean {
   return false;
 }
 
+function writePushReleaseTombstone(
+  endpoint: string,
+  userId: string | null,
+): void {
+  try {
+    window.localStorage.setItem(
+      PUSH_RELEASE_TOMBSTONE_KEY,
+      JSON.stringify({ endpoint, userId, at: Date.now() }),
+    );
+  } catch {
+    // The tombstone is best-effort; storage failure must not block release.
+  }
+}
+
+function clearPushReleaseTombstone(): void {
+  try {
+    window.localStorage.removeItem(PUSH_RELEASE_TOMBSTONE_KEY);
+  } catch {
+    // An explicit claim may proceed even when storage is unavailable.
+  }
+}
+
+function pushReleaseTombstoneBlocksClaim(
+  endpoint: string,
+  userId: string,
+): boolean {
+  try {
+    const raw = window.localStorage.getItem(PUSH_RELEASE_TOMBSTONE_KEY);
+    if (!raw) return false;
+
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return false;
+
+    const tombstone = parsed as {
+      endpoint?: unknown;
+      userId?: unknown;
+      at?: unknown;
+    };
+    const at = tombstone.at;
+    if (
+      tombstone.endpoint !== endpoint ||
+      tombstone.userId !== userId ||
+      typeof at !== "number" ||
+      !Number.isFinite(at)
+    ) {
+      return false;
+    }
+
+    const age = Date.now() - at;
+    return age >= 0 && age < PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS;
+  } catch {
+    // Missing, malformed, or unreadable tombstones never block a claim.
+    return false;
+  }
+}
+
 // "no-user" is not a rebind failure: a guest with a leftover browser
 // subscription has nothing to claim it to (the row was released at
 // sign-out), so the UI must not show a failure state for it.
@@ -154,6 +235,7 @@ type ClaimResult = boolean | "no-user";
 async function saveSubscription(
   sub: PushSubscription,
   generation: number,
+  explicit: boolean,
 ): Promise<ClaimResult> {
   const db = getDb();
   const user = await getSessionUser();
@@ -166,22 +248,39 @@ async function saveSubscription(
   if (generation !== pushGeneration) return false;
 
   const json = sub.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return false;
+  const endpoint = json.endpoint;
+  const p256dh = json.keys?.p256dh;
+  const auth = json.keys?.auth;
+  if (!endpoint || !p256dh || !auth) return false;
 
-  const { data, error } = await db.rpc("claim_push_subscription", {
-    p_endpoint: json.endpoint,
-    p_p256dh: json.keys.p256dh,
-    p_auth: json.keys.auth,
-    p_user_agent: navigator.userAgent.slice(0, 300),
+  return withPushLock(async () => {
+    if (generation !== pushGeneration) return false;
+
+    if (explicit) {
+      clearPushReleaseTombstone();
+    } else if (pushReleaseTombstoneBlocksClaim(endpoint, user.id)) {
+      return false;
+    }
+
+    const { data, error } = await db.rpc("claim_push_subscription", {
+      p_endpoint: endpoint,
+      p_p256dh: p256dh,
+      p_auth: auth,
+      p_user_agent: navigator.userAgent.slice(0, 300),
+    });
+    return !error && data === true;
   });
-  return !error && data === true;
 }
 
-async function claimSubscription(sub: PushSubscription): Promise<ClaimResult> {
-  const generation = pushGeneration;
+async function claimSubscription(
+  sub: PushSubscription,
+  generation: number,
+  explicit: boolean,
+): Promise<ClaimResult> {
+  if (generation !== pushGeneration) return false;
   try {
     return await withTimeout(
-      enqueuePushOp(() => saveSubscription(sub, generation)),
+      enqueuePushOp(() => saveSubscription(sub, generation, explicit)),
       CLAIM_TIMEOUT_MS,
     );
   } catch {
@@ -259,8 +358,9 @@ async function confirmReleaseWithRetry(endpoint: string): Promise<boolean> {
  * Returns true only when this device is confirmed unable to receive the
  * outgoing account's pushes:
  *
- * 1. the endpoint row is confirmed deleted/not ours; or
- * 2. as a privacy fallback, the browser endpoint is successfully revoked.
+ * 1. with Web Locks, the endpoint row is confirmed deleted/not ours; or
+ * 2. as a privacy fallback, and always without Web Locks, the browser
+ * endpoint is successfully revoked.
  *
  * The fallback intentionally trades instant rebind on the next sign-in for
  * privacy. Permission is retained, but the user must enable push again.
@@ -286,23 +386,39 @@ export async function releasePushSubscription(): Promise<boolean> {
   // Without a browser endpoint, this device cannot receive the old pushes.
   if (!sub) return true;
 
+  const endpoint = sub.endpoint;
+  const locksAvailable = pushLockAvailable();
+
   // Serialized behind any in-flight claim so its row (if it lands)
   // is deleted by this release, never after it. If the chain cannot
   // confirm within budget, the unsubscribe fallback below revokes
   // the endpoint, making any late-landing row harmless.
   const confirmed = await withTimeout(
-    enqueuePushOp(() => confirmReleaseWithRetry(sub.endpoint)),
+    enqueuePushOp(() =>
+      withPushLock(async () => {
+        let userId: string | null = null;
+        try {
+          userId = (await getSessionUser())?.id ?? null;
+        } catch {
+          // A missing tombstone user id must not block the release itself.
+        }
+        writePushReleaseTombstone(endpoint, userId);
+        return confirmReleaseWithRetry(endpoint);
+      }),
+    ),
     RELEASE_DB_BUDGET_MS,
   ).catch(() => false);
 
-  if (confirmed) {
+  if (confirmed && locksAvailable) {
     // Keep the browser subscription for instant claim by the next account.
     return true;
   }
 
   try {
     // A revoked endpoint is safe even if the orphan DB row cannot be
-    // confirmed deleted. A false/timeout result remains a reported failure.
+    // confirmed deleted. Without Web Locks, revocation is required even
+    // after a confirmed delete because another tab cannot be serialized.
+    // A false/timeout result remains a reported failure.
     return await withTimeout(
       sub.unsubscribe(),
       RELEASE_UNSUBSCRIBE_BUDGET_MS,
@@ -313,6 +429,7 @@ export async function releasePushSubscription(): Promise<boolean> {
 }
 
 export async function currentPushState(): Promise<PushState> {
+  const generation = pushGeneration;
   if (typeof window === "undefined") return "loading";
   if (!pushSupported()) return publishPushState(unsupportedPushState());
   if (Notification.permission === "denied") {
@@ -328,9 +445,12 @@ export async function currentPushState(): Promise<PushState> {
   }
 
   if (sub) {
+    if (generation !== pushGeneration) return noSubscriptionState();
+
     // A live browser subscription is not enough: this account must have
     // successfully claimed it before the UI may say "subscribed".
-    const claimed = await claimSubscription(sub);
+    const claimed = await claimSubscription(sub, generation, false);
+    if (generation !== pushGeneration) return noSubscriptionState();
     if (claimed === "no-user") return publishPushState(noSubscriptionState());
     return publishPushState(claimed ? "subscribed" : "rebind-failed");
   }
@@ -340,6 +460,7 @@ export async function currentPushState(): Promise<PushState> {
 
 /** Ask permission (must be from a user gesture) + subscribe + save. */
 export async function enablePush(): Promise<PushState> {
+  const generation = pushGeneration;
   if (typeof window === "undefined") return "loading";
   if (!pushSupported()) return publishPushState(unsupportedPushState());
 
@@ -352,6 +473,7 @@ export async function enablePush(): Promise<PushState> {
   await navigator.serviceWorker.ready;
 
   let sub = await reg.pushManager.getSubscription();
+  let createdSubscription = false;
   if (!sub) {
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
@@ -359,12 +481,37 @@ export async function enablePush(): Promise<PushState> {
         VAPID_PUBLIC_KEY,
       ) as BufferSource,
     });
+    createdSubscription = true;
   }
 
-  const claimed = await claimSubscription(sub);
+  const browserSubscription = sub;
+  const cleanupStaleSubscription = async (): Promise<void> => {
+    if (!createdSubscription) return;
+    try {
+      await browserSubscription.unsubscribe();
+    } catch {
+      // Best effort: a stale enable must still return without claiming.
+    }
+  };
 
-  // Keep the browser subscription on claim failure so the bell or the
-  // tap-to-retry row can claim it later without requesting permission again.
+  if (generation !== pushGeneration) {
+    await cleanupStaleSubscription();
+    return noSubscriptionState();
+  }
+
+  const claimed = await claimSubscription(
+    browserSubscription,
+    generation,
+    true,
+  );
+  if (generation !== pushGeneration) {
+    await cleanupStaleSubscription();
+    return noSubscriptionState();
+  }
+  if (claimed === "no-user") return publishPushState(noSubscriptionState());
+
+  // On an ordinary claim failure, keep the browser subscription so the bell
+  // or the tap-to-retry row can claim it later without requesting permission.
   return publishPushState(claimed === true ? "subscribed" : "rebind-failed");
 }
 
@@ -372,7 +519,7 @@ export async function disablePush(): Promise<PushState> {
   if (typeof window === "undefined") return "loading";
   if (!pushSupported()) return publishPushState(unsupportedPushState());
   pushGeneration += 1;
-  return enqueuePushOp(disablePushLocked);
+  return enqueuePushOp(() => withPushLock(disablePushLocked));
 }
 
 async function disablePushLocked(): Promise<PushState> {
