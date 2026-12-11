@@ -258,11 +258,13 @@ export default function TripLobbyPage() {
       const userId = asText(row.user_id);
       const key = asText(participantProfile(participant).avatar_key);
       if (userId && key && !avatarUrls[userId]) {
-        void getAvatarUrl(key).then((url) => {
-          if (active && url) {
-            setAvatarUrls((prev) => (prev[userId] ? prev : { ...prev, [userId]: url }));
-          }
-        });
+        void getAvatarUrl(key)
+          .then((url) => {
+            if (active && url) {
+              setAvatarUrls((prev) => (prev[userId] ? prev : { ...prev, [userId]: url }));
+            }
+          })
+          .catch(() => undefined);
       }
     }
     return () => {
@@ -647,8 +649,10 @@ export default function TripLobbyPage() {
       setJoinError(
         /Unauthorized/i.test(message)
           ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
-          : /not verified|temporarily restricted/i.test(message)
-            ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
+          : /temporarily restricted/i.test(message)
+            ? 'حسابك موقوف مؤقتًا من الانضمام لرحلات. جرّب تاني بعد ما فترة الإيقاف تخلص.'
+            : /not verified/i.test(message)
+              ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
             : /no longer accepting|Insufficient seats/i.test(message)
               ? 'الرحلة دي اكتملت أو قفلت خلاص.'
               : /departure window has ended/i.test(message)
@@ -1156,9 +1160,15 @@ setLeaveError(
     ownParticipant && isActiveParticipantRow(ownParticipant)
       ? ownParticipant
       : null;
+  // Chat RLS only allows confirmed/arrived_meetup/boarded; completed/no_show
+  // passed isActiveParticipantRow and left a composer that always failed.
   const canChat =
     isPreview ||
-    (currentUserId !== '' && ownActiveParticipant !== null);
+    (currentUserId !== '' &&
+      ownParticipant !== null &&
+      ['confirmed', 'arrived_meetup', 'boarded'].includes(
+        asText(asRecord(ownParticipant).status),
+      ));
   // Round 20: leave is for riders only, while the trip can still change
   // (matching/locked). The creator leaves instead (admin transfers).
   const canLeave =

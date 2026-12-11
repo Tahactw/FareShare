@@ -195,6 +195,7 @@ export default function DriverVehiclesPage() {
   const [driverStatus, setDriverStatus] = useState("");
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const userId = identity.userId ?? (isPreview ? PREVIEW_USER_ID : null);
@@ -202,6 +203,7 @@ export default function DriverVehiclesPage() {
   const loadPage = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setVehicleLoadFailed(false);
 
     // Session-strict: the live session is the only source of truth. A stale
     // stored id must never resurrect a signed-out user; an expired session
@@ -257,24 +259,33 @@ export default function DriverVehiclesPage() {
             .maybeSingle(),
         ]);
 
+      // Apply each successful read independently: discarding a loaded
+      // vehicle because submissions/profile failed rendered a false,
+      // actionable «no car — add yours» state (one-car constraint then
+      // blocked the driver). Only a failed vehicles read is fatal, and
+      // it must not look like «no vehicle» either.
       if (vehiclesResult.error) throw vehiclesResult.error;
-      if (submissionsResult.error) throw submissionsResult.error;
-      if (profileResult.error) throw profileResult.error;
-
       setVehicle(
         ((vehiclesResult.data ?? [])[0] as unknown as VehicleRow) ?? null,
       );
-      setSubmissions(
-        (submissionsResult.data ?? []) as unknown as SubmissionRow[],
-      );
-
-      const profile = profileResult.data as unknown as Pick<
-        UserProfile,
-        "driver_status"
-      > | null;
-      setDriverStatus(profile?.driver_status ?? "");
+      if (!submissionsResult.error) {
+        setSubmissions(
+          (submissionsResult.data ?? []) as unknown as SubmissionRow[],
+        );
+      }
+      if (!profileResult.error) {
+        const profile = profileResult.data as unknown as Pick<
+          UserProfile,
+          "driver_status"
+        > | null;
+        setDriverStatus(profile?.driver_status ?? "");
+      }
+      if (submissionsResult.error || profileResult.error) {
+        setError("جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة.");
+      }
     } catch (caughtError) {
       console.error(caughtError);
+      setVehicleLoadFailed(true);
       setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
     } finally {
       setLoading(false);
@@ -817,6 +828,7 @@ export default function DriverVehiclesPage() {
                 </div>
                 <button
                   type="button"
+                  disabled={vehicleLoadFailed && !vehicle}
                   className={secondaryButtonClassName}
                   onClick={() =>
                     showVehicleForm

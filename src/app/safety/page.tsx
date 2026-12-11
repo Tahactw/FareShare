@@ -103,6 +103,8 @@ export default function SafetyPage() {
       try {
         const sessionUser = await getSessionUser();
         setReporterId(sessionUser?.id ?? null);
+      } catch {
+        setFormError("مقدرناش نتأكد من جلستك. حدّث الصفحة وجرّب تاني.");
       } finally {
         setReady(true);
       }
@@ -161,7 +163,7 @@ export default function SafetyPage() {
         );
       }
 
-      setDescription("");
+      setDescription((cur) => (cur.trim() === cleanDescription ? "" : cur));
     } catch (caughtError) {
       // The insert throws the raw PostgREST error object (not an Error
       // instance), so read the code off the object directly. The Data API
@@ -206,7 +208,8 @@ export default function SafetyPage() {
           // session (PR #56/#117 pattern): the same id proves the session
           // is live, so the missing row means onboarding is unfinished and
           // the remedy is completing registration, not signing in again.
-          const liveUser = await getSessionUser();
+          const liveUser = await getSessionUser().catch(() => null);
+          if (liveUser && liveUser.id !== reporterId) setReporterId(liveUser.id);
           if (liveUser?.id === reporterId) {
             setNeedsOnboarding(true);
             setFormError(

@@ -338,7 +338,9 @@ export default function MeetupPage() {
     : false;
   const leftTrip = Boolean(
     ownParticipant &&
-      ['cancelled', 'left'].includes(ownParticipant.status),
+      ['cancelled', 'canceled', 'declined', 'left', 'completed', 'no_show'].includes(
+        ownParticipant.status,
+      ),
   );
   const meetupBlocked = tripClosed || leftTrip;
 
@@ -366,14 +368,19 @@ export default function MeetupPage() {
   ): Promise<boolean> {
     if (!db) return true;
 
-    const [tripResult, participantResult] = await Promise.all([
+    let tripResult, participantResult;
+    try {
+      [tripResult, participantResult] = await Promise.all([
       db.from("trips").select("status").eq("id", currentTrip.id).maybeSingle(),
       db
         .from("trip_participants")
         .select("status")
         .eq("id", participant.id)
         .maybeSingle(),
-    ]);
+      ]);
+    } catch {
+      return true; // fail-open, same as a resolved read error below
+    }
 
     if (
       tripResult.error ||
@@ -402,7 +409,7 @@ export default function MeetupPage() {
       return false;
     }
 
-    if (liveParticipantStatus === "cancelled" || liveParticipantStatus === "left") {
+    if (liveParticipantStatus && ["cancelled", "canceled", "declined", "left", "completed", "no_show"].includes(liveParticipantStatus)) {
       setParticipants((current) =>
         current.map((item) =>
           item.id === participant.id
@@ -435,6 +442,12 @@ export default function MeetupPage() {
     setActionMessage("ثواني، بنسجل وصولك...");
 
     const locationResult = await requestLocation();
+    // Geolocation can take seconds (permission prompt); leaving from
+    // another tab meanwhile must not be resurrected by this write.
+    if (!(await checkMeetupStillOpen(currentTrip, participant))) {
+      setBusy(false);
+      return;
+    }
     const arrivedAt = new Date().toISOString();
 
     try {

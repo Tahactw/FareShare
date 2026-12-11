@@ -116,10 +116,12 @@ export default function NotificationsBell() {
   const userIdRef = useRef<string | null>(null);
   const rowsRef = useRef<InboxRow[] | null>(null);
   const reboundForUserRef = useRef<string | null>(null);
+  const loadSeqRef = useRef(0);
 
   const signedIn = role !== "guest" && role !== "loading";
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     const failInitialLoad = () => {
       if (rowsRef.current === null) setLoadFailed(true);
     };
@@ -130,6 +132,7 @@ export default function NotificationsBell() {
         return;
       }
       const user = await getSessionUser();
+      if (seq !== loadSeqRef.current) return;
       if (!user) {
         failInitialLoad();
         return;
@@ -147,6 +150,7 @@ export default function NotificationsBell() {
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(50);
+      if (seq !== loadSeqRef.current || userIdRef.current !== user.id) return;
       if (error || !data) {
         failInitialLoad();
         return;
@@ -187,6 +191,19 @@ export default function NotificationsBell() {
     };
   }, [signedIn, profileUserId]);
 
+  // Returning null while signed out does not reset state: without this,
+  // the next account's sessionHint render exposes the previous inbox.
+  useEffect(() => {
+    if (signedIn) return;
+    loadSeqRef.current += 1;
+    rowsRef.current = null;
+    userIdRef.current = null;
+    setRows(null);
+    setUnread(0);
+    setOpen(false);
+    setLoadFailed(false);
+  }, [signedIn]);
+
   // Badge freshness: on mount, on focus/visibility, and a slow poll
   // while the tab is visible. No realtime channel needed for this.
   useEffect(() => {
@@ -212,13 +229,20 @@ export default function NotificationsBell() {
     const db = getDb();
     const uid = userIdRef.current;
     if (!db || !uid || unread === 0) return;
+    const prevRows = rowsRef.current;
+    const prevUnread = unread;
     setRows((prev) => prev?.map((r) => ({ ...r, is_read: true })) ?? prev);
     setUnread(0);
-    await db
+    const { error } = await db
       .from("notifications")
       .update({ is_read: true })
       .eq("user_id", uid)
       .eq("is_read", false);
+    if (error) {
+      rowsRef.current = prevRows;
+      setRows(prevRows);
+      setUnread(prevUnread);
+    }
   };
 
   const openRow = async (row: InboxRow) => {

@@ -414,7 +414,9 @@ export default function TripSummaryPage() {
             | null;
         }>
       >;
-      for (const row of requiredData(namesResult)) {
+      // Name enhancement is fail-soft (nameOf has fallbacks); a transient
+      // embed error must not kill the whole summary load.
+      for (const row of namesResult.error ? [] : (namesResult.data ?? [])) {
         const prof = Array.isArray(row.user_profiles)
           ? row.user_profiles[0]
           : row.user_profiles;
@@ -530,11 +532,10 @@ export default function TripSummaryPage() {
     (settlement) =>
       settlement.payer_id === currentUserId && settlement.payee_id === payeeId,
   );
-  const ownSettlementMethod = ownSettlement?.payment_method ?? null;
-
-  useEffect(() => {
-    if (ownSettlementMethod) setPaymentMethod(ownSettlementMethod);
-  }, [ownSettlementMethod]);
+  // Cash only (Taha): a legacy instapay/mobile_wallet settlement must not
+  // sync into the editable payment state — pressing «دفعت» would rewrite
+  // the record as non-cash while the UI only offers cash. Historical
+  // method is display-only via paymentMethodLabel.
 
   const isPayee = Boolean(currentUserId && currentUserId === payeeId);
   const isRider = Boolean(myParticipant && currentUserId) && !isPayee;

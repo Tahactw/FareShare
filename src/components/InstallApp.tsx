@@ -42,6 +42,8 @@ type InstallState = {
    * Firefox/Safari...). They get manual-steps sheet instead of hiding.
    */
   manualKind: "firefox-android" | "android" | "desktop" | null;
+  /** Card dismissed this session (native prompt or X): hide immediately. */
+  cardDismissed: boolean;
 };
 
 const DISMISS_KEY = "fs_install_dismissed_at";
@@ -60,6 +62,7 @@ let state: InstallState = {
   justInstalled: false,
   sheetOpen: false,
   manualKind: null,
+  cardDismissed: false,
 };
 const listeners = new Set<() => void>();
 
@@ -108,6 +111,9 @@ function detectManualKind(
   isIOS: boolean,
 ): InstallState["manualKind"] {
   if (isIOS) return null; // Safari sheet handles iOS; other iOS browsers cannot install.
+  // Any iOS device (Chrome/Firefox/webview: isIOS false) cannot use the
+  // desktop manual flow either — never fall through to "desktop".
+  if (/iPhone|iPad|iPod/.test(ua)) return null;
   // In-app webviews cannot install; manual steps would send them nowhere.
   if (
     /FBAN|FBAV|Instagram|WhatsApp|Telegram|BytedanceWebview|musical_ly|Snapchat|MicroMessenger|Line\/|GSA\//.test(
@@ -230,6 +236,7 @@ function cardSuppressed() {
 }
 
 function rememberDismissal() {
+  setState({ cardDismissed: true });
   try {
     const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
     localStorage.setItem(DISMISS_COUNT_KEY, String(count + 1));
@@ -437,7 +444,7 @@ export function InstallCard({
 }: {
   variant: "landing" | "home";
 }) {
-  const { canPrompt, isIOS, isDesktop, installed, manualKind } = useInstall();
+  const { canPrompt, isIOS, isDesktop, installed, manualKind, cardDismissed } = useInstall();
   const reduceMotion = useReducedMotion();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
 
@@ -445,7 +452,7 @@ export function InstallCard({
     setDismissed(cardSuppressed());
   }, []);
 
-  if (installed || dismissed === null || dismissed) return null;
+  if (installed || cardDismissed || dismissed === null || dismissed) return null;
   if (!canPrompt && !isIOS && !manualKind) return null;
 
   // Only the landing variant changes copy on desktop; home stays unchanged.
