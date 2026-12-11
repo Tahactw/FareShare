@@ -32,7 +32,7 @@ CREATE TABLE public.campus_meetup_points (
 );
 
 CREATE TABLE public.user_profiles (
-  user_id TEXT PRIMARY KEY -- Supabase: = auth.users.id::text, FK dropped (uuid vs text),
+  user_id TEXT PRIMARY KEY, -- Supabase: = auth.users.id::text, FK dropped (uuid vs text)
   campus_id UUID NOT NULL REFERENCES public.campuses(id),
   full_name TEXT NOT NULL,
   university_email TEXT UNIQUE,
