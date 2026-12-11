@@ -664,12 +664,15 @@ export default function AdminVerificationsPage() {
                                 // Open synchronously: window.open after an
                                 // await is popup-blocked (Safari) silently.
                                 const win = window.open("", "_blank");
+                                // The opened tab shows user-uploaded bytes served without nosniff/CSP;
+                                // it must not be able to tabnab this admin tab via window.opener.
+                                if (win) win.opener = null;
                                 try {
                                   const url = await getVerificationDownloadUrl(
                                     item.s3_object_key as string,
                                   );
                                   if (win) win.location.href = url;
-                                  else window.location.assign(url);
+                                  else setActionError("المتصفح منع فتح المستند في تاب جديدة. اسمح بالنوافذ المنبثقة للموقع ده وحاول تاني.");
                                 } catch (caughtError: unknown) {
                                   win?.close();
                                   const message = caughtError instanceof Error ? caughtError.message : "";
