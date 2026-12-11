@@ -666,9 +666,13 @@ function MatchesContent() {
     try {
       const db = getDb();
       const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
-      // Host party size from the intent (1..3), same accounting as the
-      // commute/new direct-create path: total 4, host occupies hostSeats.
-      const hostSeats = Math.min(Math.max(Math.round(Number(intent.seats_needed ?? 1)) || 1, 1), 3);
+      // The host's own seats come from the intent (DB CHECK 1..3), same
+      // clamp as the commute/new creation path — hardcoding 1 reserved /
+      // 3 available over-advertised free seats for a host needing 2-3.
+      const requestedHostSeats = Number(intent.seats_needed ?? 1);
+      const hostSeats = Number.isFinite(requestedHostSeats)
+        ? Math.min(Math.max(Math.trunc(requestedHostSeats), 1), 3)
+        : 1;
 
       if (!db) {
         const previewTripId = `preview-split-${Date.now()}`;
