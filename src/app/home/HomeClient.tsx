@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { InstallCard } from "@/components/InstallApp";
+import { PushCard } from "@/components/PushNotifications";
 import { useUserRole } from "@/lib/useUserRole";
 import { getAvatarUrl } from "@/lib/upload";
 
@@ -453,6 +454,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
         {/* Install card on every home state (Taha 2026-12-11 screenshot:
             pending-activation home had no install card). */}
+        <PushCard />
         <InstallCard variant="home" />
       </div>
     );
@@ -532,7 +534,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               إنشاء رحلة
             </Link>
           </div>
-        <div className="mt-6">
+        <div className="mt-6 space-y-4">
+            <PushCard />
             <InstallCard variant="home" />
           </div>
         </section>

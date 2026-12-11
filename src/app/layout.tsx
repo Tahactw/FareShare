@@ -10,6 +10,7 @@ import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
 import { InstallManager } from "@/components/InstallApp";
+import { PushManager } from "@/components/PushNotifications";
 import "./globals.css";
 
 // Chewy draws the "Fare Share" lettering inside Taha's ink logo.
@@ -63,6 +64,7 @@ export default function RootLayout({
       <body>
         <MotionProvider>
         <InstallManager />
+        <PushManager />
         <Suspense fallback={null}><SmoothScroll /></Suspense>
         <ScrollProgress />
         <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
