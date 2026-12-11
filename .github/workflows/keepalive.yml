@@ -1,0 +1,12 @@
+name: supabase-keepalive
+on:
+  schedule:
+    - cron: "17 5 */2 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase auth health (free-tier anti-pause)
+        run: |
+          curl -fsS -H "apikey: sb_publishable_rrJ1Ca2EcglCYQop8jVe-g_PVf0rvYD" https://oqcmbdizureyoauiyxry.supabase.co/auth/v1/health

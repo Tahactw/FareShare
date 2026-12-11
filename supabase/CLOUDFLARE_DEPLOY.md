@@ -1,37 +1,57 @@
-# Cloudflare Pages deploy (free) — Taha's steps at cutover
+# Cloudflare Pages deploy — REALITY (cutover done 2026-12-11, Taha: «خلاص انسى amplify»)
 
-Prereq: branch `migrate/supabase` pushed to GitHub (Remy reports before
-pushing), Supabase schema installed (01 + 02 SQL), Confirm email OFF.
+Production: Cloudflare Pages project `fareshare` → https://fareshare-7i8.pages.dev
+(account f7cf88dc7a2750511a0e63a0dac64ec7, direct-upload, NOT Git-connected)
+Backend: Supabase ref `oqcmbdizureyoauiyxry` (schema+storage installed from
+01+02 SQL in this folder; Confirm email OFF). Amplify/AWS forgotten — never
+verify amplify.app, never use AWS; free plan lapses 2026-12-14.
 
-## 1. Cloudflare Pages project (one time, ~3 min)
-1. dash.cloudflare.com → Workers & Pages → Create → Pages → Connect to Git
-2. Authorize GitHub, pick repo `Tahactw/FareShare`
-3. Production branch: `migrate/supabase` (switch to `main` after merge)
-4. Build command: `npm run build` · Build output directory: `out`
-5. Environment variables (Production + Preview):
-   - `NEXT_PUBLIC_SUPABASE_URL` = https://oqcmbdizureyoauiyxry.supabase.co
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the sb_publishable_… key (public)
-6. Save and Deploy → preview at `https://<project>.pages.dev`
-   Verify on preview: signup (no email confirm), onboarding ID upload
-   (HEIC), sonar, lobby deep-link refresh, avatar, admin review.
+## Deploy (Remy, after every merge to main — push does NOT auto-deploy)
+1. `npx tsc --noEmit` exit 0; `npm run build` exit 0 (explicit codes, never
+   pipe to tail). Static export lands in `out/` with `_redirects` SPA
+   fallback for /trips/[id]/*.
+2. Wrangler direct upload with the Cloudflare token from Secure Vault
+   (custom.cloudflare surrogate — never print/store the raw token):
 
-## 2. Supabase dashboard settings
-- Authentication → Providers → Email: ON, **Confirm email OFF**
-- Authentication → URL Configuration: Site URL `https://fare-share.me`,
-  Redirect URLs: `https://fare-share.me/**` and `https://*.pages.dev/**`
-  (preview password-reset links)
+```python
+import os, subprocess, sys
+sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+from dynamic_credentials import dynamic_credential_entry
+surrogate = dynamic_credential_entry("custom.cloudflare")["surrogate"]
+env = dict(os.environ, CLOUDFLARE_API_TOKEN=surrogate,
+           CLOUDFLARE_ACCOUNT_ID="f7cf88dc7a2750511a0e63a0dac64ec7")
+subprocess.run(["npx", "--yes", "wrangler", "pages", "deploy", "out",
+                "--project-name", "fareshare", "--branch", "main",
+                "--commit-dirty=true"], env=env, check=True)
+```
 
-## 3. Custom domain + Namecheap DNS (cutover, after preview verified)
-Cloudflare Pages → project → Custom domains → add `fare-share.me` and
-`www.fare-share.me`. Cloudflare shows exact records; expected shape:
-- apex `fare-share.me`: CNAME/ALIAS to `<project>.pages.dev`
-  (Namecheap: use ALIAS record for @, or move nameservers to Cloudflare)
-- `www`: CNAME to `<project>.pages.dev`
-Remove the old Amplify A/CNAME/TXT records only after the new site
-answers on the domain. HTTPS is automatic. Keep Amplify live until the
-domain serves the new build, then AWS can lapse on 2026-12-14.
+3. Live-verify https://fareshare-7i8.pages.dev/ and /home return 200
+   (deep links 308 → trailing slash → 200 is normal). After DNS lands,
+   verify https://fare-share.me instead.
 
-## 4. Keep-alive (free-tier pause after ~1 week idle)
-GitHub Actions cron in the repo hitting
-`https://oqcmbdizureyoauiyxry.supabase.co/auth/v1/health` with the anon
-apikey header every 2 days. (Add after cutover.)
+Env vars (already set on the Pages project, production + preview; also in
+local .env.local, never committed): NEXT_PUBLIC_SUPABASE_URL =
+https://oqcmbdizureyoauiyxry.supabase.co, NEXT_PUBLIC_SUPABASE_ANON_KEY =
+the sb_publishable_… key (public by design). They are baked in at build
+time, so the build machine needs them in .env.local.
+
+## Supabase settings (done)
+- Authentication → Email ON, **Confirm email OFF** (verified
+  mailer_autoconfirm=true). Manual student-ID activation gate is the trust.
+- URL Configuration: Site URL https://fare-share.me; Redirect URLs
+  https://fare-share.me/** and https://*.pages.dev/**.
+- DB changes: add migration file in migrations/ AND apply SQL via
+  Management API (Secure Vault custom.supabase helper:
+  ~/workspace/custom-connectors/custom.supabase/bin/supabase_mgmt.py
+  run-sql oqcmbdizureyoauiyxry <file>). Merging a migration file alone
+  changes nothing live.
+
+## Custom domain — PENDING Taha's Namecheap DNS
+fare-share.me + www.fare-share.me already added to the Pages project.
+Taha sets at Namecheap: ALIAS @ → fareshare-7i8.pages.dev, CNAME www →
+fareshare-7i8.pages.dev, remove old Amplify A/CNAME/TXT records. HTTPS is
+automatic once DNS resolves.
+
+## Keep-alive
+.github/workflows/keepalive.yml pings Supabase auth health every 2 days
+(free tier pauses after ~1 week idle). Do not delete.
