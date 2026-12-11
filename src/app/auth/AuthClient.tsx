@@ -49,6 +49,20 @@ export default function AuthClient({
         setNotice("كلمة السر اتغيّرت ✅ سجّل دخولك بيها دلوقتي.");
         setMode("signin");
       } catch (err) {
+        // Expired/invalid recovery link: updateUser fails with
+        // "Auth session missing!" (no session was ever established from the
+        // dead link — SDK-verified, GoTrueClient _updateUser) — retrying the
+        // same link can never succeed, and the forgot-password button is
+        // hidden in recovery mode, so exit to sign-in and point at the
+        // forgot flow instead of the generic retry. Network failures keep
+        // the generic message (no "session missing" in them).
+        const raw = err instanceof Error ? err.message : "";
+        if (/session missing/i.test(raw)) {
+          setRecovery(false);
+          setMode("signin");
+          setNotice("رابط الاستعادة ده انتهت صلاحيته أو مش شغال. اكتب إيميلك الجامعي ودوس «نسيت كلمة السر؟» عشان يوصلك رابط جديد.");
+          return;
+        }
         setError(friendlyAuthError(err));
       } finally {
         setBusy(false);
