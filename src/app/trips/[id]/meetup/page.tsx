@@ -550,10 +550,41 @@ export default function MeetupPage() {
           : item,
       );
 
-      setParticipants(nextParticipants);
+      // The page loads participants once at mount, so the list above can
+      // be stale: other riders may have boarded from their own devices
+      // since then. Deciding everyoneBoarded on stale state tells the
+      // captain «لسه مستنيين باقي المشاركين.» when nobody is left — and
+      // skips the auto-start, which this submit is the only place that
+      // can attempt (the captain can't re-submit once boarded, riders
+      // can't update the trip row, the lobby has no start button), so the
+      // trip stays stuck in 'boarding'. Re-read the roster live first
+      // (the own row is already 'boarded' in the DB — the update above
+      // was row-count confirmed); fail-open to the local list on read
+      // error, same as checkMeetupStillOpen, so a read failure never
+      // turns a recorded boarding into an error message. This does NOT
+      // touch the known lifecycle case (captain boards BEFORE the last
+      // rider): there everyoneBoarded is correctly false and the trip
+      // still waits for a start affordance — Remy's product decision.
+      let rosterForDecision = nextParticipants;
+      if (db) {
+        try {
+          const { data: liveParticipants, error: liveParticipantsError } =
+            await db
+              .from("trip_participants")
+              .select("*")
+              .eq("trip_id", currentTrip.id);
+          if (!liveParticipantsError && liveParticipants) {
+            rosterForDecision = liveParticipants as Participant[];
+          }
+        } catch {
+          // Fail-open: decide on the local list, as before.
+        }
+      }
+
+      setParticipants(rosterForDecision);
       setPin("");
 
-      const peopleExpectedToBoard = nextParticipants.filter(
+      const peopleExpectedToBoard = rosterForDecision.filter(
         (item) => isActiveParticipant(item) && item.role !== "driver",
       );
 
