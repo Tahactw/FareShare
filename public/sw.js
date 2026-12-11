@@ -65,7 +65,9 @@ self.addEventListener("fetch", (event) => {
           const cache = await caches.open(PAGE_CACHE);
           const cached = await cache.match(request);
           if (cached) return cached;
-          const home = await cache.match("/home");
+          // trailingSlash caches the shells as /home/ and /, not /home.
+          const home =
+            (await cache.match("/home/")) || (await cache.match("/"));
           if (home) return home;
           throw new Error("offline");
         }

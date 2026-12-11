@@ -27,6 +27,10 @@ type InstallState = {
   canPrompt: boolean;
   /** iPhone/iPad Safari: manual Share → Add to Home Screen flow. */
   isIOS: boolean;
+  /** iPad Safari: use iPad-specific sheet copy and toolbar directions. */
+  isIPad: boolean;
+  /** Desktop browser: use desktop-specific landing-card copy. */
+  isDesktop: boolean;
   /** Already running as the installed app (or appinstalled just fired). */
   installed: boolean;
   /** Brief thank-you state right after a successful install. */
@@ -40,9 +44,12 @@ const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000; // 14 days, never nag
 const MAX_DISMISSALS = 2; // after that the card never auto-shows again
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let pendingInstalled = false;
 let state: InstallState = {
   canPrompt: false,
   isIOS: false,
+  isIPad: false,
+  isDesktop: false,
   installed: false,
   justInstalled: false,
   iosSheetOpen: false,
@@ -70,7 +77,15 @@ function detectIOS() {
   // Only Safari can Add to Home Screen on iOS; Chrome/Firefox on iOS
   // cannot, so the sheet would send them nowhere. CriOS/FxiOS/EdgiOS
   // are the giveaway tokens.
-  const safari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  // In-app webviews can carry Safari too, but cannot Add to Home Screen.
+  const inAppWebview =
+    /FBAN|FBAV|Instagram|WhatsApp|Telegram|BytedanceWebview|musical_ly|Snapchat|MicroMessenger|Line\/|GSA\//.test(
+      ua,
+    );
+  const safari =
+    /Safari/.test(ua) &&
+    !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) &&
+    !inAppWebview;
   return iosDevice && safari;
 }
 
@@ -82,23 +97,53 @@ function detectStandalone() {
 }
 
 let listenersArmed = false;
-function armListeners() {
-  if (listenersArmed || typeof window === "undefined") return;
-  listenersArmed = true;
 
-  setState({ isIOS: detectIOS(), installed: detectStandalone() });
-
+// Chrome's one-shot events can precede hydration. Buffer them immediately
+// and only update observable state after armListeners has run.
+if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredPrompt = e as BeforeInstallPromptEvent;
-    setState({ canPrompt: true });
+    if (listenersArmed) setState({ canPrompt: true });
   });
 
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
-    setState({ canPrompt: false, installed: true, justInstalled: true });
-    window.setTimeout(() => setState({ justInstalled: false }), 3400);
+    pendingInstalled = true;
+    if (listenersArmed) {
+      setState({ canPrompt: false, installed: true, justInstalled: true });
+      window.setTimeout(() => setState({ justInstalled: false }), 3400);
+    }
   });
+}
+
+function armListeners() {
+  if (listenersArmed || typeof window === "undefined") return;
+  listenersArmed = true;
+
+  const ua = navigator.userAgent;
+  const isIOS = detectIOS();
+  // iPad needs its own sheet copy; iPadOS 13+ may report as Macintosh.
+  const iPadDevice =
+    /iPad/.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  // Desktop landing copy is for UAs without any mobile device token.
+  const isDesktop = !/Android|iPhone|iPad|iPod|Mobile/.test(ua);
+
+  // Sync buffered events only after hydration to keep snapshots stable.
+  setState({
+    canPrompt: deferredPrompt !== null,
+    isIOS,
+    isIPad: isIOS && iPadDevice,
+    isDesktop,
+    installed: detectStandalone(),
+  });
+
+  if (pendingInstalled) {
+    // A pre-hydration install gets the same 3.4-second thank-you state.
+    setState({ installed: true, justInstalled: true });
+    window.setTimeout(() => setState({ justInstalled: false }), 3400);
+  }
 
   window
     .matchMedia("(display-mode: standalone)")
@@ -134,7 +179,9 @@ export async function requestInstall() {
     deferredPrompt = null;
     setState({ canPrompt: false });
     await promptEvent.prompt();
-    await promptEvent.userChoice;
+    const { outcome } = await promptEvent.userChoice;
+    // Native-prompt dismissals share the card's cooldown and dismissal cap.
+    if (outcome === "dismissed") rememberDismissal();
     // appinstalled (if accepted) flips the thank-you state; a dismissal
     // just leaves the card — Chrome will not re-fire the event this
     // session, and the menu entry hides until it does.
@@ -170,7 +217,7 @@ function rememberDismissal() {
  * thank-you toast. Renders nothing otherwise.
  */
 export function InstallManager() {
-  const { iosSheetOpen, justInstalled } = useInstall();
+  const { iosSheetOpen, isIPad, justInstalled } = useInstall();
   const reduceMotion = useReducedMotion();
 
   return (
@@ -211,7 +258,11 @@ export function InstallManager() {
             className="fixed inset-0 z-[80]"
             role="dialog"
             aria-modal="true"
-            aria-label="تثبيت فير شير على الآيفون"
+            aria-label={
+              isIPad
+                ? "تثبيت فير شير على الآيباد"
+                : "تثبيت فير شير على الآيفون"
+            }
           >
             <motion.button
               type="button"
@@ -243,7 +294,9 @@ export function InstallManager() {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-lg font-black leading-6 text-[#F2F6F7]">
-                    ثبّت فير شير على الآيفون
+                    {isIPad
+                      ? "ثبّت فير شير على الآيباد"
+                      : "ثبّت فير شير على الآيفون"}
                   </p>
                   <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
                     خطوتين بس من متصفح سفاري، وهيبقى على شاشتك الرئيسية.
@@ -266,7 +319,9 @@ export function InstallManager() {
                   </span>
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
                     دوس على زرار <span className="text-[#FFB03A]">المشاركة</span>{" "}
-                    في شريط سفاري تحت
+                    {isIPad
+                      ? "في شريط سفاري فوق"
+                      : "في شريط سفاري تحت"}
                   </p>
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
                     <Share className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
@@ -316,7 +371,7 @@ export function InstallCard({
 }: {
   variant: "landing" | "home";
 }) {
-  const { canPrompt, isIOS, installed } = useInstall();
+  const { canPrompt, isIOS, isDesktop, installed } = useInstall();
   const reduceMotion = useReducedMotion();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
 
@@ -327,13 +382,18 @@ export function InstallCard({
   if (installed || dismissed === null || dismissed) return null;
   if (!canPrompt && !isIOS) return null;
 
+  // Only the landing variant changes copy on desktop; home stays unchanged.
   const title =
     variant === "landing"
-      ? "نزّل فير شير على موبايلك"
+      ? isDesktop
+        ? "ثبّت فير شير على جهازك"
+        : "نزّل فير شير على موبايلك"
       : "خلّي مشوارك أسرع";
   const benefit =
     variant === "landing"
-      ? "افتحه بلمسة واحدة من الشاشة الرئيسية، من غير ما ياخد مساحة من موبايلك."
+      ? isDesktop
+        ? "افتحه بضغطة واحدة من سطح المكتب، من غير ما ياخد مساحة من جهازك."
+        : "افتحه بلمسة واحدة من الشاشة الرئيسية، من غير ما ياخد مساحة من موبايلك."
       : "ثبّت فير شير على شاشتك وتابع جروبك بلمسة واحدة.";
 
   return (
