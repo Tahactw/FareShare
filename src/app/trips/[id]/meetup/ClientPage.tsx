@@ -100,7 +100,11 @@ function getErrorMessage(error: unknown): string {
     normalizedMessage.includes("not found") ||
     normalizedMessage.includes("404") ||
     normalizedMessage.includes("no rows") ||
-    normalizedMessage.includes("pgrst116")
+    normalizedMessage.includes("pgrst116") ||
+    // Malformed link id (e.g. /trips/abc/meetup): .eq('id', ...) on the UUID
+    // PK returns 400 code 22P02 «invalid input syntax for type uuid» — same
+    // not-found outcome as PGRST116 (PR #125 fixed the lobby the same way).
+    normalizedMessage.includes("invalid input syntax for type uuid")
   ) {
     return "مش لاقيين البيانات دي. ممكن تكون اتغيرت أو اللينك مش صح.";
   }

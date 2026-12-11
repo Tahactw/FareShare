@@ -6,7 +6,17 @@ export function resolveTripId(param: string | string[] | undefined): string {
   if (fromParam && fromParam !== "_") return fromParam;
   if (typeof window !== "undefined") {
     const match = window.location.pathname.match(/^\/trips\/([^/]+)\//);
-    if (match && match[1] !== "_") return decodeURIComponent(match[1]);
+    if (match && match[1] !== "_") {
+      // A malformed %-escape (e.g. /trips/%zz/lobby) makes decodeURIComponent
+      // throw URIError during render → the error boundary. Fall back to the
+      // raw segment: the .eq('id', ...) on the UUID PK then 22P02s and the
+      // pages show their honest not-found copy.
+      try {
+        return decodeURIComponent(match[1]);
+      } catch {
+        return match[1];
+      }
+    }
   }
   return fromParam;
 }

@@ -456,10 +456,14 @@ export default function TripSummaryPage() {
           ? (caughtError as { code: string }).code
           : undefined;
 
-      if (code === "PGRST116") {
+      if (code === "PGRST116" || code === "22P02") {
         // PGRST116 from the trip .single() means the trip is unreadable to this
         // caller (guest/non-verified), not a transient failure; the !trip
-        // render's fallback already covers it.
+        // render's fallback already covers it. 22P02 is the same outcome for
+        // a malformed link id (e.g. /trips/abc/summary → .eq('id','abc') on
+        // the UUID PK → «invalid input syntax for type uuid»): no trip to
+        // show, and retrying the same id can never succeed — so it gets the
+        // same fallback instead of the generic load error (PR #125 pattern).
         return;
       }
 
