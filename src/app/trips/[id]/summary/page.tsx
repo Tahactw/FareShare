@@ -517,6 +517,18 @@ export default function TripSummaryPage() {
     ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
       myParticipant?.status ?? "",
     );
+  // Paying is participant-only by RLS (settlements_insert_payer, migration
+  // 20261209203000): the payer must be a participant with status in the same
+  // set. Gate the pay section on the same rule, otherwise a rider who left
+  // the trip ('cancelled' via leave_trip) — or 'no_show' / 'requested' —
+  // sees «ادفع نصيبك» with a working «دفعت» button whose insert RLS always
+  // rejects (WRITE_CONFLICT → futile generic retry). Same pattern as canRate
+  // above (PR #22 / PR #117).
+  const canPay =
+    isRider &&
+    ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+      myParticipant?.status ?? "",
+    );
   const myShare =
     trip && myParticipant ? calculateShare(trip, myParticipant, boardedSeats) : 0;
   const paymentLocked =
@@ -558,7 +570,8 @@ export default function TripSummaryPage() {
       currentUserId !== myParticipant.user_id ||
       !payeeId ||
       currentUserId === payeeId ||
-      paymentLocked
+      paymentLocked ||
+      !canPay
     ) {
       return;
     }
@@ -758,13 +771,55 @@ export default function TripSummaryPage() {
           });
         } else if (oracle === null) {
           const liveId = await getLiveSessionUserId();
-          setFeedback({
-            type: "error",
-            text:
-              liveId === null || liveId !== currentUserId
-                ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
-                : "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
-          });
+          if (liveId === null || liveId !== currentUserId) {
+            setFeedback({
+              type: "error",
+              text: "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            });
+          } else {
+            // الجلسة حية والصف مش موجود: الخروج من المشوار في تاب تاني هو
+            // السبب التالت (نمط PR #117 للتقييم في نفس الملف) — leave_trip
+            // بيقلب صف المشارك لـ'cancelled'، وسياسة إدخال التسوية بتطلب
+            // status من مجموعة canPay، فالـinsert بيفشل RLS وبييجي
+            // WRITE_CONFLICT. صف المشارك نفسه لسه قابل للقراءة من اللي خرج
+            // (سياسة القراءة user_id = current_auth_user_id())، فبنقراه
+            // كـoracle: حالة برّه المجموعة معناها إن إعادة المحاولة مستحيلة.
+            // على فشل القراءة بنفضل على العامة.
+            let leftTrip = false;
+            // db غير null هنا (مسار الـinsert بس هو اللي بيوصل للـcatch ده)،
+            // بس TypeScript مش شايف التضييق فبنحرس صراحة.
+            if (db) {
+              try {
+                const partResult = (await db
+                  .from("trip_participants")
+                  .select("status")
+                  .eq("trip_id", trip.id)
+                  .eq("user_id", currentUserId)
+                  .maybeSingle()) as DbResult<{ status: string | null } | null>;
+                const partStatus = partResult.data?.status ?? null;
+                leftTrip =
+                  partResult.error === null &&
+                  partStatus !== null &&
+                  !["confirmed", "arrived_meetup", "boarded", "completed"].includes(
+                    partStatus,
+                  );
+              } catch {
+                leftTrip = false;
+              }
+            }
+            if (leftTrip) {
+              await load();
+              setFeedback({
+                type: "error",
+                text: "الدفع متاح للمشاركين في المشوار بس.",
+              });
+            } else {
+              setFeedback({
+                type: "error",
+                text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
+              });
+            }
+          }
         } else {
           setFeedback({
             type: "error",
@@ -1189,7 +1244,7 @@ export default function TripSummaryPage() {
           </section>
         )}
 
-        {trip.trip_mode === "driver_carpool" && isRider && myParticipant && (
+        {trip.trip_mode === "driver_carpool" && canPay && (
           <section className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
