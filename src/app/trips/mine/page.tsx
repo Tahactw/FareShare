@@ -5,7 +5,7 @@ import { Car, Route } from "lucide-react";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getDb, getLiveSessionUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 
 type TripRow = {
   id: string;
@@ -233,7 +233,7 @@ export default function MyTripsPage() {
         if (participantTripIds.length > 0) {
           const joinedResponse = await db
             .from("trips")
-            .select("*")
+            .select(TRIP_PUBLIC_COLUMNS)
             .in("id", participantTripIds);
 
           if (joinedResponse.error) throw joinedResponse.error;
@@ -243,7 +243,7 @@ export default function MyTripsPage() {
 
         const createdResponse = await db
           .from("trips")
-          .select("*")
+          .select(TRIP_PUBLIC_COLUMNS)
           .eq("creator_id", storedUserId);
 
         if (createdResponse.error) throw createdResponse.error;
