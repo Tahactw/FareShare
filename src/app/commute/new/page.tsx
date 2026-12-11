@@ -490,6 +490,14 @@ export default function NewCommutePage() {
         }
 
         const effectiveStatus = liveStudentStatus !== undefined ? liveStudentStatus : (profile?.student_status ?? null);
+        if (effectiveStatus === 'suspended') {
+          // A suspended student cannot lift the suspension by re-uploading
+          // (guard_profile_update excludes 'suspended' from the convertible
+          // sources, and /profile offers no re-upload form for it) — so the
+          // verification copy below would name a remedy that does not exist.
+          setError('حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.');
+          return;
+        }
         if (effectiveStatus !== null && effectiveStatus !== 'verified') {
           setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
           return;
@@ -873,7 +881,9 @@ export default function NewCommutePage() {
             <p>
               {profile.student_status === 'pending_review'
                 ? 'توثيق كارنيهك قيد المراجعة. تقدر تسيب طلبك دلوقتي، والحجز بيكمل أول ما التوثيق يخلص.'
-                : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تكمل حجز مشاويرك.'}
+                : profile.student_status === 'suspended'
+                  ? 'حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.'
+                  : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تكمل حجز مشاويرك.'}
             </p>
             <Link
               href="/profile"
