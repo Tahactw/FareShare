@@ -1,8 +1,14 @@
 # Cloudflare Pages SPA fallback for dynamic trip routes (static export
 # only contains the "_" placeholder shell; useParams reads the real id).
-/trips/*/lobby /trips/_/lobby/index.html 200
-/trips/*/lobby/ /trips/_/lobby/index.html 200
-/trips/*/meetup /trips/_/meetup/index.html 200
-/trips/*/meetup/ /trips/_/meetup/index.html 200
-/trips/*/summary /trips/_/summary/index.html 200
-/trips/*/summary/ /trips/_/summary/index.html 200
+# Targets must be clean-URL directory paths (trailing slash), NOT
+# index.html files — Pages 308-redirects those and the rewrite 404s.
+/trips/:id/lobby /trips/_/lobby/ 200
+/trips/:id/lobby/ /trips/_/lobby/ 200
+/trips/:id/meetup /trips/_/meetup/ 200
+/trips/:id/meetup/ /trips/_/meetup/ 200
+/trips/:id/summary /trips/_/summary/ 200
+/trips/:id/summary/ /trips/_/summary/ 200
+/trips/mine /trips/mine/ 200
+/trips/mine/ /trips/mine/ 200
+/trips/:id /trips/:id/lobby/ 302
+/trips/:id/ /trips/:id/lobby/ 302
