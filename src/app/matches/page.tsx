@@ -192,13 +192,19 @@ function MatchesContent() {
   const [offering, setOffering] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
 
-  const loadMatches = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setVerificationBlock(false);
-    setRequestMissing(false);
-    setRequestEnded(false);
-    setSessionExpired(false);
+  // silent=true is the radar auto-refresh: it must not flash the loading
+  // spinner, wipe banners, or blank the current results on a transient
+  // failure — it only swaps in fresher matches (or a real state change
+  // like the intent no longer searching).
+  const loadMatches = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+      setVerificationBlock(false);
+      setRequestMissing(false);
+      setRequestEnded(false);
+      setSessionExpired(false);
+    }
 
     if (!intentId) {
       setIntent(null);
@@ -312,18 +318,36 @@ function MatchesContent() {
       } else if (outcome === 'notSearching') {
         setMatches([]);
         setRequestEnded(true);
-      } else {
+      } else if (!silent) {
         setMatches([]);
         setError('مش قادرين نوصل لنتائج المطابقة دلوقتي. جرّب تحدّث الصفحة.');
       }
+      // Silent refresh + transient failure: keep showing the last good
+      // results; the next sweep retries in 20s.
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [intentId]);
 
   useEffect(() => {
     void loadMatches();
   }, [loadMatches]);
+
+  // Radar sweep (same 20s cadence as the /home sonar, Taha 2026-12-10):
+  // the empty state promises «الرادار شغّال، وممكن حد يظهر على خطك في أي
+  // لحظة» — without this the page never re-checked and the claim was
+  // false. Paused while an action is in flight or the tab is hidden.
+  useEffect(() => {
+    if (!intent || intent.status !== 'searching' || previewMode) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      if (reservingId !== null || startingLobby || offering) return;
+      void loadMatches(true);
+    }, 20000);
+    return () => window.clearInterval(timer);
+  }, [intent, previewMode, reservingId, startingLobby, offering, loadMatches]);
 
   // Load the driver's verified vehicles when this is a driver offer intent.
   useEffect(() => {
@@ -1470,6 +1494,23 @@ function classifyMatchesLoadError(args: {
               className="mt-6 w-full max-w-md rounded-2xl bg-emerald-600 px-5 py-4 font-black text-white transition hover:bg-emerald-700 disabled:opacity-60"
             >
               {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد'}
+            </button>
+          </section>
+        ) : error ? (
+          // The intent SELECT itself failed (network/500): intent is still
+          // null, so without this arm the chain rendered nothing under the
+          // error banner. Offer the same retry the header button does.
+          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
+            <h2 className="text-2xl font-black">
+              مش قادرين نوصل لنتائج المطابقة دلوقتي
+            </h2>
+            <button
+              type="button"
+              onClick={() => void loadMatches()}
+              disabled={loading}
+              className="tap mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-50"
+            >
+              تحديث
             </button>
           </section>
         ) : null}
