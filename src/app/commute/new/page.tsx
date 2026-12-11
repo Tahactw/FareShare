@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useState } from 'react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
+import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
@@ -392,6 +393,27 @@ export default function NewCommutePage() {
     })();
     return () => { active = false; };
   }, [userId]);
+
+  // Cross-tab identity invalidation (earnings/admin pattern): the banner
+  // above shows the mount-time account's intent, so a sign-out or account
+  // switch in another tab leaves it on screen until reload. Clear it
+  // synchronously, then re-resolve the live session user id — the [userId]
+  // effect above reloads the live account's intent (or stays hidden when
+  // signed out). The form draft is NOT cleared: it lives in sessionStorage
+  // (per-tab, never shared) and belongs to this tab's own editing session.
+  useAuthIdentityInvalidation(() => {
+    setExistingIntent(null);
+    setError(null);
+    void (async () => {
+      let liveId: string | null = null;
+      try {
+        liveId = await getLiveSessionUserId();
+      } catch {
+        liveId = null;
+      }
+      setUserId(liveId);
+    })();
+  });
 
   async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
