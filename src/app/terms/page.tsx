@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 const sections = [
   {
     title: "١. طبيعة المنصة",
-    body: "فير شير منصة لمطابقة طلبة جامعة هليوبوليس لمشاركة مشاوير الذهاب والعودة من الجامعة وتقاسم تكلفتها. المنصة وسيط للمطابقة والتواصل فقط، وليست شركة نقل ولا توظف سائقين.",
+    body: "فير شير منصة لمطابقة طلبة جامعة هليوبوليس لمشاركة مشاوير العودة من الجامعة للبيت وتقاسم تكلفتها. المنصة وسيط للمطابقة والتواصل فقط، وليست شركة نقل ولا توظف سائقين.",
   },
   {
     title: "٢. مين يقدر يسجل",
@@ -36,7 +36,7 @@ export default function TermsPage() {
         ارجع للرئيسية
       </Link>
       <h1 className="text-2xl font-bold">شروط الاستخدام</h1>
-      <p className="mt-1 text-sm text-slate-500">آخر تحديث: ٩ ديسمبر ٢٠٢٦</p>
+      <p className="mt-1 text-sm text-slate-500">آخر تحديث: ١١ ديسمبر ٢٠٢٦</p>
       <div className="mt-6 space-y-6">
         {sections.map((s) => (
           <section key={s.title}>
