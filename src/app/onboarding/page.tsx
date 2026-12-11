@@ -54,6 +54,10 @@ type AuthSessionUser = {
     picture?: string | null;
     email_verified?: boolean | string | null;
   } | null;
+  app_metadata?: {
+    provider?: string | null;
+    providers?: string[] | null;
+  } | null;
   identities?: Array<{
     provider?: string | null;
     identity_data?: AuthSessionUser["user_metadata"];
@@ -93,9 +97,10 @@ export default function OnboardingPage() {
   const [authChecking, setAuthChecking] = useState(isBackendConfigured());
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [doneInstant, setDoneInstant] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateProfile, setDuplicateProfile] = useState(false);
-  const [googleEmailVerified, setGoogleEmailVerified] = useState(false);
+  const [googleInstant, setGoogleInstant] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -140,15 +145,17 @@ export default function OnboardingPage() {
         return;
       }
 
-      setAuthChecking(false);
-
       const googleProfile = googleProfileFromUser(accountUser);
       if (googleProfile.fullName) {
         setFullName((currentName) =>
           currentName.trim().length > 0 ? currentName : googleProfile.fullName as string,
         );
       }
-      setGoogleEmailVerified(googleProfile.emailVerified);
+      // Taha (2026-12-11 10:34): Google + @hu.edu.eg = instant activation,
+      // no student-ID step. Set before clearing authChecking so the ID
+      // field never flashes for Google users.
+      setGoogleInstant(googleProfile.isGoogleUniversity);
+      setAuthChecking(false);
     }
 
     void checkAuth();
@@ -269,7 +276,7 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (!idFile) {
+    if (!googleInstant && !idFile) {
       setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
       return;
     }
@@ -299,10 +306,15 @@ export default function OnboardingPage() {
         return;
       }
 
+      // Re-derive the instant-activation path from the LIVE session at
+      // submit time (account may have switched since mount). The database
+      // independently enforces it from the auth identity.
+      let instantActivation = false;
       try {
         const sessionUser = await getSessionUser();
         userId = sessionUser?.id ?? null;
         userEmail = sessionUser?.email ?? null;
+        instantActivation = Boolean(sessionUser?.isGoogleUniversity);
       } catch {
         // Leave identity unset; the guard below reports the error.
       }
@@ -317,6 +329,64 @@ export default function OnboardingPage() {
         setError("لازم تسجل بإيميل الجامعة hu.edu.eg.");
         setSaving(false);
         router.replace("/auth?mode=signin&error=university_email");
+        return;
+      }
+
+      if (instantActivation) {
+        // Google + @hu.edu.eg (Taha, 2026-12-11 10:34): no student-ID
+        // photo, no review queue — the insert guard lands the profile
+        // verified. Verify the stored status before promising it; if the
+        // identity did not back it, fall back honestly to the ID path
+        // from the profile page instead of a false done screen.
+        const { data: inserted, error: insertError } = await db
+          .from("user_profiles")
+          .insert({
+            user_id: userId,
+            full_name: cleanName,
+            faculty,
+            gender,
+            university_email: userEmail.trim().toLowerCase(),
+            campus_id: campus.id,
+          })
+          .select("student_status")
+          .single();
+
+        if (insertError) {
+          throw insertError;
+        }
+
+        let storedStatus = inserted?.student_status as string | undefined;
+        if (storedStatus !== "verified") {
+          const { data: flipped } = await db
+            .from("user_profiles")
+            .update({ student_status: "verified" })
+            .eq("user_id", userId)
+            .select("student_status");
+          storedStatus = flipped?.[0]?.student_status as string | undefined;
+        }
+
+        if (storedStatus !== "verified") {
+          setError(
+            "حسابك اتعمل، بس التفعيل الفوري ما كملش. ارفع صورة بطاقة الجامعة من صفحة حسابك وهنراجعها.",
+          );
+          setSaving(false);
+          return;
+        }
+
+        try {
+          window.localStorage.setItem("fareshare_campus_id", campus.id);
+        } catch {
+          // Other pages can still resolve the campus from the profile.
+        }
+
+        setDoneInstant(true);
+        setDone(true);
+        return;
+      }
+
+      if (!idFile) {
+        setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
+        setSaving(false);
         return;
       }
 
@@ -486,13 +556,15 @@ export default function OnboardingPage() {
           <p className="mt-3 text-sm leading-7 text-slate-600">
             {previewMode
               ? "دي كانت محاكاة في وضع المعاينة، فمفيش بيانات اتحفظت على السيرفر. تقدر تكمّل وتجرب باقي التطبيق."
-              : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل — أول ما الإدارة تراجع البطاقة وتوافق، هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
+              : doneInstant
+                ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google — من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات وتنضم لمجموعات زمايلك دلوقتي."
+                : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل — أول ما الإدارة تراجع البطاقة وتوافق، هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
           </p>
           <Link
             href="/home"
             className="tap mt-6 flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-3.5 font-extrabold text-[#171717]"
           >
-            فهمت، هستنى التفعيل
+            {doneInstant ? "يلا بينا على المشاوير" : "فهمت، هستنى التفعيل"}
           </Link>
         </section>
       </div>
@@ -530,13 +602,13 @@ export default function OnboardingPage() {
         </div>
       ) : null}
 
-      {googleEmailVerified && (
+      {googleInstant && (
         <div className="mb-5 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4">
-          <p className="font-bold text-[#F2F6F7]">جبنا اسمك من Google</p>
+          <p className="font-bold text-[#F2F6F7]">دخلت بإيميل الجامعة من Google ✅</p>
           <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
-            إيميلك الجامعي متأكد من Google. فاضل كليتك ونوعك وصورة الـ ID
-            للمراجعة. صورة البروفايل اختيارية، تقدر تحطها بنفسك بعدين لو
-            حبيت.
+            كده اتأكدنا إنك من الجامعة، فمش محتاج صورة بطاقة ولا انتظار
+            مراجعة — حسابك هيتفعّل على طول. فاضل بس كليتك ونوعك. صورة
+            البروفايل اختيارية، تقدر تحطها بنفسك بعدين لو حبيت.
           </p>
         </div>
       )}
@@ -611,6 +683,7 @@ export default function OnboardingPage() {
           </p>
         </fieldset>
 
+        {!googleInstant && (
         <div>
           <label htmlFor="student-id" className="mb-2 block text-sm font-bold">
             صورة بطاقة الجامعة (الـ ID)
@@ -640,9 +713,11 @@ export default function OnboardingPage() {
             }}
           />
           <p className="mt-2 text-xs leading-5 text-slate-500">
-            هنستخدمها بس عشان نتأكد إنك طالب في الجامعة.
+            هنستخدمها بس عشان نتأكد إنك طالب في الجامعة. ولو سجلت بـGoogle
+            بإيميل الجامعة مش هتحتاجها أصلًا.
           </p>
         </div>
+        )}
 
         {campusError ? (
           <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm leading-6 text-red-700">

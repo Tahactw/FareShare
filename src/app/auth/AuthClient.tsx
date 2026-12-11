@@ -243,7 +243,7 @@ export default function AuthClient({
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="mt-2 text-center text-xs leading-5 text-[#9BAEB3]">
-            اختار حسابك اللي بينتهي بـ @hu.edu.eg بس. هناخد من Google اسمك وإيميلك الجامعي بس، وبعدين تكمّل كليتك وصورة الـ ID للمراجعة. صورة البروفايل اختيارية — حطها بنفسك لو حبيت.
+            اختار حسابك اللي بينتهي بـ @hu.edu.eg بس. هناخد من Google اسمك وإيميلك الجامعي بس، وحسابك هيتفعّل على طول من غير صورة بطاقة ولا انتظار مراجعة — تكمّل بس كليتك ونوعك. صورة البروفايل اختيارية — حطها بنفسك لو حبيت.
           </p>
           <div className="my-5 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[#2F3F44]" />

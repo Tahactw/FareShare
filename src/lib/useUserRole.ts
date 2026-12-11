@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getDb, getLiveSessionUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, getSessionUser } from "@/lib/backend";
 
 export type UserRole =
   | "loading"
@@ -245,10 +245,41 @@ async function loadOnce(): Promise<boolean> {
       return true;
     }
 
+    // Google instant activation heal (Taha, 2026-12-11 10:34): a profile
+    // backed by a Google @hu.edu.eg identity never waits for manual
+    // review. Covers profiles created before the policy and Google
+    // identities linked later to a pending email account. The DB guard
+    // re-derives eligibility from the auth identity, so this update is a
+    // no-op revert for everyone else; suspended is never healed.
+    const fetchedProfile = data as RoleProfile;
+    if (
+      fetchedProfile.student_status === "unverified" ||
+      fetchedProfile.student_status === "pending_review" ||
+      fetchedProfile.student_status === "rejected"
+    ) {
+      try {
+        const sessionUser = await getSessionUser();
+        if (generation !== loadGeneration) return false;
+        if (sessionUser?.id === storedUserId && sessionUser.isGoogleUniversity) {
+          const { data: flipped } = await db
+            .from("user_profiles")
+            .update({ student_status: "verified" })
+            .eq("user_id", storedUserId)
+            .select("student_status");
+          if (generation !== loadGeneration) return false;
+          if (flipped?.[0]?.student_status === "verified") {
+            fetchedProfile.student_status = "verified";
+          }
+        }
+      } catch {
+        // Best-effort heal; the gate copy stays honest if it fails.
+      }
+    }
+
     cachedUserId = storedUserId;
-    setProfile(data as RoleProfile);
+    setProfile(fetchedProfile);
     markProfileResolved();
-    setRole(roleFromDriverStatus((data as RoleProfile).driver_status));
+    setRole(roleFromDriverStatus(fetchedProfile.driver_status));
     return true;
   } catch {
     if (cachedUserId !== null && storedUserId !== cachedUserId) {

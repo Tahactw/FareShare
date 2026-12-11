@@ -187,6 +187,13 @@ export function isUniversityEmail(email: string | null | undefined): boolean {
 export type GoogleProfileInfo = {
   fullName: string | null;
   emailVerified: boolean;
+  // Taha (2026-12-11 10:34): a Google sign-in with an @hu.edu.eg account
+  // proves university membership — instant activation, no student-ID
+  // photo, no manual review wait. This flag only drives the UX; the
+  // database enforces it from the auth identity itself
+  // (auth_user_is_google_university + profile insert/update guards), so a
+  // client claim can never self-verify an email/password account.
+  isGoogleUniversity: boolean;
 };
 
 type AuthMetadata = {
@@ -205,10 +212,20 @@ type AuthIdentity = {
 export function googleProfileFromUser(user: unknown): GoogleProfileInfo {
   const candidate = user as {
     name?: string | null;
+    email?: string | null;
     user_metadata?: AuthMetadata | null;
+    app_metadata?: {
+      provider?: string | null;
+      providers?: string[] | null;
+    } | null;
     identities?: AuthIdentity[] | null;
   } | null;
   const metadata = candidate?.user_metadata ?? {};
+  const hasGoogleIdentity = Boolean(
+    candidate?.identities?.some((identity) => identity.provider === "google") ||
+      candidate?.app_metadata?.provider === "google" ||
+      candidate?.app_metadata?.providers?.includes("google"),
+  );
   const googleIdentity = candidate?.identities?.find(
     (identity) => identity.provider === "google",
   )?.identity_data ?? {};
@@ -228,6 +245,8 @@ export function googleProfileFromUser(user: unknown): GoogleProfileInfo {
   return {
     fullName,
     emailVerified: verified === true || verified === "true",
+    isGoogleUniversity:
+      hasGoogleIdentity && isUniversityEmail(candidate?.email),
   };
 }
 
@@ -343,6 +362,7 @@ export type SessionUser = {
   email?: string | null;
   name?: string | null;
   emailVerified?: boolean;
+  isGoogleUniversity?: boolean;
 };
 
 /**
@@ -361,9 +381,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const result = (await auth?.getSession()) as unknown as {
       data?: {
         session?: {
-          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: AuthMetadata | null; identities?: AuthIdentity[] | null } | null;
+          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: AuthMetadata | null; app_metadata?: { provider?: string | null; providers?: string[] | null } | null; identities?: AuthIdentity[] | null } | null;
         } | null;
-        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: AuthMetadata | null; identities?: AuthIdentity[] | null } | null;
+        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: AuthMetadata | null; app_metadata?: { provider?: string | null; providers?: string[] | null } | null; identities?: AuthIdentity[] | null } | null;
       } | null;
     } | null;
     const user =
@@ -375,6 +395,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
       email: user.email ?? null,
       name: googleProfile.fullName,
       emailVerified: googleProfile.emailVerified,
+      isGoogleUniversity: googleProfile.isGoogleUniversity,
     };
   } catch {
     return null;
