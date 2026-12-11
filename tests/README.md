@@ -25,6 +25,7 @@ Exit code is non-zero if any check fails. Each suite prints
 | `05-role-gates.mjs` | Unverified/verified/non-driver/driver gates, intent mode clamping, one-car-per-driver, vehicle verification guard, gender policy at creation |
 | `06-notifications-push.mjs` | Inbox creation on join/message/leave, chat coalescing, mark-read, other-user isolation; `claim_push_subscription` lifecycle (claim, rotation, cross-account rebind, anon denial, sign-out release) |
 | `07-unit-backend.mjs` | Pure helpers in `src/lib/backend.ts` (no DB): `isUniversityEmail`, `googleProfileFromUser`, `platformFeeFor` |
+| `08-journeys.mjs` | E2E journeys: email signup→pending→admin approve (simulated, no real `student_id` submission — that would notify the real admin)→group→join→chat→leave/rejoin→admin transfer→close; driver apply (real doc submissions)→both-docs approve→offer→rider→transfer; Google-guard simulated identity (fresh/heal/suspended/wrong-domain); notifications inbox sequence; concurrency: double-join, seat/multi-seat/12-racer races, double-leave, leave-vs-join, invalid `p_seats` |
 
 ## Throwaway data & cleanup
 
