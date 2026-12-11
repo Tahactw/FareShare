@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Compass, Radar } from 'lucide-react';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 
@@ -160,6 +160,13 @@ function MatchesContent() {
   const [previewMode, setPreviewMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Provenance of the `error` above: the same state carries the LOAD error
+  // (loadMatches generic branch) AND the action errors (reserveSeat /
+  // startSplitLobby catches). A silent radar sweep that reaches a resolved
+  // outcome proves the load error stale and must clear it — but it must
+  // never clear an action error, the action genuinely failed. This ref is
+  // true only while the showing error is the load error.
+  const loadErrorRef = useRef(false);
   // Round 21: a pending (unverified) student reaches real matches — the
   // matcher is SECURITY DEFINER — but reserve_trip_seat raises 'Account
   // not verified'. The old generic "seat full" message hid the real cause;
@@ -200,11 +207,24 @@ function MatchesContent() {
     if (!silent) {
       setLoading(true);
       setError(null);
+      loadErrorRef.current = false;
       setVerificationBlock(false);
       setRequestMissing(false);
       setRequestEnded(false);
       setSessionExpired(false);
     }
+
+    // A silent sweep that reaches a resolved outcome (fresh results, or a
+    // terminal intent state) proves the earlier load error stale: the
+    // server answered, so "couldn't reach the results" is false. A silent
+    // sweep that FAILS must not clear it — the banner is the only trace of
+    // the failed load.
+    const clearStaleLoadError = () => {
+      if (silent && loadErrorRef.current) {
+        setError(null);
+        loadErrorRef.current = false;
+      }
+    };
 
     if (!intentId) {
       setIntent(null);
@@ -254,6 +274,7 @@ function MatchesContent() {
         } else {
           setRequestMissing(true);
         }
+        clearStaleLoadError();
         return;
       }
 
@@ -268,6 +289,7 @@ function MatchesContent() {
       if (currentIntent.status !== "searching") {
         setMatches([]);
         setRequestEnded(true);
+        clearStaleLoadError();
         return;
       }
 
@@ -281,6 +303,7 @@ function MatchesContent() {
       }
 
       setMatches((data ?? []) as unknown as MatchRow[]);
+      clearStaleLoadError();
     } catch (caughtError) {
       // find_matching_trips raises 'Commute intent not found, not owned by
       // the caller, or not searching' when the intent stopped searching
@@ -315,12 +338,15 @@ function MatchesContent() {
         setIntent(null);
         setMatches([]);
         setRequestMissing(true);
+        clearStaleLoadError();
       } else if (outcome === 'notSearching') {
         setMatches([]);
         setRequestEnded(true);
+        clearStaleLoadError();
       } else if (!silent) {
         setMatches([]);
         setError('مش قادرين نوصل لنتائج المطابقة دلوقتي. جرّب تحدّث الصفحة.');
+        loadErrorRef.current = true;
       }
       // Silent refresh + transient failure: keep showing the last good
       // results; the next sweep retries in 20s.
@@ -439,6 +465,7 @@ function MatchesContent() {
 
     setReservingId(match.trip_id);
     setError(null);
+    loadErrorRef.current = false;
     setVerificationBlock(false);
 
     try {
@@ -530,10 +557,11 @@ function MatchesContent() {
     }
 
     const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
-    if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); return; }
+    if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); loadErrorRef.current = false; return; }
 
     setStartingLobby(true);
     setError(null);
+    loadErrorRef.current = false;
     setVerificationBlock(false);
 
     try {
