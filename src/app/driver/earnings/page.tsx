@@ -24,10 +24,12 @@ type SettlementRecord = Pick<
   | "payee_confirmed_at"
 > & {
   created_at?: string | null;
-  // Payer name via embedded join: a direct user_profiles read returns only
-  // the caller's own row under RLS, so every other payer would fall back
-  // to «مستخدم FareShare». The embedded join resolves cross-user names
-  // (same pattern as the lobby/summary, proven in Round 14).
+  // Payer name via the list_my_payer_names RPC (SECURITY DEFINER, same
+  // pattern as get_trip_members in the lobby/summary): a direct
+  // user_profiles read returns only the caller's own row under RLS, and
+  // the embedded join below returns null for other users under the
+  // own-row-or-admin SELECT policy, so on its own it can only ever
+  // resolve the caller's own row (or an admin's view).
   user_profiles?:
     | { full_name?: string | null }
     | { full_name?: string | null }[]
@@ -289,9 +291,12 @@ export default function DriverEarningsPage() {
       const destinationByTrip = new Map<string, string>();
       const payerNameById = new Map<string, string>();
 
-      // Names resolve through the embedded join (cross-user, proven in
-      // Round 14 for the same pattern); a direct user_profiles read here
-      // would return only the driver's own row under RLS.
+      // Names come from list_my_payer_names (SECURITY DEFINER) merged
+      // below: the embedded join returns null for other users under the
+      // own-row-or-admin user_profiles SELECT policy, so on its own it
+      // can only ever resolve the caller's own row (or an admin's view);
+      // a direct user_profiles read here would return only the driver's
+      // own row under RLS.
       for (const row of rows) {
         const embedded = Array.isArray(row.user_profiles)
           ? row.user_profiles[0]
@@ -302,6 +307,22 @@ export default function DriverEarningsPage() {
           embedded?.full_name
         ) {
           payerNameById.set(row.payer_id, embedded.full_name);
+        }
+      }
+
+      // Fail-soft: the RPC resolves payer names the embed cannot (see the
+      // type comment above); an RPC error keeps the embed-derived names.
+      const payerNamesResult = await db.rpc("list_my_payer_names");
+      if (!payerNamesResult.error && Array.isArray(payerNamesResult.data)) {
+        for (const payer of payerNamesResult.data as Array<
+          Record<string, unknown>
+        >) {
+          const payerId =
+            typeof payer.payer_id === "string" ? payer.payer_id : "";
+          const payerName =
+            typeof payer.full_name === "string" ? payer.full_name : "";
+          if (!payerId || !payerName) continue;
+          payerNameById.set(payerId, payerName);
         }
       }
 
