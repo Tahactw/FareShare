@@ -1646,3 +1646,7 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 
 ### 2026-12-11 — CREDIT BURN batch 4/6 audit-A merged+deployed
 - Audit A (auth/onboarding/home/sonar/matches/commute + copy honesty): 10 P1 + P2 batch fixed, 4 Kimi full-file passes + Gemini copy check, commit 10c72b6 merged to main, tsc/build 0. Follow-up noted: matches startSplitLobby hardcodes seats_available 3 ignoring intent.seats_needed.
+
+### 2026-12-11 — CREDIT BURN batches 5/6 audit-B + 6/6 docs merged
+- Audit B (lobby/chat/mine/summary/meetup/driver/admin/profile/bell/install/landing/legal): 7 Kimi batches + Gemini 10/10 claims true; P0/P1 fixes incl. bell cross-account inbox leak, summary non-cash resubmission, profile doc deletion on inconclusive oracle, meetup resurrection, lobby dead composer, admin misattributed review. Commit f16971c merged, tsc/build 0, deployed. NOT fixed (queue): cross-tab stale identity shared hook, summary two-party refresh, push release confirmation.
+- Docs: docs/ARCHITECTURE+RUNBOOK+CONTRIBUTING+asset proposals (4612657, 7 Kimi calls) merged to main. DNS-landed note: AGENT_STATE cutover PENDING-DNS line is stale, fare-share.me+www live.
