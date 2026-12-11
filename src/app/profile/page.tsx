@@ -203,8 +203,19 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !userId) return;
-    if (!file.type.startsWith("image/")) {
-      setAvatarError("اختار صورة (JPG أو PNG).");
+    // Avatars render in a plain <img> on profile/home/lobby with no conversion, so only
+    // browser-displayable types are accepted here. HEIC/HEIF would store fine but render
+    // broken in browsers without HEIC support; GIF/SVG/BMP/TIFF are rejected by
+    // /api/upload-url's allowlist, which used to surface as a futile "try again".
+    // Verification documents keep accepting HEIC/PDF (admin-viewed); only the avatar is restricted.
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setAvatarError("اختار صورة JPG أو PNG أو WebP.");
+      return;
+    }
+    // Same 10MB guard as the student-ID upload; the avatar is served to every viewer, so
+    // an unbounded original must not be stored.
+    if (file.size > 10 * 1024 * 1024) {
+      setAvatarError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
       return;
     }
     setAvatarBusy(true);
