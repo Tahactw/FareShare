@@ -54,6 +54,7 @@ export default function SafetyPage() {
     departure_window_start: string | null;
   } | null>(null);
   const [severityTouched, setSeverityTouched] = useState(false);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
     const db = getDb();
@@ -113,6 +114,7 @@ export default function SafetyPage() {
     setFormError(null);
     setSuccessMessage(null);
     setPreviewReport(null);
+    setNeedsOnboarding(false);
 
     const cleanDescription = description.trim();
 
@@ -196,10 +198,26 @@ export default function SafetyPage() {
         }
 
         if (revealSignIn) {
-          setFormError(
-            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-          );
-          setReporterId(null);
+          // The oracle proved the profile row is unreadable, but that alone
+          // cannot tell an expired session apart from a missing profile row:
+          // a signed-in user who abandoned onboarding has no user_profiles
+          // row, so the insert fails the reporter_id FK (folded into
+          // WRITE_CONFLICT) while the session is live. Re-read the live
+          // session (PR #56/#117 pattern): the same id proves the session
+          // is live, so the missing row means onboarding is unfinished and
+          // the remedy is completing registration, not signing in again.
+          const liveUser = await getSessionUser();
+          if (liveUser?.id === reporterId) {
+            setNeedsOnboarding(true);
+            setFormError(
+              "لسه ما كمّلتش بياناتك. كمّل التسجيل الأول وبعدين ابعت البلاغ.",
+            );
+          } else {
+            setFormError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+            setReporterId(null);
+          }
         } else if (tripId != null) {
           setFormError(
             "الرحلة المرتبطة بالبلاغ ده مش موجودة — ممكن تكون اتحذفت. البلاغ ما اتسجّلش؛ افتح صفحة الأمان من غير رابط رحلة وجرّب تاني.",
@@ -377,6 +395,15 @@ export default function SafetyPage() {
               محتاج تسجّل دخول عشان تبعت بلاغ.{" "}
               <Link href="/auth" className="font-bold underline">
                 تسجيل الدخول
+              </Link>
+            </div>
+          )}
+
+          {!preview && needsOnboarding && (
+            <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-[#D97706]">
+              كمّل بيانات حسابك عشان نقدر نربط البلاغ بحسابك.{" "}
+              <Link href="/onboarding" className="font-bold underline">
+                كمّل التسجيل
               </Link>
             </div>
           )}
