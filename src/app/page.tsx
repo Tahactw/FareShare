@@ -69,7 +69,7 @@ export default function LandingPage() {
         <h1 className="mt-4 max-w-xl text-[32px] font-extrabold leading-[1.3] tracking-tight text-[#F2F6F7]">
           رايح فين من الجامعة؟
         </h1>
-        <p className="mt-3 max-w-lg text-[15px] leading-7 text-[#475569]">
+        <p className="mt-3 max-w-lg text-[15px] leading-7 text-[#9BAEB3]">
           اتجمّع مع طلبة رايحين نفس منطقتك في غرفة واحدة: اتكلموا، اختاروا
           نقطة التجمع، واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة.
         </p>
@@ -154,7 +154,7 @@ export default function LandingPage() {
                   <Icon className="h-5 w-5" strokeWidth={2} />
                 </span>
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold text-white ${
+                  className={`rounded-full px-3 py-1 text-xs font-bold text-[#171717] ${
                     "bg-[#FF9605]"
                   }`}
                 >
@@ -171,7 +171,7 @@ export default function LandingPage() {
 
 
       <Reveal>
-      <section className="mt-9 rounded-[20px] bg-[#E4EBFF] p-6 text-center">
+      <section className="mt-9 rounded-[20px] border border-[#2F3F44] bg-[#1E2A2E] p-6 text-center">
         <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#FFB03A]">
           <ShieldCheck className="h-5 w-5" strokeWidth={2} />
           أمانك أولويتنا

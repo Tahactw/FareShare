@@ -310,6 +310,22 @@ body { background: var(--fs-bg); color: var(--fs-text); }
 .text-red-700, .text-red-800, .text-red-900 { color: var(--fs-danger); }
 .text-\[\#185347\], .text-\[\#18725f\], .text-\[\#047857\], .text-\[\#16A34A\] { color: var(--fs-success); }
 .border-\[\#185347\] { border-color: var(--fs-success); }
+/* Contrast audit 2026-12-11 (Taha: Google button dark-on-dark): .bg-white is
+   remapped dark above, so any dark text on it vanished. These cover the
+   remaining light surfaces / mid-tone texts the first remap missed. */
+.bg-green-50, .bg-green-100, .bg-emerald-100 { background-color: rgba(52, 211, 153, 0.12); }
+.bg-slate-200, .bg-gray-200 { background-color: var(--fs-surface-alt); }
+.bg-\[\#EFF6FF\] { background-color: rgba(76, 105, 113, 0.28); }
+.bg-\[\#F0FDF4\] { background-color: rgba(52, 211, 153, 0.12); }
+.bg-\[\#FEF2F2\] { background-color: rgba(248, 113, 113, 0.12); }
+.bg-\[\#FFF7ED\] { background-color: rgba(255, 150, 5, 0.12); }
+.text-\[\#D97706\] { color: #FFB03A; }
+.text-\[\#DC2626\] { color: #F87171; }
+.text-\[\#8B5CF6\], .text-violet-700, .text-violet-800 { color: #C4B5FD; }
+.text-\[\#1E3A5F\] { color: var(--fs-text); }
+.text-\[\#475569\] { color: var(--fs-text-muted); }
+.border-green-100, .border-amber-200, .border-red-200, .border-sky-200, .border-blue-200,
+.border-\[\#BBF7D0\], .border-\[\#FECACA\], .border-\[\#FED7AA\] { border-color: var(--fs-border); }
 input, textarea, select { color-scheme: dark; }
 ::placeholder { color: #7E939A; opacity: 1; }
 

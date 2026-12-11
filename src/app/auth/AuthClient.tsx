@@ -236,7 +236,7 @@ export default function AuthClient({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={busy || googleBusy}
-            className="tap mt-5 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[#2F3F44] bg-white px-4 py-3 font-bold text-[#171717] shadow-sm transition active:scale-[0.98] disabled:opacity-50"
+            className="tap mt-5 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] px-4 py-3 font-bold text-[#1F1F1F] shadow-sm transition hover:bg-[#F2F2F2] active:scale-[0.98] disabled:opacity-60"
             aria-label="كمّل بحساب الجامعة على Google"
           >
             <GoogleMark />
