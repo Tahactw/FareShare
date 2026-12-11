@@ -1690,3 +1690,6 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - Wave2A merged+deployed 5226314b (cross-tab identity invalidation, summary refresh, push release/rebind confirmation; 4 Kimi calls).
 - Wave2C e2e journeys merged: tests/08 89/89 live, cleanup zero, 6 Kimi calls. Repo/live drift it flagged is resolved (rooms migration 20261211124500 on main + applied). KNOWN GAP queued: driver-cancel gives rider no cancellation notification and rider cannot read system message (chat RLS); possible spurious left-notification to departing driver. Fix = additive trigger notifying cancelled riders + flip KNOWN GAP checks in suite 08.
 - Burn totals this session: ~38 Kimi K3.1 calls + Gemini second opinions across 9 batches; all merged to main, deployed to Cloudflare, live-verified fare-share.me 200 after each deploy. Balance still unreadable (root login expired); crons continue queue until 2026-12-14 23:59 UTC.
+
+### 2026-12-11 — CREDIT BURN wave3 cancelled-rider notification merged, migration applied
+- Driver-cancel now notifies every active rider (inbox+push «المشوار اتلغى», /trips/mine), no spurious left to driver. Migration 20261211130000 applied live (201). Suite 08 flipped checks rerun after apply (see log/report). 2 Kimi calls.
