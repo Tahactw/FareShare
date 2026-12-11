@@ -8,6 +8,11 @@ let initializationFailed = false;
 
 export type Gender = "male" | "female" | "unspecified";
 
+// boarding_pin/share_token are not readable columns (security audit
+// 2026-12-11): select trips with this explicit list, never "*".
+export const TRIP_PUBLIC_COLUMNS =
+  "id,campus_id,creator_id,trip_mode,vehicle_id,meetup_point_id,destination_label,destination_point,route_polyline,estimated_distance_km,departure_window_start,departure_window_end,max_wait_minutes,total_seats,seats_available,gender_policy,price_per_seat_egp,estimated_total_fare_egp,actual_total_fare_egp,status,created_at,updated_at";
+
 export interface Campus {
   id: string;
   name: string;
@@ -67,8 +72,8 @@ export interface Trip {
   estimated_total_fare_egp: number | null;
   actual_total_fare_egp: number | null;
   status: string;
-  boarding_pin: string;
-  share_token: string;
+  boarding_pin?: string | null;
+  share_token?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -342,9 +347,13 @@ export function getAuth(): AuthClientShape | null {
       return { data };
     },
     requestPasswordReset: async ({ email, redirectTo }) => {
-      const absolute = redirectTo.startsWith("http")
-        ? redirectTo
-        : `${window.location.origin}${redirectTo}`;
+      // Same-origin only: never forward an absolute external redirect
+      // into a recovery email (open-redirect/phishing chain).
+      const target = new URL(redirectTo, window.location.origin);
+      const absolute =
+        target.origin === window.location.origin
+          ? target.toString()
+          : `${window.location.origin}/auth?mode=signin`;
       const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: absolute,
       });

@@ -6,7 +6,7 @@ import { MapPin, MapPinOff } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { getDb, getLiveSessionUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 
 type MeetupTrip = {
@@ -187,6 +187,7 @@ export default function MeetupPage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const [pin, setPin] = useState("");
+  const [creatorPin, setCreatorPin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -209,6 +210,24 @@ export default function MeetupPage() {
       cancelled = true;
     };
   }, [isPreview]);
+
+  useEffect(() => {
+    // Creator-only PIN (server RPC): the captain reads it to riders.
+    // boarding_pin is not a readable column anymore.
+    if (!db || !trip || !actorId || trip.creator_id !== actorId) return;
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await db.rpc("get_trip_boarding_pin", {
+        p_trip_id: trip.id,
+      });
+      if (!cancelled && !error && typeof data === "string") {
+        setCreatorPin(data.trim());
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [trip, actorId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -265,7 +284,7 @@ export default function MeetupPage() {
       try {
         const tripResponse = await client
           .from("trips")
-          .select("*")
+          .select(TRIP_PUBLIC_COLUMNS)
           .eq("id", tripId)
           .maybeSingle();
 
@@ -509,8 +528,9 @@ export default function MeetupPage() {
     }
 
     if (
-      !currentTrip.boarding_pin ||
-      pin !== String(currentTrip.boarding_pin).trim()
+      !db &&
+      (!currentTrip.boarding_pin ||
+        pin !== String(currentTrip.boarding_pin).trim())
     ) {
       setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
       return;
@@ -527,21 +547,18 @@ export default function MeetupPage() {
 
     try {
       if (db) {
-        // Round 19: same 0-row guard as arrival — a bare update returns
-        // no error when it matches zero rows.
-        const { data: updatedRows, error } = await db
-          .from("trip_participants")
-          .update({
-            status: "boarded",
-            boarded_at: boardedAt,
-          })
-          .eq("id", participant.id)
-          .eq("trip_id", currentTrip.id)
-          .select("id");
-
+        // PIN verification + boarding are one server RPC: the PIN is not
+        // a readable column and direct participant updates cannot set
+        // status='boarded' (security audit 2026-12-11).
+        const { data: boarded, error } = await db.rpc(
+          "board_trip_with_pin",
+          { p_trip_id: currentTrip.id, p_pin: pin },
+        );
         if (error) throw new Error(error.message);
-        if (!updatedRows || updatedRows.length !== 1) {
-          throw new Error("الركوب ما اتسجّلش على السيرفر");
+        if (boarded !== true) {
+          setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+          setBusy(false);
+          return;
         }
       }
 
@@ -880,6 +897,12 @@ export default function MeetupPage() {
                 {isPreview && (
                   <p className="rounded-xl bg-slate-100 p-3 text-center text-xs font-bold text-slate-600">
                     للتجربة في وضع المعاينة، الرقم هو 2468
+                  </p>
+                )}
+                {creatorPin && (
+                  <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-900">
+                    إنت الكابتن — رقم الركوب اللي هتديه للركاب:{" "}
+                    <span dir="ltr" className="tracking-[0.3em]">{creatorPin}</span>
                   </p>
                 )}
 

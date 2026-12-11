@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDb, getSessionUser } from '@/lib/backend';
+import { getDb, getSessionUser, TRIP_PUBLIC_COLUMNS } from '@/lib/backend';
 import { getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import type {
@@ -436,7 +436,7 @@ export default function TripLobbyPage() {
       try {
         const [tripResponse, participantsResponse, messagesResponse] =
           await Promise.all([
-            db.from('trips').select('*').eq('id', routeId).single(),
+            db.from('trips').select(TRIP_PUBLIC_COLUMNS).eq('id', routeId).single(),
             db
               .from('trip_participants')
               .select('*, user_profiles(full_name, faculty, rating_avg)')

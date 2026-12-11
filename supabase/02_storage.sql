@@ -24,15 +24,22 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
   );
 $$;
 
--- READ: avatars -> any authenticated; verifications -> owner or admin.
+-- READ: avatars -> verified students; verifications -> owner or admin.
 CREATE POLICY fareshare_uploads_select ON storage.objects
 FOR SELECT TO authenticated
 USING (
   bucket_id = 'fareshare-uploads'
   AND (
-    (storage.foldername(name))[1] = 'avatars'
-    OR (storage.foldername(name))[2] = auth.uid()::text
+    (storage.foldername(name))[2] = auth.uid()::text
     OR public.caller_is_admin()
+    OR (
+      (storage.foldername(name))[1] = 'avatars'
+      AND EXISTS (
+        SELECT 1 FROM public.user_profiles up
+        WHERE up.user_id = auth.uid()::text
+          AND up.student_status = 'verified'
+      )
+    )
   )
 );
 

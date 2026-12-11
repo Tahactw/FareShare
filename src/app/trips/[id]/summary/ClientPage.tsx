@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDb, getLiveSessionUserId, platformFeeFor } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, platformFeeFor, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 
 type TripMode = "driver_carpool" | "rider_split";
@@ -364,7 +364,7 @@ export default function TripSummaryPage() {
 
       const tripResult = (await db
         .from("trips")
-        .select("*")
+        .select(TRIP_PUBLIC_COLUMNS)
         .eq("id", tripId)
         .single()) as DbResult<TripRow>;
       const loadedTrip = requiredData(tripResult);
