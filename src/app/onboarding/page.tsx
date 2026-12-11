@@ -310,15 +310,42 @@ export default function OnboardingPage() {
         });
 
       if (submissionError) {
-        // The insert failed, so the just-uploaded file is orphaned — clean
-        // it up best-effort (PR #49 pattern: the submission row does not exist).
-        void deleteVerificationFile(objectKey);
-        // Profile exists; the ID can be re-uploaded from the profile page.
-        setError(
-          "حسابك اتعمل، بس صورة الـ ID ما اتبعتتش للمراجعة. ارفعها من صفحة حسابك.",
-        );
-        setSaving(false);
-        return;
+        // The insert error may be a lost response AFTER the row landed
+        // (a fetch rejection resolves with {error, data: null, status: 0}
+        // — PR #96 finding), not a failed insert. Deleting the file
+        // unconditionally would orphan a LIVE submission row: the admin
+        // queue would hold a pending request whose ID image is gone
+        // («عرض المستند» presigns a URL without an existence check, so it
+        // 404s), the request could never be approved, and the user could
+        // not re-upload (the profile pre-check + the one-pending index
+        // block a second pending request, and re-submitting here hits the
+        // duplicate branch). Oracle first (PR #56 pattern): a pending row
+        // for this user+type can only be this attempt's row — the profile
+        // insert runs first, so a prior submission is unreachable here,
+        // and the one-pending index forbids a second one. If it exists,
+        // keep the file and fall through to the status flip below (its
+        // PR #118 check still guards the done screen); otherwise the
+        // insert really failed and the file is orphaned.
+        const oracle = await db
+          .from("verification_submissions")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("submission_type", "student_id")
+          .eq("status", "pending")
+          .limit(1);
+        if (!oracle.error && oracle.data && oracle.data.length > 0) {
+          // Submission landed; continue to the status flip below.
+        } else {
+          // The insert failed, so the just-uploaded file is orphaned — clean
+          // it up best-effort (PR #49 pattern: the submission row does not exist).
+          void deleteVerificationFile(objectKey);
+          // Profile exists; the ID can be re-uploaded from the profile page.
+          setError(
+            "حسابك اتعمل، بس صورة الـ ID ما اتبعتتش للمراجعة. ارفعها من صفحة حسابك.",
+          );
+          setSaving(false);
+          return;
+        }
       }
 
       // The done screen promises "pending activation" — only true if this
