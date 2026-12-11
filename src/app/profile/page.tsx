@@ -552,23 +552,60 @@ export default function ProfilePage() {
           });
 
         if (submissionError) {
-          // The Data API surfaces the unique-index violation as
-          // WRITE_CONFLICT (no SQLSTATE), so match code + message.
-          const subErr = submissionError as { code?: string; message?: string };
-          if (
-            subErr.code === "23505" ||
-            subErr.code === "WRITE_CONFLICT" ||
-            /duplicate|unique|conflict/i.test(subErr.message ?? "")
-          ) {
-            // No submission row references this new key, so the just-uploaded
-            // file is orphaned — clean it up best-effort.
-            void deleteVerificationFile(objectKey);
-            setUploadError(
-              await classifySubmissionInsertConflict(userId),
+          // The insert error may be a lost response AFTER the row landed
+          // (a fetch rejection resolves with {error, data: null, status: 0}
+          // — PR #96 finding), not a failed insert. Deleting the file
+          // unconditionally would orphan a LIVE submission row: the admin
+          // queue would hold a pending request whose ID image is gone
+          // («عرض المستند» presigns a URL without an existence check, so it
+          // 404s), the request could never be approved, and the user could
+          // not re-upload (the pre-check + the one-pending index block a
+          // second pending request). Oracle first (PR #56 pattern): a row
+          // whose s3_object_key matches this attempt's key proves THIS
+          // attempt's row landed — keys are random per attempt, so another
+          // tab's row can never match. If it landed, keep the file and fall
+          // through to the status flip below (its 0-row check still guards
+          // the outcome); otherwise the insert really failed and the file
+          // is orphaned. (Gemini Q1a FALSE: the duplicate branch's old
+          // delete-before-oracle was safe — entering it proves the server
+          // rejected the insert — but this oracle gates that delete too,
+          // so no delete here runs before the oracle anymore.)
+          const oracle = await db
+            .from("verification_submissions")
+            .select("id, s3_object_key")
+            .eq("user_id", userId)
+            .eq("submission_type", "student_id")
+            .eq("status", "pending")
+            .limit(1);
+          const landedRow =
+            !oracle.error &&
+            Array.isArray(oracle.data) &&
+            oracle.data.some(
+              (row) =>
+                (row as { s3_object_key?: unknown }).s3_object_key ===
+                objectKey,
             );
-            return;
+          if (!landedRow) {
+            // The Data API surfaces the unique-index violation as
+            // WRITE_CONFLICT (no SQLSTATE), so match code + message.
+            const subErr = submissionError as { code?: string; message?: string };
+            if (
+              subErr.code === "23505" ||
+              subErr.code === "WRITE_CONFLICT" ||
+              /duplicate|unique|conflict/i.test(subErr.message ?? "")
+            ) {
+              // The oracle proved no submission row references this new key,
+              // so the just-uploaded file is orphaned — clean it up
+              // best-effort.
+              void deleteVerificationFile(objectKey);
+              setUploadError(
+                await classifySubmissionInsertConflict(userId),
+              );
+              return;
+            }
+            throw submissionError;
           }
-          throw submissionError;
+          // Submission landed; fall through to the profile flip below.
         }
 
         stage = "profile";
@@ -631,8 +668,11 @@ export default function ProfilePage() {
           );
         }
       } else if (stage === "insert") {
-        // The insert failed, so the just-uploaded file is orphaned — clean
-        // it up best-effort (never on profile-stage: the row exists there).
+        // The oracle in the submissionError branch already proved no
+        // submission row references this key (or the oracle itself failed —
+        // PR #135 precedent keeps the current behaviour then), so the
+        // just-uploaded file is orphaned — clean it up best-effort (never
+        // on profile-stage: the row exists there).
         void deleteVerificationFile(objectKey);
         setUploadError(
           "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.",
