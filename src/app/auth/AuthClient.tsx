@@ -8,9 +8,11 @@ import { getAuth, isBackendConfigured } from "@/lib/backend";
 export default function AuthClient({
   initialMode,
   redirectTo,
+  initialError = null,
 }: {
   initialMode: "signin" | "signup";
   redirectTo: string | null;
+  initialError?: string | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">(initialMode);
@@ -19,7 +21,8 @@ export default function AuthClient({
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
 
@@ -163,6 +166,37 @@ export default function AuthClient({
     }
   }
 
+  async function handleGoogleSignIn() {
+    setError(null);
+    setNotice(null);
+    const auth = getAuth();
+    if (!auth) {
+      setError("تسجيل Google مش متاح في وضع المعاينة. سجّل بالإيميل وكلمة السر.");
+      return;
+    }
+    setGoogleBusy(true);
+    try {
+      // Preserve a safe in-app destination across the OAuth round-trip;
+      // /auth/callback validates it again before navigating.
+      if (redirectTo) {
+        localStorage.setItem("fareshare_auth_redirect", redirectTo);
+      } else {
+        localStorage.removeItem("fareshare_auth_redirect");
+      }
+      const { error: googleError, providerEnabled } = await auth.signIn.google();
+      if (!providerEnabled) {
+        setError("تسجيل Google لسه بيتربط. سجّل دلوقتي بإيميلك الجامعي وكلمة السر.");
+        return;
+      }
+      if (googleError) throw new Error(googleError.message ?? "google sign-in failed");
+      // Success normally navigates away to Google immediately.
+    } catch (err) {
+      setError(friendlyAuthError(err));
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
   const inputCls =
     "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] outline-none focus:border-[#FFB03A] min-h-[48px]";
   const labelCls = "mb-1.5 block text-sm font-bold text-[#F2F6F7]";
@@ -195,6 +229,29 @@ export default function AuthClient({
           </button>
         ))}
       </div>)}
+
+      {!recovery && (
+        <>
+          <button
+            type="button"
+            onClick={handleGoogleSignIn}
+            disabled={busy || googleBusy}
+            className="tap mt-5 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[#2F3F44] bg-white px-4 py-3 font-bold text-[#171717] shadow-sm transition active:scale-[0.98] disabled:opacity-50"
+            aria-label="كمّل بحساب الجامعة على Google"
+          >
+            <GoogleMark />
+            <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
+          </button>
+          <p className="mt-2 text-center text-xs leading-5 text-[#9BAEB3]">
+            اختار حسابك اللي بينتهي بـ @hu.edu.eg بس. هناخد من Google اسمك وصورتك وإيميلك الجامعي، وبعدين تكمّل كليتك وصورة الـ ID للمراجعة.
+          </p>
+          <div className="my-5 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-[#2F3F44]" />
+            <span className="text-xs font-bold text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
+            <span className="h-px flex-1 bg-[#2F3F44]" />
+          </div>
+        </>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {!recovery && mode === "signup" && (
@@ -323,6 +380,17 @@ export default function AuthClient({
         </Link>
       </p>
     </main>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
+    </svg>
   );
 }
 

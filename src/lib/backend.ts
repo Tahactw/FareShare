@@ -172,6 +172,72 @@ export function isBackendConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 }
 
+// Taha (2026-12-11): Google sign-in is for the university account ONLY.
+// Google's `hd` parameter is only an account-picker hint, so every session
+// is checked again after OAuth returns (callback + onboarding + DB guard).
+export const UNIVERSITY_EMAIL_DOMAIN = "hu.edu.eg";
+
+export function isUniversityEmail(email: string | null | undefined): boolean {
+  return Boolean(email?.trim().toLowerCase().endsWith(`@${UNIVERSITY_EMAIL_DOMAIN}`));
+}
+
+export type GoogleProfileInfo = {
+  fullName: string | null;
+  avatarUrl: string | null;
+  emailVerified: boolean;
+};
+
+type AuthMetadata = {
+  name?: string | null;
+  full_name?: string | null;
+  given_name?: string | null;
+  family_name?: string | null;
+  avatar_url?: string | null;
+  picture?: string | null;
+  email_verified?: boolean | string | null;
+};
+
+type AuthIdentity = {
+  provider?: string | null;
+  identity_data?: AuthMetadata | null;
+};
+
+export function googleProfileFromUser(user: unknown): GoogleProfileInfo {
+  const candidate = user as {
+    name?: string | null;
+    user_metadata?: AuthMetadata | null;
+    identities?: AuthIdentity[] | null;
+  } | null;
+  const metadata = candidate?.user_metadata ?? {};
+  const googleIdentity = candidate?.identities?.find(
+    (identity) => identity.provider === "google",
+  )?.identity_data ?? {};
+  const joinedName = [metadata.given_name ?? googleIdentity.given_name, metadata.family_name ?? googleIdentity.family_name]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .join(" ")
+    .trim();
+  const fullName = (
+    metadata.full_name ??
+    metadata.name ??
+    googleIdentity.full_name ??
+    googleIdentity.name ??
+    candidate?.name ??
+    joinedName
+  )?.trim() || null;
+  const avatarUrl = (
+    metadata.avatar_url ??
+    metadata.picture ??
+    googleIdentity.avatar_url ??
+    googleIdentity.picture
+  )?.trim() || null;
+  const verified = metadata.email_verified ?? googleIdentity.email_verified;
+  return {
+    fullName,
+    avatarUrl,
+    emailVerified: verified === true || verified === "true",
+  };
+}
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || initializationFailed) return null;
   if (supabaseClient) return supabaseClient;
@@ -191,7 +257,10 @@ export function getDb(): SupabaseClient | null {
 }
 
 export interface AuthClientShape {
-  signIn: { email: (args: { email: string; password: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
+  signIn: {
+    email: (args: { email: string; password: string }) => Promise<{ data: unknown; error: { message?: string } | null }>;
+    google: () => Promise<{ error: { message?: string } | null; providerEnabled: boolean }>;
+  };
   signUp: { email: (args: { email: string; password: string; name: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
   signOut: () => Promise<unknown>;
   getSession: () => Promise<{ data: { session?: { user?: { id?: string } } | null } | null }>;
@@ -210,6 +279,39 @@ export function getAuth(): AuthClientShape | null {
       email: async ({ email, password }) => {
         const { data, error } = await client.auth.signInWithPassword({ email, password });
         return { data, error };
+      },
+      google: async () => {
+        // Preflight the public auth settings so a not-yet-enabled provider
+        // shows an honest Arabic message instead of dumping the student on
+        // Supabase's raw error page. Enabling Google in Supabase is then the
+        // only switch left; no client secret ever lives in this repo.
+        try {
+          const settingsResponse = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+            headers: { apikey: SUPABASE_ANON_KEY as string },
+          });
+          if (settingsResponse.ok) {
+            const settings = (await settingsResponse.json()) as {
+              external?: { google?: boolean };
+            };
+            if (settings.external?.google !== true) {
+              return { error: null, providerEnabled: false };
+            }
+          }
+        } catch {
+          // If settings cannot be read, let the OAuth attempt surface the
+          // real network/provider error through the callback handling.
+        }
+        const { error } = await client.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: `${window.location.origin}/auth/callback/`,
+            queryParams: {
+              hd: UNIVERSITY_EMAIL_DOMAIN,
+              prompt: "select_account",
+            },
+          },
+        });
+        return { error, providerEnabled: true };
       },
     },
     signUp: {
@@ -247,6 +349,8 @@ export type SessionUser = {
   id: string;
   email?: string | null;
   name?: string | null;
+  avatarUrl?: string | null;
+  emailVerified?: boolean;
 };
 
 /**
@@ -265,15 +369,22 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const result = (await auth?.getSession()) as unknown as {
       data?: {
         session?: {
-          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null; full_name?: string | null } } | null;
+          user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: AuthMetadata | null; identities?: AuthIdentity[] | null } | null;
         } | null;
-        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: { name?: string | null; full_name?: string | null } } | null;
+        user?: { id?: string; email?: string | null; name?: string | null; user_metadata?: AuthMetadata | null; identities?: AuthIdentity[] | null } | null;
       } | null;
     } | null;
     const user =
       result?.data?.session?.user ?? result?.data?.user ?? null;
     if (!user?.id) return null;
-    return { id: user.id, email: user.email ?? null, name: user.name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? null };
+    const googleProfile = googleProfileFromUser(user);
+    return {
+      id: user.id,
+      email: user.email ?? null,
+      name: googleProfile.fullName,
+      avatarUrl: googleProfile.avatarUrl,
+      emailVerified: googleProfile.emailVerified,
+    };
   } catch {
     return null;
   }

@@ -55,6 +55,41 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
   return key;
 }
 
+/**
+ * Re-host a Google profile photo in our private bucket so lobby/sonar/
+ * profile keep rendering through the existing signed-URL avatar_key path.
+ * Best-effort by design: a photo failure must never block sign-in or the
+ * student-ID onboarding. Only Google's image hosts are fetched.
+ */
+export async function importGoogleAvatar(
+  avatarUrl: string | null | undefined,
+  userId: string,
+): Promise<string | null> {
+  if (!avatarUrl) return null;
+  try {
+    const parsed = new URL(avatarUrl);
+    if (
+      parsed.protocol !== "https:" ||
+      !(parsed.hostname === "googleusercontent.com" ||
+        parsed.hostname.endsWith(".googleusercontent.com"))
+    ) {
+      return null;
+    }
+    const response = await fetch(parsed.toString(), { credentials: "omit" });
+    if (!response.ok) return null;
+    const blob = await response.blob();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type)) {
+      return null;
+    }
+    if (blob.size === 0 || blob.size > 10 * 1024 * 1024) return null;
+    const ext = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+    const file = new File([blob], `google-avatar.${ext}`, { type: blob.type });
+    return await uploadAvatar(file, userId);
+  } catch {
+    return null;
+  }
+}
+
 export async function getAvatarUrl(key: string): Promise<string | null> {
   try {
     return await getVerificationDownloadUrl(key);

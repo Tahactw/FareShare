@@ -12,10 +12,20 @@ function AuthPageInner() {
     redirect && redirect.startsWith("/") && !redirect.startsWith("//")
       ? redirect
       : null;
+  const errorCode = searchParams.get("error");
+  const initialError =
+    errorCode === "university_email"
+      ? "لازم تسجل بإيميل الجامعة hu.edu.eg. اختار حساب الجامعة على Google وجرّب تاني."
+      : errorCode === "google_cancelled"
+        ? "تسجيل Google اتلغى. تقدر تحاول تاني أو تسجّل بالإيميل وكلمة السر."
+        : errorCode === "google_failed"
+          ? "تسجيل Google ما كمّلش. جرّب تاني، ولو اتكررت سجّل بالإيميل وكلمة السر."
+          : null;
   return (
     <AuthClient
       initialMode={mode === "signup" ? "signup" : "signin"}
       redirectTo={redirectTo}
+      initialError={initialError}
     />
   );
 }

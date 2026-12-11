@@ -8,12 +8,15 @@ import {
   getAuth,
   getDb,
   getSessionUser,
+  googleProfileFromUser,
   isBackendConfigured,
+  isUniversityEmail,
   type Campus,
   type Gender,
 } from "@/lib/backend";
 import {
   deleteVerificationFile,
+  importGoogleAvatar,
   uploadVerificationFile,
 } from "@/lib/upload";
 
@@ -36,11 +39,25 @@ const inputClass =
   "tap w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder:text-slate-400 focus:border-sky-500";
 
 type AuthSessionUser = {
+  id?: string;
+  email?: string | null;
   name?: string | null;
-  // Supabase stores the signup name in user_metadata (full_name, older
-  // accounts name) — there is no top-level .name on a Supabase user, so
-  // reading only .name left onboarding asking for the name again.
-  user_metadata?: { full_name?: string | null; name?: string | null } | null;
+  // Supabase stores the signup/Google name in user_metadata (full_name,
+  // older accounts name) — there is no top-level .name on a Supabase user,
+  // so reading only .name left onboarding asking for the name again.
+  user_metadata?: {
+    full_name?: string | null;
+    name?: string | null;
+    given_name?: string | null;
+    family_name?: string | null;
+    avatar_url?: string | null;
+    picture?: string | null;
+    email_verified?: boolean | string | null;
+  } | null;
+  identities?: Array<{
+    provider?: string | null;
+    identity_data?: AuthSessionUser["user_metadata"];
+  }> | null;
 };
 
 function readSessionUser(sessionResult: unknown): AuthSessionUser | null {
@@ -78,6 +95,9 @@ export default function OnboardingPage() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [duplicateProfile, setDuplicateProfile] = useState(false);
+  const [googleAvatarUrl, setGoogleAvatarUrl] = useState<string | null>(null);
+  const [googleAvatarKey, setGoogleAvatarKey] = useState<string | null>(null);
+  const [googleEmailVerified, setGoogleEmailVerified] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -107,13 +127,38 @@ export default function OnboardingPage() {
         return;
       }
 
+      // Defense in depth behind the OAuth callback: onboarding can never
+      // create a profile for a non-university session.
+      if (!isUniversityEmail(accountUser.email)) {
+        await getAuth()?.signOut();
+        try {
+          window.localStorage.removeItem("fareshare_user_id");
+          window.localStorage.removeItem("fareshare_user_email");
+        } catch {
+          // Best-effort hint cleanup.
+        }
+        router.replace("/auth?mode=signin&error=university_email");
+        return;
+      }
+
       setAuthChecking(false);
 
-      const accountName = (accountUser?.user_metadata?.full_name ?? accountUser?.user_metadata?.name ?? accountUser?.name)?.trim();
-
-      if (accountName) {
+      const googleProfile = googleProfileFromUser(accountUser);
+      if (googleProfile.fullName) {
         setFullName((currentName) =>
-          currentName.trim().length > 0 ? currentName : accountName,
+          currentName.trim().length > 0 ? currentName : googleProfile.fullName as string,
+        );
+      }
+      setGoogleEmailVerified(googleProfile.emailVerified);
+      if (googleProfile.avatarUrl && accountUser.id) {
+        setGoogleAvatarUrl(googleProfile.avatarUrl);
+        // Re-host now so the profile insert can reference our private
+        // bucket key. Failure is silent: the student can add a photo later
+        // from the profile page, and ID onboarding must not be blocked.
+        void importGoogleAvatar(googleProfile.avatarUrl, accountUser.id).then(
+          (key) => {
+            if (active && key) setGoogleAvatarKey(key);
+          },
         );
       }
     }
@@ -278,6 +323,13 @@ export default function OnboardingPage() {
         setSaving(false);
         return;
       }
+      if (!isUniversityEmail(userEmail)) {
+        await getAuth()?.signOut();
+        setError("لازم تسجل بإيميل الجامعة hu.edu.eg.");
+        setSaving(false);
+        router.replace("/auth?mode=signin&error=university_email");
+        return;
+      }
 
       // Student ID upload right here in onboarding (Taha, 2026-12-10):
       // upload first, then profile + verification submission, so the
@@ -290,8 +342,9 @@ export default function OnboardingPage() {
         full_name: cleanName,
         faculty,
         gender,
-        university_email: userEmail,
+        university_email: userEmail.trim().toLowerCase(),
         campus_id: campus.id,
+        ...(googleAvatarKey ? { avatar_key: googleAvatarKey } : {}),
       });
 
       if (insertError) {
@@ -488,6 +541,30 @@ export default function OnboardingPage() {
           ونحاكي نجاح الحفظ من غير ما نبعت أي بيانات.
         </div>
       ) : null}
+
+      {(googleAvatarUrl || googleEmailVerified) && (
+        <div className="mb-5 flex items-center gap-3 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4">
+          {googleAvatarUrl ? (
+            // Google-hosted preview only; the stored copy is re-hosted in
+            // our private bucket before the profile references it.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={googleAvatarUrl}
+              alt="صورتك من Google"
+              className="h-14 w-14 rounded-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          ) : null}
+          <div>
+            <p className="font-bold text-[#F2F6F7]">جبنا اسمك وصورتك من Google</p>
+            <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
+              {googleEmailVerified
+                ? "إيميلك الجامعي متأكد من Google. فاضل كليتك ونوعك وصورة الـ ID للمراجعة."
+                : "فاضل كليتك ونوعك وصورة الـ ID للمراجعة."}
+            </p>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
