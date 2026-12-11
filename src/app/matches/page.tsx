@@ -794,6 +794,8 @@ function MatchesContent() {
       );
       if (/already have an active trip/i.test(caughtMessage)) {
         setError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين ابدأ لوبي جديد.');
+      } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
+        setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern, same as
         // startDriverOffer PR #70): the button renders from mount-time
@@ -1123,6 +1125,8 @@ function classifyMatchesLoadError(args: {
       );
       if (/already have an active trip/i.test(caughtMessage)) {
         setOfferError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين اعرض واحدة جديدة.');
+      } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
+        setOfferError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern): the offer button
         // renders from mount-time role/profile state and useUserRole only

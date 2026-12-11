@@ -732,7 +732,11 @@ export default function NewCommutePage() {
         code === "23505" ||
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message);
-      if (/gender policy does not match/i.test(message)) {
+      if (/trip_creation_rate_limited/i.test(message)) {
+        setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
+      } else if (/intent_creation_rate_limited/i.test(message)) {
+        setError('عملت طلبات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
+      } else if (/gender policy does not match/i.test(message)) {
         setError('مينفعش تعمل رحلة للنوع التاني بس — اختار «مفيش تفضيل» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
         setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
