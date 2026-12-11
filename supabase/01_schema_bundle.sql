@@ -1,4 +1,4 @@
--- FareShare Supabase bundle — generated 2026-12-11 from migrations/ (41 files, ordered)
+-- FareShare Supabase bundle — generated 2026-12-11 from migrations/ (42 files, ordered)
 -- Adaptations: auth."user" FK dropped (user_id stays TEXT = Supabase auth uuid as text);
 -- auth.uid()::text; admin bootstrap excluded (see 99_admin_template.sql); storage bucket+policies appended.
 -- Run once in Supabase SQL Editor on a FRESH project. NOT idempotent as a whole.
@@ -4373,3 +4373,13 @@ $$;
 
 ALTER FUNCTION public.reserve_trip_seat(UUID, INT, UUID, TEXT) SET search_path = public, extensions;
 
+-- ===== migrations/20261211081000_enable_rls_campuses_meetup_points.sql =====
+-- RLS was never enabled on campuses / campus_meetup_points (init enabled it
+-- on the other 10 tables only), so the SELECT policies on them were inert
+-- while the init DO-block grants SELECT/INSERT/UPDATE/DELETE on both tables
+-- to anon + authenticated. Enabling RLS activates the existing policies
+-- (anon reads active rows, authenticated reads any row) and denies all
+-- writes via PostgREST (no INSERT/UPDATE/DELETE policy exists on either
+-- table). Client only reads these tables; seed + migrations bypass RLS.
+ALTER TABLE public.campuses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.campus_meetup_points ENABLE ROW LEVEL SECURITY;
