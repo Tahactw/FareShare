@@ -25,8 +25,17 @@
 # camera/geolocation are (self) for the meetup arrival geolocation check and
 # capture="environment" document photos; unused microphone stays fully blocked,
 # and cross-origin embeds still get nothing.
+# HSTS omits includeSubDomains/preload: not every future subdomain is
+# verified HTTPS-ready, and preload would be hard to roll back.
 /*
+  Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(self), microphone=(), geolocation=(self)
+
+# The pages.dev host is a duplicate of fare-share.me — keep it out of
+# search indexes. Host-specific rule only adds X-Robots-Tag; the /*
+# hardening above still applies there.
+https://fareshare-7i8.pages.dev/*
+  X-Robots-Tag: noindex

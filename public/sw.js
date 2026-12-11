@@ -91,7 +91,8 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const response = await fetch(request);
-          if (response.ok) {
+          // Auth callbacks carry PKCE codes; keep them out of cache keys.
+          if (response.ok && !url.pathname.startsWith("/auth/")) {
             await putAndTrim(
               PAGE_CACHE,
               request,
@@ -164,10 +165,14 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(
+  const targetUrl = new URL(
     (event.notification.data && event.notification.data.url) || "/home/",
     self.location.origin,
-  ).href;
+  );
+  const target =
+    targetUrl.origin === self.location.origin
+      ? targetUrl.href
+      : new URL("/home/", self.location.origin).href;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({

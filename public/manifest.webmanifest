@@ -2,8 +2,8 @@
   "name": "فير شير | FareShare",
   "short_name": "فير شير",
   "description": "مشاوير طلبة جامعة هليوبوليس بتكلفة أقل وصحبة أحلى.",
-  "id": "/home",
-  "start_url": "/home",
+  "id": "/home/",
+  "start_url": "/home/",
   "scope": "/",
   "display": "standalone",
   "dir": "rtl",
@@ -25,7 +25,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

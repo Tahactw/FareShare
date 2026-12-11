@@ -46,11 +46,17 @@ time, so the build machine needs them in .env.local.
   run-sql oqcmbdizureyoauiyxry <file>). Merging a migration file alone
   changes nothing live.
 
-## Custom domain — PENDING Taha's Namecheap DNS
-fare-share.me + www.fare-share.me already added to the Pages project.
-Taha sets at Namecheap: ALIAS @ → fareshare-7i8.pages.dev, CNAME www →
-fareshare-7i8.pages.dev, remove old Amplify A/CNAME/TXT records. HTTPS is
-automatic once DNS resolves.
+## Custom domain — LIVE (DNS landed 2026-12-11)
+fare-share.me + www.fare-share.me are live on the Pages project.
+Zone settings (set via API 2026-12-11, do not undo):
+- Browser Cache TTL = Respect Existing Headers (value 0). The 4h default
+  (14400) silently overrode _headers on the custom domain — /sw.js served
+  max-age=14400 instead of no-cache (pages.dev was correct).
+- Redirect Rule ruleset "www to apex" (http_request_dynamic_redirect):
+  www.fare-share.me -> https://fare-share.me + path, 301, query preserved.
+  Pages _redirects CANNOT do domain redirects (path-only, silently ignored).
+- _headers carries HSTS (no includeSubDomains/preload) and an absolute-URL
+  block X-Robots-Tag: noindex for fareshare-7i8.pages.dev only.
 
 ## Keep-alive
 .github/workflows/keepalive.yml pings Supabase auth health every 2 days
