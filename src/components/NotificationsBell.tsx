@@ -70,6 +70,29 @@ function relativeTime(iso: string): string {
   });
 }
 
+/**
+ * Pure decision for the inbox reset effect (unit-checked): reset when
+ * signed out, or when the live profile id differs from the user the
+ * loaded inbox belongs to — a direct account switch (e.g. sign-in as
+ * another account in a second tab) keeps signedIn true, so [signedIn]
+ * alone never fires. A transient profile-null must not wipe the inbox,
+ * and the initial profile load (loadedUserId still null) must not reset.
+ * rows non-null implies loadedUserId non-null (load() sets the ref before
+ * setting rows), so the null-guard cannot miss a leak.
+ */
+function inboxResetNeeded(
+  signedIn: boolean,
+  profileUserId: string | null,
+  loadedUserId: string | null,
+): boolean {
+  if (!signedIn) return true;
+  return (
+    profileUserId !== null &&
+    loadedUserId !== null &&
+    profileUserId !== loadedUserId
+  );
+}
+
 /** Small push-enable bell pill for the sheet header. */
 function PushTogglePill() {
   const { state, busy, toggle } = usePushState();
@@ -276,8 +299,13 @@ export default function NotificationsBell() {
 
   // Returning null while signed out does not reset state: without this,
   // the next account's sessionHint render exposes the previous inbox.
+  // A direct account switch keeps signedIn true while profileUserId flips,
+  // so the reset must also fire on the active user id — otherwise the
+  // previous account's rows and unread badge stay visible until the next
+  // load().
   useEffect(() => {
-    if (signedIn) return;
+    if (!inboxResetNeeded(signedIn, profileUserId, userIdRef.current))
+      return;
     loadSeqRef.current += 1;
     rowsRef.current = null;
     userIdRef.current = null;
@@ -285,7 +313,7 @@ export default function NotificationsBell() {
     setUnread(0);
     setOpen(false);
     setLoadFailed(false);
-  }, [signedIn]);
+  }, [signedIn, profileUserId]);
 
   // Badge freshness: on mount, on focus/visibility, and a slow poll
   // while the tab is visible. No realtime channel needed for this.
