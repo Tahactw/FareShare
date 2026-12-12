@@ -397,6 +397,17 @@ export default function TripLobbyPage() {
       // ('unblock matched 0 rows') مع إن الحظر لسه شغال. فصلهم بـ oracle
       // re-read + live-session split (نمط PR #56): الـ round-trip بتاع الـoracle
       // بيثبت إن الشبكة شغالة، فقراءة الجلسة الحية هنا ليها معنى (قاعدة PR #52).
+      if (
+        errorMessage.includes('block_limit_reached') ||
+        errorMessage.includes('block_rate_limited')
+      ) {
+        setBlockError(
+          errorMessage.includes('block_limit_reached')
+            ? 'وصلت لأقصى عدد حظر مسموح. شيل حظر حد الأول وبعدين جرّب تاني.'
+            : 'حظرت ناس كتير في وقت قصير — استنى شوية وبعدين جرّب تاني.',
+        );
+        return;
+      }
       const isDuplicate =
         errorCode === '23505' ||
         errorCode === 'WRITE_CONFLICT' ||
