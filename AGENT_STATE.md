@@ -1911,3 +1911,5 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 ### 2026-12-12 — Remy: PR #154 already merged; PR #155 MERGED + deployed
 - PR #154 (push menu guest gate) was already merged to main (107251c) before this review; verified ancestor, no action needed.
 - PR #155 (commute cross-tab invalidation, 44da947): diff audited — purely additive hook wiring in src/app/commute/new/page.tsx clearing existingIntent+error and re-resolving live user id; tsc exit 0, build exit 0 on branch head. Merged (AGENT_STATE union-resolved), deployed + live-verified (see hub report).
+
+- PR #155 (commute banner cross-tab invalidation, 44da947) same run: audited, tsc/build exit 0, merged cc4c5fa (note: a parallel session's 3f5a958 carried the merge message without the src change; cc4c5fa is the merge that actually contains it), pushed, rebuilt, Cloudflare deployment d27f9caa, live /commute/new/ + /home/ 200 chunk-identical.
