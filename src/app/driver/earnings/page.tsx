@@ -455,13 +455,15 @@ export default function DriverEarningsPage() {
   }, []);
 
   // Cross-tab sign-out / account switch: clear the previous driver's
-  // settlements + payer names + amounts + driverGate + open receipt
-  // sheet immediately, then reload as the live user. confirmReceipt
-  // itself is already guarded (.eq payee_id + status + 0-row oracle),
-  // so this closes the display leak (and the open sheet) only.
+  // settlements + payer names + amounts + server totals + driverGate +
+  // open receipt sheet immediately, then reload as the live user.
+  // confirmReceipt itself is already guarded (.eq payee_id + status +
+  // 0-row oracle), so this closes the display leak (and the open
+  // sheet) only.
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
     setIdentity({ userId: null, campusId: null });
+    setServerTotals(null);
     setSettlements([]);
     setSelectedSettlement(null);
     setDriverGate(null);
