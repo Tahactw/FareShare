@@ -593,7 +593,27 @@ export default function MeetupPage() {
         );
         if (error) throw new Error(error.message);
         if (boarded !== true) {
-          setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+          // board_trip_with_pin returns FALSE for five different causes
+          // (no session / bad PIN format / PIN mismatch / participant
+          // status not 'arrived_meetup' / PIN-attempt lockout active)
+          // and the return value alone cannot tell them apart. A dead
+          // session is the one case where "wrong PIN" is a lie: the PIN
+          // can be correct, retry can never succeed, and
+          // checkMeetupStillOpen fail-opens on the RLS-empty
+          // participant read — so split it with a live session re-read
+          // (PR #55/#56/#65 pattern). A live session matching this
+          // participant means the PIN really is wrong or the lockout
+          // is active (the status case is closed by the live re-read
+          // above, save for a PR #67 ms-window); the lockout stays
+          // indistinguishable from the boolean — known remainder.
+          const liveId = await getLiveSessionUserId();
+          if (liveId == null || liveId !== participant.user_id) {
+            setActionError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+          } else {
+            setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+          }
           setBusy(false);
           return;
         }
