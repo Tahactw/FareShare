@@ -428,13 +428,16 @@ export default function DriverVehiclesPage() {
       has_ac: form.hasAc,
     };
 
+    // Identity change or seats INCREASE sends a verified car back to
+    // review (guard_vehicle_write); seats decrease keeps verification.
     const identityChanged =
       vehicle !== null &&
       (payload.make !== vehicle.make ||
         payload.model !== vehicle.model ||
         payload.model_year !== vehicle.model_year ||
         payload.color !== vehicle.color ||
-        payload.plate_number !== vehicle.plate_number);
+        payload.plate_number !== vehicle.plate_number ||
+        payload.max_passenger_seats > vehicle.max_passenger_seats);
     const wasVerified = vehicle?.verification_status === "verified";
 
     try {
@@ -882,7 +885,7 @@ export default function DriverVehiclesPage() {
                     <p className="text-[#9BAEB3]">
                       اكتب البيانات زي ما هي في الرخصة.
                       {vehicle?.verification_status === "verified"
-                        ? " لو غيّرت الماركة أو الموديل أو اللوحة، العربية هترجع قيد المراجعة."
+                        ? " لو غيّرت الماركة أو الموديل أو اللوحة، أو زوّدت عدد الأماكن، العربية هترجع قيد المراجعة."
                         : ""}
                     </p>
                   </div>
@@ -1061,6 +1064,34 @@ export default function DriverVehiclesPage() {
                 </article>
               )}
             </section>
+
+            {(() => {
+              // Registration approved before the car existed (or before an
+              // identity edit): the car itself is NOT verified by that old
+              // approval — a fresh registration upload is the only path.
+              if (!vehicle || vehicle.verification_status === "verified") {
+                return null;
+              }
+              const latestRegistration = submissions.find(
+                (submission) =>
+                  submission.submission_type === "vehicle_registration",
+              );
+              if (latestRegistration?.status !== "approved") {
+                return null;
+              }
+              return (
+                <div className="rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-4 text-[#D97706]">
+                  <p className="font-bold">
+                    رخصة العربية اتوافق عليها قبل كده، لكن العربية نفسها لسه
+                    مش موثّقة.
+                  </p>
+                  <p className="mt-1 text-sm">
+                    ارفع رخصة العربية تاني تحت عشان نراجعها على بيانات
+                    العربية الحالية.
+                  </p>
+                </div>
+              );
+            })()}
 
             <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-4">

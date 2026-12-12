@@ -12,12 +12,27 @@ type JoinedProfile = Pick<
   UserProfile,
   "full_name" | "faculty" | "university_email"
 >;
+type QueueVehicle = {
+  driver_id: string;
+  make: string;
+  model: string;
+  model_year: number;
+  color: string;
+  plate_number: string;
+  max_passenger_seats: number;
+  verification_status: string;
+};
+
 type QueueItem = Pick<
   VerificationSubmission,
   "id" | "user_id" | "submission_type" | "s3_object_key" | "status"
 > & {
   created_at: string;
   user_profiles: JoinedProfile | JoinedProfile[] | null;
+  // Registration items only: the driver's car row at load time, so the
+  // admin can match the document to the car it would verify. undefined =
+  // not loaded (read failed), null = driver has not added a car yet.
+  vehicle?: QueueVehicle | null;
 };
 type Phase = "loading" | "ready" | "denied" | "error";
 type Decision = "approved" | "rejected";
@@ -69,6 +84,16 @@ const MOCK_ITEMS: QueueItem[] = [
       full_name: "كريم محمد",
       faculty: "كلية الحاسبات والمعلومات",
       university_email: "karim@example.edu.eg",
+    },
+    vehicle: {
+      driver_id: "preview-user-3",
+      make: "Hyundai",
+      model: "Elantra",
+      model_year: 2022,
+      color: "فضي",
+      plate_number: "أ ب ج ١٢٣",
+      max_passenger_seats: 3,
+      verification_status: "pending",
     },
   } as QueueItem,
 ];
@@ -166,7 +191,48 @@ export default function AdminVerificationsPage() {
 
       if (queueError) throw queueError;
 
-      setItems((queueData ?? []) as unknown as QueueItem[]);
+      const queueItems = (queueData ?? []) as unknown as QueueItem[];
+      // Attach each registration applicant's car row (admin RLS allows
+      // the read) so approval is matched against the actual car. A failed
+      // read leaves vehicle undefined — the card says so and the approve
+      // guard below refuses until a refresh loads it.
+      const registrationDriverIds = Array.from(
+        new Set(
+          queueItems
+            .filter((item) => item.submission_type === "vehicle_registration")
+            .map((item) => item.user_id),
+        ),
+      );
+      let vehiclesByDriver: Map<string, QueueVehicle> | undefined;
+      if (registrationDriverIds.length > 0) {
+        const { data: vehiclesData, error: vehiclesError } = await db
+          .from("vehicles")
+          .select(
+            "driver_id, make, model, model_year, color, plate_number, max_passenger_seats, verification_status",
+          )
+          .in("driver_id", registrationDriverIds);
+        if (!vehiclesError) {
+          vehiclesByDriver = new Map<string, QueueVehicle>();
+          for (const row of (vehiclesData ?? []) as unknown as QueueVehicle[]) {
+            vehiclesByDriver.set(row.driver_id, row);
+          }
+        }
+      }
+      const loadedVehiclesByDriver = vehiclesByDriver;
+      setItems(
+        queueItems.map((item) => {
+          if (
+            item.submission_type !== "vehicle_registration" ||
+            loadedVehiclesByDriver === undefined
+          ) {
+            return item;
+          }
+          return {
+            ...item,
+            vehicle: loadedVehiclesByDriver.get(item.user_id) ?? null,
+          };
+        }),
+      );
       setPhase("ready");
     } catch (error) {
       console.error("Failed to load verification queue:", error);
@@ -259,6 +325,51 @@ export default function AdminVerificationsPage() {
       // the user stuck with an approved submission and an unflipped status.
       let effectiveDecision: Decision = decision;
       let alreadyReviewed = false;
+
+      // Approving a registration verifies the car row as it exists NOW.
+      // If the driver edited/added/removed the car since the queue loaded
+      // (or the car read failed at load), the admin would be approving a
+      // car they never matched to the document — refuse and refresh.
+      if (
+        decision === "approved" &&
+        item.submission_type === "vehicle_registration"
+      ) {
+        const { data: currentVehicleData, error: currentVehicleError } =
+          await db
+            .from("vehicles")
+            .select(
+              "driver_id, make, model, model_year, color, plate_number, max_passenger_seats, verification_status",
+            )
+            .eq("driver_id", item.user_id)
+            .maybeSingle();
+        if (currentVehicleError) {
+          setActionError(
+            "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة.",
+          );
+          return;
+        }
+        const currentVehicle = (currentVehicleData ??
+          null) as unknown as QueueVehicle | null;
+        const queuedVehicle = item.vehicle;
+        const vehicleChanged =
+          queuedVehicle === undefined ||
+          (queuedVehicle === null
+            ? currentVehicle !== null
+            : currentVehicle === null ||
+              queuedVehicle.make !== currentVehicle.make ||
+              queuedVehicle.model !== currentVehicle.model ||
+              queuedVehicle.model_year !== currentVehicle.model_year ||
+              queuedVehicle.color !== currentVehicle.color ||
+              queuedVehicle.plate_number !== currentVehicle.plate_number ||
+              queuedVehicle.max_passenger_seats !==
+                currentVehicle.max_passenger_seats);
+        if (vehicleChanged) {
+          setActionError(
+            "بيانات العربية اتغيّرت من ساعة ما فتحت الطلب. حدّث الصفحة وراجع الرخصة على البيانات الجديدة قبل الموافقة.",
+          );
+          return;
+        }
+      }
 
       const { data: reviewedRows, error: reviewError } = await db
         .from("verification_submissions")
@@ -695,6 +806,40 @@ export default function AdminVerificationsPage() {
                             </button>
                           ) : null}
                         </div>
+                        {item.submission_type ===
+                          "vehicle_registration" && (
+                          <div>
+                            <dt className="font-bold text-[#9BAEB3]">
+                              بيانات العربية المسجّلة
+                            </dt>
+                            <dd className="text-[#F2F6F7]">
+                              {item.vehicle ? (
+                                <>
+                                  {item.vehicle.make} {item.vehicle.model} ·
+                                  موديل {item.vehicle.model_year} ·{" "}
+                                  {item.vehicle.color} · اللوحة{" "}
+                                  {item.vehicle.plate_number} ·{" "}
+                                  {item.vehicle.max_passenger_seats} أماكن ·
+                                  الحالة{" "}
+                                  {item.vehicle.verification_status ===
+                                  "verified"
+                                    ? "موثّقة"
+                                    : item.vehicle.verification_status ===
+                                        "pending"
+                                      ? "قيد المراجعة"
+                                      : item.vehicle.verification_status ===
+                                          "rejected"
+                                        ? "مرفوضة"
+                                        : item.vehicle.verification_status}
+                                </>
+                              ) : item.vehicle === null ? (
+                                "السائق لسه مضافش عربية. الموافقة هتوثّق حساب السائق بس، والعربية هتفضل قيد المراجعة لحد ما يضيفها ويرفع رخصة العربية تاني."
+                              ) : (
+                                "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة."
+                              )}
+                            </dd>
+                          </div>
+                        )}
                         <div>
                           <dt className="font-bold text-[#9BAEB3]">
                             تاريخ التقديم
