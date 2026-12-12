@@ -3,13 +3,14 @@
 import Link from "next/link";
 
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getDb,
   getLiveSessionUserId,
   type Settlement,
   type Trip,
 } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 
 type SettlementRecord = Pick<
@@ -210,7 +211,14 @@ export default function DriverEarningsPage() {
 
   const userId = identity.userId ?? (isPreview ? PREVIEW_USER_ID : null);
 
+  // Sequence guard (vehicles loadSeqRef pattern): a load started for the
+  // previous account must not commit after a cross-tab identity change
+  // cleared the page.
+  const loadSeqRef = useRef(0);
+
   const loadPage = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     setLoading(true);
     setError(null);
 
@@ -221,6 +229,7 @@ export default function DriverEarningsPage() {
     // user with cleared localStorage is still resolved from the live
     // session (Round 17 state preserved).
     const liveUserId = await getLiveSessionUserId();
+    if (stale()) return;
     const campusId = window.localStorage.getItem("fareshare_campus_id");
     setIdentity({ userId: liveUserId, campusId });
 
@@ -251,6 +260,7 @@ export default function DriverEarningsPage() {
         .select("driver_status")
         .eq("user_id", liveUserId)
         .maybeSingle();
+      if (stale()) return;
       // A failed role read must NOT look like "not a verified driver":
       // PostgREST resolves fetch rejections with {error, data: null}
       // instead of throwing (PR #96 finding), so without this throw a
@@ -279,6 +289,7 @@ export default function DriverEarningsPage() {
       }
       setDriverGate(null);
     } catch {
+      if (stale()) return;
       // If the role check itself fails, fall through to the settlements
       // load — but never keep a previous load/account's gate.
       setDriverGate(null);
@@ -321,6 +332,7 @@ export default function DriverEarningsPage() {
           ? totalsResult.data[0]
           : totalsResult.data
       ) as Record<string, unknown> | null;
+      if (stale()) return;
       setServerTotals({
         settled: numericAmount(totalsRow?.settled_net),
         feesSettled: numericAmount(totalsRow?.settled_fees),
@@ -428,8 +440,10 @@ export default function DriverEarningsPage() {
         };
       });
 
+      if (stale()) return;
       setSettlements(views);
     } catch (caughtError) {
+      if (stale()) return;
       console.error(caughtError);
       // Never render a previous account's settlements under a new
       // identity, and never show «no earnings» for a failed load.
@@ -437,9 +451,28 @@ export default function DriverEarningsPage() {
       setSettlements([]);
       setError("مقدرناش نحمّل مستحقاتك. جرّب تحديث الصفحة.");
     } finally {
-      setLoading(false);
+      if (!stale()) setLoading(false);
     }
   }, []);
+
+  // Cross-tab sign-out / account switch: clear the previous driver's
+  // settlements + payer names + amounts + server totals + driverGate +
+  // open receipt sheet immediately, then reload as the live user.
+  // confirmReceipt itself is already guarded (.eq payee_id + status +
+  // 0-row oracle), so this closes the display leak (and the open
+  // sheet) only.
+  useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    setIdentity({ userId: null, campusId: null });
+    setServerTotals(null);
+    setSettlements([]);
+    setSelectedSettlement(null);
+    setDriverGate(null);
+    setConfirming(false);
+    setError(null);
+    setFeedback(null);
+    void loadPage();
+  });
 
   useEffect(() => {
     void loadPage();
