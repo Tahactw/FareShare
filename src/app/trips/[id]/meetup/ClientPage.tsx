@@ -587,29 +587,28 @@ export default function MeetupPage() {
         // PIN verification + boarding are one server RPC: the PIN is not
         // a readable column and direct participant updates cannot set
         // status='boarded' (security audit 2026-12-11).
-        const { data: boarded, error } = await db.rpc(
-          "board_trip_with_pin",
+        // Status RPC: the boolean board_trip_with_pin collapsed the
+        // 15-minute PIN lockout into FALSE, so a correct PIN during
+        // lockout showed a false "wrong PIN" message. The status
+        // variant distinguishes lockout / dead session / not-arrived
+        // from a genuinely wrong PIN (all caller-scoped states).
+        const { data: boardStatus, error } = await db.rpc(
+          "board_trip_with_pin_status",
           { p_trip_id: currentTrip.id, p_pin: pin },
         );
         if (error) throw new Error(error.message);
-        if (boarded !== true) {
-          // board_trip_with_pin returns FALSE for five different causes
-          // (no session / bad PIN format / PIN mismatch / participant
-          // status not 'arrived_meetup' / PIN-attempt lockout active)
-          // and the return value alone cannot tell them apart. A dead
-          // session is the one case where "wrong PIN" is a lie: the PIN
-          // can be correct, retry can never succeed, and
-          // checkMeetupStillOpen fail-opens on the RLS-empty
-          // participant read — so split it with a live session re-read
-          // (PR #55/#56/#65 pattern). A live session matching this
-          // participant means the PIN really is wrong or the lockout
-          // is active (the status case is closed by the live re-read
-          // above, save for a PR #67 ms-window); the lockout stays
-          // indistinguishable from the boolean — known remainder.
-          const liveId = await getLiveSessionUserId();
-          if (liveId == null || liveId !== participant.user_id) {
+        if (boardStatus !== "boarded") {
+          if (boardStatus === "locked") {
+            setActionError(
+              "جرّبت الرقم غلط كذا مرة، فالركوب مقفول مؤقتًا. استنى ١٥ دقيقة وجرّب تاني.",
+            );
+          } else if (boardStatus === "not_authenticated") {
             setActionError(
               "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+          } else if (boardStatus === "not_arrived") {
+            setActionError(
+              "سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.",
             );
           } else {
             setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
