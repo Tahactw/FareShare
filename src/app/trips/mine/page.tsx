@@ -225,7 +225,13 @@ export default function MyTripsPage() {
           .eq("user_id", storedUserId)
           // Round 20: a trip the rider left (status 'cancelled') is no
           // longer theirs — it used to stay listed as a joined trip.
-          .neq("status", "cancelled");
+          .neq("status", "cancelled")
+          // Cap history at the latest 200 joins: the one-active-trip rule
+          // means an upcoming joined trip can never be buried under 200
+          // later joins (joining another trip requires leaving/completing
+          // it first), so only old past history truncates.
+          .order("joined_at", { ascending: false })
+          .limit(200);
 
         if (participationResponse.error) throw participationResponse.error;
 
@@ -249,7 +255,11 @@ export default function MyTripsPage() {
           const joinedResponse = await db
             .from("trips")
             .select(TRIP_PUBLIC_COLUMNS)
-            .in("id", participantTripIds);
+            .in("id", participantTripIds)
+            // Future departures sort first in desc order, so the cap can
+            // only drop the oldest past trips, never an upcoming one.
+            .order("departure_window_start", { ascending: false })
+            .limit(200);
 
           if (joinedResponse.error) throw joinedResponse.error;
 
@@ -259,7 +269,9 @@ export default function MyTripsPage() {
         const createdResponse = await db
           .from("trips")
           .select(TRIP_PUBLIC_COLUMNS)
-          .eq("creator_id", storedUserId);
+          .eq("creator_id", storedUserId)
+          .order("departure_window_start", { ascending: false })
+          .limit(200);
 
         if (createdResponse.error) throw createdResponse.error;
 

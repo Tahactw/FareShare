@@ -155,10 +155,14 @@ export default function AdminVerificationsPage() {
       const { data: queueData, error: queueError } = await db
         .from("verification_submissions")
         .select(
-          "*, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
+          "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
         )
         .eq("status", "pending")
-        .order("created_at", { ascending: true });
+        // Oldest 100 first (FIFO): reviewing clears rows and the next
+        // load brings the following batch, so nothing is ever skipped —
+        // the queue payload just stops growing with the backlog.
+        .order("created_at", { ascending: true })
+        .limit(100);
 
       if (queueError) throw queueError;
 

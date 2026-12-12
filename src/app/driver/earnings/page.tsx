@@ -187,6 +187,15 @@ export default function DriverEarningsPage() {
   const [driverGate, setDriverGate] = useState<null | "rider" | "pending">(null);
   const [loading, setLoading] = useState(true);
   const [settlements, setSettlements] = useState<SettlementView[]>([]);
+  // Totals over ALL rows from get_my_earnings_totals: the list below is
+  // capped, so client-summing it would understate a long history. Null in
+  // preview (mock rows are summed client-side instead).
+  const [serverTotals, setServerTotals] = useState<{
+    settled: number;
+    feesSettled: number;
+    waiting: number;
+    feesWaiting: number;
+  } | null>(null);
   const [selectedSettlement, setSelectedSettlement] =
     useState<SettlementView | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -219,6 +228,7 @@ export default function DriverEarningsPage() {
 
     if (!db) {
       setIsPreview(true);
+      setServerTotals(null);
       setSettlements(MOCK_SETTLEMENTS);
       setLoading(false);
       return;
@@ -227,6 +237,7 @@ export default function DriverEarningsPage() {
     setIsPreview(false);
 
     if (!liveUserId) {
+      setServerTotals(null);
       setSettlements([]);
       setLoading(false);
       return;
@@ -254,12 +265,14 @@ export default function DriverEarningsPage() {
       )?.driver_status;
       if (driverStatus === "pending_review") {
         setDriverGate("pending");
+        setServerTotals(null);
         setSettlements([]);
         setLoading(false);
         return;
       }
       if (driverStatus !== "verified") {
         setDriverGate("rider");
+        setServerTotals(null);
         setSettlements([]);
         setLoading(false);
         return;
@@ -275,16 +288,56 @@ export default function DriverEarningsPage() {
       // Payer names come from the embedded join on settlements.payer_id:
       // settlements has two FKs to user_profiles (payer + payee), so the
       // FK name is required for PostgREST to disambiguate the embed.
-      const settlementsResult = await db
-        .from("settlements")
-        .select("*, user_profiles!settlements_payer_id_fkey(full_name)")
-        .eq("payee_id", liveUserId)
-        .order("created_at", { ascending: false });
+      // Latest 100 rows UNION every still-actionable pending/payer_sent
+      // row: history payload stops growing forever, but a payer_sent row
+      // awaiting confirm-receipt can never be pushed out of the list by
+      // newer settled rows. Totals come from the RPC below, not this list.
+      const settlementColumns =
+        "id, trip_id, payer_id, payee_id, gross_amount_egp, platform_fee_egp, net_payee_amount_egp, status, payee_confirmed_at, created_at, user_profiles!settlements_payer_id_fkey(full_name)";
+      const [latestResult, actionableResult, totalsResult] =
+        await Promise.all([
+          db
+            .from("settlements")
+            .select(settlementColumns)
+            .eq("payee_id", liveUserId)
+            .order("created_at", { ascending: false })
+            .limit(100),
+          db
+            .from("settlements")
+            .select(settlementColumns)
+            .eq("payee_id", liveUserId)
+            .in("status", ["pending", "payer_sent"])
+            .order("created_at", { ascending: false }),
+          db.rpc("get_my_earnings_totals"),
+        ]);
 
-      if (settlementsResult.error) throw settlementsResult.error;
+      if (latestResult.error) throw latestResult.error;
+      if (actionableResult.error) throw actionableResult.error;
+      // No capped-list fallback: summing the capped list would lie.
+      if (totalsResult.error) throw totalsResult.error;
 
-      const rows = (settlementsResult.data ??
-        []) as unknown as SettlementRecord[];
+      const totalsRow = (
+        Array.isArray(totalsResult.data)
+          ? totalsResult.data[0]
+          : totalsResult.data
+      ) as Record<string, unknown> | null;
+      setServerTotals({
+        settled: numericAmount(totalsRow?.settled_net),
+        feesSettled: numericAmount(totalsRow?.settled_fees),
+        waiting: numericAmount(totalsRow?.waiting_net),
+        feesWaiting: numericAmount(totalsRow?.waiting_fees),
+      });
+
+      const rowsById = new Map<string, SettlementRecord>();
+      for (const row of [
+        ...((latestResult.data ?? []) as unknown as SettlementRecord[]),
+        ...((actionableResult.data ?? []) as unknown as SettlementRecord[]),
+      ]) {
+        if (row.id) rowsById.set(row.id, row);
+      }
+      const rows = Array.from(rowsById.values()).sort((a, b) =>
+        String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")),
+      );
 
       const tripIds = Array.from(
         new Set(
@@ -380,6 +433,7 @@ export default function DriverEarningsPage() {
       console.error(caughtError);
       // Never render a previous account's settlements under a new
       // identity, and never show «no earnings» for a failed load.
+      setServerTotals(null);
       setSettlements([]);
       setError("مقدرناش نحمّل مستحقاتك. جرّب تحديث الصفحة.");
     } finally {
@@ -392,6 +446,7 @@ export default function DriverEarningsPage() {
   }, [loadPage]);
 
   const totals = useMemo(() => {
+    if (serverTotals) return serverTotals;
     return settlements.reduce(
       (result, settlement) => {
         if (settlement.status === "settled") {
@@ -408,7 +463,7 @@ export default function DriverEarningsPage() {
       },
       { settled: 0, waiting: 0, feesSettled: 0, feesWaiting: 0 },
     );
-  }, [settlements]);
+  }, [settlements, serverTotals]);
 
   async function confirmReceipt() {
     if (!selectedSettlement || !userId) return;
@@ -478,6 +533,16 @@ export default function DriverEarningsPage() {
         }
       }
 
+      setServerTotals((current) =>
+        current
+          ? {
+              settled: current.settled + selectedSettlement.amount,
+              feesSettled: current.feesSettled + selectedSettlement.fee,
+              waiting: current.waiting - selectedSettlement.amount,
+              feesWaiting: current.feesWaiting - selectedSettlement.fee,
+            }
+          : current,
+      );
       setSettlements((current) =>
         current.map((settlement) =>
           settlement.id === settlementId
