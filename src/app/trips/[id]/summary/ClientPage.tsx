@@ -646,19 +646,23 @@ export default function TripSummaryPage() {
 
   const isPayee = Boolean(currentUserId && currentUserId === payeeId);
   const isRider = Boolean(myParticipant && currentUserId) && !isPayee;
-  // Rating is participant-only by RLS (trip_ratings_insert_participant):
-  // the rater must be a participant with status in this set. Gate the
-  // widget on the same rule, otherwise guests get a dead submit button
-  // (submitRating returns silently) and non-participants get a misleading
-  // generic error when RLS rejects the insert.
+  // Rating is boarded-only by RLS (trip_ratings_insert_participant,
+  // migration 20261212073500): joining makes a rider 'confirmed'
+  // immediately, so confirmed/arrived riders could rate the creator
+  // before any ride and leave. 'boarded' (PIN-confirmed at meetup) is
+  // the proof of co-presence. Gate the widget on the same rule,
+  // otherwise guests get a dead submit button (submitRating returns
+  // silently) and not-yet-boarded riders get a misleading generic
+  // error when RLS rejects the insert.
   const canRate =
     isRider &&
-    ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
-      myParticipant?.status ?? "",
-    );
+    ["boarded", "completed"].includes(myParticipant?.status ?? "");
+  const ratingOpensAfterBoarding =
+    isRider &&
+    ["confirmed", "arrived_meetup"].includes(myParticipant?.status ?? "");
   // Paying is participant-only by RLS (settlements_insert_payer, migration
-  // 20261209203000): the payer must be a participant with status in the same
-  // set. Gate the pay section on the same rule, otherwise a rider who left
+  // 20261209203000): the payer must be a participant with status in this
+  // wider set (cash can change hands at the curb before boarding). Gate the pay section on the same rule, otherwise a rider who left
   // the trip ('cancelled' via leave_trip) — or 'no_show' / 'requested' —
   // sees «ادفع نصيبك» with a working «دفعت» button whose insert RLS always
   // rejects (WRITE_CONFLICT → futile generic retry). Same pattern as canRate
@@ -1088,6 +1092,7 @@ export default function TripSummaryPage() {
             // الـoracle ده بيشتغل بس لما oracle التقييم نجح (liveId
             // اتقرأ والجلسة حية) — على فشل الشبكة بنفضل على العامة.
             let leftTrip = false;
+            let oraclePartStatus: string | null = null;
             if (!oracleFailed) {
               try {
                 const partResult = (await db
@@ -1100,16 +1105,20 @@ export default function TripSummaryPage() {
                 leftTrip =
                   partResult.error === null &&
                   partStatus !== null &&
-                  !["confirmed", "arrived_meetup", "boarded", "completed"].includes(
-                    partStatus,
-                  );
+                  !["boarded", "completed"].includes(partStatus);
+                oraclePartStatus = partStatus;
               } catch {
                 leftTrip = false;
               }
             }
             if (leftTrip) {
               await load({ silent: true });
-              setRatingMessage("التقييم متاح للمشاركين في المشوار بس.");
+              setRatingMessage(
+                oraclePartStatus === "confirmed" ||
+                  oraclePartStatus === "arrived_meetup"
+                  ? "التقييم بيفتح بعد ما تأكّد ركوبك برقم الركوب مع الكابتن."
+                  : "التقييم متاح للمشاركين في المشوار بس.",
+              );
             } else {
               setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
             }
@@ -1587,7 +1596,9 @@ export default function TripSummaryPage() {
             </>
           ) : (
             <p className="mt-4 text-center text-sm font-bold text-slate-500">
-              التقييم متاح للمشاركين في المشوار بس.
+              {ratingOpensAfterBoarding
+                ? "التقييم بيفتح بعد ما تأكّد ركوبك برقم الركوب مع الكابتن."
+                : "التقييم متاح للمشاركين في المشوار بس."}
             </p>
           )}
         </section>
