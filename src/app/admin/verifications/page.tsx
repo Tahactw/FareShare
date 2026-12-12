@@ -1,10 +1,11 @@
 "use client";
 
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 
 type AdminProfile = Pick<UserProfile, "role_flags">;
@@ -125,7 +126,14 @@ export default function AdminVerificationsPage() {
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Sequence guard (vehicles/earnings loadSeqRef pattern): a load started
+  // for the previous admin must not commit its queue after a cross-tab
+  // identity change cleared the page.
+  const loadSeqRef = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     setPhase("loading");
     setLoadError("");
     setActionError("");
@@ -137,6 +145,7 @@ export default function AdminVerificationsPage() {
       // stored id must never stand in for the signed-in admin, because
       // review() records reviewed_by and it must match the real reviewer.
       const sessionUser = await getSessionUser();
+      if (stale()) return;
       const userId = sessionUser?.id ?? null;
 
       if (!db) {
@@ -161,6 +170,7 @@ export default function AdminVerificationsPage() {
         .eq("user_id", userId)
         .limit(1);
 
+      if (stale()) return;
       if (profileError) throw profileError;
 
       const profiles = (profileData ?? []) as unknown as AdminProfile[];
@@ -189,6 +199,7 @@ export default function AdminVerificationsPage() {
         .order("created_at", { ascending: true })
         .limit(100);
 
+      if (stale()) return;
       if (queueError) throw queueError;
 
       const queueItems = (queueData ?? []) as unknown as QueueItem[];
@@ -218,6 +229,7 @@ export default function AdminVerificationsPage() {
           }
         }
       }
+      if (stale()) return;
       const loadedVehiclesByDriver = vehiclesByDriver;
       setItems(
         queueItems.map((item) => {
@@ -235,12 +247,28 @@ export default function AdminVerificationsPage() {
       );
       setPhase("ready");
     } catch (error) {
+      if (stale()) return;
       console.error("Failed to load verification queue:", error);
       setItems([]);
       setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
       setPhase("error");
     }
   }, []);
+
+  // Cross-tab sign-out / account switch: clear the previous admin's queue
+  // immediately, then reload as the live user. review() already re-reads
+  // the live admin at action time; this closes the display leak (queue +
+  // doc links of other users staying visible after a switch).
+  useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    setItems([]);
+    setAdminId("");
+    setBusyId(null);
+    setLoadError("");
+    setActionError("");
+    setNotice("");
+    void load();
+  });
 
   useEffect(() => {
     void load();
