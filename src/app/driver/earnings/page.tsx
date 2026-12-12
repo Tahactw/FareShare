@@ -332,6 +332,7 @@ export default function DriverEarningsPage() {
           ? totalsResult.data[0]
           : totalsResult.data
       ) as Record<string, unknown> | null;
+      if (stale()) return;
       setServerTotals({
         settled: numericAmount(totalsRow?.settled_net),
         feesSettled: numericAmount(totalsRow?.settled_fees),
