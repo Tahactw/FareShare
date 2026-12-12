@@ -230,7 +230,7 @@ export default function MyTripsPage() {
           // means an upcoming joined trip can never be buried under 200
           // later joins (joining another trip requires leaving/completing
           // it first), so only old past history truncates.
-          .order("joined_at", { ascending: false })
+          .order("created_at", { ascending: false })
           .limit(200);
 
         if (participationResponse.error) throw participationResponse.error;

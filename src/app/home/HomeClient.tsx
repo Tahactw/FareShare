@@ -117,8 +117,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           )
           .eq("user_id", userId)
           .neq("status", "cancelled")
-          // trip_participants has no created_at/joined_at column; rows
-          // are sorted client-side by the trip's created_at below.
+          // Latest joins first: unordered limit(5) could return five old
+          // completed participations and miss the active joined trip
+          // (the active join is always the most recent one).
+          .order("created_at", { ascending: false })
           .limit(5),
       ]);
       if (!active) return;
