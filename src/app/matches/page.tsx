@@ -995,6 +995,10 @@ function classifyMatchesLoadError(args: {
       setOfferError('اكتب سعر المقعد بالجنيه.');
       return;
     }
+    if (price > 5000) {
+      setOfferError('سعر المقعد لازم يكون ٥٠٠٠ جنيه أو أقل.');
+      return;
+    }
 
     setOffering(true);
 
@@ -1270,6 +1274,7 @@ function classifyMatchesLoadError(args: {
                 inputMode="decimal"
                 dir="ltr"
                 min={0}
+                max={5000}
                 value={offerPrice}
                 onChange={(event) => setOfferPrice(event.target.value)}
                 placeholder="مثال: ٤٠"
