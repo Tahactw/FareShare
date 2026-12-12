@@ -1904,3 +1904,7 @@ Design: a verified student taps a destination zone on /home → joins the zone's
 - Verification: tsc exit 0; build exit 0 (23 pages). PR opened for Remy to review/merge/deploy/verify live; Dash does not merge or deploy.
 
 - PR #154 (push menu guest gate, 2d8b955) arrived during the same run: audited, tsc/build exit 0, merged 107251c (AGENT_STATE union), pushed, rebuilt, Cloudflare deployment cb5bf6ba, live / and /home/ 200 chunk-identical.
+
+### 2026-12-12 — Remy: PR #154 already merged; PR #155 MERGED + deployed
+- PR #154 (push menu guest gate) was already merged to main (107251c) before this review; verified ancestor, no action needed.
+- PR #155 (commute cross-tab invalidation, 44da947): diff audited — purely additive hook wiring in src/app/commute/new/page.tsx clearing existingIntent+error and re-resolving live user id; tsc exit 0, build exit 0 on branch head. Merged (AGENT_STATE union-resolved), deployed + live-verified (see hub report).
