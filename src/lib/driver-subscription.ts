@@ -40,6 +40,11 @@ export interface DriverSubscription {
   reviewed_at: string | null;
   starts_at: string | null;
   expires_at: string | null;
+  // Early renewal (2026-12-15): first day of the Cairo month this row
+  // pays for, server-set by the guard. A driver may hold the current
+  // month's active row plus next month's renewal row (proof pending
+  // or confirmed future-dated) at the same time.
+  coverage_month: string | null;
   created_at: string;
   // Cancellation with pro-rata refund (Taha, 2026-12-15 12:49 EET:
   // «ممكن يلغي في أي وقت... السبسكريبشن بيتحسب على الشهر واحنا ممكن
@@ -57,8 +62,67 @@ export function subscriptionIsActive(
   sub: DriverSubscription | null | undefined,
 ): boolean {
   if (!sub || sub.status !== "active") return false;
+  // A confirmed early renewal is future-dated: it must not activate
+  // the driver before its month starts.
+  if (sub.starts_at && new Date(sub.starts_at).getTime() > Date.now()) {
+    return false;
+  }
   if (!sub.expires_at) return true;
   return new Date(sub.expires_at).getTime() > Date.now();
+}
+
+/** The row covering right now, if any (readers load the latest few). */
+export function coveringSubscription(
+  rows: DriverSubscription[],
+): DriverSubscription | null {
+  return rows.find((row) => subscriptionIsActive(row)) ?? null;
+}
+
+/** Confirmed renewal whose month has not started yet. */
+export function futureActiveSubscription(
+  rows: DriverSubscription[],
+): DriverSubscription | null {
+  const now = Date.now();
+  return (
+    rows.find(
+      (row) =>
+        row.status === "active" &&
+        row.starts_at !== null &&
+        new Date(row.starts_at).getTime() > now,
+    ) ?? null
+  );
+}
+
+/** Cairo year-month key (YYYY-MM) for a timestamp or coverage date. */
+export function cairoMonthKey(value: string | Date): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}`;
+}
+
+/** True when the row pays for a month after the current Cairo month. */
+export function isFutureCoverage(
+  sub: DriverSubscription | null | undefined,
+): boolean {
+  if (!sub?.coverage_month) return false;
+  // coverage_month is a plain date (YYYY-MM-DD); compare month keys
+  // directly so timezone conversion never shifts it.
+  return sub.coverage_month.slice(0, 7) > cairoMonthKey(new Date());
+}
+
+/** Renewal proof may be submitted in the last 10 days of the month. */
+export function renewalWindowOpen(
+  sub: DriverSubscription | null | undefined,
+): boolean {
+  if (!subscriptionIsActive(sub) || !sub?.expires_at) return false;
+  return (
+    new Date(sub.expires_at).getTime() - Date.now() <= 10 * 24 * 60 * 60 * 1000
+  );
 }
 
 /** Cairo calendar date parts for a timestamp (subscription months are Cairo months). */

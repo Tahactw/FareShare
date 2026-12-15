@@ -6,9 +6,12 @@ import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import {
   DRIVER_SUBSCRIPTION,
+  coveringSubscription,
   daysRemainingInMonth,
+  futureActiveSubscription,
+  isFutureCoverage,
   refundEstimate,
-  subscriptionIsActive,
+  renewalWindowOpen,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
 
@@ -33,15 +36,25 @@ function formatMoney(value: number): string {
   return `${moneyFormatter.format(value)} جنيه`;
 }
 
+/** Arabic month label for a row's coverage month (plain date, no TZ shift). */
+function coverageMonthLabel(sub: DriverSubscription | null): string {
+  if (!sub?.coverage_month) return "الشهر الجاي";
+  const [year, month] = sub.coverage_month.split("-").map(Number);
+  if (!year || !month) return "الشهر الجاي";
+  return monthFormatter.format(new Date(Date.UTC(year, month - 1, 15)));
+}
+
 /**
  * Driver subscription panel (Taha, 2026-12-15): 200 EGP monthly, no
  * commission — the driver keeps the whole fare in cash from riders.
  * Shows status/month/dates/days remaining, proof upload when payment
- * is due, and cancel-anytime with a pro-rata refund of the remaining
- * days (server computes the real amount; this only estimates).
+ * is due, early renewal for next month in the last 10 days (separate
+ * renewal row, so rollover never blocks the driver), and
+ * cancel-anytime with a pro-rata refund of the remaining days
+ * (server computes the real amount; this only estimates).
  */
 export default function DriverSubscriptionCard({ userId }: { userId: string }) {
-  const [sub, setSub] = useState<DriverSubscription | null>(null);
+  const [rows, setRows] = useState<DriverSubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -65,12 +78,14 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       if (!stale()) setLoading(false);
       return;
     }
+    // Latest few rows: current month + next month's renewal can
+    // coexist, so a single latest row would misread the state.
     const { data, error: loadError } = await db
       .from("driver_subscriptions")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
-      .limit(1);
+      .limit(4);
     if (stale()) return;
     // A failed read must never render as «لسه ما اتفعّلش» with the pay
     // prompt: an already-active (or proof-pending) driver could pay a
@@ -79,7 +94,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       setLoadFailed(true);
     } else {
       setLoadFailed(false);
-      setSub(((data ?? []) as DriverSubscription[])[0] ?? null);
+      setRows((data ?? []) as DriverSubscription[]);
     }
     setLoading(false);
   }, [userId]);
@@ -91,7 +106,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     // stay actionable until the refetch resolves.
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
-    setSub(null);
+    setRows([]);
     setLoadFailed(false);
     setUploading(false);
     setError(null);
@@ -104,7 +119,16 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     void load();
   }, [load]);
 
-  async function handleProofSelected(event: ChangeEvent<HTMLInputElement>) {
+  /**
+   * Upload a payment proof. `target` is the existing pending/rejected
+   * row to resubmit on (in place, never a duplicate row); null opens
+   * a fresh cycle — the DB guard assigns its coverage month (current
+   * month, or next month when renewing early).
+   */
+  async function handleProofSelected(
+    event: ChangeEvent<HTMLInputElement>,
+    target: DriverSubscription | null,
+  ) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
@@ -128,19 +152,12 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       // guard forces user_id to the live session). Stop before the
       // write; the orphaned upload is left for storage cleanup.
       if (!current()) return;
-      // Resubmit on the open cycle; a finished cycle (cancelled /
-      // expired / active-past-month) opens a fresh one instead.
       let saved: DriverSubscription;
-      if (
-        sub &&
-        (sub.status === "awaiting_payment" ||
-          sub.status === "proof_submitted" ||
-          sub.status === "rejected")
-      ) {
+      if (target) {
         const { data, error: updateError } = await db
           .from("driver_subscriptions")
           .update({ proof_s3_key: objectKey })
-          .eq("id", sub.id)
+          .eq("id", target.id)
           .select("*")
           .single();
         if (updateError) throw updateError;
@@ -160,15 +177,17 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       // really is proof_submitted with this exact proof key.
       if (!current()) return;
       if (saved.status !== "proof_submitted" || saved.proof_s3_key !== objectKey) {
-        setSub(saved);
+        void load();
         setError(
           "حالة اشتراكك اتغيّرت أثناء الرفع، فالإثبات ده ما اتسجّلش للمراجعة. حدّث الصفحة وشوف حالتك الحالية قبل ما ترفع تاني.",
         );
         return;
       }
-      setSub(saved);
+      void load();
       setFeedback(
-        "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هنبلغك أول ما يتأكد.",
+        isFutureCoverage(saved)
+          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى الشهر الجاي جاهز من أوله، ومش هتقف ولا يوم.`
+          : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هنبلغك أول ما يتأكد.",
       );
     } catch {
       if (current()) {
@@ -182,8 +201,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     }
   }
 
-  async function handleCancel() {
-    if (!sub) return;
+  async function handleCancel(target: DriverSubscription) {
     const destination = refundInstapay.trim();
     if (destination.length < 5) {
       setError("اكتب رقم أو حساب إنستاباي اللي نرجّع لك عليه باقي الشهر.");
@@ -200,7 +218,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       const { data, error: updateError } = await db
         .from("driver_subscriptions")
         .update({ status: "cancel_requested", refund_instapay: destination })
-        .eq("id", sub.id)
+        .eq("id", target.id)
         .select("*")
         .single();
       if (updateError) throw updateError;
@@ -209,7 +227,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         throw new Error("cancel not recorded");
       }
       if (!current()) return;
-      setSub(updated);
+      void load();
       setCancelOpen(false);
       setFeedback(
         "اتسجّل إلغاء الاشتراك. هنرجّع لك باقي الشهر على إنستاباي اللي كتبته، وهنأكد لك هنا أول ما الفلوس تتبعت.",
@@ -247,28 +265,183 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     );
   }
 
-  const active = subscriptionIsActive(sub);
+  const current = coveringSubscription(rows);
+  const future = futureActiveSubscription(rows);
+  const pending =
+    rows.find(
+      (row) => row.status === "proof_submitted" || row.status === "awaiting_payment",
+    ) ?? null;
+  const cancels = rows.filter((row) => row.status === "cancel_requested");
+  // A rejected row only drives the UI when nothing newer supersedes it
+  // for the same coverage (pending proof / confirmed renewal win).
+  const rejected =
+    rows.find(
+      (row) =>
+        row.status === "rejected" &&
+        !pending &&
+        !(future && future.coverage_month === row.coverage_month),
+    ) ?? null;
+  const latest = rows[0] ?? null;
   const destination = DRIVER_SUBSCRIPTION.instapayDestination;
-  const estimate = active ? refundEstimate(sub) : null;
-  const daysLeft = active ? daysRemainingInMonth(sub) : null;
-  const paidMonth = sub?.expires_at
-    ? monthFormatter.format(new Date(sub.expires_at))
+  const estimate = current ? refundEstimate(current) : null;
+  const daysLeft = current ? daysRemainingInMonth(current) : null;
+  const paidMonth = current?.expires_at
+    ? monthFormatter.format(new Date(current.expires_at))
     : null;
+  // Combined refund if cancelling now: current month segment plus a
+  // confirmed future renewal in full (the guard cascades both).
+  const cancelTotal =
+    (estimate?.amountEgp ?? 0) +
+    (future ? DRIVER_SUBSCRIPTION.amountEgp : 0);
+  const cancelTarget = current ?? future;
 
-  const statusLabel = active
+  const statusLabel = current
     ? "مفعّل"
-    : sub?.status === "cancel_requested"
+    : cancels.length > 0
       ? "الإلغاء اتسجّل"
-      : sub?.status === "cancelled"
-        ? "اتلغى"
-        : sub?.status === "proof_submitted"
+      : future
+        ? "الشهر الجاي جاهز"
+        : pending
           ? "قيد المراجعة"
-          : sub?.status === "rejected"
+          : rejected
             ? "مرفوض"
-            : sub?.status === "expired" ||
-                (sub?.status === "active" && !active)
-              ? "الشهر خلص"
-              : "لسه ما اتفعّلش";
+            : latest?.status === "cancelled"
+              ? "اتلغى"
+              : latest?.status === "expired" || latest?.status === "active"
+                ? "الشهر خلص"
+                : "لسه ما اتفعّلش";
+
+  const paySection = (
+    heading: string,
+    target: DriverSubscription | null,
+    uploadLabel: string,
+  ) => (
+    <>
+      {destination ? (
+        <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+          <p className="font-extrabold">
+            ١ · {heading} {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستاباي على
+            الرقم ده
+          </p>
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
+            <span dir="ltr" className="fs-copy-num text-lg font-extrabold text-[#F2F6F7]">
+              {destination}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard
+                  ?.writeText(destination)
+                  .then(() => {
+                    setCopied(true);
+                    window.setTimeout(() => setCopied(false), 2000);
+                  })
+                  .catch(() => setCopied(false));
+              }}
+              className="tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2 text-sm font-extrabold text-white transition active:scale-[0.97]"
+            >
+              {copied ? (
+                <Check className="h-4 w-4 text-[#34D399]" strokeWidth={2.6} />
+              ) : (
+                <Copy className="h-4 w-4" strokeWidth={2.4} />
+              )}
+              {copied ? "اتنسخ!" : "انسخ الرقم"}
+            </button>
+          </div>
+          <p className="mt-3 text-[#9BAEB3]">
+            ٢ · وبعدين ارفع صورة التحويل تحت، والتفعيل بيتم بعد ما
+            الإدارة تأكد الاستلام.
+          </p>
+        </div>
+      ) : (
+        <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+          ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
+        </p>
+      )}
+      <input
+        id="driver-subscription-proof"
+        type="file"
+        accept="image/*,.pdf"
+        disabled={uploading}
+        onChange={(event) => void handleProofSelected(event, target)}
+        className="hidden"
+      />
+      <label
+        htmlFor="driver-subscription-proof"
+        className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98] ${
+          uploading ? "pointer-events-none opacity-50" : "cursor-pointer"
+        }`}
+      >
+        <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+        {uploading ? "بنرفع إثبات الدفع..." : uploadLabel}
+        <span className="flex items-center gap-1 text-[11px] font-semibold text-[#9BAEB3]">
+          <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
+          الصورة بتتشاف من الإدارة بس
+        </span>
+      </label>
+    </>
+  );
+
+  const cancelSection = cancelTarget ? (
+    cancelOpen ? (
+      <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p className="font-extrabold text-amber-900">تلغي الاشتراك دلوقتي؟</p>
+        <p className="text-sm leading-7 text-amber-900">
+          {current && estimate
+            ? `فاضل ${moneyFormatter.format(estimate.daysRemaining)} يوم من الشهر`
+            : `اشتراك شهر ${coverageMonthLabel(future)} لسه ما بدأش`}
+          {future && current
+            ? `، وشهر ${coverageMonthLabel(future)} مدفوع كمان`
+            : ""}
+          ، فهنرجّع لك{" "}
+          <span className="font-black">{formatMoney(cancelTotal)}</span>{" "}
+          على إنستاباي.
+          {pending && isFutureCoverage(pending)
+            ? " إثبات تجديد الشهر الجاي اللي لسه بيتراجع هيتقفل، والإدارة هتراجع وصول فلوسه قبل ما تقفل الاسترداد."
+            : ""}{" "}
+          بعد تأكيد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة
+          دلوقتي ومحادثتها هيكملوا عادي عشان الركاب ما يتسابوش في النص.
+        </p>
+        <label className="flex flex-col gap-2 text-sm font-bold text-amber-900">
+          رقم أو حساب إنستاباي اللي نرجّع لك عليه
+          <input
+            type="text"
+            dir="ltr"
+            value={refundInstapay}
+            onChange={(event) => setRefundInstapay(event.target.value)}
+            placeholder="01xxxxxxxxx"
+            className="min-h-[48px] rounded-xl border border-amber-300 bg-white px-4 py-3 text-left text-[#171717]"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={() => void handleCancel(cancelTarget)}
+            className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+          >
+            {cancelling ? "بنسجّل الإلغاء..." : "أكّد الإلغاء"}
+          </button>
+          <button
+            type="button"
+            disabled={cancelling}
+            onClick={() => setCancelOpen(false)}
+            className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-3 font-bold text-amber-900 transition active:scale-[0.98] disabled:opacity-50"
+          >
+            لأ، خلّي الاشتراك شغال
+          </button>
+        </div>
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setCancelOpen(true)}
+        className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-[#9BAEB3] transition active:scale-[0.98]"
+      >
+        إلغاء الاشتراك واسترداد باقي الشهر
+      </button>
+    )
+  ) : null;
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -289,15 +462,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               فيش نسبة خالص.
             </p>
           </div>
-        <span
-          className="fs-pill shrink-0 bg-[#171717] text-white"
-        >
-          {statusLabel}
-        </span>
+          <span className="fs-pill shrink-0 bg-[#171717] text-white">
+            {statusLabel}
+          </span>
         </div>
       </div>
 
-      {active ? (
+      {current ? (
         <>
           <div className="flex flex-col gap-2 rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
             {daysLeft !== null ? (
@@ -314,179 +485,155 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             ) : null}
             <p>
               اشتراك {paidMonth} شغال
-              {sub?.starts_at ? ` من ${formatDate(sub.starts_at)}` : ""}
-              {sub?.expires_at ? ` لحد ${formatDate(sub.expires_at)}` : ""}.
+              {current.starts_at ? ` من ${formatDate(current.starts_at)}` : ""}
+              {current.expires_at ? ` لحد ${formatDate(current.expires_at)}` : ""}.
             </p>
             <p>
               {daysLeft !== null
-                ? `فاضل ${moneyFormatter.format(daysLeft)} يوم في الشهر ده، والتجديد أول الشهر الجاي.`
-                : "التجديد أول الشهر الجاي."}{" "}
+                ? `فاضل ${moneyFormatter.format(daysLeft)} يوم في الشهر ده.`
+                : ""}{" "}
               نزّل رحلتك وقت ما تكون طالع من الجامعة — إنت بتظهر للطلبة
               بس لما تنزّل رحلة، مش طول الوقت.
             </p>
           </div>
 
-          {cancelOpen && estimate ? (
-            <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <p className="font-extrabold text-amber-900">
-                تلغي الاشتراك دلوقتي؟
+          {future ? (
+            <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold leading-7 text-[#16A34A]">
+              شهر {coverageMonthLabel(future)} مدفوع ومتأكد ✅ هيشتغل لوحده
+              من أول الشهر، ومش هتقف ولا يوم.
+            </p>
+          ) : pending && isFutureCoverage(pending) ? (
+            <>
+              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+                إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع.
+                أول ما يتأكد، الشهر الجاي هيبقى جاهز من أوله.
               </p>
-              <p className="text-sm leading-7 text-amber-900">
-                فاضل {moneyFormatter.format(estimate.daysRemaining)} يوم
-                من الشهر، فهنرجّع لك{" "}
-                <span className="font-black">
-                  {formatMoney(estimate.amountEgp)}
-                </span>{" "}
-                على إنستاباي. بعد تأكيد الإلغاء مش هتقدر تنزّل رحلات
-                جديدة، وأي رحلة شغالة دلوقتي ومحادثتها هيكملوا عادي عشان
-                الركاب ما يتسابوش في النص.
+              {paySection("لو الصورة مش واضحة، حوّل", pending, "ارفع صورة تحويل جديدة")}
+            </>
+          ) : rejected && isFutureCoverage(rejected) ? (
+            <>
+              <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
+                تجديد شهر {coverageMonthLabel(rejected)} ما اتقبلش
+                {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
+                ارفع صورة أوضح وهنراجعها تاني.
               </p>
-              <label className="flex flex-col gap-2 text-sm font-bold text-amber-900">
-                رقم أو حساب إنستاباي اللي نرجّع لك عليه
-                <input
-                  type="text"
-                  dir="ltr"
-                  value={refundInstapay}
-                  onChange={(event) => setRefundInstapay(event.target.value)}
-                  placeholder="01xxxxxxxxx"
-                  className="min-h-[48px] rounded-xl border border-amber-300 bg-white px-4 py-3 text-left text-[#171717]"
-                />
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={cancelling}
-                  onClick={() => void handleCancel()}
-                  className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
-                >
-                  {cancelling ? "بنسجّل الإلغاء..." : "أكّد الإلغاء"}
-                </button>
-                <button
-                  type="button"
-                  disabled={cancelling}
-                  onClick={() => setCancelOpen(false)}
-                  className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-3 font-bold text-amber-900 transition active:scale-[0.98] disabled:opacity-50"
-                >
-                  لأ، خلّي الاشتراك شغال
-                </button>
-              </div>
-            </div>
+              {paySection("حوّل تجديد الشهر الجاي", rejected, "ارفع صورة تحويل جديدة")}
+            </>
+          ) : renewalWindowOpen(current) ? (
+            <>
+              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+                الشهر قرب يخلص. جدّد للشهر الجاي دلوقتي عشان ما تقفش ولا
+                يوم أول الشهر.
+              </p>
+              {paySection("حوّل تجديد الشهر الجاي", null, "ارفع صورة تحويل التجديد")}
+            </>
           ) : (
-            <button
-              type="button"
-              onClick={() => setCancelOpen(true)}
-              className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-[#9BAEB3] transition active:scale-[0.98]"
-            >
-              إلغاء الاشتراك واسترداد باقي الشهر
-            </button>
+            <p className="text-sm leading-7 text-[#9BAEB3]">
+              التجديد للشهر الجاي بيفتح في آخر ١٠ أيام من الشهر، وهنفكّرك
+              هنا قبل ما الشهر يخلص.
+            </p>
           )}
+
+          {cancelSection}
         </>
-      ) : sub?.status === "cancel_requested" ? (
-        <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
-          الإلغاء اتسجّل
-          {sub.cancel_requested_at
-            ? ` يوم ${formatDate(sub.cancel_requested_at)}`
-            : ""}
-          . هنرجّع لك{" "}
-          <span className="font-black text-[#FFB03A]">
-            {formatMoney(Number(sub.refund_amount_egp ?? 0))}
-          </span>{" "}
-          عن {moneyFormatter.format(Number(sub.refund_days_remaining ?? 0))}{" "}
-          يوم باقيين، على إنستاباي{" "}
-          <span dir="ltr" className="font-bold">
-            {sub.refund_instapay}
-          </span>
-          . أول ما الفلوس تتبعت هنأكد لك هنا. أي رحلة شغالة ومحادثتها
-          هيكملوا عادي، بس مش هتقدر تنزّل رحلات جديدة.
-        </p>
+      ) : cancels.length > 0 ? (
+        <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+          <p>
+            الإلغاء اتسجّل. هنرجّع لك{" "}
+            <span className="font-black text-[#FFB03A]">
+              {formatMoney(
+                cancels.reduce(
+                  (sum, row) => sum + Number(row.refund_amount_egp ?? 0),
+                  0,
+                ),
+              )}
+            </span>{" "}
+            على إنستاباي{" "}
+            <span dir="ltr" className="font-bold">
+              {cancels[0].refund_instapay}
+            </span>
+            . أول ما الفلوس تتبعت هنأكد لك هنا.
+          </p>
+          {cancels.some(
+            (row) => Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key,
+          ) ? (
+            <p className="mt-2">
+              وإثبات تجديد الشهر الجاي اللي كان بيتراجع اتقفل مع الإلغاء —
+              الإدارة هتراجع وصول فلوسه، ولو وصلت هترجع لك مع الاسترداد.
+            </p>
+          ) : null}
+          <p className="mt-2">
+            أي رحلة شغالة ومحادثتها هيكملوا عادي، بس مش هتقدر تنزّل رحلات
+            جديدة. لو حبيت ترجع، الاشتراك من جديد بيفتح بعد ما الاسترداد
+            يخلص.
+          </p>
+        </div>
+      ) : future ? (
+        <>
+          <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold leading-7 text-[#16A34A]">
+            اشتراك شهر {coverageMonthLabel(future)} مدفوع ومتأكد ✅ هيبدأ
+            يوم {formatDate(future.starts_at)} وهيشتغل لوحده من أول الشهر.
+          </p>
+          {pending && !isFutureCoverage(pending) ? (
+            <>
+              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+                إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد هتقدر
+                تنزّل رحلات على طول.
+              </p>
+              {paySection("لو الصورة مش واضحة، حوّل", pending, "ارفع صورة تحويل جديدة")}
+            </>
+          ) : rejected && !isFutureCoverage(rejected) ? (
+            <>
+              <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
+                إثبات دفع الشهر الحالي ما اتقبلش
+                {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}
+              </p>
+              {paySection("حوّل اشتراك الشهر الحالي", rejected, "ارفع صورة تحويل جديدة")}
+            </>
+          ) : (
+            <>
+              <p className="text-sm leading-7 text-[#9BAEB3]">
+                الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما
+                يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي واشتغل على
+                طول.
+              </p>
+              {paySection("حوّل اشتراك الشهر الحالي", null, "ارفع صورة تحويل إنستاباي")}
+            </>
+          )}
+          {cancelSection}
+        </>
       ) : (
         <>
-          {sub?.status === "cancelled" ? (
+          {latest?.status === "cancelled" ? (
             <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
               اشتراكك اتلغى
-              {sub.refund_sent_at
-                ? ` وباقي الشهر (${formatMoney(Number(sub.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(sub.refund_sent_at)}`
+              {latest.refund_sent_at
+                ? ` وباقي الشهر (${formatMoney(Number(latest.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(latest.refund_sent_at)}`
                 : ""}
               . لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع صورة
               التحويل هنا.
             </p>
           ) : null}
-          {sub?.status === "rejected" && sub.rejection_reason ? (
+          {rejected && rejected.rejection_reason ? (
             <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold text-[#F87171]">
-              سبب الرفض: {sub.rejection_reason}
+              سبب الرفض: {rejected.rejection_reason}
             </p>
           ) : null}
-          {sub?.status === "proof_submitted" ? (
-            <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
-              إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
-              وقت — أول ما يتأكد هتقدر تنزّل رحلات.
-            </p>
-          ) : destination ? (
-            <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
-              <p className="font-extrabold">
-                ١ · حوّل {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستاباي على
-                الرقم ده
+          {pending ? (
+            <>
+              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+                إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
+                وقت — أول ما يتأكد هتقدر تنزّل رحلات.
               </p>
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
-                <span dir="ltr" className="fs-copy-num text-lg font-extrabold text-[#F2F6F7]">
-                  {destination}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void navigator.clipboard
-                      ?.writeText(destination)
-                      .then(() => {
-                        setCopied(true);
-                        window.setTimeout(() => setCopied(false), 2000);
-                      })
-                      .catch(() => setCopied(false));
-                  }}
-                  className="tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2 text-sm font-extrabold text-white transition active:scale-[0.97]"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-[#34D399]" strokeWidth={2.6} />
-                  ) : (
-                    <Copy className="h-4 w-4" strokeWidth={2.4} />
-                  )}
-                  {copied ? "اتنسخ!" : "انسخ الرقم"}
-                </button>
-              </div>
-              <p className="mt-3 text-[#9BAEB3]">
-                ٢ · وبعدين ارفع صورة التحويل تحت، والتفعيل بيتم بعد ما
-                الإدارة تأكد الاستلام.
-              </p>
-            </div>
+              {paySection("لو الصورة مش واضحة، حوّل", pending, "ارفع صورة تحويل جديدة")}
+            </>
           ) : (
-            <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
-              ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
-            </p>
+            paySection(
+              "حوّل اشتراك الشهر",
+              rejected,
+              rejected ? "ارفع صورة تحويل جديدة" : "ارفع صورة تحويل إنستاباي",
+            )
           )}
-          <input
-            id="driver-subscription-proof"
-            type="file"
-            accept="image/*,.pdf"
-            disabled={uploading}
-            onChange={(event) => void handleProofSelected(event)}
-            className="hidden"
-          />
-          <label
-            htmlFor="driver-subscription-proof"
-            className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98] ${
-              uploading ? "pointer-events-none opacity-50" : "cursor-pointer"
-            }`}
-          >
-            <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-            {uploading
-              ? "بنرفع إثبات الدفع..."
-              : sub?.status === "proof_submitted"
-                ? "ارفع صورة تحويل جديدة"
-                : "ارفع صورة تحويل إنستاباي"}
-            <span className="flex items-center gap-1 text-[11px] font-semibold text-[#9BAEB3]">
-              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-              الصورة بتتشاف من الإدارة بس
-            </span>
-          </label>
         </>
       )}
 

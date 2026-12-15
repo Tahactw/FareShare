@@ -7,6 +7,7 @@ import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
 import {
+  coveringSubscription,
   subscriptionIsActive,
   type DriverSubscription,
 } from '@/lib/driver-subscription';
@@ -456,7 +457,7 @@ export default function NewCommutePage() {
             .select('*')
             .eq('user_id', userId)
             .order('created_at', { ascending: false })
-            .limit(1),
+            .limit(4),
         ]);
         if (!active) return;
         if (vehicleRes.error || subRes.error) throw vehicleRes.error ?? subRes.error;
@@ -468,8 +469,19 @@ export default function NewCommutePage() {
             Math.max(1, Math.min(prev, car.max_passenger_seats || 1)),
           );
         }
+        // Early renewal: the latest row may be next month's renewal
+        // proof while the current month is still active — the gate
+        // must read the row covering now, not the newest row.
+        const subRows = (subRes.data ?? []) as unknown as DriverSubscription[];
         setDriverSub(
-          ((subRes.data ?? [])[0] as unknown as DriverSubscription) ?? null,
+          coveringSubscription(subRows) ??
+            subRows.find(
+              (row) =>
+                row.status === 'proof_submitted' ||
+                row.status === 'awaiting_payment',
+            ) ??
+            subRows[0] ??
+            null,
         );
       } catch {
         if (active) setDriverGateError(true);
