@@ -284,6 +284,20 @@ export default function TripLobbyPage() {
   // load started for the previous account must not repopulate the
   // cleared lobby when it resolves.
   const identityEpochRef = useRef(0);
+  // Cross-action locks (Gemini-scoped): join/leave/save-meetup/send
+  // each disabled only themselves with state busy flags (stale within
+  // the same tick), so double-tap duplicated messages/RPCs and a
+  // creator's meetup save could land after his leave/admin transfer
+  // (RLS checks creator_id, unchanged by leaving), while a rider's
+  // send raced his leave. One synchronous owner-token lock serializes
+  // those four; block toggle gets its own lock (independent of chat),
+  // and the meetup picker load gets a loading ref + generation guard
+  // so a load resolving after save-close/leave cannot reopen it.
+  // Invalidation drops all three.
+  const actionLockRef = useRef<symbol | null>(null);
+  const blockLockRef = useRef<symbol | null>(null);
+  const pickerLoadRef = useRef<symbol | null>(null);
+  const pickerGenRef = useRef(0);
   const refetchAfterInFlightRef = useRef(false);
   const [identityReloadKey, setIdentityReloadKey] = useState(0);
   const mountedRef = useRef(true);
@@ -348,6 +362,9 @@ export default function TripLobbyPage() {
       return;
     }
 
+    if (blockLockRef.current) return;
+    const token = Symbol();
+    blockLockRef.current = token;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setBlockPendingId(targetUserId);
@@ -452,6 +469,7 @@ export default function TripLobbyPage() {
         }
       }
     } finally {
+      if (blockLockRef.current === token) blockLockRef.current = null;
       if (!stale()) setBlockPendingId(null);
     }
   }
@@ -662,6 +680,10 @@ export default function TripLobbyPage() {
   // poll keeps running but its pre-change results are epoch-discarded.
   useAuthIdentityInvalidation(() => {
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
+    blockLockRef.current = null;
+    pickerLoadRef.current = null;
+    pickerGenRef.current += 1;
     tripLoadedRef.current = false;
     setCurrentUserId('');
     setBlockedIds(new Set());
@@ -705,6 +727,9 @@ export default function TripLobbyPage() {
 
   async function handleJoinTrip() {
     if (!db || joining || !routeId) return;
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setJoining(true);
@@ -763,15 +788,21 @@ export default function TripLobbyPage() {
         await fetchLobby(false);
       }
     } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
       if (!stale()) setJoining(false);
     }
   }
 
   async function openMeetupPicker() {
-    if (!db || !trip) return;
+    if (!db || !trip || pickerLoadRef.current) return;
+    const token = Symbol();
+    pickerLoadRef.current = token;
+    const gen = pickerGenRef.current;
     const epoch = identityEpochRef.current;
-    const stale = () => epoch !== identityEpochRef.current;
+    const stale = () =>
+      epoch !== identityEpochRef.current || gen !== pickerGenRef.current;
     setMeetupMsg(null);
+    try {
     const campusId = asText(asRecord(trip).campus_id);
     const { data, error } = await db
       .from('campus_meetup_points')
@@ -791,6 +822,9 @@ export default function TripLobbyPage() {
       ),
     );
     setMeetupPickerOpen(true);
+    } finally {
+      if (pickerLoadRef.current === token) pickerLoadRef.current = null;
+    }
   }
 
 type LobbyLoadErrorOutcome =
@@ -954,6 +988,9 @@ function classifySendMessageWriteConflict(args: {
 
   async function saveMeetupPoint(pointId: string) {
     if (!db || meetupSaving || !routeId) return;
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setMeetupSaving(true);
@@ -1013,12 +1050,14 @@ function classifySendMessageWriteConflict(args: {
         throw new Error('no row updated');
       }
       if (stale()) return;
+      pickerGenRef.current += 1;
       setMeetupPickerOpen(false);
       setMeetupMsg('نقطة التجمع اتحدّثت — الكل هيشوف التغيير هنا.');
       await fetchLobby(false);
     } catch {
       if (!stale()) setMeetupMsg('معرفناش نغيّر نقطة التجمع. جرّب تاني.');
     } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
       if (!stale()) setMeetupSaving(false);
     }
   }
@@ -1043,6 +1082,9 @@ function classifySendMessageWriteConflict(args: {
       return;
     }
 
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setSending(true);
@@ -1145,6 +1187,7 @@ function classifySendMessageWriteConflict(args: {
         setChatError('الرسالة ماتبعتتش. جرّب تاني.');
       }
     } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
       if (!stale()) setSending(false);
     }
   }
@@ -1154,6 +1197,10 @@ function classifySendMessageWriteConflict(args: {
   // trip is still matching and re-opens the rider's intent for matching.
   async function leaveTrip() {
     if (!trip || leavePending || !db) return;
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    pickerGenRef.current += 1;
 
     const tripRow = asRecord(trip);
     const currentTripId = asText(tripRow.id) || routeId;
@@ -1195,6 +1242,7 @@ setLeaveError(
       );
       setLeaveArmed(false);
     } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
       if (!stale()) setLeavePending(false);
     }
   }
