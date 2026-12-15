@@ -148,6 +148,14 @@ export default function AdminVerificationsPage() {
   // for the previous admin must not commit its queue after a cross-tab
   // identity change cleared the page.
   const loadSeqRef = useRef(0);
+  // Handler epoch (profile #191 / lobby #206 pattern): invalidation
+  // clears the queue, but an in-flight review()/view-document from the
+  // previous admin would otherwise keep executing under the new live
+  // session (reviewed_by misattributed to the old admin, flips run as
+  // the new identity) and graft its notice/error/busy-clear onto the
+  // new admin's page. Handlers capture the epoch and abort before each
+  // write / guard every post-await setState when it changes.
+  const identityEpochRef = useRef(0);
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -279,6 +287,7 @@ export default function AdminVerificationsPage() {
   // doc links of other users staying visible after a switch).
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
     // Phase must leave "ready" synchronously: AdminDriverSubscriptions
     // renders only in that phase and holds its own rows (driver names,
     // refund InstaPay numbers, decision buttons). Clearing items alone
@@ -305,6 +314,8 @@ export default function AdminVerificationsPage() {
     decision: Decision,
     reasonOverride?: string,
   ) {
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     let rejectionReason: string | null = null;
 
     if (decision === "rejected") {
@@ -338,6 +349,7 @@ export default function AdminVerificationsPage() {
       // reviewed_by must be the live reviewer, not mount-time identity:
       // an account switch to another admin would misattribute the review.
       const liveAdmin = await getSessionUser();
+      if (stale()) return;
       if (!liveAdmin || liveAdmin.id !== adminId) {
         setAdminId("");
         setItems([]);
@@ -370,6 +382,7 @@ export default function AdminVerificationsPage() {
           .eq("status", "approved")
           .limit(1);
 
+        if (stale()) return;
         if (otherError) throw otherError;
         shouldVerifyDriver = Array.isArray(otherData) && otherData.length > 0;
       }
@@ -400,6 +413,7 @@ export default function AdminVerificationsPage() {
             )
             .eq("driver_id", item.user_id)
             .maybeSingle();
+        if (stale()) return;
         if (currentVehicleError) {
           setActionError(
             "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة.",
@@ -429,6 +443,7 @@ export default function AdminVerificationsPage() {
         }
       }
 
+      if (stale()) return;
       const { data: reviewedRows, error: reviewError } = await db
         .from("verification_submissions")
         .update({
@@ -442,6 +457,11 @@ export default function AdminVerificationsPage() {
         .eq("status", "pending")
         .select("id");
 
+      // Switch landed during the decision write: the recorded decision
+      // stands (DB reconcile trigger flips atomically; the 0-row oracle
+      // heals on retry), but never run the follow-up flips or graft
+      // feedback under the new identity.
+      if (stale()) return;
       if (reviewError) throw reviewError;
 
       // Round 18: verify a row actually changed — without .select() a
@@ -465,6 +485,7 @@ export default function AdminVerificationsPage() {
           !oracleError && Array.isArray(oracleRows) && oracleRows.length > 0
             ? (oracleRows[0] as unknown as Pick<QueueItem, "id" | "status">)
             : null;
+        if (stale()) return;
         if (!oracleError && !oracle) {
           setAdminId("");
           setNotice("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
@@ -501,6 +522,7 @@ export default function AdminVerificationsPage() {
         }
       }
 
+      if (stale()) return;
       if (effectiveDecision === "approved" && item.submission_type === "student_id") {
         const { data: studentRows, error: studentError } = await db
           .from("user_profiles")
@@ -508,6 +530,7 @@ export default function AdminVerificationsPage() {
           .eq("user_id", item.user_id)
           .select("user_id");
 
+        if (stale()) return;
         if (studentError) throw studentError;
         // Same 0-row trap as review() above (R18): a bare update returns no
         // error when it matches 0 rows, so without .select() a missing
@@ -528,22 +551,26 @@ export default function AdminVerificationsPage() {
         effectiveDecision === "approved" &&
         item.submission_type === "vehicle_registration"
       ) {
+        if (stale()) return;
         const { error: vehicleError } = await db
           .from("vehicles")
           .update({ verification_status: "verified" })
           .eq("driver_id", item.user_id)
           .select("id");
 
+        if (stale()) return;
         if (vehicleError) throw vehicleError;
       }
 
       if (effectiveDecision === "approved" && shouldVerifyDriver) {
+        if (stale()) return;
         const { data: driverRows, error: driverError } = await db
           .from("user_profiles")
           .update({ driver_status: "verified" })
           .eq("user_id", item.user_id)
           .select("user_id");
 
+        if (stale()) return;
         if (driverError) throw driverError;
         if (!driverRows || driverRows.length === 0) {
           throw new Error("driver_status update matched 0 rows");
@@ -557,12 +584,14 @@ export default function AdminVerificationsPage() {
       // path exists. Only pending_review rows flip, so a verified driver
       // whose re-uploaded doc is rejected keeps "verified".
       if (effectiveDecision === "rejected" && item.submission_type === "student_id") {
+        if (stale()) return;
         const { data: rejectRows, error: rejectError } = await db
           .from("user_profiles")
           .update({ student_status: "rejected" })
           .eq("user_id", item.user_id)
           .eq("student_status", "pending_review")
           .select("user_id");
+        if (stale()) return;
         if (rejectError) throw rejectError;
         if (!rejectRows || rejectRows.length === 0) {
           console.warn(
@@ -576,12 +605,14 @@ export default function AdminVerificationsPage() {
         (item.submission_type === "driver_license" ||
           item.submission_type === "vehicle_registration")
       ) {
+        if (stale()) return;
         const { data: rejectRows, error: rejectError } = await db
           .from("user_profiles")
           .update({ driver_status: "rejected" })
           .eq("user_id", item.user_id)
           .eq("driver_status", "pending_review")
           .select("user_id");
+        if (stale()) return;
         if (rejectError) throw rejectError;
         if (!rejectRows || rejectRows.length === 0) {
           console.warn(
@@ -602,6 +633,7 @@ export default function AdminVerificationsPage() {
         effectiveDecision === "rejected" &&
         item.submission_type === "vehicle_registration"
       ) {
+        if (stale()) return;
         const { error: vehicleError } = await db
           .from("vehicles")
           .update({ verification_status: "rejected" })
@@ -609,9 +641,11 @@ export default function AdminVerificationsPage() {
           .eq("verification_status", "pending")
           .select("id");
 
+        if (stale()) return;
         if (vehicleError) throw vehicleError;
       }
 
+      if (stale()) return;
       setItems((current) => current.filter((row) => row.id !== item.id));
       setNotice(
         alreadyReviewed
@@ -635,12 +669,13 @@ export default function AdminVerificationsPage() {
             : "تم رفض الطلب وتسجيل سبب الرفض.",
       );
     } catch (error) {
+      if (stale()) return;
       console.error("Failed to review verification:", error);
       setActionError(
         "المراجعة ما اتكملتش. حدّث الصفحة واتأكد من حالة الطلب قبل ما تجرّب تاني.",
       );
     } finally {
-      setBusyId(null);
+      if (!stale()) setBusyId(null);
     }
   }
 
@@ -838,6 +873,9 @@ export default function AdminVerificationsPage() {
                             <button
                               type="button"
                               onClick={async () => {
+                                const epoch = identityEpochRef.current;
+                                const stale = () =>
+                                  epoch !== identityEpochRef.current;
                                 // Open synchronously: window.open after an
                                 // await is popup-blocked (Safari) silently.
                                 const win = window.open("", "_blank");
@@ -848,10 +886,17 @@ export default function AdminVerificationsPage() {
                                   const url = await getVerificationDownloadUrl(
                                     item.s3_object_key as string,
                                   );
+                                  // Identity changed while fetching: never
+                                  // open the previous admin's document.
+                                  if (stale()) {
+                                    win?.close();
+                                    return;
+                                  }
                                   if (win) win.location.href = url;
                                   else setActionError("المتصفح منع فتح المستند في تاب جديدة. اسمح بالنوافذ المنبثقة للموقع ده وحاول تاني.");
                                 } catch (caughtError: unknown) {
                                   win?.close();
+                                  if (stale()) return;
                                   const message = caughtError instanceof Error ? caughtError.message : "";
                                   if (/download_url_failed:(401|403)/.test(message)) {
                                     setAdminId("");
