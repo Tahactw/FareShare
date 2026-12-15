@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, useCallback, useEffect, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { getDb } from "@/lib/backend";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
@@ -51,11 +51,14 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   const [refundInstapay, setRefundInstapay] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [copied, setCopied] = useState(false);
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     const db = getDb();
     if (!db) {
-      setLoading(false);
+      if (!stale()) setLoading(false);
       return;
     }
     const { data, error: loadError } = await db
@@ -64,6 +67,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(1);
+    if (stale()) return;
     // A failed read must never render as «لسه ما اتفعّلش» with the pay
     // prompt: an already-active (or proof-pending) driver could pay a
     // second time. Unknown state gets an honest error + retry instead.
@@ -77,6 +81,19 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   }, [userId]);
 
   useEffect(() => {
+    // Identity changed (cross-tab account switch re-renders this card
+    // with the new userId): the previous driver's subscription, refund
+    // InstaPay and cancel/proof actions must clear synchronously, not
+    // stay actionable until the refetch resolves.
+    loadSeqRef.current += 1;
+    setSub(null);
+    setLoadFailed(false);
+    setError(null);
+    setFeedback(null);
+    setCancelOpen(false);
+    setRefundInstapay("");
+    setCopied(false);
+    setLoading(true);
     void load();
   }, [load]);
 

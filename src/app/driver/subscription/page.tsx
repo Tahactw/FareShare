@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 /**
  * «الاشتراك» — the driver's subscription page (Taha, 2026-12-15:
@@ -17,38 +18,52 @@ export default function DriverSubscriptionPage() {
   const [driverStatus, setDriverStatus] = useState<string | null>(null);
   const [statusLoadFailed, setStatusLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const loadSeqRef = useRef(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const id = await getLiveSessionUserId();
-      if (cancelled) return;
-      setUserId(id);
-      const db = getDb();
-      if (id && db) {
-        const { data, error } = await db
-          .from("user_profiles")
-          .select("driver_status")
-          .eq("user_id", id)
-          .maybeSingle();
-        if (!cancelled) {
-          // A failed read is not «not verified»: showing the signup gate
-          // to an already-verified driver hides their subscription.
-          if (error) {
-            setStatusLoadFailed(true);
-          } else {
-            setDriverStatus(
-              (data as { driver_status?: string } | null)?.driver_status ?? "",
-            );
-          }
+  const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
+    const id = await getLiveSessionUserId();
+    if (stale()) return;
+    setUserId(id);
+    const db = getDb();
+    if (id && db) {
+      const { data, error } = await db
+        .from("user_profiles")
+        .select("driver_status")
+        .eq("user_id", id)
+        .maybeSingle();
+      if (!stale()) {
+        // A failed read is not «not verified»: showing the signup gate
+        // to an already-verified driver hides their subscription.
+        if (error) {
+          setStatusLoadFailed(true);
+        } else {
+          setDriverStatus(
+            (data as { driver_status?: string } | null)?.driver_status ?? "",
+          );
         }
       }
-      if (!cancelled) setLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
+    }
+    if (!stale()) setLoading(false);
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Cross-tab sign-out / account switch: clear the previous driver's
+  // identity + status immediately (their subscription card, refund
+  // InstaPay and cancel/proof actions must not stay on screen), then
+  // reload as the live user (vehicles/admin pattern).
+  useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    setUserId(null);
+    setDriverStatus(null);
+    setStatusLoadFailed(false);
+    setLoading(true);
+    void load();
+  });
 
   return (
     <main dir="rtl" lang="ar" className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]">
