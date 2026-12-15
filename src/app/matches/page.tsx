@@ -4,11 +4,16 @@ import { motion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, Check, Compass, Radar, Users } from 'lucide-react';
+import { Car, Check, Clock3, Compass, Radar, Users, Wallet } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import {
+  coveringSubscription,
+  subscriptionIsActive,
+  type DriverSubscription,
+} from '@/lib/driver-subscription';
 
 type TripMode = 'driver_carpool' | 'rider_split';
 
@@ -216,6 +221,11 @@ function MatchesContent() {
   // single verified car — there is no vehicle picker.
   const [offerVehicle, setOfferVehicle] = useState<OfferVehicle | null>(null);
   const [offerVehicleError, setOfferVehicleError] = useState(false);
+  // Subscription gate (mirrors /commute/new): the offer form only opens
+  // with an active monthly subscription — an unsubscribed driver used to
+  // fill seats/price and hit the DB guard's generic rejection.
+  const [offerSub, setOfferSub] = useState<DriverSubscription | null>(null);
+  const [offerSubError, setOfferSubError] = useState(false);
   const [offerVehicleReload, setOfferVehicleReload] = useState(0);
   const [offerLoading, setOfferLoading] = useState(false);
   const [offerSeats, setOfferSeats] = useState('3');
@@ -440,6 +450,8 @@ function MatchesContent() {
     setStartingLobby(false);
     setOfferVehicle(null);
     setOfferVehicleError(false);
+    setOfferSub(null);
+    setOfferSubError(false);
     setOfferLoading(false);
     setOfferSeats('3');
     setOfferPrice('');
@@ -477,7 +489,8 @@ function MatchesContent() {
     loadMatches,
   ]);
 
-  // Load the driver's verified vehicles when this is a driver offer intent.
+  // Load the driver's verified car + subscription state when this is a
+  // driver offer intent (same gate reader as /commute/new).
   useEffect(() => {
     let active = true;
 
@@ -490,6 +503,8 @@ function MatchesContent() {
         if (active) {
           setOfferVehicle(null);
           setOfferVehicleError(false);
+          setOfferSub(null);
+          setOfferSubError(false);
           setOfferLoading(false);
         }
         return;
@@ -499,42 +514,74 @@ function MatchesContent() {
       if (!db) {
         if (active) {
           setOfferVehicleError(false);
+          setOfferSubError(false);
           setOfferLoading(false);
         }
         return;
       }
 
-      // Never show another driver's car while this driver's loads.
+      // Never show another driver's car/subscription while this driver's loads.
       setOfferVehicle((prev) =>
         prev && prev.driver_id !== intent.user_id ? null : prev,
       );
+      setOfferSub((prev) =>
+        prev && prev.user_id !== intent.user_id ? null : prev,
+      );
       setOfferLoading(true);
       setOfferVehicleError(false);
+      setOfferSubError(false);
       try {
-        const { data, error: vehiclesError } = await db
-          .from('vehicles')
-          .select(
-            'id,driver_id,make,model,model_year,color,plate_number,max_passenger_seats',
-          )
-          .eq('driver_id', intent.user_id)
-          .eq('verification_status', 'verified')
-          .order('created_at', { ascending: false })
-          .limit(1);
+        const [vehicleRes, subRes] = await Promise.all([
+          db
+            .from('vehicles')
+            .select(
+              'id,driver_id,make,model,model_year,color,plate_number,max_passenger_seats',
+            )
+            .eq('driver_id', intent.user_id)
+            .eq('verification_status', 'verified')
+            .order('created_at', { ascending: false })
+            .limit(1),
+          db
+            .from('driver_subscriptions')
+            .select('*')
+            .eq('user_id', intent.user_id)
+            .order('created_at', { ascending: false })
+            .limit(4),
+        ]);
 
         if (!active) return;
-        if (vehiclesError) throw vehiclesError;
+        if (vehicleRes.error || subRes.error) {
+          throw vehicleRes.error ?? subRes.error;
+        }
 
-        const car = ((data ?? [])[0] as unknown as OfferVehicle) ?? null;
+        const car =
+          ((vehicleRes.data ?? [])[0] as unknown as OfferVehicle) ?? null;
         setOfferVehicle(car);
         if (car) {
           setOfferSeats(
             String(Math.max(1, Math.min(3, car.max_passenger_seats))),
           );
         }
+        // Early renewal: the latest row may be next month's renewal
+        // proof while the current month is still active — the gate
+        // must read the row covering now, not the newest row.
+        const subRows = (subRes.data ?? []) as unknown as DriverSubscription[];
+        setOfferSub(
+          coveringSubscription(subRows) ??
+            subRows.find(
+              (row) =>
+                row.status === 'proof_submitted' ||
+                row.status === 'awaiting_payment',
+            ) ??
+            subRows[0] ??
+            null,
+        );
       } catch {
         if (active) {
           setOfferVehicle(null);
           setOfferVehicleError(true);
+          setOfferSub(null);
+          setOfferSubError(true);
         }
       } finally {
         if (active) setOfferLoading(false);
@@ -1042,6 +1089,16 @@ function classifyMatchesLoadError(args: {
       return;
     }
 
+    // Subscription gate at submit too (the form only renders unlocked,
+    // but the month can roll over while the tab sits open). The DB
+    // guard stays the backstop — see the catch mapping below.
+    if (!subscriptionIsActive(offerSub)) {
+      setOfferError(
+        'اشتراكك الشهري مش شغال أو خلص. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين اعرض رحلتك.',
+      );
+      return;
+    }
+
     const seats = Number(offerSeats);
     if (
       !Number.isFinite(seats) ||
@@ -1199,7 +1256,19 @@ function classifyMatchesLoadError(args: {
       const caughtMessage = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
-      if (/already have an active trip/i.test(caughtMessage)) {
+      if (/driver_subscription_required/i.test(caughtMessage)) {
+        // DB backstop fired (e.g. subscription expired between load and
+        // submit): flip to the gate state and name the real cause
+        // instead of the old generic retry message.
+        setOfferSub(null);
+        setOfferError(
+          'اشتراكك الشهري مش شغال أو خلص. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين اعرض رحلتك.',
+        );
+      } else if (/verified_vehicle_required/i.test(caughtMessage)) {
+        setOfferError(
+          'عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تعرض رحلات بيها.',
+        );
+      } else if (/already have an active trip/i.test(caughtMessage)) {
         setOfferError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين اعرض واحدة جديدة.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
         setOfferError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
@@ -1276,28 +1345,58 @@ function classifyMatchesLoadError(args: {
     role === 'driver_verified';
 
   const selectedOfferVehicle = offerVehicle;
+  const offerSubActive = subscriptionIsActive(offerSub);
+  const offerProofPending = offerSub?.status === 'proof_submitted';
+
+  // Shown above the subscription gate too (Gemini 3.1 Pro spec,
+  // 2026-12-15): the verified car proves the driver is ready — the
+  // subscription is the final unlock, not an administrative wall.
+  const offerCarCard = offerVehicle ? (
+    <p className="rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3.5 text-[15px] font-bold">
+      {selectedOfferVehicle?.make} {selectedOfferVehicle?.model}
+      <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
+        عربيتك الوحيدة • {selectedOfferVehicle?.plate_number} • موثّقة
+      </span>
+    </p>
+  ) : null;
 
   const driverOffer = showDriverOffer ? (
     <section className="rounded-2xl border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] p-4 text-start shadow-sm">
       <span className="fs-eyebrow">رحلة سائق موثّق</span>
       <h2 className="mt-3 text-[22px] font-bold leading-snug">اعرض رحلتك كسائق</h2>
-      <p className="mt-2 text-sm font-semibold leading-7 text-[#9BAEB3]">
-        اعرض الكراسي الفاضية في عربيتك على خطك. سعر الكرسي اللي هتكتبه هو
-        اللي كل راكب هيدفعه كاش لما توصّله — وكله ليك، من غير نسبة.
-      </p>
+      {/* Intro pitch only in the unlocked form state — in the gated
+          state the gate body carries the same value line, so showing
+          both would repeat it twice in one card (Gemini spec). */}
+      {offerSubActive && offerVehicle && !offerLoading ? (
+        <p className="mt-2 text-sm font-semibold leading-7 text-[#9BAEB3]">
+          اعرض الكراسي الفاضية في عربيتك على خطك. سعر الكرسي اللي هتكتبه هو
+          اللي كل راكب هيدفعه كاش لما توصّله — وكله ليك، من غير نسبة.
+        </p>
+      ) : null}
 
       {offerLoading ? (
-        <p className="mt-4 font-bold text-[#9BAEB3]">بنجهّز عربيتك…</p>
-      ) : offerVehicleError ? (
+        <div
+          className="mt-4 space-y-3"
+          aria-live="polite"
+          aria-label="بنجهّز عربيتك واشتراكك"
+        >
+          <p className="font-bold text-[#9BAEB3]">بنجهّز عربيتك واشتراكك…</p>
+          <div className="fs-skeleton h-[68px] w-full" />
+          <div className="fs-skeleton h-[52px] w-full" />
+        </div>
+      ) : offerVehicleError || offerSubError ? (
         <div
           role="alert"
           className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-800"
         >
-          <p>معرفناش نحمّل عربيتك دلوقتي. ممكن يكون النت وقع، جرّب تاني.</p>
+          <p>معرفناش نحمّل بيانات عربيتك واشتراكك دلوقتي.</p>
           <button
             type="button"
-            onClick={() => setOfferVehicleReload((reload) => reload + 1)}
-            className="mt-3 inline-flex rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+            onClick={() => {
+              setOfferError(null);
+              setOfferVehicleReload((reload) => reload + 1);
+            }}
+            className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
           >
             حاول تاني
           </button>
@@ -1310,19 +1409,82 @@ function classifyMatchesLoadError(args: {
           </p>
           <Link
             href="/driver/vehicles"
-            className="mt-3 inline-flex rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+            className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
           >
-            سجّل كسائق
+            سجّل عربيتك
           </Link>
+        </div>
+      ) : !offerSubActive ? (
+        <div className="mt-4 space-y-3">
+          {offerCarCard}
+          {offerError && (
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+            >
+              {offerError}
+            </p>
+          )}
+          {/* Subscription gate replaces the form entirely (Gemini spec):
+              a disabled/blurred form would push the match results
+              below the fold. Elevated surface token, not orange-on-
+              orange, so it stays crisp in dark + light. */}
+          <div
+            aria-live="polite"
+            className="rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 shadow-sm"
+          >
+            <div className="flex items-start gap-3">
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                  offerProofPending
+                    ? 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
+                    : 'bg-[rgba(255,150,5,0.15)] text-[#FF9605]'
+                }`}
+              >
+                {offerProofPending ? (
+                  <Clock3 aria-hidden="true" className="h-5 w-5" />
+                ) : (
+                  <Wallet aria-hidden="true" className="h-5 w-5" />
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold">
+                  {offerProofPending
+                    ? 'إثبات دفع الاشتراك بيتراجع'
+                    : 'فعّل اشتراكك عشان تعرض رحلتك'}
+                </p>
+                {offerSub?.status === 'rejected' ? (
+                  <p className="mt-1 text-xs font-bold leading-relaxed text-[#F87171]">
+                    طلب الاشتراك اللي فات اترفض — تقدر تبعت إثبات دفع جديد.
+                  </p>
+                ) : null}
+                <p className="mt-1 text-xs font-semibold leading-relaxed text-[var(--fs-text-muted)]">
+                  {offerProofPending
+                    ? 'أول ما الإدارة تأكد الدفع هتقدر تعرض رحلتك من هنا على طول وتاخد الأجرة كاش كاملة.'
+                    : '٢٠٠ جنيه في الشهر بس، ودي الحاجة الوحيدة اللي بنكسب منها. أجرة كل مشوار بتاخدها كاملة كاش من الركاب لما توصّلهم — من غير أي نسبة.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/driver/subscription"
+              className={
+                offerProofPending
+                  ? 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--fs-border)] bg-transparent px-4 py-2.5 text-sm font-semibold transition'
+                  : 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9605] px-4 py-2.5 text-sm font-bold text-[#171717] transition'
+              }
+            >
+              {offerProofPending
+                ? 'شوف حالة الاشتراك'
+                : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
+            </Link>
+            <p className="mt-2 text-center text-[11px] font-semibold text-[var(--fs-text-muted)]">
+              تقدر برضه تكمل تشوف السواقين المتاحين تحت كراكب.
+            </p>
+          </div>
         </div>
       ) : (
         <div className="mt-4 space-y-4">
-          <p className="rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3.5 text-[15px] font-bold">
-            {selectedOfferVehicle?.make} {selectedOfferVehicle?.model}
-            <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
-              عربيتك الوحيدة • {selectedOfferVehicle?.plate_number} • موثّقة
-            </span>
-          </p>
+          {offerCarCard}
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
