@@ -42,6 +42,7 @@ function formatMoney(value: number): string {
 export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   const [sub, setSub] = useState<DriverSubscription | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -62,7 +63,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(1);
-    if (!loadError) {
+    // A failed read must never render as «لسه ما اتفعّلش» with the pay
+    // prompt: an already-active (or proof-pending) driver could pay a
+    // second time. Unknown state gets an honest error + retry instead.
+    if (loadError) {
+      setLoadFailed(true);
+    } else {
+      setLoadFailed(false);
       setSub(((data ?? []) as DriverSubscription[])[0] ?? null);
     }
     setLoading(false);
@@ -91,6 +98,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       await uploadVerificationFile(file, objectKey);
       // Resubmit on the open cycle; a finished cycle (cancelled /
       // expired / active-past-month) opens a fresh one instead.
+      let saved: DriverSubscription;
       if (
         sub &&
         (sub.status === "awaiting_payment" ||
@@ -104,7 +112,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           .select("*")
           .single();
         if (updateError) throw updateError;
-        setSub(data as DriverSubscription);
+        saved = data as DriverSubscription;
       } else {
         const { data, error: insertError } = await db
           .from("driver_subscriptions")
@@ -112,8 +120,20 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           .select("*")
           .single();
         if (insertError) throw insertError;
-        setSub(data as DriverSubscription);
+        saved = data as DriverSubscription;
       }
+      // The guard trigger can silently keep the old status (e.g. the
+      // cycle was activated/cancelled in another tab between load and
+      // upload). Only claim «وصلنا إثبات الدفع» when the stored row
+      // really is proof_submitted with this exact proof key.
+      if (saved.status !== "proof_submitted" || saved.proof_s3_key !== objectKey) {
+        setSub(saved);
+        setError(
+          "حالة اشتراكك اتغيّرت أثناء الرفع، فالإثبات ده ما اتسجّلش للمراجعة. حدّث الصفحة وشوف حالتك الحالية قبل ما ترفع تاني.",
+        );
+        return;
+      }
+      setSub(saved);
       setFeedback(
         "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هنبلغك أول ما يتأكد.",
       );
@@ -164,6 +184,28 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   }
 
   if (loading) return null;
+
+  if (loadFailed) {
+    return (
+      <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+        <h2 className="text-xl font-extrabold text-[#F2F6F7]">اشتراك السائق</h2>
+        <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
+          مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
+          حالة مش متأكدين منها. اتأكد من النت وجرّب تاني.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setLoading(true);
+            void load();
+          }}
+          className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+        >
+          جرّب تاني
+        </button>
+      </section>
+    );
+  }
 
   const active = subscriptionIsActive(sub);
   const destination = DRIVER_SUBSCRIPTION.instapayDestination;
