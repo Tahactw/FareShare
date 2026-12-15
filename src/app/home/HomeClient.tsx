@@ -265,6 +265,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [cardMeetup, setCardMeetup] = useState<string | null>(null);
   const [cardJoining, setCardJoining] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
+  const cardErrorRef = useRef<HTMLParagraphElement | null>(null);
+  // The error box lives inside the sheet's scroll region (Gemini
+  // 2026-12-15): if a join fails while scrolled up, bring it into
+  // view above the pinned join footer instead of failing silently.
+  useEffect(() => {
+    if (cardError) {
+      cardErrorRef.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [cardError]);
   const [cardAvatarUrls, setCardAvatarUrls] = useState<Record<string, string>>({});
 
   // Cross-tab sign-out / account switch: the previous user's active
@@ -914,17 +923,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60"
             role="dialog"
             aria-modal="true"
-            aria-label={`رحلة ${cardTrip.destination_label ?? ""}`}
+            aria-labelledby="sonar-card-title"
             onClick={() => setCardTrip(null)}
           >
+            {/* Max-height + internal scroll + pinned join footer
+                (Gemini 2026-12-15): a 6-seat car (7 slots, 2 rows)
+                plus wrapped chips/error used to push «انضم للرحلة»
+                off-screen. 85dvh keeps backdrop visible; header and
+                footer stay fixed, only the middle scrolls. */}
             <div
-              className="fs-pop-in w-full max-w-[480px] rounded-t-[30px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl"
+              className="fs-pop-in flex max-h-[85dvh] w-full max-w-[480px] flex-col overflow-hidden rounded-t-[30px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-2xl"
               onClick={(event) => event.stopPropagation()}
             >
+              <div className="shrink-0 px-5 pb-3 pt-3">
               <div className="fs-sheet-handle mb-4" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[20px] font-bold leading-snug text-[#F2F6F7]">
+                  <h2 id="sonar-card-title" className="text-[20px] font-bold leading-snug text-[#F2F6F7]">
                     رايحين {cardTrip.destination_label ?? "مشوار من الجامعة"}
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
@@ -942,7 +957,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </button>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-2">
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-4 pt-1">
+              <div className="flex flex-wrap gap-2">
                 {cardTrip.trip_mode === "driver_carpool" ? (
                   <>
                     <span className="fs-trust-chip fs-trust-chip-brand">
@@ -1085,16 +1102,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   : "هتشوف مين معاك وتتفقوا على نقطة التجمع في شات الجروب بعد ما تنضم."}
               </p>
               {cardError ? (
-                <p className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
+                <p ref={cardErrorRef} role="alert" className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
                   {cardError}
                 </p>
               ) : null}
 
+              </div>
+              <div className="shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_16px_-6px_rgba(0,0,0,0.12)]">
               {profile?.user_id &&
               cardMembers?.some((member) => member.user_id === profile.user_id) ? (
                 <Link
                   href={`/trips/${cardTrip.id}/lobby`}
-                  className="tap mt-5 block w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-center text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                  className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
                 >
                   إنت في المجموعة — ادخل الشات
                 </Link>
@@ -1103,18 +1122,19 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   type="button"
                   onClick={() => void joinFromCard()}
                   disabled={cardJoining}
-                  className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99] disabled:opacity-60"
+                  className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
                 >
                   {cardJoining ? "بنضمّك…" : "انضم للرحلة"}
                 </button>
               ) : (
                 <Link
                   href="/auth?mode=signin&redirect=%2Fhome%3Fbrowse%3D1"
-                  className="tap mt-5 block w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-center text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                  className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
                 >
                   سجّل دخول وانضم
                 </Link>
               )}
+              </div>
             </div>
           </div>
         ) : null}

@@ -11,7 +11,7 @@
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb } from '@/lib/backend';
-import { ChevronDown, ChevronUp, MapPin } from 'lucide-react';
+import { ChevronDown, MapPin } from 'lucide-react';
 import {
   fetchRoute,
   formatAge,
@@ -92,6 +92,12 @@ export default function TripLiveTracking({
   const routeFromRef = useRef<LatLng | null>(null);
   const followRef = useRef(true);
   followRef.current = follow;
+  // Auto-expand latch (Gemini 2026-12-15): the map opens by itself
+  // ONLY on the first live position of a sharing session. Position
+  // updates (Realtime + 8s poll) must never reopen a map the user
+  // closed; the latch resets when sharing stops so a NEW session
+  // auto-opens once again.
+  const hadLivePosRef = useRef(false);
 
   const live = position !== null;
   const ageMs = position ? now - new Date(position.updated_at).getTime() : 0;
@@ -133,7 +139,18 @@ export default function TripLiveTracking({
     setPosition(row);
     if (row) {
       stateRef.current = row.state;
-      setExpanded((was) => was || true);
+      if (!hadLivePosRef.current) {
+        // First live position of this sharing session: open the map
+        // once so riders notice tracking started. Later updates
+        // leave `expanded` alone — a user-closed map stays closed.
+        hadLivePosRef.current = true;
+        setExpanded(true);
+      }
+    } else {
+      // Sharing stopped: re-arm the latch for the next session, but
+      // do not force the map closed/open — the user's manual state
+      // persists.
+      hadLivePosRef.current = false;
     }
   }, []);
 
@@ -230,7 +247,20 @@ export default function TripLiveTracking({
     };
   }, [destination, position, route]);
 
-  // Map lifecycle: create once expanded + live, tear down on collapse.
+  // Sharing stopped: the map host unmounts (empty state replaces it),
+  // so tear the Leaflet map down or mapRef would point at a detached
+  // node and the next session would reopen onto a blank map.
+  useEffect(() => {
+    if (live || !mapRef.current) return;
+    mapRef.current.remove();
+    mapRef.current = null;
+    carMarkerRef.current = null;
+    destMarkerRef.current = null;
+    routeLineRef.current = null;
+  }, [live]);
+
+  // Map lifecycle: create once expanded + live; kept mounted (hidden)
+  // while closed so explicit reopen restores the same live map.
   useEffect(() => {
     if (!expanded || !live || !mapHostRef.current) return;
     let cancelled = false;
@@ -465,6 +495,10 @@ export default function TripLiveTracking({
     stateRef.current = 'en_route';
     sharingRef.current = true;
     setSharing(true);
+    // Optimistic open for the driver who just pressed start; set the
+    // latch too, or closing the map before the first GPS fix arrives
+    // would be undone by that first applyRow.
+    hadLivePosRef.current = true;
     setExpanded(true);
     // Keep the screen awake while sharing where supported (PWA honesty:
     // background tracking is not promised anywhere in the copy).
@@ -553,7 +587,7 @@ export default function TripLiveTracking({
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        className="tap flex min-h-[52px] w-full items-center justify-between gap-2 px-4 py-2.5 text-start"
+        className="tap flex min-h-[52px] w-full items-center justify-between gap-2 px-4 py-2.5 text-start transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
           {live && !stale ? (
@@ -588,18 +622,27 @@ export default function TripLiveTracking({
             {etaPill}
           </span>
         ) : null}
-        <span className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-[var(--fs-text-muted)]">
-          {expanded ? 'اقفل الخريطة' : 'افتح الخريطة'}
-          {expanded ? (
-            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-          )}
+        <span className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1 text-xs font-bold text-[var(--fs-brand-text)]">
+          {!expanded && live ? (
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[#FF9605] motion-safe:animate-ping"
+              aria-hidden="true"
+            />
+          ) : null}
+          <span>{expanded ? 'اقفل الخريطة' : 'افتح الخريطة'}</span>
+          <ChevronDown
+            className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
         </span>
       </button>
 
-      {expanded ? (
-        <div className="border-t border-[var(--fs-border)]">
+      {/* Kept mounted while closed (hidden, not unmounted): unmounting
+          destroyed the Leaflet host div while mapRef kept pointing at
+          the detached node, so an explicit reopen showed a blank map.
+          Hidden keeps map/marker/route alive; the lifecycle effect
+          invalidateSize()s on reopen. */}
+      <div className={expanded ? 'border-t border-[var(--fs-border)]' : 'hidden'}>
           {live ? (
             <div className="relative">
               <div
@@ -735,8 +778,7 @@ export default function TripLiveTracking({
               ) : null}
             </div>
           ) : null}
-        </div>
-      ) : null}
+      </div>
     </section>
   );
 }
