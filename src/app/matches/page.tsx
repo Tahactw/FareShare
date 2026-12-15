@@ -228,6 +228,10 @@ function MatchesContent() {
   // failure — it only swaps in fresher matches (or a real state change
   // like the intent no longer searching).
   const loadSeqRef = useRef(0);
+  // Handler epoch: bumped on cross-tab identity change so in-flight
+  // reserve/lobby/offer handlers from the previous account cannot
+  // navigate, graft errors, or clear busy flags for the new account.
+  const identityEpochRef = useRef(0);
   const loadMatches = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
@@ -421,6 +425,7 @@ function MatchesContent() {
   // state instead of staying on screen.
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
     setIntent(null);
     setMatches([]);
     setPreviewMode(false);
@@ -603,6 +608,8 @@ function MatchesContent() {
     if (!intent) {
       return;
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
 
     setReservingId(match.trip_id);
     setError(null);
@@ -655,8 +662,10 @@ function MatchesContent() {
         }
       }
 
+      if (stale()) return;
       router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
     } catch (e) {
+      if (stale()) return;
       // Round 21: surface the real cause — an unverified account is not a
       // full seat. The RPC raises 'Account not verified or temporarily
       // restricted'; anything else keeps the generic message.
@@ -688,7 +697,7 @@ function MatchesContent() {
         setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
     } finally {
-      setReservingId(null);
+      if (!stale()) setReservingId(null);
     }
   }
 
@@ -696,6 +705,8 @@ function MatchesContent() {
     if (!intent) {
       return;
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
 
     const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
     if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); loadErrorRef.current = false; return; }
@@ -740,6 +751,7 @@ function MatchesContent() {
           boarding_pin: boardingPin,
           share_token: 'preview-share-token',
         });
+        if (stale()) return;
         router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
         return;
       }
@@ -752,6 +764,7 @@ function MatchesContent() {
         .order('name', { ascending: true })
         .limit(1);
 
+      if (stale()) return;
       if (pointError) {
         throw pointError;
       }
@@ -798,6 +811,10 @@ function MatchesContent() {
       if (!createdTrip?.id) {
         throw new Error('Missing trip id');
       }
+      // Account switched after the trip insert: the participant insert
+      // would run as the new account with the old user_id and the
+      // orphan cleanup could not delete the old account's trip.
+      if (stale()) return;
 
       const { error: participantError } = await db
         .from('trip_participants')
@@ -811,6 +828,7 @@ function MatchesContent() {
         });
 
       if (participantError) {
+        if (stale()) return;
         // Round 18: never leave an orphaned trip behind when the host row
         // cannot be created — before the R18 migration added the missing
         // trip_participants INSERT policy, this failed for every rider and
@@ -827,10 +845,13 @@ function MatchesContent() {
         throw participantError;
       }
 
+      if (stale()) return;
       await consumeIntentAfterTripCreation(intent);
 
+      if (stale()) return;
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
+      if (stale()) return;
       const caughtMessage = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
@@ -895,7 +916,7 @@ function MatchesContent() {
         }
       }
     } finally {
-      setStartingLobby(false);
+      if (!stale()) setStartingLobby(false);
     }
   }
 
@@ -1006,6 +1027,8 @@ function classifyMatchesLoadError(args: {
     if (!intent) {
       return;
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
 
     setOfferError(null);
 
@@ -1072,6 +1095,7 @@ function classifyMatchesLoadError(args: {
           boarding_pin: boardingPin,
           share_token: 'preview-share-token',
         });
+        if (stale()) return;
         router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
         return;
       }
@@ -1084,6 +1108,7 @@ function classifyMatchesLoadError(args: {
         .order('name', { ascending: true })
         .limit(1);
 
+      if (stale()) return;
       if (pointError) {
         throw pointError;
       }
@@ -1136,6 +1161,7 @@ function classifyMatchesLoadError(args: {
       if (!createdTrip?.id) {
         throw new Error('Missing trip id');
       }
+      if (stale()) return;
 
       const { error: driverParticipantError } = await db
         .from('trip_participants')
@@ -1149,6 +1175,7 @@ function classifyMatchesLoadError(args: {
         });
 
       if (driverParticipantError) {
+        if (stale()) return;
         // Same orphan guard as the split lobby: no driver row, no trip.
         // تحقّق من حذف الرحلة فعليًا قبل رمي الخطأ الأصلي.
         const { data, error } = await db
@@ -1162,10 +1189,13 @@ function classifyMatchesLoadError(args: {
         throw driverParticipantError;
       }
 
+      if (stale()) return;
       await consumeIntentAfterTripCreation(intent);
 
+      if (stale()) return;
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
+      if (stale()) return;
       const caughtMessage = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
@@ -1236,7 +1266,7 @@ function classifyMatchesLoadError(args: {
         }
       }
     } finally {
-      setOffering(false);
+      if (!stale()) setOffering(false);
     }
   }
 
