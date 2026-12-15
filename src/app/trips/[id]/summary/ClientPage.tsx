@@ -345,6 +345,15 @@ export default function TripSummaryPage() {
   // writes if the account changed mid-flight (profile/subcard pattern).
   const identityEpochRef = useRef(0);
   const refreshInFlightRef = useRef(false);
+  // Synchronous cross-action locks (lobby/profile pattern): the
+  // actionPending/ratingSubmitting state flags only disable buttons
+  // after a re-render, so a fast double-tap re-enters the handlers
+  // (duplicate settlement/rating inserts, confirm A+B overwriting
+  // actionPending, first finally clearing it mid-flight). Settlement
+  // actions share one lock; rating is independent (separate table +
+  // message slot) and gets its own. Invalidation drops both.
+  const actionLockRef = useRef<symbol | null>(null);
+  const ratingLockRef = useRef<symbol | null>(null);
 
   // silent=true is the two-party refresh path (poll/focus/post-action):
   // it replaces only the server snapshot — no loading flash, and it
@@ -546,6 +555,8 @@ export default function TripSummaryPage() {
   useAuthIdentityInvalidation(() => {
     loadEpochRef.current += 1;
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
+    ratingLockRef.current = null;
     setCurrentUserId(null);
     setTrip(null);
     setParticipants([]);
@@ -751,6 +762,9 @@ export default function TripSummaryPage() {
       return oracleRows[0] ?? null;
     };
 
+    if (actionLockRef.current) return;
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
     setActionPending("pay");
     setFeedback(null);
     const now = new Date().toISOString();
@@ -985,6 +999,7 @@ export default function TripSummaryPage() {
         });
       }
     } finally {
+      if (actionLockRef.current === lockToken) actionLockRef.current = null;
       if (!stale()) setActionPending(null);
     }
   }
@@ -1001,6 +1016,9 @@ export default function TripSummaryPage() {
     }
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
+    if (ratingLockRef.current) return;
+    const lockToken = Symbol();
+    ratingLockRef.current = lockToken;
     setRatingSubmitting(true);
     if (!stale()) setRatingMessage(null);
     try {
@@ -1140,6 +1158,7 @@ export default function TripSummaryPage() {
         if (!stale()) setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
       }
     } finally {
+      if (ratingLockRef.current === lockToken) ratingLockRef.current = null;
       if (!stale()) setRatingSubmitting(false);
     }
   }
@@ -1155,6 +1174,9 @@ export default function TripSummaryPage() {
 
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
+    if (actionLockRef.current) return;
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
     const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
     setActionPending(pendingKey);
     setFeedback(null);
@@ -1260,6 +1282,7 @@ export default function TripSummaryPage() {
         text: "تأكيد الاستلام ما اتسجّلش. جرّب كمان مرة.",
       });
     } finally {
+      if (actionLockRef.current === lockToken) actionLockRef.current = null;
       if (!stale()) setActionPending(null);
     }
   }
