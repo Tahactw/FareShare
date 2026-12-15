@@ -19,6 +19,7 @@ import {
   type VerificationSubmission,
 } from "@/lib/backend";
 import { deleteVerificationFile, uploadVerificationFile } from "@/lib/upload";
+import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type VehicleRow = Pick<
@@ -798,11 +799,13 @@ export default function DriverVehiclesPage() {
           <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm leading-7 text-[#1E3A5F]">
             <p className="font-bold">دي صفحة التقديم كسائق — مش إدارة سائقين بس</p>
             <p className="mt-1">
-              لو عندك عربية وعايز توصّل زمايلك وتكسب: ضيف عربيتك وارفع رخصتك
-              ورخصة العربية وحساب الاستلام، وطلبك هيروح للمراجعة. بعد القبول
-              هتتفتح لك لوحة السائق والرحلات والأرباح. رسوم خدمة المنصة ١٠٪
-              بتتخصم من مستحقاتك إنت كسائق — الراكب بيدفع السعر المعروض بس
-              من غير أي زيادة عليه.
+              لو عندك عربية وعايز توصّل زمايلك وتكسب: ضيف عربيتك وارفع رخصة
+              القيادة ورخصة العربية، وطلبك هيروح لمراجعة الإدارة شخصيًا.
+              بعد الموافقة هتدفع اشتراك ٢٠٠ جنيه إنستاباي عن الترم وترفع
+              صورة التحويل، وأول ما يتأكد الاستلام حسابك هيتفعّل وتنزّل
+              رحلات وقت ما تكون طالع من الجامعة. أجرة الركاب بتتحصّل كاش
+              منهم مباشرة، ورسوم خدمة المنصة ١٠٪ بتتخصم من مستحقاتك إنت
+              كسائق — الراكب بيدفع السعر المعروض بس من غير أي زيادة عليه.
             </p>
           </div>
         ) : null}
@@ -1197,6 +1200,10 @@ export default function DriverVehiclesPage() {
                 المراجعة.
               </p>
             </section>
+
+            {driverStatus === "verified" && !isPreview ? (
+              <DriverSubscriptionCard userId={userId} />
+            ) : null}
           </>
         )}
       </div>
