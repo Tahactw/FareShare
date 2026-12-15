@@ -21,6 +21,11 @@ const monthFormatter = new Intl.DateTimeFormat("ar-EG", {
   year: "numeric",
   timeZone: "Africa/Cairo",
 });
+const dayMonthFormatter = new Intl.DateTimeFormat("ar-EG", {
+  day: "numeric",
+  month: "long",
+  timeZone: "Africa/Cairo",
+});
 const moneyFormatter = new Intl.NumberFormat("ar-EG", {
   minimumFractionDigits: 0,
   maximumFractionDigits: 2,
@@ -30,6 +35,17 @@ function formatDate(value: string | null): string {
   if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date);
+}
+
+function formatDayMonth(value: string | null, endOfCoverage = false): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  // expires_at is the coverage boundary; the last covered Cairo day is
+  // the instant just before it when it lands on the next month's start.
+  return dayMonthFormatter.format(
+    endOfCoverage ? new Date(date.getTime() - 1) : date,
+  );
 }
 
 function formatMoney(value: number): string {
@@ -285,8 +301,14 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   const destination = DRIVER_SUBSCRIPTION.instapayDestination;
   const estimate = current ? refundEstimate(current) : null;
   const daysLeft = current ? daysRemainingInMonth(current) : null;
-  const paidMonth = current?.expires_at
-    ? monthFormatter.format(new Date(current.expires_at))
+  const paidMonth = current
+    ? current.coverage_month
+      ? coverageMonthLabel(current)
+      : current.expires_at
+        ? monthFormatter.format(
+            new Date(new Date(current.expires_at).getTime() - 1),
+          )
+        : null
     : null;
   // Combined refund if cancelling now: current month segment plus a
   // confirmed future renewal in full (the guard cascades both).
@@ -320,11 +342,11 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       {destination ? (
         <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
           <p className="font-extrabold">
-            ١ · {heading} {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستاباي على
+            ١ · {heading} ٢٠٠ جنيه إنستاباي على
             الرقم ده
           </p>
           <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
-            <span dir="ltr" className="fs-copy-num text-lg font-extrabold text-[#F2F6F7]">
+            <span dir="ltr" className="fs-copy-num font-mono text-lg font-extrabold text-[#F2F6F7]">
               {destination}
             </span>
             <button
@@ -452,9 +474,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               اشتراك السائق الشهري
             </p>
             <p className="mt-1 leading-none">
-              <span className="text-[32px] font-bold">
-                {DRIVER_SUBSCRIPTION.amountEgp}
-              </span>{" "}
+              <span className="text-[32px] font-bold">٢٠٠</span>{" "}
               <span className="text-sm font-medium text-[#9BAEB3]">جنيه / شهر</span>
             </p>
             <p className="mt-2 max-w-[270px] text-sm leading-6 text-[#9BAEB3]">
@@ -468,6 +488,14 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         </div>
       </div>
 
+      {!current ? (
+        <ul className="space-y-1.5 text-sm font-semibold leading-6 text-[#9BAEB3]">
+          <li>✓ ٠٪ عمولة — بتاخد الأجرة كاش كاملة</li>
+          <li>✓ تنزّل رحلتك وقت ما تكون طالع من الجامعة</li>
+          <li>✓ إلغاء في أي وقت واسترداد باقي الأيام</li>
+        </ul>
+      ) : null}
+
       {current ? (
         <>
           <div className="flex flex-col gap-2 rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
@@ -477,7 +505,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                   <div
                     className="h-full rounded-full bg-[#FF9605] transition-[width] duration-500"
                     style={{
-                      width: `${Math.max(4, Math.min(100, (daysLeft / 30) * 100))}%`,
+                      width: `${Math.max(4, Math.min(100, (daysLeft / (estimate?.daysInMonth ?? 30)) * 100))}%`,
                     }}
                   />
                 </div>
@@ -485,8 +513,11 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             ) : null}
             <p>
               اشتراك {paidMonth} شغال
-              {current.starts_at ? ` من ${formatDate(current.starts_at)}` : ""}
-              {current.expires_at ? ` لحد ${formatDate(current.expires_at)}` : ""}.
+              {current.starts_at ? ` من ${formatDayMonth(current.starts_at)}` : ""}
+              {current.expires_at
+                ? ` لحد ${formatDayMonth(current.expires_at, true)}`
+                : ""}
+              .
             </p>
             <p>
               {daysLeft !== null

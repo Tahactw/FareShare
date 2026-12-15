@@ -124,8 +124,12 @@ export default function DriverSubscriptionPage() {
           </section>
         )}
 
-        {/* Plan explainer — always visible (quality pass #2: the page
-            must never be half void, even signed out). */}
+        {/* Explainer cards only before verification: for a verified
+            driver they duplicated the subscription card (Gemini
+            driver-polish round). Guests/unverified keep them so the
+            page is never half void. */}
+        {!loading && driverStatus !== "verified" ? (
+          <>
         <section className="fs-premium-card p-5" aria-labelledby="plan-title">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -208,6 +212,8 @@ export default function DriverSubscriptionPage() {
             </li>
           </ul>
         </section>
+          </>
+        ) : null}
       </div>
     </main>
   );

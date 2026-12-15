@@ -149,7 +149,14 @@ export function refundEstimate(
   sub: DriverSubscription | null | undefined,
 ): { daysRemaining: number; daysInMonth: number; amountEgp: number } | null {
   if (!sub?.expires_at) return null;
-  const expiry = cairoDateParts(new Date(sub.expires_at));
+  const expiryInstant = new Date(sub.expires_at);
+  const rawExpiry = cairoDateParts(expiryInstant);
+  // A boundary expiry at the first instant of the next Cairo month
+  // covers through the previous month's last day, not one extra day.
+  const expiry =
+    rawExpiry.day === 1
+      ? cairoDateParts(new Date(expiryInstant.getTime() - 1))
+      : rawExpiry;
   const today = cairoDateParts(new Date());
   const daysInMonth = new Date(Date.UTC(expiry.year, expiry.month, 0)).getUTCDate();
   const expiryUtc = Date.UTC(expiry.year, expiry.month - 1, expiry.day);

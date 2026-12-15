@@ -1476,13 +1476,13 @@ setLeaveError(
                     type="button"
                     disabled={blockPendingId === slot.userId}
                     onClick={() => void toggleBlock(slot.userId)}
-                    className="text-[11px] font-bold text-[#9BAEB3] underline-offset-2 hover:text-[#F87171] hover:underline disabled:opacity-60"
+                    className="tap px-2 text-[10.5px] font-semibold text-[var(--fs-text-subtle)] opacity-70 underline-offset-2 hover:text-[#F87171] hover:opacity-100 hover:underline disabled:opacity-50"
                   >
                     {blockPendingId === slot.userId
                       ? 'لحظة…'
                       : blockedIds.has(slot.userId)
-                        ? `إلغاء حظر ${slot.name.split(' ')[0]}`
-                        : `حظر ${slot.name.split(' ')[0]}`}
+                        ? `⋮ إلغاء حظر ${slot.name.split(' ')[0]}`
+                        : `⋮ حظر ${slot.name.split(' ')[0]}`}
                   </button>
                 ))}
             </div>
