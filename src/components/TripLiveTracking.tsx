@@ -120,20 +120,24 @@ export default function TripLiveTracking({
     return () => window.clearInterval(timer);
   }, []);
 
-  // Vehicle card (make/model/color/plate) — best effort, RLS decides.
+  // Vehicle card (make/model/color/plate) so riders can identify the
+  // car at the meetup. vehicles RLS is own/admin only — a direct select
+  // returned no row for riders, so this goes through get_trip_vehicle,
+  // which exposes only the identification fields to the creator/admin/
+  // live-or-completed members of this driver trip (migration
+  // 20261215210000). vehicleId stays as the "this trip has a car" gate.
   useEffect(() => {
-    if (isPreview || !vehicleId) return;
+    if (isPreview || !vehicleId || !tripId) return;
     const db = getDb();
     if (!db) return;
     let cancelled = false;
     void db
-      .from('vehicles')
-      .select('make,model,color,plate_number')
-      .eq('id', vehicleId)
-      .maybeSingle()
+      .rpc('get_trip_vehicle', { p_trip_id: tripId })
       .then(({ data }) => {
         if (cancelled || !data) return;
-        const row = data as Record<string, unknown>;
+        const rows = data as Array<Record<string, unknown>>;
+        const row = Array.isArray(rows) ? rows[0] : undefined;
+        if (!row) return;
         const parts = [row.color, row.make, row.model]
           .map((value) => (typeof value === 'string' ? value.trim() : ''))
           .filter(Boolean)
@@ -144,7 +148,7 @@ export default function TripLiveTracking({
     return () => {
       cancelled = true;
     };
-  }, [isPreview, vehicleId]);
+  }, [isPreview, vehicleId, tripId]);
 
   const applyRow = useCallback((row: LivePosition | null) => {
     setPosition(row);
