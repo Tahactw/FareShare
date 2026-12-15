@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getDb } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import type { DriverSubscription } from "@/lib/driver-subscription";
 import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
@@ -26,8 +27,11 @@ export default function AdminDriverSubscriptions() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     const db = getDb();
     if (!db) {
       setLoading(false);
@@ -39,6 +43,7 @@ export default function AdminDriverSubscriptions() {
       .in("status", ["proof_submitted", "awaiting_payment", "active", "cancel_requested"])
       .order("created_at", { ascending: true })
       .limit(100);
+    if (stale()) return;
     if (loadError) {
       setError("مقدرناش نحمّل طلبات الاشتراك.");
       setLoading(false);
@@ -61,6 +66,7 @@ export default function AdminDriverSubscriptions() {
         names.set(p.user_id, p.full_name ?? "سائق");
       }
     }
+    if (stale()) return;
     setRows(
       subs.map((s) => ({ ...s, driverName: names.get(s.user_id) ?? "سائق" })),
     );
@@ -70,6 +76,22 @@ export default function AdminDriverSubscriptions() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Cross-tab sign-out / account switch: rows carry driver names and
+  // refund InstaPay numbers, so clear them synchronously and reload
+  // under the live identity (RLS returns nothing for a non-admin).
+  // The admin page also unmounts this component on invalidation by
+  // leaving its "ready" phase; this keeps the component safe wherever
+  // it is rendered.
+  useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    setRows([]);
+    setBusyId(null);
+    setError(null);
+    setFeedback(null);
+    setLoading(true);
+    void load();
+  });
 
   async function viewProof(row: SubscriptionRow) {
     if (!row.proof_s3_key) return;
