@@ -7,6 +7,7 @@ import { getDb, getSessionUser, TRIP_PUBLIC_COLUMNS } from '@/lib/backend';
 import { getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import TripLiveTracking from '@/components/TripLiveTracking';
 import type {
   MeetupPoint,
   Trip,
@@ -1482,6 +1483,25 @@ setLeaveError(
             </p>
           ) : null}
         </section>
+
+        {/* Live tracking (Taha 2026-12-15, Uber-style): DRIVER trips only
+            («التراكينج ده بس لو هو راكب مع سواق») — student ride-splits
+            never render it. Members only; RLS gates the position rows. */}
+        {asText(tripRow.trip_mode) === 'driver_carpool' &&
+        (isPreview || isCreator || ownActiveParticipant !== null) ? (
+          <TripLiveTracking
+            tripId={asText(tripRow.id) || routeId}
+            currentUserId={currentUserId}
+            creatorId={creatorId}
+            creatorName={
+              memberSlots.find((slot) => slot.isHost && !slot.extra)?.name ?? ''
+            }
+            vehicleId={asText(tripRow.vehicle_id) || null}
+            destinationLabel={destination}
+            destinationPoint={tripRow.destination_point ?? null}
+            isPreview={isPreview}
+          />
+        ) : null}
 
         {error && (
           <div className="mt-3 flex shrink-0 items-start justify-between gap-4 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.1)] px-4 py-3 text-sm leading-6 text-[#FCA5A5]">
