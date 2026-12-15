@@ -24,6 +24,7 @@ import {
   PartyPopper,
   ShieldCheck,
   UserPlus,
+  Wallet,
   X,
   XCircle,
 } from "lucide-react";
@@ -52,6 +53,8 @@ const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
   left: { Icon: LogOut, color: "var(--fs-text-muted)" },
   trip_cancelled: { Icon: XCircle, color: "var(--fs-danger)" },
   new_student: { Icon: UserPlus, color: "var(--fs-brand-text)" },
+  driver: { Icon: ShieldCheck, color: "var(--fs-brand-text)" },
+  subscription: { Icon: Wallet, color: "var(--fs-brand-text)" },
 };
 
 function relativeTime(iso: string): string {
