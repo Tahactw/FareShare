@@ -48,6 +48,7 @@ import {
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
@@ -155,6 +156,7 @@ export default function OnboardingPage() {
   const firstStepRenderRef = useRef(true);
   const authRunRef = useRef(0);
   const campusRunRef = useRef(0);
+  const identityEpochRef = useRef(0);
 
   const checkAuth = useCallback(async () => {
     if (!isBackendConfigured()) {
@@ -279,6 +281,37 @@ export default function OnboardingPage() {
       authRunRef.current += 1;
     };
   }, [checkAuth]);
+
+  // Cross-tab sign-out / account switch: the form below is the previous
+  // account's personal data (name, faculty, gender, selected student-ID
+  // photo) and handleSubmit inserts it under whoever the LIVE session
+  // is at submit time — without this, the new account's profile could
+  // be created with the previous person's details and their ID photo
+  // submitted as the new account's verification document. The done
+  // screen (previous person's name/pass) likewise persisted. Clear
+  // everything identity-scoped synchronously, then re-run checkAuth,
+  // which redirects guests, sends existing profiles home, and prefills
+  // + sets googleInstant for the new identity. Campus is not
+  // identity-scoped and stays.
+  useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
+    setFullName("");
+    setFaculty("");
+    setGender(null);
+    setIdFile(null);
+    setError(null);
+    setDuplicateProfile(false);
+    setGoogleInstant(false);
+    setDone(false);
+    setDoneInstant(false);
+    setSaving(false);
+    setStep(0);
+    setDirection("fwd");
+    setScrub(null);
+    setSlidePct(0);
+    setPassShared(false);
+    void checkAuth();
+  });
 
   const loadCampus = useCallback(async () => {
     // A retry invalidates any older request; cleanup invalidates the latest
@@ -484,6 +517,11 @@ export default function OnboardingPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // If the account switches mid-submit, the invalidation above has
+    // already reset the page for the new identity; this submit's late
+    // continuations must not set done/error state on top of it.
+    const submitEpoch = identityEpochRef.current;
+    const isCurrentIdentity = () => identityEpochRef.current === submitEpoch;
     setError(null);
     setDuplicateProfile(false);
 
@@ -611,6 +649,7 @@ export default function OnboardingPage() {
           // Other pages can still resolve the campus from the profile.
         }
 
+        if (!isCurrentIdentity()) return;
         setDoneInstant(true);
         setDone(true);
         return;
@@ -625,6 +664,7 @@ export default function OnboardingPage() {
         // until a manual reload (no reload affordance on the page).
         // Reveal the field (and drop the now-false Google banner) so the
         // user can actually upload.
+        if (!isCurrentIdentity()) return;
         setGoogleInstant(false);
         setStep(3);
         setSlidePct(0);
@@ -735,8 +775,9 @@ export default function OnboardingPage() {
         // Other pages can still resolve the campus from the profile.
       }
 
-      setDone(true);
+      if (isCurrentIdentity()) setDone(true);
     } catch (caughtError: unknown) {
+      if (!isCurrentIdentity()) return;
       // The Data API surfaces a unique-index violation as WRITE_CONFLICT
       // (no SQLSTATE), so match code + message — the same pattern profile
       // and vehicles use. The thrown insert error is a plain object, not
@@ -783,7 +824,7 @@ export default function OnboardingPage() {
         setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
       }
     } finally {
-      setSaving(false);
+      if (isCurrentIdentity()) setSaving(false);
     }
   }
 
