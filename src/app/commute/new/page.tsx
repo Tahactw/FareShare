@@ -171,6 +171,30 @@ export default function NewCommutePage() {
   // account cannot graft errors, busy flags, or lobby navigation onto the
   // next account — or resubmit as it.
   const identityEpochRef = useRef(0);
+  // Cross-action lock (matches/auth/subscription pattern): submit and
+  // retire-old-intent are mutually exclusive ways to spend this form,
+  // but submitting/cancellingIntent are state — Enter implicit
+  // submission or a fast double-tap re-enters handleSubmit before the
+  // disabled button re-renders, and the submit button stayed enabled
+  // while retireAndResubmit's cancel was in flight. Concurrent submits
+  // race the trip insert (the DB one-active-trip guard rejects the
+  // loser only after the winner commits, and its catch grafts an error
+  // over success), or graft a false «عندك طلب شغال» while retire then
+  // cancels and resubmits fine. One synchronous owner-token lock,
+  // acquired at handler entry; second tap silently ignored. Identity
+  // invalidation drops the lock for the new account — the owner token
+  // means the old handler's finally can never release a lock the new
+  // account took.
+  const actionLockRef = useRef<symbol | null>(null);
+  function acquireActionLock(): symbol | null {
+    if (actionLockRef.current !== null) return null;
+    const token = Symbol('commute-action');
+    actionLockRef.current = token;
+    return token;
+  }
+  function releaseActionLock(token: symbol) {
+    if (actionLockRef.current === token) actionLockRef.current = null;
+  }
 
   const missingOnboarding = storageChecked && (!campusId || !userId);
   const selectedModeDescription =
@@ -510,6 +534,7 @@ export default function NewCommutePage() {
     setError(null);
     setSubmitting(false);
     setCancellingIntent(false);
+    actionLockRef.current = null;
     setPriceError(null);
     // The driver gate (car + plate, subscription status) is the previous
     // account's too: clear it synchronously so it neither renders for
@@ -533,6 +558,8 @@ export default function NewCommutePage() {
 
   async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    const lockToken = acquireActionLock();
+    if (!lockToken) return;
     const epoch = identityEpochRef.current;
     const stale = () => identityEpochRef.current !== epoch;
     setError(null);
@@ -1016,14 +1043,17 @@ export default function NewCommutePage() {
         setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
       }
     } finally {
+      releaseActionLock(lockToken);
       if (!stale()) setSubmitting(false);
     }
   }
 
   async function retireAndResubmit() {
-    if (!existingIntent || cancellingIntent || submitting) return;
+    if (!existingIntent) return;
     const db = getDb();
     if (!db || !userId) return;
+    const lockToken = acquireActionLock();
+    if (!lockToken) return;
     const epoch = identityEpochRef.current;
     const stale = () => identityEpochRef.current !== epoch;
     setCancellingIntent(true);
@@ -1065,12 +1095,18 @@ export default function NewCommutePage() {
       // cross-tab switch would create a trip for the NEW account from
       // the previous account's click and form choices.
       if (stale()) return;
+      // Hand the lock to handleSubmit: release synchronously, it
+      // re-acquires at its entry in the same tick — no tap can slip
+      // between, and this finally's owner-token release is then a
+      // no-op that cannot clear handleSubmit's lock.
+      releaseActionLock(lockToken);
       await handleSubmit();
     } catch {
       if (!stale()) {
         setError('مقدرناش نلغي الطلب القديم. حدّث الصفحة وجرّب تاني.');
       }
     } finally {
+      releaseActionLock(lockToken);
       if (!stale()) setCancellingIntent(false);
     }
   }
@@ -1558,7 +1594,7 @@ export default function NewCommutePage() {
           <div className={`${driverFormLocked ? "hidden " : ""}fs-sticky-cta fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--fs-border)] px-4 backdrop-blur-md [background:color-mix(in_srgb,var(--fs-bg)_92%,transparent)]`}>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || cancellingIntent}
               className="tap mx-auto block min-h-[52px] w-full max-w-[520px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
             >
             {submitting
