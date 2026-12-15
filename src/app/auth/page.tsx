@@ -32,7 +32,19 @@ function AuthPageInner() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <main className="mx-auto w-full max-w-[460px] px-4 pt-6" aria-label="بنجهّز صفحة الدخول">
+          <div className="fs-premium-card space-y-4 p-6">
+            <div className="fs-skeleton h-6 w-36" />
+            <div className="fs-skeleton h-9 w-3/4" />
+            <div className="fs-skeleton h-14 w-full" />
+            <div className="fs-skeleton h-14 w-full" />
+            <div className="fs-skeleton h-14 w-full" />
+          </div>
+        </main>
+      }
+    >
       <AuthPageInner />
     </Suspense>
   );

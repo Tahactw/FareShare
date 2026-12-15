@@ -518,7 +518,7 @@ export default function TripLiveTracking({
       >
         <span
           aria-hidden="true"
-          className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+          className={`relative h-3 w-3 shrink-0 rounded-full ring-4 ring-[rgba(255,150,5,0.18)] ${
             live && !stale
               ? 'animate-pulse bg-[#FF9605]'
               : live
@@ -527,8 +527,12 @@ export default function TripLiveTracking({
           }`}
         />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-black">
-            {live ? statusLabel : isDriver ? 'شارك موقعك مع الركاب' : 'السواق لسه مبدأش المشاركة'}
+          <span className="block truncate text-[15px] font-black">
+            {live
+              ? `🔴 مباشر • ${statusLabel}`
+              : isDriver
+                ? 'شارك موقعك مع الركاب'
+                : 'السواق لسه مبدأش مشاركة الموقع'}
           </span>
           <span className="block truncate text-xs font-bold text-[#9BAEB3]">
             {live
@@ -539,7 +543,7 @@ export default function TripLiveTracking({
           </span>
         </span>
         {etaPill ? (
-          <span className="shrink-0 rounded-full bg-[rgba(255,150,5,0.15)] px-2.5 py-1 text-[11px] font-black text-[#FFB03A]">
+          <span className="shrink-0 rounded-full bg-[#FF9605] px-3 py-1.5 text-[12px] font-black text-[#171717] shadow-md shadow-[#FF9605]/30">
             {etaPill}
           </span>
         ) : null}
@@ -555,9 +559,14 @@ export default function TripLiveTracking({
               <div
                 ref={mapHostRef}
                 dir="ltr"
-                className="h-[240px] w-full"
+                className="h-[260px] w-full"
                 aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${destinationLabel}`}
               />
+              {etaPill ? (
+                <span className="absolute start-3 top-3 z-[500] rounded-full bg-[#FF9605] px-3.5 py-2 text-[13px] font-black text-[#171717] shadow-xl">
+                  {etaPill}
+                </span>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setFollow((value) => !value)}
@@ -572,11 +581,17 @@ export default function TripLiveTracking({
               </button>
             </div>
           ) : (
-            <p className="px-4 py-5 text-center text-sm font-bold leading-6 text-[#9BAEB3]">
-              {isDriver
-                ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلهم.'
-                : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا لحد ما يوصلك.'}
-            </p>
+            <div className="px-5 py-6 text-center">
+              <p className="text-[28px] leading-none" aria-hidden="true">🗺️</p>
+              <p className="mx-auto mt-3 max-w-[320px] text-sm font-bold leading-7 text-[#9BAEB3]">
+                {isDriver
+                  ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلهم — زي أوبر بالظبط.'
+                  : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا على الخريطة لحد ما يوصلك.'}
+              </p>
+              <p className="mt-2 text-[12px] font-bold text-[#7E939A]">
+                أعضاء الرحلة بس اللي شايفين — مفيش لينك خارجي ولا تسجيل لخط السير
+              </p>
+            </div>
           )}
 
           {/* Driver/car card pinned under the map (Uber pattern). */}
@@ -588,8 +603,11 @@ export default function TripLiveTracking({
               {creatorName.trim().charAt(0) || 'س'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-black">
-                {creatorName || 'السواق'} • سواق موثّق
+              <p className="truncate text-[15px] font-black">
+                {creatorName || 'السواق'}{' '}
+                <span className="fs-trust-chip fs-trust-chip-verified ms-1 align-middle">
+                  ✓ سواق موثّق
+                </span>
               </p>
               <p className="truncate text-xs font-bold text-[#9BAEB3]">
                 {vehicleLabel ?? `رايح ${destinationLabel}`}
@@ -612,7 +630,7 @@ export default function TripLiveTracking({
                 <button
                   type="button"
                   onClick={() => setConsentShown(true)}
-                  className="tap w-full rounded-2xl bg-[#FF9605] px-4 py-3 font-black text-[#171717]"
+                  className="tap w-full rounded-2xl bg-[#FF9605] px-4 py-3.5 text-[15px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
                 >
                   ابدأ مشاركة الموقع
                 </button>
@@ -654,7 +672,7 @@ export default function TripLiveTracking({
                       <button
                         type="button"
                         onClick={advanceState}
-                        className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3 font-black text-[#171717]"
+                        className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3.5 text-[15px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
                       >
                         {NEXT_STATE[stateRef.current]?.label}
                       </button>
