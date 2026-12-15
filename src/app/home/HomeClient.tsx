@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BadgeCheck, Car, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {
@@ -92,13 +93,19 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     seatsAvailable: number;
     totalSeats: number;
   } | null>(null);
-  useEffect(() => {
+  const activeGroupSeqRef = useRef(0);
+  const loadActiveGroup = useCallback(async () => {
     if (browse) return;
-    let active = true;
-    void (async () => {
+    const seq = ++activeGroupSeqRef.current;
+    const active = () => seq === activeGroupSeqRef.current;
+    {
       const db = getDb();
       const userId = await getLiveSessionUserId();
-      if (!db || !userId) return;
+      if (!active()) return;
+      if (!db || !userId) {
+        setActiveGroup(null);
+        return;
+      }
       const activeStatuses = ["matching", "locked", "boarding", "in_progress"];
       const [ownTrip, joined] = await Promise.all([
         db
@@ -123,7 +130,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           .order("created_at", { ascending: false })
           .limit(5),
       ]);
-      if (!active) return;
+      if (!active()) return;
       type TripRow = {
         id: string;
         destination_label?: string | null;
@@ -172,19 +179,28 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           }
         }
       }
-      if (found) {
-        setActiveGroup({
-          id: found.id,
-          destination: found.destination_label || "رحلتك",
-          seatsAvailable: found.seats_available ?? 0,
-          totalSeats: found.total_seats ?? 4,
-        });
-      }
-    })();
-    return () => {
-      active = false;
-    };
+      if (!active()) return;
+      // Clear when none: a reload after sign-out / account switch must
+      // not keep the previous user's group card on screen.
+      setActiveGroup(
+        found
+          ? {
+              id: found.id,
+              destination: found.destination_label || "رحلتك",
+              seatsAvailable: found.seats_available ?? 0,
+              totalSeats: found.total_seats ?? 4,
+            }
+          : null,
+      );
+    }
   }, [browse]);
+
+  useEffect(() => {
+    void loadActiveGroup();
+    return () => {
+      activeGroupSeqRef.current += 1;
+    };
+  }, [loadActiveGroup]);
   const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
 
@@ -209,6 +225,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [cardJoining, setCardJoining] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
   const [cardAvatarUrls, setCardAvatarUrls] = useState<Record<string, string>>({});
+
+  // Cross-tab sign-out / account switch: the previous user's active
+  // group card and any open sonar info card (member names/avatars,
+  // join action) must not stay on screen under the new session.
+  useAuthIdentityInvalidation(() => {
+    activeGroupSeqRef.current += 1;
+    setActiveGroup(null);
+    cardRequestRef.current += 1;
+    setCardTrip(null);
+    setCardMembers(null);
+    setCardMembersError(false);
+    setCardMeetup(null);
+    setCardJoining(false);
+    setCardError(null);
+    setCardAvatarUrls({});
+    void loadActiveGroup();
+  });
 
 
   // رقم الطلب بيمنع رد قديم من إنه يغيّر بيانات كارت رحلة اتفتحت بعده.

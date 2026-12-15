@@ -8,11 +8,13 @@ import { Car, Check, Compass, Radar, Users } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
+import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 
 type TripMode = 'driver_carpool' | 'rider_split';
 
 type OfferVehicle = {
   id: string;
+  driver_id: string;
   make: string;
   model: string;
   model_year: number;
@@ -225,7 +227,10 @@ function MatchesContent() {
   // spinner, wipe banners, or blank the current results on a transient
   // failure — it only swaps in fresher matches (or a real state change
   // like the intent no longer searching).
+  const loadSeqRef = useRef(0);
   const loadMatches = useCallback(async (silent = false) => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     if (!silent) {
       setLoading(true);
       setError(null);
@@ -278,6 +283,7 @@ function MatchesContent() {
         .eq('id', intentId)
         .maybeSingle();
 
+      if (stale()) return;
       if (intentError) {
         throw intentError;
       }
@@ -292,6 +298,7 @@ function MatchesContent() {
         // requestMissing stays honest there. Null session → the request
         // exists, only the session ended.
         const liveSessionUserId = await getLiveSessionUserId();
+        if (stale()) return;
         if (liveSessionUserId == null) {
           setSessionExpired(true);
         } else {
@@ -342,6 +349,7 @@ function MatchesContent() {
         { p_intent_id: intentId },
       );
 
+      if (stale()) return;
       if (matchError) {
         throw matchError;
       }
@@ -349,6 +357,7 @@ function MatchesContent() {
       setMatches((data ?? []) as unknown as MatchRow[]);
       clearStaleLoadError();
     } catch (caughtError) {
+      if (stale()) return;
       // find_matching_trips raises 'Commute intent not found, not owned by
       // the caller, or not searching' when the intent stopped searching
       // between the load above and this call (another tab reserved in the
@@ -395,7 +404,7 @@ function MatchesContent() {
       // Silent refresh + transient failure: keep showing the last good
       // results; the next sweep retries in 20s.
     } finally {
-      if (!silent) {
+      if (!silent && !stale()) {
         setLoading(false);
       }
     }
@@ -404,6 +413,35 @@ function MatchesContent() {
   useEffect(() => {
     void loadMatches();
   }, [loadMatches]);
+
+  // Cross-tab sign-out / account switch: clear the previous account's
+  // intent, matches and driver-offer car (plate included) immediately,
+  // discard in-flight loads, then reload under the live session — the
+  // previous user's intent resolves to the honest missing/session
+  // state instead of staying on screen.
+  useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    setIntent(null);
+    setMatches([]);
+    setPreviewMode(false);
+    setError(null);
+    loadErrorRef.current = false;
+    setVerificationBlock(false);
+    setRequestMissing(false);
+    setRequestEnded(false);
+    setRequestExpired(false);
+    setSessionExpired(false);
+    setReservingId(null);
+    setStartingLobby(false);
+    setOfferVehicle(null);
+    setOfferVehicleError(false);
+    setOfferLoading(false);
+    setOfferSeats('3');
+    setOfferPrice('');
+    setOffering(false);
+    setOfferError(null);
+    void loadMatches();
+  });
 
   // Radar sweep (same 20s cadence as the /home sonar, Taha 2026-12-10):
   // the empty state promises «الرادار شغّال، وممكن حد يظهر على خطك في أي
@@ -461,13 +499,17 @@ function MatchesContent() {
         return;
       }
 
+      // Never show another driver's car while this driver's loads.
+      setOfferVehicle((prev) =>
+        prev && prev.driver_id !== intent.user_id ? null : prev,
+      );
       setOfferLoading(true);
       setOfferVehicleError(false);
       try {
         const { data, error: vehiclesError } = await db
           .from('vehicles')
           .select(
-            'id,make,model,model_year,color,plate_number,max_passenger_seats',
+            'id,driver_id,make,model,model_year,color,plate_number,max_passenger_seats',
           )
           .eq('driver_id', intent.user_id)
           .eq('verification_status', 'verified')
