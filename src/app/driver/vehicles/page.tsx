@@ -371,6 +371,13 @@ export default function DriverVehiclesPage() {
   // submission, driver status, or messages onto the new account's page
   // (profile #191 / subscription-card #196 / summary+meetup #200 pattern).
   const identityEpochRef = useRef(0);
+  // Cross-action lock (matches/commute/subscription pattern): save-car and
+  // document-upload each disabled only themselves, so on a slow network both
+  // ran concurrently and clobbered the shared error/feedback slots (upload
+  // feedback could still claim «لسه موثّق» while a concurrent identity edit
+  // flipped the car to pending). One synchronous owner-token lock, acquired
+  // at handler entry, released token-checked on validation returns + finally.
+  const actionLockRef = useRef<symbol | null>(null);
 
   const loadPage = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -491,6 +498,7 @@ export default function DriverVehiclesPage() {
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
     setSavingVehicle(false);
     setUploadingType(null);
     setIdentity({ userId: null, campusId: null });
@@ -568,7 +576,12 @@ export default function DriverVehiclesPage() {
   // driver re-uploads the registration for admin approval.
   async function handleSaveVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId) return;
+    if (!userId || actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const releaseLock = () => {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+    };
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
 
@@ -583,6 +596,7 @@ export default function DriverVehiclesPage() {
       !form.plateNumber.trim()
     ) {
       setError("كمّل كل بيانات العربية الأول.");
+      releaseLock();
       return;
     }
 
@@ -592,11 +606,13 @@ export default function DriverVehiclesPage() {
       modelYear > maximumYear
     ) {
       setError("اكتب موديل سنة صحيح.");
+      releaseLock();
       return;
     }
 
     if (!Number.isInteger(seats) || seats < 1 || seats > 6) {
       setError("عدد الأماكن لازم يكون من ١ لـ ٦.");
+      releaseLock();
       return;
     }
 
@@ -709,6 +725,7 @@ export default function DriverVehiclesPage() {
         setError("بيانات العربية مااتحفظتش. اتأكد من البيانات وجرّب تاني.");
       }
     } finally {
+      releaseLock();
       if (!stale()) setSavingVehicle(false);
     }
   }
@@ -763,6 +780,17 @@ export default function DriverVehiclesPage() {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file || !userId) return;
+    if (actionLockRef.current) {
+      // Reset so re-picking the same file after the other action finishes
+      // still fires onChange.
+      input.value = "";
+      return;
+    }
+    const token = Symbol();
+    actionLockRef.current = token;
+    const releaseLock = () => {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+    };
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
 
@@ -770,6 +798,7 @@ export default function DriverVehiclesPage() {
     if (file.size > 10 * 1024 * 1024) {
       setError("الملف كبير. اختار ملف أقل من ١٠ ميجا.");
       input.value = "";
+      releaseLock();
       return;
     }
 
@@ -976,6 +1005,7 @@ export default function DriverVehiclesPage() {
         }
       }
     } finally {
+      releaseLock();
       if (!stale()) {
         setUploadingType(null);
         input.value = "";
@@ -1240,7 +1270,7 @@ export default function DriverVehiclesPage() {
                   <button
                     type="submit"
                     className={`${primaryButtonClassName} w-full`}
-                    disabled={savingVehicle}
+                    disabled={savingVehicle || uploadingType !== null}
                   >
                     {savingVehicle ? "بنحفظ..." : vehicle ? "احفظ التعديلات" : "ضيف العربية"}
                   </button>
@@ -1380,7 +1410,7 @@ export default function DriverVehiclesPage() {
                       type="file"
                       accept="image/*,.pdf"
                       capture="environment"
-                      disabled={uploadingType !== null || pendingLocked}
+                      disabled={uploadingType !== null || savingVehicle || pendingLocked}
                       onChange={(event) =>
                         void handleDocumentSelected(document.type, event)
                       }
@@ -1393,7 +1423,7 @@ export default function DriverVehiclesPage() {
                           ? "min-h-[52px] flex-row items-center justify-between gap-3 rounded-xl border border-[rgba(52,211,153,0.35)] bg-[var(--fs-teal-soft)] px-4 py-2.5 text-sm font-bold text-[var(--fs-accent-text)]"
                           : "fs-doc-drop min-h-[76px] flex-col"
                       } ${
-                        pendingLocked
+                        pendingLocked || savingVehicle || uploadingType !== null
                           ? "pointer-events-none cursor-not-allowed opacity-50"
                           : "cursor-pointer"
                       } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98]`}
