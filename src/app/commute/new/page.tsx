@@ -1047,17 +1047,6 @@ export default function NewCommutePage() {
               ? 'كل حاجة في صفحة واحدة: منطقتك، كراسيك، وسعرك — وبعدها رحلتك بتظهر على السونار على طول.'
               : 'اختار منطقتك وهنفتح لك جروب على خطك تستنى فيه زمايلك.'}
           </p>
-          <div className="fs-route-line mt-4" aria-hidden="true">
-            <span className="fs-route-dot" />
-            <span className="text-[12.5px] font-semibold">جامعة هليوبوليس</span>
-            <span className="fs-route-track" />
-            <Car className="h-[18px] w-[18px] shrink-0 text-[#9BAEB3]" strokeWidth={2} />
-            <span className="fs-route-track" />
-            <span className="text-[12.5px] font-semibold">
-              {selectedCorridor ?? 'البيت'}
-            </span>
-            <span className="fs-route-dot fs-route-dot-end" />
-          </div>
         </div>
 
         {previewMode && (
