@@ -87,6 +87,17 @@ export default function TripLiveTracking({
   // read fresh state. Set in startSharing, cleared in stopSharing.
   const sharingRef = useRef(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  // Sharing-session generation (Gemini 2026-12-15): bumped on every
+  // start AND stop so async work from a previous session (in-flight
+  // upsert, wake-lock request, arrived auto-stop timer, watch
+  // callbacks) can tell it is stale and must not touch the new one.
+  const generationRef = useRef(0);
+  // Position upserts currently on the wire. stopSharing awaits these
+  // before deleting, so the delete is always the last write — an
+  // upsert landing after the delete would resurrect the driver's
+  // exact position after he stopped sharing.
+  const inFlightUpsertsRef = useRef<Set<Promise<void>>>(new Set());
+  const arrivedTimerRef = useRef<number | null>(null);
   const lastSentRef = useRef<{ at: number; point: LatLng } | null>(null);
   const stateRef = useRef<TrackingState>('en_route');
   const routeFromRef = useRef<LatLng | null>(null);
@@ -387,57 +398,85 @@ export default function TripLiveTracking({
   }, [expanded, route]);
 
   const upsertPosition = useCallback(
-    async (coords: GeolocationCoordinates, state: TrackingState) => {
-      const db = getDb();
-      if (!db) return;
-      const { error: upsertError } = await db
-        .from('trip_live_positions')
-        .upsert(
-          {
-            trip_id: tripId,
-            user_id: currentUserId,
-            lat: coords.latitude,
-            lng: coords.longitude,
-            heading:
-              coords.heading !== null && Number.isFinite(coords.heading)
-                ? coords.heading
-                : null,
-            speed_mps:
-              coords.speed !== null && Number.isFinite(coords.speed)
-                ? coords.speed
-                : null,
-            accuracy_m: Number.isFinite(coords.accuracy) ? coords.accuracy : null,
-            state,
-          },
-          { onConflict: 'trip_id' },
-        );
-      if (upsertError) {
-        setError('موقعك مش بيتبعت دلوقتي — اتأكد من النت وحاول تاني.');
-      } else {
-        setError(null);
-      }
+    (coords: GeolocationCoordinates, state: TrackingState): Promise<void> => {
+      const generation = generationRef.current;
+      const task = (async () => {
+        const db = getDb();
+        if (!db) return;
+        const { error: upsertError } = await db
+          .from('trip_live_positions')
+          .upsert(
+            {
+              trip_id: tripId,
+              user_id: currentUserId,
+              lat: coords.latitude,
+              lng: coords.longitude,
+              heading:
+                coords.heading !== null && Number.isFinite(coords.heading)
+                  ? coords.heading
+                  : null,
+              speed_mps:
+                coords.speed !== null && Number.isFinite(coords.speed)
+                  ? coords.speed
+                  : null,
+              accuracy_m: Number.isFinite(coords.accuracy) ? coords.accuracy : null,
+              state,
+            },
+            { onConflict: 'trip_id' },
+          );
+        // A stopped/restarted session owns the error line now; a
+        // stale upsert must not graft its result onto it.
+        if (generation !== generationRef.current) return;
+        if (upsertError) {
+          setError('موقعك مش بيتبعت دلوقتي — اتأكد من النت وحاول تاني.');
+        } else {
+          setError(null);
+        }
+      })();
+      // Registered synchronously, before any await, so a stop
+      // pressed in the same tick still waits for this write.
+      inFlightUpsertsRef.current.add(task);
+      void task.finally(() => {
+        inFlightUpsertsRef.current.delete(task);
+      });
+      return task;
     },
     [currentUserId, tripId],
   );
 
   const stopSharing = useCallback(
     async (deleteRow: boolean) => {
+      const generation = ++generationRef.current;
+      // Sharing is off from this instant: watch callbacks check
+      // sharingRef/generation before dispatching anything new.
+      sharingRef.current = false;
+      setSharing(false);
+      if (arrivedTimerRef.current !== null) {
+        window.clearTimeout(arrivedTimerRef.current);
+        arrivedTimerRef.current = null;
+      }
       if (watchIdRef.current !== null) {
         navigator.geolocation?.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
-      try {
-        await wakeLockRef.current?.release();
-      } catch {
-        // Wake lock already released by the browser.
-      }
+      const wakeLock = wakeLockRef.current;
       wakeLockRef.current = null;
-      sharingRef.current = false;
-      setSharing(false);
+      void wakeLock?.release().catch(() => undefined);
       if (deleteRow && !isPreview) {
+        // Wait out position writes already on the wire so the
+        // delete below is the last write. Without this, an upsert
+        // sent just before stopping lands after the delete and
+        // resurrects the driver's exact position for trip members
+        // until the 15-minute stale-hide — breaking «أول ما تقفل
+        // المشاركة موقعك بيتمسح».
+        await Promise.allSettled([...inFlightUpsertsRef.current]);
+        // Restarted while waiting: the new session owns the row
+        // now (its upserts overwrite it); deleting here would wipe
+        // the live session the driver just started.
+        if (generation !== generationRef.current) return;
         const db = getDb();
         await db?.from('trip_live_positions').delete().eq('trip_id', tripId);
-        applyRow(null);
+        if (generation === generationRef.current) applyRow(null);
       }
     },
     [applyRow, isPreview, tripId],
@@ -479,6 +518,10 @@ export default function TripLiveTracking({
         navigator.geolocation?.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
+      if (arrivedTimerRef.current !== null) {
+        window.clearTimeout(arrivedTimerRef.current);
+        arrivedTimerRef.current = null;
+      }
       if (animRef.current) window.cancelAnimationFrame(animRef.current);
       void wakeLockRef.current?.release().catch(() => undefined);
       wakeLockRef.current = null;
@@ -487,11 +530,27 @@ export default function TripLiveTracking({
   }, [currentUserId, isPreview, tripId]);
 
   const startSharing = useCallback(() => {
+    // Idempotent: a double-tap before re-render must not leak the
+    // first watch (stop would clear only the latest, and the leaked
+    // watch would keep sending the driver's position after stop).
+    if (sharingRef.current) return;
     setError(null);
     if (!('geolocation' in navigator)) {
       setError('جهازك مش بيدعم تحديد الموقع من المتصفح.');
       return;
     }
+    const generation = ++generationRef.current;
+    if (arrivedTimerRef.current !== null) {
+      window.clearTimeout(arrivedTimerRef.current);
+      arrivedTimerRef.current = null;
+    }
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    // Force the first fix of the new session out immediately instead
+    // of throttling it against the previous session's last send.
+    lastSentRef.current = null;
     stateRef.current = 'en_route';
     sharingRef.current = true;
     setSharing(true);
@@ -510,12 +569,22 @@ export default function TripLiveTracking({
     wakeLock
       ?.request('screen')
       .then((lock) => {
+        // Stopped (or restarted) before the request resolved:
+        // assigning now would leave the screen awake with a lock
+        // nobody releases.
+        if (generation !== generationRef.current || !sharingRef.current) {
+          void lock.release().catch(() => undefined);
+          return;
+        }
+        const previous = wakeLockRef.current;
         wakeLockRef.current = lock;
+        void previous?.release().catch(() => undefined);
       })
       .catch(() => undefined);
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (geoPosition) => {
+        if (generation !== generationRef.current || !sharingRef.current) return;
         const { coords } = geoPosition;
         const point = { lat: coords.latitude, lng: coords.longitude };
         const last = lastSentRef.current;
@@ -532,6 +601,7 @@ export default function TripLiveTracking({
         void upsertPosition(coords, stateRef.current);
       },
       (geoError) => {
+        if (generation !== generationRef.current || !sharingRef.current) return;
         if (geoError.code === geoError.PERMISSION_DENIED) {
           setError('لازم تسمح بتحديد الموقع (GPS) من إعدادات المتصفح عشان تشارك مكانك.');
           void stopSharing(true);
@@ -566,7 +636,19 @@ export default function TripLiveTracking({
     }
     if (next.state === 'arrived') {
       // Show «وصلتوا بالسلامة» briefly, then wipe the position row.
-      window.setTimeout(() => void stopSharing(true), 4_000);
+      // Generation-guarded + cleared on stop/start: a manual stop
+      // and restart inside the 4s must not have this timer kill the
+      // new session.
+      const generation = generationRef.current;
+      if (arrivedTimerRef.current !== null) {
+        window.clearTimeout(arrivedTimerRef.current);
+      }
+      arrivedTimerRef.current = window.setTimeout(() => {
+        arrivedTimerRef.current = null;
+        if (generation === generationRef.current && sharingRef.current) {
+          void stopSharing(true);
+        }
+      }, 4_000);
     }
   }, [position, stopSharing, upsertPosition]);
 
