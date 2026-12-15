@@ -23,7 +23,10 @@ import {
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
-import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
+import {
+  coveringSubscription,
+  type DriverSubscription,
+} from "@/lib/driver-subscription";
 import { FsGuestGate } from "@/components/FsPolishC";
 import {
   Car,
@@ -98,6 +101,10 @@ const DOCUMENT_TYPES = [
 type DocumentType = (typeof DOCUMENT_TYPES)[number]["type"];
 
 const PREVIEW_USER_ID = "preview-driver";
+const numberFormatter = new Intl.NumberFormat("ar-EG", {
+  maximumFractionDigits: 0,
+  useGrouping: false,
+});
 const inputClassName = "fs-input placeholder:text-gray-400";
 const primaryButtonClassName =
   "flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
@@ -198,10 +205,12 @@ function DriverJourney({
   vehicle,
   submissions,
   driverStatus,
+  subscriptionActive,
 }: {
   vehicle: VehicleRow | null;
   submissions: SubmissionRow[];
   driverStatus: string;
+  subscriptionActive: boolean | null;
 }) {
   const latest = (type: string) =>
     submissions.find((row) => row.submission_type === type);
@@ -246,11 +255,17 @@ function DriverJourney({
     {
       label: "الاشتراك الشهري",
       hint:
-        driverStatus === "verified"
-          ? "٢٠٠ جنيه إنستاباي كل شهر"
-          : "بيتفتح بعد موافقة الإدارة",
+        subscriptionActive === true
+          ? "مفعّل — الأجرة كلها ليك"
+          : driverStatus === "verified"
+            ? "٢٠٠ جنيه إنستاباي كل شهر"
+            : "بيتفتح بعد موافقة الإدارة",
       state:
-        driverStatus === "verified" ? ("todo" as const) : ("locked" as const),
+        subscriptionActive === true
+          ? ("done" as const)
+          : driverStatus === "verified"
+            ? ("todo" as const)
+            : ("locked" as const),
       Icon: Wallet,
     },
   ];
@@ -263,9 +278,11 @@ function DriverJourney({
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-extrabold text-[#F2F6F7]">
-          {driverStatus === "verified"
-            ? "حسابك موثّق كسائق"
-            : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
+          {driverStatus === "verified" && subscriptionActive === true
+            ? "حسابك جاهز تنزّل رحلاتك"
+            : driverStatus === "verified"
+              ? "عربيتك موثّقة — فاضل الاشتراك"
+              : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
         </h2>
         <span className="fs-pill fs-pill-wait">{"٠١٢٣٤"[doneCount]}/٤ خلصت</span>
       </div>
@@ -339,6 +356,7 @@ export default function DriverVehiclesPage() {
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [savingVehicle, setSavingVehicle] = useState(false);
   const [driverStatus, setDriverStatus] = useState("");
+  const [subscriptionActive, setSubscriptionActive] = useState<boolean | null>(null);
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
@@ -392,7 +410,7 @@ export default function DriverVehiclesPage() {
     }
 
     try {
-      const [vehiclesResult, submissionsResult, profileResult] =
+      const [vehiclesResult, submissionsResult, profileResult, subscriptionResult] =
         await Promise.all([
           db
             .from("vehicles")
@@ -414,6 +432,12 @@ export default function DriverVehiclesPage() {
             .select("driver_status")
             .eq("user_id", liveUserId)
             .maybeSingle(),
+          db
+            .from("driver_subscriptions")
+            .select("*")
+            .eq("user_id", liveUserId)
+            .order("created_at", { ascending: false })
+            .limit(4),
         ]);
 
       if (stale()) return;
@@ -437,6 +461,13 @@ export default function DriverVehiclesPage() {
           "driver_status"
         > | null;
         setDriverStatus(profile?.driver_status ?? "");
+      }
+      if (!subscriptionResult.error) {
+        setSubscriptionActive(
+          coveringSubscription(
+            (subscriptionResult.data ?? []) as unknown as DriverSubscription[],
+          ) !== null,
+        );
       }
       if (submissionsResult.error || profileResult.error) {
         setError("جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة.");
@@ -466,6 +497,7 @@ export default function DriverVehiclesPage() {
     setVehicle(null);
     setSubmissions([]);
     setDriverStatus("");
+    setSubscriptionActive(null);
     setForm(createEmptyVehicleForm());
     setShowVehicleForm(false);
     setError(null);
@@ -1035,6 +1067,7 @@ export default function DriverVehiclesPage() {
               vehicle={vehicle}
               submissions={submissions}
               driverStatus={driverStatus}
+              subscriptionActive={subscriptionActive}
             />
             <section className="fs-rise fs-rise-2 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-4">
@@ -1231,7 +1264,7 @@ export default function DriverVehiclesPage() {
                         {vehicle.make} {vehicle.model}
                       </h3>
                       <p className="mt-2 text-[#9BAEB3]">
-                        موديل {vehicle.model_year} · {vehicle.color}
+                        موديل {numberFormatter.format(vehicle.model_year)} · {vehicle.color}
                       </p>
                     </div>
                     <VehicleStatusBadge
@@ -1245,11 +1278,11 @@ export default function DriverVehiclesPage() {
                         <span>مصر</span>
                         <span dir="ltr">EGYPT</span>
                       </span>
-                      <span className="fs-plate-body">{vehicle.plate_number}</span>
+                      <span dir="ltr" className="fs-plate-body tabular-nums">{vehicle.plate_number}</span>
                     </span>
                     <span className="fs-pill fs-pill-mute">
                       <Users className="h-3.5 w-3.5" strokeWidth={2.4} />
-                      {vehicle.max_passenger_seats} أماكن للركاب
+                      {numberFormatter.format(vehicle.max_passenger_seats)} أماكن للركاب
                     </span>
                     <span className="fs-pill fs-pill-mute">
                       <Snowflake className="h-3.5 w-3.5" strokeWidth={2.4} />
@@ -1321,6 +1354,7 @@ export default function DriverVehiclesPage() {
                     key={document.type}
                     className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-[#232F33] p-4"
                   >
+                    {latest?.status !== "approved" ? (
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h3 className="font-extrabold text-[#F2F6F7]">
@@ -1336,6 +1370,7 @@ export default function DriverVehiclesPage() {
                         />
                       ) : null}
                     </div>
+                    ) : null}
 
                     {/* Round 13: native file input renders its button in the
                         browser's UI language; hide it and use an Arabic
@@ -1353,24 +1388,42 @@ export default function DriverVehiclesPage() {
                     />
                     <label
                       htmlFor={`driver-doc-${document.type}`}
-                      className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col ${
+                      className={`tap flex w-full ${
+                        latest?.status === "approved"
+                          ? "min-h-[52px] flex-row items-center justify-between gap-3 rounded-xl border border-[rgba(52,211,153,0.35)] bg-[var(--fs-teal-soft)] px-4 py-2.5 text-sm font-bold text-[var(--fs-accent-text)]"
+                          : "fs-doc-drop min-h-[76px] flex-col"
+                      } ${
                         pendingLocked
                           ? "pointer-events-none cursor-not-allowed opacity-50"
                           : "cursor-pointer"
                       } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98]`}
                     >
-                      <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-                      <span className="break-all text-center">
-                        {latest
-                          ? pendingLocked
-                            ? "المستند قيد المراجعة — استنى النتيجة"
-                            : "تم الرفع — دوس لاختيار ملف جديد"
-                          : "صوّر المستند أو اختار ملف PDF"}
-                      </span>
-                      <span className="text-[11px] font-semibold text-[#9BAEB3]">
-                        صورة واضحة من غير انعكاس إضاءة · لحد ١٠ ميجا · بتتشاف
-                        من الإدارة بس
-                      </span>
+                      {latest?.status === "approved" ? (
+                        <>
+                          <span className="flex items-center gap-2">
+                            <Check className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+                            {document.title} — مقبول
+                          </span>
+                          <span className="shrink-0 rounded-lg border border-[rgba(52,211,153,0.4)] px-3 py-1.5 text-[12px] font-bold">
+                            تحديث
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                          <span className="break-all text-center">
+                            {latest
+                              ? pendingLocked
+                                ? "المستند قيد المراجعة — استنى النتيجة"
+                                : "تم الرفع — دوس لاختيار ملف جديد"
+                              : "صوّر المستند أو اختار ملف PDF"}
+                          </span>
+                          <span className="text-[11px] font-semibold text-[#9BAEB3]">
+                            صورة واضحة من غير انعكاس إضاءة · لحد ١٠ ميجا · بتتشاف
+                            من الإدارة بس
+                          </span>
+                        </>
+                      )}
                     </label>
 
                     {isUploading ? (
@@ -1390,11 +1443,9 @@ export default function DriverVehiclesPage() {
                           ارفع صورة أوضح من جديد وهنراجعها تاني.
                         </p>
                       </div>
-                    ) : latest ? (
+                    ) : latest?.status === "pending" ? (
                       <p className="text-xs text-[#9BAEB3]">
-                        {latest.status === "approved"
-                          ? "المستند ده اتقبل خلاص."
-                          : "المستند وصلنا وهو قيد المراجعة."}
+                        المستند وصلنا وهو قيد المراجعة.
                       </p>
                     ) : null}
                   </div>
@@ -1409,7 +1460,35 @@ export default function DriverVehiclesPage() {
             </section>
 
             {driverStatus === "verified" && !isPreview ? (
-              <DriverSubscriptionCard userId={userId} />
+              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="fs-icon-tile">
+                    <Wallet className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-extrabold text-[#F2F6F7]">
+                      {subscriptionActive === true
+                        ? "اشتراكك الشهري شغال"
+                        : "فعّل اشتراكك عشان تنزّل رحلاتك"}
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-6 text-[#9BAEB3]">
+                      ٢٠٠ جنيه في الشهر بس — والأجرة كلها ليك كاش، من غير نسبة.
+                    </span>
+                  </span>
+                </div>
+                <Link
+                  href="/driver/subscription"
+                  className={`tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl px-4 py-3 font-bold transition active:scale-[0.98] ${
+                    subscriptionActive === true
+                      ? "border border-[var(--fs-border)] text-[var(--fs-text)]"
+                      : "bg-[#FF9605] text-[#171717]"
+                  }`}
+                >
+                  {subscriptionActive === true
+                    ? "إدارة الاشتراك"
+                    : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
+                </Link>
+              </section>
             ) : null}
           </>
         )}

@@ -246,9 +246,9 @@ export default function TripLiveTracking({
           dragging: true,
         });
         L.tileLayer(
-          'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
           {
-            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            attribution: '&copy; OpenStreetMap',
             maxZoom: 19,
           },
         ).addTo(map);
@@ -557,23 +557,25 @@ export default function TripLiveTracking({
       >
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
           {live && !stale ? (
-            <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 motion-safe:animate-ping" />
+            <span className="absolute inline-flex h-full w-full rounded-full bg-[#34D399] opacity-75 motion-safe:animate-ping" />
           ) : null}
           <span
             className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-              live && !stale ? 'bg-red-500' : live ? 'bg-[#9BAEB3]' : 'bg-[#4C6971]'
+              live && !stale ? 'bg-[#34D399]' : 'bg-[#9BAEB3]'
             }`}
           />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-bold">
-            {live
+          <span className="block text-[14px] font-bold leading-6">
+            {live && !stale
               ? `مباشر • ${statusLabel}`
-              : isDriver
-                ? 'شارك موقعك مع الركاب'
-                : 'السواق لسه مبدأش مشاركة الموقع'}
+              : live
+                ? `آخر موقع معروف • ${statusLabel}`
+                : isDriver
+                  ? 'التتبع المباشر لسه ما بدأش'
+                  : 'السواق لسه مبدأش مشاركة الموقع'}
           </span>
-          <span className="block truncate text-[11.5px] font-semibold text-[var(--fs-text-muted)]">
+          <span className="block text-[11.5px] font-semibold leading-5 text-[var(--fs-text-muted)]">
             {live
               ? stale
                 ? `آخر موقع ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق`

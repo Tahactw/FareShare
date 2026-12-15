@@ -12,6 +12,10 @@ import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
+import {
+  coveringSubscription,
+  type DriverSubscription,
+} from "@/lib/driver-subscription";
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
@@ -54,6 +58,13 @@ function seatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} مقاعد فاضية`;
 }
 
+function compactSeatsLabel(seats: number): string {
+  if (seats <= 0) return "مفيش أماكن";
+  if (seats === 1) return "مكان فاضي";
+  if (seats === 2) return "٢ فاضيين";
+  return `${numberFormatter.format(seats)} فاضيين`;
+}
+
 function sonarCaption(loadedCount: number, visibleCount: number): string {
   const action = "دوس على أي واحدة وادخل الجروب";
 
@@ -94,6 +105,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     totalSeats: number;
   } | null>(null);
   const activeGroupSeqRef = useRef(0);
+  const [driverSubscriptionActive, setDriverSubscriptionActive] =
+    useState<boolean | null>(null);
+  const driverSubscriptionSeqRef = useRef(0);
   const loadActiveGroup = useCallback(async () => {
     if (browse) return;
     const seq = ++activeGroupSeqRef.current;
@@ -195,6 +209,33 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     }
   }, [browse]);
 
+  const loadDriverSubscription = useCallback(async () => {
+    const seq = ++driverSubscriptionSeqRef.current;
+    const active = () => seq === driverSubscriptionSeqRef.current;
+    if (browse || role !== "driver_verified" || !profile?.user_id) {
+      if (active()) setDriverSubscriptionActive(null);
+      return;
+    }
+    const db = getDb();
+    if (!db) return;
+    const { data, error } = await db
+      .from("driver_subscriptions")
+      .select("*")
+      .eq("user_id", profile.user_id)
+      .order("created_at", { ascending: false })
+      .limit(4);
+    if (!active() || error) return;
+    setDriverSubscriptionActive(
+      coveringSubscription(
+        (data ?? []) as unknown as DriverSubscription[],
+      ) !== null,
+    );
+  }, [browse, profile?.user_id, role]);
+
+  useEffect(() => {
+    void loadDriverSubscription();
+  }, [loadDriverSubscription]);
+
   useEffect(() => {
     void loadActiveGroup();
     return () => {
@@ -231,6 +272,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // join action) must not stay on screen under the new session.
   useAuthIdentityInvalidation(() => {
     activeGroupSeqRef.current += 1;
+    driverSubscriptionSeqRef.current += 1;
+    setDriverSubscriptionActive(null);
     setActiveGroup(null);
     cardRequestRef.current += 1;
     setCardTrip(null);
@@ -241,6 +284,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardError(null);
     setCardAvatarUrls({});
     void loadActiveGroup();
+    void loadDriverSubscription();
   });
 
 
@@ -551,7 +595,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[560px] space-y-4 px-4 pb-24 pt-5 md:pb-10">
+    <main className="mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-[560px] flex-col space-y-4 px-4 pb-6 pt-5 md:min-h-0 md:pb-10">
       {browse ? (
         <section className="flex items-center justify-between">
           <Link
@@ -575,7 +619,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </Link>
         </section>
       ) : (
-        <section className="pt-2">
+        <section className="flex flex-1 flex-col justify-start pt-6">
           <p className="text-[13px] font-semibold text-[var(--fs-brand-text)]">
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
           </p>
@@ -649,6 +693,26 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
+            {role === "driver_verified" &&
+            driverSubscriptionActive === false ? (
+              <Link
+                href="/driver/subscription"
+                className="tap flex items-center gap-3 rounded-2xl border border-[rgba(255,150,5,0.5)] bg-[rgba(255,150,5,0.08)] p-4"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-bold leading-snug text-[#F2F6F7]">
+                    اشتراك السواق مش مفعّل
+                  </span>
+                  <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
+                    اشتراك السواق: ٢٠٠ جنيه/شهر • صفر عمولة — انشر رحلاتك
+                    وخد الأجرة كلها
+                  </span>
+                </span>
+                <span className="shrink-0 rounded-[11px] bg-[#FF9605] px-4 py-2.5 text-[13px] font-bold text-[#171717]">
+                  تفعيل
+                </span>
+              </Link>
+            ) : null}
           </div>
         <div className="mt-4">
                 <InstallCard variant="home" />
@@ -731,8 +795,25 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 // stack on one ring, whatever the count.
                 const angle = ((index * 137.5 + 24) * Math.PI) / 180;
                 const radius = index % 2 === 0 ? 0.8 : 0.58;
-                const left = 50 + Math.cos(angle) * radius * 50;
-                const top = 50 + Math.sin(angle) * radius * 50;
+                const inner =
+                  visibleTrips.length <= 2
+                    ? [
+                        { left: 68, top: 30 },
+                        { left: 32, top: 70 },
+                      ][index]
+                    : null;
+                const left =
+                  inner?.left ??
+                  Math.min(
+                    79,
+                    Math.max(21, 50 + Math.cos(angle) * radius * 50),
+                  );
+                const top =
+                  inner?.top ??
+                  Math.min(
+                    79,
+                    Math.max(21, 50 + Math.sin(angle) * radius * 50),
+                  );
                 const isDriverTrip = trip.trip_mode === "driver_carpool";
                 return (
                   <button
@@ -752,14 +833,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         <Car className="h-4 w-4" strokeWidth={2.4} />
                       </span>
                     ) : null}
-                    <span className="block max-w-[118px] truncate text-[12.5px] font-black leading-4 text-[#F2F6F7]">
+                    <span className="block max-w-[112px] text-[12.5px] font-black leading-4 text-[#F2F6F7] line-clamp-2">
                       {trip.destination_label ?? "مشوار من الجامعة"}
                     </span>
                     <span className="mt-0.5 flex items-center justify-center gap-1 text-[10px] font-bold leading-3 text-[#9BAEB3]">
                       <Users className="h-3 w-3" aria-hidden="true" />
-                      {seatsLabel(trip.seats_available)}
+                      {compactSeatsLabel(trip.seats_available)}
                       {isDriverTrip && trip.price_per_seat_egp
-                        ? ` · ${moneyFormatter.format(trip.price_per_seat_egp)} ج.م`
+                        ? ` · ${moneyFormatter.format(trip.price_per_seat_egp)} ج`
                         : ""}
                     </span>
                     {!isDriverTrip ? (

@@ -13,6 +13,10 @@ import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/back
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
+import {
+  coveringSubscription,
+  type DriverSubscription,
+} from "@/lib/driver-subscription";
 
 type ProfileRow = {
   id: string;
@@ -189,6 +193,8 @@ export default function ProfilePage() {
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [profileReloadKey, setProfileReloadKey] = useState(0);
+  const [driverSubscriptionActive, setDriverSubscriptionActive] =
+    useState<boolean | null>(null);
   // Identity epoch: bumped on cross-tab sign-out / account switch so an
   // in-flight handler (avatar / student-ID upload, edit save, unblock)
   // cannot write the previous account's result into the new account's
@@ -221,6 +227,7 @@ export default function ProfilePage() {
     setAvatarError(null);
     setUploading(false);
     setAvatarBusy(false);
+    setDriverSubscriptionActive(null);
     setSavingEdit(false);
     setUnblockPendingId(null);
     setLoading(true);
@@ -417,6 +424,22 @@ export default function ProfilePage() {
         }
 
         setProfile(data as unknown as ProfileRow);
+        const loadedProfile = data as unknown as ProfileRow;
+        if (loadedProfile.driver_status === "verified") {
+          const subscriptionResponse = await db
+            .from("driver_subscriptions")
+            .select("*")
+            .eq("user_id", liveUserId)
+            .order("created_at", { ascending: false })
+            .limit(4);
+          if (active && !subscriptionResponse.error) {
+            setDriverSubscriptionActive(
+              coveringSubscription(
+                (subscriptionResponse.data ?? []) as unknown as DriverSubscription[],
+              ) !== null,
+            );
+          }
+        }
 
         const submissionResponse = await db
           .from("verification_submissions")
@@ -1175,7 +1198,7 @@ function classifyUnblockZeroRows(args: {
           <dl className="space-y-4">
             <div>
               <dt className="text-sm text-[#9BAEB3]">الإيميل</dt>
-              <dd dir="ltr" className="break-all text-right font-medium">
+              <dd dir="ltr" title={profile.university_email ?? sessionEmail ?? profile.email ?? undefined} className="break-all text-left font-medium leading-6">
                 {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
               </dd>
             </div>
@@ -1187,6 +1210,62 @@ function classifyUnblockZeroRows(args: {
             </div>
           </dl>
         </section>
+
+        {profile.driver_status === "verified" ? (
+          <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-3.5 shadow-sm">
+            <h2 className="mb-1 text-lg font-extrabold">عربيتك واشتراكك</h2>
+            <p className="mb-3 text-sm leading-6 text-[#9BAEB3]">
+              {driverSubscriptionActive === true
+                ? "اشتراكك الشهري شغال — راجع عربيتك وانشر رحلاتك وقت ما تكون طالع من الجامعة."
+                : driverSubscriptionActive === false
+                  ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش."
+                  : "راجع عربيتك وحالة اشتراكك من هنا."}
+            </p>
+            <Link
+              href={
+                driverSubscriptionActive === false
+                  ? "/driver/subscription"
+                  : "/driver/vehicles"
+              }
+              className={`tap block min-h-[44px] rounded-xl px-4 py-2.5 text-center font-bold transition active:scale-[0.98] ${
+                driverSubscriptionActive === false
+                  ? "bg-[#FF9605] text-[#171717]"
+                  : "border border-[var(--fs-border)] text-[#FFB03A]"
+              }`}
+            >
+              <span className="flex items-center justify-center gap-2">
+                <Car className="h-5 w-5" strokeWidth={2.2} />
+                {driverSubscriptionActive === false
+                  ? "فعّل الاشتراك"
+                  : "إدارة العربية والاشتراك"}
+              </span>
+            </Link>
+          </section>
+        ) : profile.driver_status === "pending_review" ? (
+          <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+            <h2 className="mb-2 text-lg font-extrabold text-amber-900">
+              طلب التسجيل كسائق قيد المراجعة
+            </h2>
+            <p className="text-[#9BAEB3]">
+              استلمنا بيانات عربيتك ورخصتك. أول ما المراجعة تخلص هتتفتح لك
+              أدوات السائق هنا.
+            </p>
+          </section>
+        ) : (
+          <section className="mb-4 rounded-2xl border border-[rgba(255,150,5,0.35)] bg-white p-4 shadow-sm">
+            <h2 className="mb-2 text-lg font-extrabold">عندك عربية؟</h2>
+            <p className="mb-4 text-[#9BAEB3]">
+              سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
+              مع طلبة زيك.
+            </p>
+            <Link
+              href="/driver/vehicles"
+              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
+            >
+              سجّل كسائق
+            </Link>
+          </section>
+        )}
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-3">
@@ -1402,48 +1481,6 @@ function classifyUnblockZeroRows(args: {
             </div>
           )}
         </section>
-
-        {profile.driver_status === "verified" ? (
-          <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-extrabold">عربيتك ورخصتك</h2>
-            <p className="mb-4 text-[#9BAEB3]">
-              راجع عربيتك وحالة توثيقها، واعرض رحلاتك من هنا.
-            </p>
-            <Link
-              href="/driver/vehicles"
-              className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#FFB03A] transition active:scale-[0.98]"
-            >
-              <span className="flex items-center justify-center gap-2">
-                <Car className="h-5 w-5" strokeWidth={2.2} />
-                إدارة العربية والاشتراك
-              </span>
-            </Link>
-          </section>
-        ) : profile.driver_status === "pending_review" ? (
-          <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-extrabold text-amber-900">
-              طلب التسجيل كسائق قيد المراجعة
-            </h2>
-            <p className="text-[#9BAEB3]">
-              استلمنا بيانات عربيتك ورخصتك. أول ما المراجعة تخلص هتتفتح لك
-              أدوات السائق هنا.
-            </p>
-          </section>
-        ) : (
-          <section className="mb-4 rounded-2xl border border-[rgba(255,150,5,0.35)] bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-extrabold">عندك عربية؟</h2>
-            <p className="mb-4 text-[#9BAEB3]">
-              سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
-              مع طلبة زيك.
-            </p>
-            <Link
-              href="/driver/vehicles"
-              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
-            >
-              سجّل كسائق
-            </Link>
-          </section>
-        )}
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="mb-1 text-lg font-extrabold">المظهر</h2>

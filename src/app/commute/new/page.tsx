@@ -470,9 +470,7 @@ export default function NewCommutePage() {
           ((vehicleRes.data ?? [])[0] as unknown as DriverVehicle) ?? null;
         setDriverVehicle(car);
         if (car) {
-          setOfferSeats((prev) =>
-            Math.max(1, Math.min(prev, car.max_passenger_seats || 1)),
-          );
+          setOfferSeats(Math.max(1, car.max_passenger_seats || 1));
         }
         // Early renewal: the latest row may be next month's renewal
         // proof while the current month is still active — the gate
@@ -1077,6 +1075,16 @@ export default function NewCommutePage() {
     }
   }
 
+  const driverFormLocked =
+    role === 'driver_verified' &&
+    mode === 'driver_carpool' &&
+    !previewMode &&
+    (driverGateLoading ||
+      driverGateError ||
+      !driverVehicle ||
+      driverVehicle.verification_status !== 'verified' ||
+      !subscriptionIsActive(driverSub));
+
   return (
     <main dir="rtl" lang="ar" className="px-4 pb-6 pt-5 text-[#F2F6F7]">
       <div className="mx-auto w-full max-w-[560px] pb-44">
@@ -1208,7 +1216,7 @@ export default function NewCommutePage() {
 
           {role === 'driver_verified' && mode === 'driver_carpool' ? (
             <section
-              className="fs-pop-in fs-premium-card space-y-5 p-4 sm:p-5"
+              className="fs-pop-in fs-premium-card space-y-4 p-4 sm:p-5"
               aria-label="بيانات رحلتك كسائق"
             >
               {/* One car + subscription state, up front — never a surprise
@@ -1288,6 +1296,8 @@ export default function NewCommutePage() {
                 </>
               )}
 
+              {!driverFormLocked ? (
+                <div className="space-y-4">
               <div>
                 <span className="fs-field-label" id="driver-zone-label">
                   رايح فين من الجامعة؟
@@ -1393,24 +1403,32 @@ export default function NewCommutePage() {
                     {priceError}
                   </p>
                 ) : null}
-                <div className="fs-fare-preview mt-4 flex items-center justify-between gap-3" aria-live="polite">
+                <div className="fs-fare-preview mt-4 flex items-center justify-between gap-3" style={offerPrice.trim() === '' ? { borderStyle: 'dashed' } : undefined} aria-live="polite">
                   <span className="text-[13.5px] font-bold leading-6">
                     لو الكراسي اتملت، هتاخد
                     <span className="block text-[12px] font-bold text-[#9BAEB3]">
                       كاش من الركاب لما توصّلهم — كله ليك، من غير نسبة
                     </span>
                   </span>
-                  <span dir="ltr" className="shrink-0 text-[20px] font-bold leading-none text-[var(--fs-accent-text)] tabular-nums">
+                  <span
+                    dir="ltr"
+                    className={`shrink-0 font-bold leading-none tabular-nums ${offerPrice.trim() === '' ? 'text-[#9BAEB3]' : 'text-[var(--fs-accent-text)]'} ${
+                      offerPrice.trim() === '' ? 'text-[14px]' : 'text-[20px]'
+                    }`}
+                  >
                     {Number.isFinite(Number(offerPrice)) && offerPrice.trim() !== ''
-                      ? `${moneyFmt.format(offerSeats * Number(offerPrice))} ج`
-                      : '— ج'}
+                      ? `${moneyFmt.format(offerSeats * Number(offerPrice))} جنيه كاش`
+                      : 'اختار سعر الكرسي'}
                   </span>
                 </div>
               </div>
+                </div>
+              ) : null}
             </section>
           ) : null}
 
-          <section className="fs-pop-in fs-premium-card space-y-5 p-4 sm:p-5">
+          {!driverFormLocked ? (
+          <section className="fs-pop-in fs-premium-card space-y-4 p-4 sm:p-5">
             <h2 className="flex items-center gap-2 text-[16px] font-semibold">
               <Users className="h-5 w-5 text-[#9BAEB3]" aria-hidden="true" />
               {role === 'driver_verified' && mode === 'driver_carpool'
@@ -1526,6 +1544,7 @@ export default function NewCommutePage() {
               </div>
             </div>
           </section>
+          ) : null}
 
           {error && (
             <div
@@ -1536,7 +1555,7 @@ export default function NewCommutePage() {
             </div>
           )}
 
-          <div className="fs-sticky-cta fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--fs-border)] px-4 backdrop-blur-md [background:color-mix(in_srgb,var(--fs-bg)_92%,transparent)]">
+          <div className={`${driverFormLocked ? "hidden " : ""}fs-sticky-cta fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--fs-border)] px-4 backdrop-blur-md [background:color-mix(in_srgb,var(--fs-bg)_92%,transparent)]`}>
             <button
               type="submit"
               disabled={submitting}

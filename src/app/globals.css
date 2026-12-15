@@ -70,7 +70,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid rgba(14, 165, 233, 0.45);
+  outline: 3px solid rgba(255, 150, 5, 0.75);
   outline-offset: 2px;
 }
 
@@ -513,8 +513,9 @@ body {
   position: absolute;
   z-index: 3;
   transform: translate(-50%, -50%);
-  min-width: 92px;
-  padding: 8px 10px;
+  width: 136px;
+  min-height: 68px;
+  padding: 10px 12px;
   border-radius: 16px;
   background: var(--fs-sonar-bubble-bg);
   border: 1.5px solid rgba(255, 150, 5, 0.45);
@@ -747,6 +748,7 @@ html[data-theme="dark"] .ring-red-100, html[data-theme="dark"] .ring-emerald-100
 
 /* Leaflet map chrome follows the theme (tiles stay standard OSM). */
 .leaflet-container { background: var(--fs-surface-alt); font-family: inherit; }
+html[data-theme="dark"] .leaflet-tile-pane { filter: invert(90%) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
 html[data-theme="dark"] .leaflet-container .leaflet-control-attribution {
   background: rgba(18, 24, 26, 0.8);
   color: var(--fs-text-muted);
@@ -858,9 +860,9 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   background: var(--fs-border);
   transition: background-color 300ms ease;
 }
-.fs-seg-done { background: var(--fs-brand); }
+.fs-seg-done { background: #34D399; }
 .fs-seg-current {
-  background: rgba(255, 150, 5, 0.45);
+  background: var(--fs-brand);
 }
 @media (prefers-reduced-motion: no-preference) {
   .fs-seg-current { animation: fs-seg-pulse 1.6s ease-in-out infinite; }
@@ -1170,7 +1172,7 @@ html[data-theme="light"] .fs-segmented { background: rgba(20, 26, 28, 0.06); }
 .fs-radar-bubble-driver {
   border-radius: 20px; border: 2px solid var(--fs-brand);
   box-shadow: 0 10px 28px rgba(255, 150, 5, 0.28), var(--fs-sonar-bubble-shadow);
-  min-width: 104px; padding-top: 14px;
+  padding-top: 16px;
 }
 .fs-radar-bubble-student { border-radius: 9999px; border-style: dashed; border-color: rgba(52, 211, 153, 0.55); padding-inline: 14px; }
 .fs-radar-car-badge {
