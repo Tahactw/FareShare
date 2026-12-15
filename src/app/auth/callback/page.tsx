@@ -6,6 +6,7 @@ import { releasePushSubscription } from "@/lib/push";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import {
   getDb,
+  getLiveSessionUserId,
   getSupabaseClient,
   isUniversityEmail,
 } from "@/lib/backend";
@@ -86,6 +87,15 @@ export default function AuthCallbackPage() {
 
       const user = data.session?.user;
       if (!active) return;
+      // Cross-tab guard: the Supabase session is shared across tabs, so
+      // another tab may sign out / switch account while this callback is
+      // mid-flight. Every consequential step below (push release,
+      // signOut, hint writes, navigation) must re-prove the live session
+      // is still THIS user; if it changed, abort silently — the other
+      // tab owns the session now and a stale callback must not sign it
+      // out, overwrite its hints, or navigate it by this account's state.
+      const stillSameUser = async () =>
+        user != null && (await getLiveSessionUserId()) === user.id;
       if (!user) {
         router.replace(`/auth?mode=signin&error=google_failed${redirectSuffix}`);
         return;
@@ -94,7 +104,9 @@ export default function AuthCallbackPage() {
       // `hd=hu.edu.eg` only hints the account picker. This is the actual
       // enforcement: a personal Google account never keeps a session here.
       if (!isUniversityEmail(user.email)) {
+        if (!(await stillSameUser())) return;
         await releasePushSubscription();
+        if (!(await stillSameUser())) return;
         await supabase.auth.signOut();
         try {
           window.localStorage.removeItem("fareshare_user_id");
@@ -107,6 +119,7 @@ export default function AuthCallbackPage() {
         return;
       }
 
+      if (!(await stillSameUser())) return;
       try {
         window.localStorage.setItem("fareshare_user_id", user.id);
         if (user.email) {
@@ -130,6 +143,7 @@ export default function AuthCallbackPage() {
         .maybeSingle();
 
       if (!active) return;
+      if (!(await stillSameUser())) return;
       if (profileError) {
         // Keep the saved destination for the retry: the failed screen's
         // button carries it back to /auth as ?redirect=, and the next Google
