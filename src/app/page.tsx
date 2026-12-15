@@ -311,7 +311,7 @@ function HeroScene() {
   return (
     <svg
       viewBox="0 0 360 220"
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio="xMidYMax slice"
       className="block h-[112px] w-full"
       role="img"
       aria-label="عربية طلبة طالعة من الجامعة للبيت وقت الغروب"
