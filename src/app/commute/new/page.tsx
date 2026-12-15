@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
@@ -166,6 +166,11 @@ export default function NewCommutePage() {
   const [offerSeats, setOfferSeats] = useState(3);
   const [offerPrice, setOfferPrice] = useState('');
   const [priceError, setPriceError] = useState<string | null>(null);
+  // Handler epoch (profile/vehicles/lobby pattern): bumped on cross-tab
+  // identity invalidation so an in-flight submit/cancel from the previous
+  // account cannot graft errors, busy flags, or lobby navigation onto the
+  // next account — or resubmit as it.
+  const identityEpochRef = useRef(0);
 
   const missingOnboarding = storageChecked && (!campusId || !userId);
   const selectedModeDescription =
@@ -502,8 +507,12 @@ export default function NewCommutePage() {
   // signed out). The form draft is NOT cleared: it lives in sessionStorage
   // (per-tab, never shared) and belongs to this tab's own editing session.
   useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
     setExistingIntent(null);
     setError(null);
+    setSubmitting(false);
+    setCancellingIntent(false);
+    setPriceError(null);
     // The driver gate (car + plate, subscription status) is the previous
     // account's too: clear it synchronously so it neither renders for
     // the next account nor feeds handleSubmit's vehicle/subscription
@@ -526,6 +535,8 @@ export default function NewCommutePage() {
 
   async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    const epoch = identityEpochRef.current;
+    const stale = () => identityEpochRef.current !== epoch;
     setError(null);
     setSubmitting(true);
 
@@ -563,6 +574,7 @@ export default function NewCommutePage() {
         // the old read always returned null, so every signed-in submit
         // bounced to /auth instead of creating the intent.
         const sessionUser = await getSessionUser();
+        if (stale()) return;
         const sessionUserId = sessionUser?.id ?? null;
 
         if (!sessionUserId) {
@@ -580,6 +592,7 @@ export default function NewCommutePage() {
         activeUserId && !isDriverOffer
           ? await loadExistingIntent(activeUserId)
           : null;
+      if (stale()) return;
       if (activeIntent) {
         setExistingIntent(activeIntent);
         setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
@@ -619,6 +632,7 @@ export default function NewCommutePage() {
           }
         }
 
+        if (stale()) return;
         const effectiveStatus = liveStudentStatus !== undefined ? liveStudentStatus : (profile?.student_status ?? null);
         if (effectiveStatus === 'suspended') {
           // A suspended student cannot lift the suspension by re-uploading
@@ -687,6 +701,11 @@ export default function NewCommutePage() {
           setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
           return;
         }
+        // Last check before the write: a cross-tab switch during the
+        // reads above must not insert a trip for the previous account
+        // under the new session (RLS would deny it, but the error would
+        // graft onto the new account's form).
+        if (stale()) return;
 
         const { data: tripData, error: tripError } = await db
           .from('trips')
@@ -749,7 +768,9 @@ export default function NewCommutePage() {
           throw participantError;
         }
 
-        router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+        if (!stale()) {
+          router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+        }
         return;
       }
 
@@ -789,6 +810,7 @@ export default function NewCommutePage() {
         }
       }
 
+      if (stale()) return;
       const driverGate = classifyLiveDriverStatus(liveDriverStatus);
       if (driverGate === 'pending') {
         setError(
@@ -883,6 +905,7 @@ export default function NewCommutePage() {
         setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
         return;
       }
+      if (stale()) return;
 
       const { data: tripData, error: tripError } = await db
         .from('trips')
@@ -937,9 +960,12 @@ export default function NewCommutePage() {
         throw driverParticipantError;
       }
 
-      router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+      if (!stale()) {
+        router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+      }
       return;
     } catch (caughtError: unknown) {
+      if (stale()) return;
       const code = (caughtError as { code?: unknown } | null)?.code;
       // The Data API surfaces the unique-index violation as WRITE_CONFLICT
       // (no SQLSTATE), and the thrown value is the raw client error object,
@@ -992,7 +1018,7 @@ export default function NewCommutePage() {
         setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
       }
     } finally {
-      setSubmitting(false);
+      if (!stale()) setSubmitting(false);
     }
   }
 
@@ -1000,6 +1026,8 @@ export default function NewCommutePage() {
     if (!existingIntent || cancellingIntent || submitting) return;
     const db = getDb();
     if (!db || !userId) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => identityEpochRef.current !== epoch;
     setCancellingIntent(true);
     setError(null);
     try {
@@ -1010,6 +1038,7 @@ export default function NewCommutePage() {
         .eq("user_id", userId)
         .eq("status", "searching")
         .select("id");
+      if (stale()) return;
       if (cancelError) throw cancelError;
       if (!data || data.length === 0) {
         // الـ 0-row update بيحصل كمان مع expired session، فالـ oracle read بيفرّق ده عن تغيّر حالة الـ intent.
@@ -1018,6 +1047,7 @@ export default function NewCommutePage() {
           .select("id,status")
           .eq("id", existingIntent.id)
           .maybeSingle();
+        if (stale()) return;
         const oracleRow = oracle.data as { id?: string; status?: string } | null;
 
         if (oracle.error || oracleRow) {
@@ -1033,11 +1063,17 @@ export default function NewCommutePage() {
         return;
       }
       setExistingIntent(null);
+      // handleSubmit re-derives the live session — calling it after a
+      // cross-tab switch would create a trip for the NEW account from
+      // the previous account's click and form choices.
+      if (stale()) return;
       await handleSubmit();
     } catch {
-      setError('مقدرناش نلغي الطلب القديم. حدّث الصفحة وجرّب تاني.');
+      if (!stale()) {
+        setError('مقدرناش نلغي الطلب القديم. حدّث الصفحة وجرّب تاني.');
+      }
     } finally {
-      setCancellingIntent(false);
+      if (!stale()) setCancellingIntent(false);
     }
   }
 
