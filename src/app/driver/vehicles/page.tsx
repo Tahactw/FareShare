@@ -348,6 +348,11 @@ export default function DriverVehiclesPage() {
   // Sequence guard: a load started for the previous account must not
   // commit after a cross-tab identity change cleared the page.
   const loadSeqRef = useRef(0);
+  // Identity epoch: bumped on cross-tab identity change so an in-flight
+  // save/upload started by the previous account cannot graft its vehicle,
+  // submission, driver status, or messages onto the new account's page
+  // (profile #191 / subscription-card #196 / summary+meetup #200 pattern).
+  const identityEpochRef = useRef(0);
 
   const loadPage = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -454,6 +459,9 @@ export default function DriverVehiclesPage() {
   // vehicle/submissions/form immediately, then reload as the live user.
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
+    setSavingVehicle(false);
+    setUploadingType(null);
     setIdentity({ userId: null, campusId: null });
     setVehicle(null);
     setSubmissions([]);
@@ -529,6 +537,8 @@ export default function DriverVehiclesPage() {
   async function handleSaveVehicle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
 
     const modelYear = Number(form.modelYear);
     const seats = Number(form.seats);
@@ -630,7 +640,7 @@ export default function DriverVehiclesPage() {
               /duplicate|unique|conflict/i.test(insErr.message ?? "")
             ) {
               const message = await classifyVehicleInsertConflict(userId);
-              setError(message);
+              if (!stale()) setError(message);
               return;
             }
             throw result.error;
@@ -639,6 +649,7 @@ export default function DriverVehiclesPage() {
         }
       }
 
+      if (stale()) return;
       setVehicle(savedVehicle);
       setForm(createEmptyVehicleForm());
       setShowVehicleForm(false);
@@ -651,6 +662,7 @@ export default function DriverVehiclesPage() {
       );
     } catch (caughtError) {
       console.error(caughtError);
+      if (stale()) return;
       const rawMessage =
         caughtError instanceof Error
           ? caughtError.message
@@ -665,7 +677,7 @@ export default function DriverVehiclesPage() {
         setError("بيانات العربية مااتحفظتش. اتأكد من البيانات وجرّب تاني.");
       }
     } finally {
-      setSavingVehicle(false);
+      if (!stale()) setSavingVehicle(false);
     }
   }
 
@@ -719,6 +731,8 @@ export default function DriverVehiclesPage() {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file || !userId) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
 
     // Round 13: same 10MB guard as the student-ID upload (was unchecked here).
     if (file.size > 10 * 1024 * 1024) {
@@ -781,13 +795,22 @@ export default function DriverVehiclesPage() {
           .limit(1);
 
         if (pendingRows && pendingRows.length > 0) {
-          setError(
-            "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
-          );
+          if (!stale())
+            setError(
+              "عندك مستند من نفس النوع قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر ترفع واحد جديد.",
+            );
           return;
         }
+        // Identity changed during the pre-check: never upload the previous
+        // account's document from the new account's session.
+        if (stale()) return;
 
         await uploadVerificationFile(file, objectKey);
+        // Identity changed mid-upload: abort before the DB write so the
+        // previous account's file is never registered under a live session
+        // that is no longer theirs. The orphaned object stays under the
+        // previous account's prefix (no cross-account storage cleanup).
+        if (stale()) return;
         stage = "insert";
 
         const insertResult = await db
@@ -812,10 +835,12 @@ export default function DriverVehiclesPage() {
           ) {
             // No submission row references this new key, so the just-uploaded
             // file is orphaned — clean it up best-effort.
-            void deleteVerificationFile(objectKey);
-            setError(
-              await classifySubmissionInsertConflict(userId, submissionType),
-            );
+            if (!stale()) {
+              void deleteVerificationFile(objectKey);
+              setError(
+                await classifySubmissionInsertConflict(userId, submissionType),
+              );
+            }
             return;
           }
           // Lost-response oracle (PR #135/#136 pattern): a transient network
@@ -852,6 +877,10 @@ export default function DriverVehiclesPage() {
 
         stage = "profile";
 
+        // Submission row is the previous account's and correct in the DB;
+        // do not flip status or touch state from the new account's session.
+        if (stale()) return;
+
         const profileResult = await db
           .from("user_profiles")
           .update({ driver_status: "pending_review" })
@@ -879,6 +908,7 @@ export default function DriverVehiclesPage() {
           (landedSubmission as SubmissionRow);
       }
 
+      if (stale()) return;
       setSubmissions((current) => [savedSubmission, ...current]);
       setDriverStatus(storedDriverStatus);
       setFeedback(
@@ -888,6 +918,7 @@ export default function DriverVehiclesPage() {
       );
     } catch (caughtError) {
       console.error(caughtError);
+      if (stale()) return;
       const err = caughtError as { code?: unknown; message?: unknown } | null;
       const details =
         typeof err?.message === "string" ? err.message.toLowerCase() : "";
@@ -913,8 +944,10 @@ export default function DriverVehiclesPage() {
         }
       }
     } finally {
-      setUploadingType(null);
-      input.value = "";
+      if (!stale()) {
+        setUploadingType(null);
+        input.value = "";
+      }
     }
   }
 
