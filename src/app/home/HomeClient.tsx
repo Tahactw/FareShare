@@ -260,6 +260,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardTrip(null),
   );
   const cardRequestRef = useRef(0);
+  // Identity epoch: bumped on cross-tab sign-out / account switch so an
+  // in-flight join (or card load) from the previous account cannot
+  // navigate the new account into the old trip's lobby, reopen the old
+  // trip's card under the new session, or clear its busy flag.
+  const identityEpochRef = useRef(0);
   const [cardMembers, setCardMembers] = useState<CardMember[] | null>(null);
   const [cardMembersError, setCardMembersError] = useState(false);
   const [cardMeetup, setCardMeetup] = useState<string | null>(null);
@@ -280,6 +285,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // group card and any open sonar info card (member names/avatars,
   // join action) must not stay on screen under the new session.
   useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
     activeGroupSeqRef.current += 1;
     driverSubscriptionSeqRef.current += 1;
     setDriverSubscriptionActive(null);
@@ -300,6 +306,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // رقم الطلب بيمنع رد قديم من إنه يغيّر بيانات كارت رحلة اتفتحت بعده.
   // ولو تحميل الأعضاء فشل، بنظهر خطأ ومحاولة تانية بدل ما نوهم المستخدم إن مفيش أعضاء.
   async function openTripCard(trip: Trip) {
+    const epoch = identityEpochRef.current;
     const requestId = ++cardRequestRef.current;
     setCardTrip(trip);
     setCardMembers(null);
@@ -321,7 +328,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             .maybeSingle()
         : Promise.resolve(null),
     ]);
-    if (requestId !== cardRequestRef.current) return;
+    if (requestId !== cardRequestRef.current || epoch !== identityEpochRef.current) return;
     const members =
       !membersResult.error && Array.isArray(membersResult.data)
         ? (membersResult.data as CardMember[])
@@ -336,7 +343,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     for (const member of members) {
       if (member.avatar_key) {
         void getAvatarUrl(member.avatar_key).then((url) => {
-          if (requestId !== cardRequestRef.current) return;
+          if (requestId !== cardRequestRef.current || epoch !== identityEpochRef.current) return;
           if (url) {
             setCardAvatarUrls((prev) => ({ ...prev, [member.user_id]: url }));
           }
@@ -355,18 +362,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     if (!cardTrip || cardJoining) return;
     const db = getDb();
     if (!db) return;
+    const trip = cardTrip;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setCardJoining(true);
     setCardError(null);
     try {
       const { error } = await db.rpc("reserve_trip_seat", {
-        p_trip_id: cardTrip.id,
+        p_trip_id: trip.id,
         p_seats: 1,
         p_intent_id: null,
-        p_dropoff_label: cardTrip.destination_label ?? null,
+        p_dropoff_label: trip.destination_label ?? null,
       });
+      if (stale()) return;
       if (error) throw error;
-      router.push(`/trips/${cardTrip.id}/lobby`);
+      router.push(`/trips/${trip.id}/lobby`);
     } catch (e) {
+      if (stale()) return;
       const message =
         e instanceof Error
           ? e.message
@@ -375,7 +387,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             : String(e ?? "");
       if (/already reserved/i.test(message)) {
         // openTripCard clears cardError at its start, so re-sync FIRST, then set the message; the reloaded members flip the card to the 'إنت في المجموعة — ادخل الشات' link.
-        void openTripCard(cardTrip);
+        void openTripCard(trip);
         setCardError("إنت في المجموعة أصلًا — ادخل الشات.");
         setCardJoining(false);
         return;
@@ -390,7 +402,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               : /own trip/i.test(message)
                 ? "دي رحلتك إنت — ادخل الشات على طول."
                 : /gender policy/i.test(message)
-                  ? cardTrip.gender_policy === "female_only"
+                  ? trip.gender_policy === "female_only"
                     ? "المجموعة دي للبنات بس."
                     : "المجموعة دي للولاد بس."
                   : /blocked user/i.test(message)
