@@ -273,6 +273,12 @@ export default function AdminVerificationsPage() {
   // doc links of other users staying visible after a switch).
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
+    // Phase must leave "ready" synchronously: AdminDriverSubscriptions
+    // renders only in that phase and holds its own rows (driver names,
+    // refund InstaPay numbers, decision buttons). Clearing items alone
+    // left that queue mounted for the next identity until load()
+    // resolved — or indefinitely if it hung.
+    setPhase("loading");
     setItems([]);
     setAdminId("");
     setBusyId(null);
