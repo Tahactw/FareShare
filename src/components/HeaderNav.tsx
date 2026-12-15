@@ -79,7 +79,11 @@ export default function HeaderNav() {
           key={href + label}
           href={href}
           aria-current={pathname === href ? "page" : undefined}
-          className="flex min-h-[44px] items-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-[#232F33] hover:text-[#FFB03A]"
+          className={`flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-sm font-extrabold transition hover:bg-[var(--fs-orange-soft)] hover:text-[#FFB03A] ${
+            pathname === href
+              ? "bg-[var(--fs-orange-soft)] text-[#FFB03A]"
+              : "text-slate-600"
+          }`}
         >
           {label}
         </Link>

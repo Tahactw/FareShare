@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import { getDb } from "@/lib/backend";
+import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import {
   DRIVER_SUBSCRIPTION,
@@ -183,7 +184,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     }
   }
 
-  if (loading) return null;
+  if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="fs-skel h-52" />;
 
   if (loadFailed) {
     return (
@@ -232,36 +233,46 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-extrabold text-[#F2F6F7]">
-            اشتراك السائق
-          </h2>
-          <p className="mt-2 text-[#9BAEB3]">
-            اشتراك {DRIVER_SUBSCRIPTION.amountEgp} جنيه كل شهر، وهو كل
-            اللي بتدفعه. الفلوس كلها ليك: بتاخد أجرتك كاش من الركاب لما
-            توصلهم، وإحنا ما بناخدش نسبة من رحلاتك.
-          </p>
-        </div>
+      <div className="fs-price-hero">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold opacity-80">
+              اشتراك السائق الشهري
+            </p>
+            <p className="mt-1 leading-none">
+              <span className="text-[40px] font-extrabold">
+                {DRIVER_SUBSCRIPTION.amountEgp}
+              </span>{" "}
+              <span className="text-base font-extrabold">جنيه / شهر</span>
+            </p>
+            <p className="mt-2 max-w-[270px] text-sm font-bold leading-6">
+              ده كل اللي بتدفعه. أجرة رحلاتك كلها ليك كاش من الركاب — ما
+              فيش نسبة خالص.
+            </p>
+          </div>
         <span
-          className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-            active
-              ? "bg-green-50 text-[#16A34A]"
-              : sub?.status === "proof_submitted" ||
-                  sub?.status === "cancel_requested"
-                ? "bg-amber-50 text-[#D97706]"
-                : sub?.status === "rejected"
-                  ? "bg-red-50 text-[#F87171]"
-                  : "bg-gray-100 text-[#9BAEB3]"
-          }`}
+          className="fs-pill shrink-0 bg-[#171717] text-white"
         >
           {statusLabel}
         </span>
+        </div>
       </div>
 
       {active ? (
         <>
-          <div className="flex flex-col gap-2 rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+          <div className="flex flex-col gap-2 rounded-2xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+            {daysLeft !== null ? (
+              <div aria-hidden="true" className="mb-1">
+                <div className="h-2 overflow-hidden rounded-full bg-[var(--fs-border)]">
+                  <div
+                    className="h-full rounded-full bg-[#FF9605] transition-[width] duration-500"
+                    style={{
+                      width: `${Math.max(4, Math.min(100, (daysLeft / 30) * 100))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ) : null}
             <p>
               اشتراك {paidMonth} شغال
               {sub?.starts_at ? ` من ${formatDate(sub.starts_at)}` : ""}
@@ -372,29 +383,40 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               وقت — أول ما يتأكد هتقدر تنزّل رحلات.
             </p>
           ) : destination ? (
-            <div className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
-              <p>
-                حوّل {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستا باي على الرقم{" "}
-                <span dir="ltr" className="font-black text-[#FFB03A]">
-                  {destination}
-                </span>{" "}
-                وبعدين ارفع صورة التحويل هنا.
+            <div className="rounded-2xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+              <p className="font-extrabold">
+                ١ · حوّل {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستاباي على
+                الرقم ده
               </p>
-              <button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard
-                    ?.writeText(destination)
-                    .then(() => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 2000);
-                    })
-                    .catch(() => setCopied(false));
-                }}
-                className="tap mt-3 min-h-[44px] rounded-xl border border-[#3B82F6] px-4 py-2 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98]"
-              >
-                {copied ? "اتنسخ الرقم ✓" : "انسخ الرقم"}
-              </button>
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
+                <span dir="ltr" className="fs-copy-num text-lg font-extrabold text-[#F2F6F7]">
+                  {destination}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard
+                      ?.writeText(destination)
+                      .then(() => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 2000);
+                      })
+                      .catch(() => setCopied(false));
+                  }}
+                  className="tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2 text-sm font-extrabold text-white transition active:scale-[0.97]"
+                >
+                  {copied ? (
+                    <Check className="h-4 w-4 text-[#34D399]" strokeWidth={2.6} />
+                  ) : (
+                    <Copy className="h-4 w-4" strokeWidth={2.4} />
+                  )}
+                  {copied ? "اتنسخ!" : "انسخ الرقم"}
+                </button>
+              </div>
+              <p className="mt-3 text-[#9BAEB3]">
+                ٢ · وبعدين ارفع صورة التحويل تحت، والتفعيل بيتم بعد ما
+                الإدارة تأكد الاستلام.
+              </p>
             </div>
           ) : (
             <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
@@ -411,15 +433,20 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           />
           <label
             htmlFor="driver-subscription-proof"
-            className={`tap flex min-h-[48px] w-full items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98] ${
+            className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98] ${
               uploading ? "pointer-events-none opacity-50" : "cursor-pointer"
             }`}
           >
+            <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
             {uploading
               ? "بنرفع إثبات الدفع..."
               : sub?.status === "proof_submitted"
                 ? "ارفع صورة تحويل جديدة"
                 : "ارفع صورة تحويل إنستاباي"}
+            <span className="flex items-center gap-1 text-[11px] font-semibold text-[#9BAEB3]">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
+              الصورة بتتشاف من الإدارة بس
+            </span>
           </label>
         </>
       )}

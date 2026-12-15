@@ -24,6 +24,18 @@ import {
   verificationObjectKey,
 } from "@/lib/upload";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
+import {
+  Car,
+  Check,
+  Clock,
+  FileCheck2,
+  Lock,
+  ShieldCheck,
+  Snowflake,
+  Upload,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type VehicleRow = Pick<
@@ -83,8 +95,7 @@ const DOCUMENT_TYPES = [
 type DocumentType = (typeof DOCUMENT_TYPES)[number]["type"];
 
 const PREVIEW_USER_ID = "preview-driver";
-const inputClassName =
-  "min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] text-[#F2F6F7] outline-none transition placeholder:text-gray-400 focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100";
+const inputClassName = "fs-input placeholder:text-gray-400";
 const primaryButtonClassName =
   "flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClassName =
@@ -144,20 +155,16 @@ function PreviewNotice() {
 function VehicleStatusBadge({ status }: { status: string }) {
   const config =
     status === "verified"
-      ? { label: "موثّقة", className: "bg-green-50 text-[#16A34A]" }
+      ? { label: "موثّقة", className: "fs-pill-ok", Icon: ShieldCheck }
       : status === "rejected"
-        ? { label: "مرفوضة", className: "bg-red-50 text-[#F87171]" }
+        ? { label: "مرفوضة", className: "fs-pill-bad", Icon: Lock }
         : status === "inactive"
-          ? { label: "غير نشطة", className: "bg-gray-100 text-[#9BAEB3]" }
-          : {
-              label: "قيد المراجعة",
-              className: "bg-amber-50 text-[#D97706]",
-            };
-
+          ? { label: "غير نشطة", className: "fs-pill-mute", Icon: Clock }
+          : { label: "قيد المراجعة", className: "fs-pill-wait", Icon: Clock };
+  const { Icon } = config;
   return (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${config.className}`}
-    >
+    <span className={`fs-pill ${config.className}`}>
+      <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
       {config.label}
     </span>
   );
@@ -166,22 +173,146 @@ function VehicleStatusBadge({ status }: { status: string }) {
 function SubmissionStatusBadge({ status }: { status: string }) {
   const config =
     status === "approved"
-      ? { label: "مقبول", className: "bg-green-50 text-[#16A34A]" }
+      ? { label: "مقبول", className: "fs-pill-ok", Icon: Check }
       : status === "rejected"
-        ? { label: "مرفوض", className: "bg-red-50 text-[#F87171]" }
+        ? { label: "مرفوض", className: "fs-pill-bad", Icon: Lock }
         : status === "expired"
-          ? { label: "منتهي", className: "bg-gray-100 text-[#9BAEB3]" }
-          : {
-              label: "قيد المراجعة",
-              className: "bg-amber-50 text-[#D97706]",
-            };
-
+          ? { label: "منتهي", className: "fs-pill-mute", Icon: Clock }
+          : { label: "قيد المراجعة", className: "fs-pill-wait", Icon: Clock };
+  const { Icon } = config;
   return (
-    <span
-      className={`inline-flex rounded-full px-3 py-1 text-xs font-bold ${config.className}`}
-    >
+    <span className={`fs-pill ${config.className}`}>
+      <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
       {config.label}
     </span>
+  );
+}
+
+/* Activation journey (Gemini critique 2026-12-15): the driver always
+   sees which of the four steps blocks them — car, license, car
+   registration, subscription — instead of five equal stacked cards. */
+function DriverJourney({
+  vehicle,
+  submissions,
+  driverStatus,
+}: {
+  vehicle: VehicleRow | null;
+  submissions: SubmissionRow[];
+  driverStatus: string;
+}) {
+  const latest = (type: string) =>
+    submissions.find((row) => row.submission_type === type);
+  const docState = (type: string): "done" | "wait" | "todo" => {
+    const row = latest(type);
+    if (row?.status === "approved") return "done";
+    if (row?.status === "pending") return "wait";
+    return "todo";
+  };
+  const steps = [
+    {
+      label: "بيانات العربية",
+      hint: vehicle ? `${vehicle.make} ${vehicle.model}` : "ضيف عربيتك الأول",
+      state: vehicle ? ("done" as const) : ("todo" as const),
+      Icon: Car,
+    },
+    {
+      label: "رخصة القيادة",
+      hint:
+        docState("driver_license") === "done"
+          ? "اتقبلت"
+          : docState("driver_license") === "wait"
+            ? "قيد المراجعة"
+            : "ارفع صورة واضحة",
+      state: docState("driver_license"),
+      Icon: ShieldCheck,
+    },
+    {
+      label: "رخصة العربية",
+      hint:
+        vehicle?.verification_status === "verified"
+          ? "العربية موثّقة"
+          : docState("vehicle_registration") === "wait"
+            ? "قيد المراجعة"
+            : "ارفع صورة الرخصة",
+      state:
+        vehicle?.verification_status === "verified"
+          ? ("done" as const)
+          : docState("vehicle_registration"),
+      Icon: FileCheck2,
+    },
+    {
+      label: "الاشتراك الشهري",
+      hint:
+        driverStatus === "verified"
+          ? "٢٠٠ جنيه إنستاباي كل شهر"
+          : "بيتفتح بعد موافقة الإدارة",
+      state:
+        driverStatus === "verified" ? ("todo" as const) : ("locked" as const),
+      Icon: Wallet,
+    },
+  ];
+  const doneCount = steps.filter((step) => step.state === "done").length;
+  const currentIndex = steps.findIndex((step) => step.state !== "done");
+  return (
+    <section
+      aria-label="خطوات تفعيل حساب السائق"
+      className="fs-rise fs-rise-1 rounded-[22px] border border-gray-100 bg-white p-4 shadow-sm"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-extrabold text-[#F2F6F7]">
+          {driverStatus === "verified"
+            ? "حسابك موثّق كسائق"
+            : `خطوة ${Math.min(doneCount + 1, 4)} من ٤ لتفعيل حسابك`}
+        </h2>
+        <span className="fs-pill fs-pill-wait">{doneCount}/٤ خلصت</span>
+      </div>
+      <div className="fs-seg-track mt-3" aria-hidden="true">
+        {steps.map((step, index) => (
+          <span
+            key={step.label}
+            className={`fs-seg ${
+              step.state === "done"
+                ? "fs-seg-done"
+                : index === currentIndex
+                  ? "fs-seg-current"
+                  : ""
+            }`}
+          />
+        ))}
+      </div>
+      <ol className="mt-4 space-y-3">
+        {steps.map((step, index) => (
+          <li key={step.label} className="flex items-center gap-3">
+            <span
+              className={`fs-step-dot ${
+                step.state === "done"
+                  ? "fs-step-done"
+                  : index === currentIndex
+                    ? "fs-step-current"
+                    : ""
+              }`}
+            >
+              {step.state === "done" ? (
+                <Check className="h-5 w-5" strokeWidth={2.6} />
+              ) : step.state === "locked" ? (
+                <Lock className="h-4 w-4" strokeWidth={2.4} />
+              ) : (
+                <step.Icon className="h-5 w-5" strokeWidth={2.2} />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold text-[#F2F6F7]">
+                {step.label}
+              </span>
+              <span className="block text-xs text-[#9BAEB3]">{step.hint}</span>
+            </span>
+            {step.state === "wait" ? (
+              <span className="fs-pill fs-pill-wait">قيد المراجعة</span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -792,13 +923,12 @@ export default function DriverVehiclesPage() {
       data-campus-id={identity.campusId ?? ""}
     >
       <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
-        <header>
-          <p className="font-bold text-[#FFB03A]">فير شير للسائقين</p>
-          <h1 className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
-            عربيتي وتوثيقي
-          </h1>
-          <p className="mt-2 text-[#9BAEB3]">
-            ظبّط عربيتك وبياناتك عشان تستقبل مشاوير وفلوسك من غير دوشة.
+        <header className="fs-hero fs-rise">
+          <p className="fs-eyebrow">فير شير للسائقين</p>
+          <h1 className="fs-page-title mt-1.5">عربيتي وتوثيقي</h1>
+          <p className="fs-page-sub mt-1.5 max-w-[300px]">
+            كمّل الخطوات دي مرة واحدة، وبعدها نزّل رحلتك وقت ما تكون طالع
+            من الجامعة وخد أجرتك كاش — من غير أي نسبة.
           </p>
         </header>
 
@@ -832,11 +962,10 @@ export default function DriverVehiclesPage() {
         ) : null}
 
         {loading ? (
-          <div className="flex min-h-40 items-center justify-center rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <div className="flex flex-col items-center gap-4 text-[#9BAEB3]">
-              <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
-              <span>بنحمّل بياناتك...</span>
-            </div>
+          <div aria-busy="true" aria-label="بنحمّل بياناتك" className="space-y-4">
+            <div className="fs-skel h-36" />
+            <div className="fs-skel h-44" />
+            <div className="fs-skel h-28" />
           </div>
         ) : !userId ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
@@ -855,7 +984,12 @@ export default function DriverVehiclesPage() {
           </section>
         ) : (
           <>
-            <section className="flex flex-col gap-4">
+            <DriverJourney
+              vehicle={vehicle}
+              submissions={submissions}
+              driverStatus={driverStatus}
+            />
+            <section className="fs-rise fs-rise-2 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-xl font-extrabold text-[#F2F6F7]">
@@ -1058,20 +1192,22 @@ export default function DriverVehiclesPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#232F33] p-4">
-                    <div>
-                      <p className="text-xs text-[#9BAEB3]">اللوحة</p>
-                      <p className="font-bold">{vehicle.plate_number}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-[#9BAEB3]">الأماكن</p>
-                      <p className="font-bold">
-                        {vehicle.max_passenger_seats} ركاب كحد أقصى
-                      </p>
-                    </div>
-                    <p className="col-span-2 text-[#9BAEB3]">
-                      {vehicle.has_ac ? "تكييف متاح" : "من غير تكييف"}
-                    </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="fs-plate" aria-label={`لوحة ${vehicle.plate_number}`}>
+                      <span className="fs-plate-top">
+                        <span>مصر</span>
+                        <span dir="ltr">EGYPT</span>
+                      </span>
+                      <span className="fs-plate-body">{vehicle.plate_number}</span>
+                    </span>
+                    <span className="fs-pill fs-pill-mute">
+                      <Users className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      {vehicle.max_passenger_seats} أماكن للركاب
+                    </span>
+                    <span className="fs-pill fs-pill-mute">
+                      <Snowflake className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      {vehicle.has_ac ? "تكييف شغال" : "من غير تكييف"}
+                    </span>
                   </div>
                 </article>
               )}
@@ -1170,18 +1306,23 @@ export default function DriverVehiclesPage() {
                     />
                     <label
                       htmlFor={`driver-doc-${document.type}`}
-                      className={`tap flex min-h-[48px] w-full ${
+                      className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col ${
                         pendingLocked
                           ? "pointer-events-none cursor-not-allowed opacity-50"
                           : "cursor-pointer"
-                      } items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white px-4 py-3 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98]`}
+                      } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98]`}
                     >
-                      <span className="break-all">
+                      <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                      <span className="break-all text-center">
                         {latest
                           ? pendingLocked
-                            ? "قيد المراجعة"
-                            : `تم الرفع — اختار ملف جديد للاستبدال`
-                          : "اختار صورة أو ملف PDF"}
+                            ? "المستند قيد المراجعة — استنى النتيجة"
+                            : "تم الرفع — دوس لاختيار ملف جديد"
+                          : "صوّر المستند أو اختار ملف PDF"}
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#9BAEB3]">
+                        صورة واضحة من غير انعكاس إضاءة · لحد ١٠ ميجا · بتتشاف
+                        من الإدارة بس
                       </span>
                     </label>
 

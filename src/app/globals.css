@@ -812,3 +812,246 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   }
   .fs-ob-nudge { animation: fs-ob-nudge 1.6s ease-in-out infinite; }
 }
+
+/* ——— Premium polish system (2026-12-15, Gemini 3.1 Pro critique) ———
+   Driver/admin/legal/profile surfaces: hero headers, activation step
+   rail, Egyptian plate, semantic status pills, skeletons, legal
+   reading layout. Tokens only, so dark + light both hold. */
+.fs-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 20px;
+  background:
+    radial-gradient(120% 160% at 100% 0%, rgba(255, 176, 58, 0.28), transparent 55%),
+    linear-gradient(150deg, var(--fs-surface-alt), var(--fs-surface) 62%);
+  border: 1px solid var(--fs-border);
+  box-shadow: var(--fs-shadow-card);
+}
+.fs-hero::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -34px;
+  top: -34px;
+  width: 118px;
+  height: 118px;
+  border-radius: 9999px;
+  border: 22px solid rgba(255, 150, 5, 0.14);
+  pointer-events: none;
+}
+.fs-eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--fs-brand-text);
+}
+.fs-page-title {
+  font-size: 26px;
+  line-height: 1.25;
+  font-weight: 800;
+  color: var(--fs-text);
+}
+.fs-page-sub {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--fs-text-muted);
+}
+.fs-seg-track {
+  display: flex;
+  gap: 6px;
+}
+.fs-seg {
+  height: 6px;
+  flex: 1;
+  border-radius: 9999px;
+  background: var(--fs-border);
+  transition: background-color 300ms ease;
+}
+.fs-seg-done { background: var(--fs-brand); }
+.fs-seg-current {
+  background: rgba(255, 150, 5, 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fs-seg-current { animation: fs-seg-pulse 1.6s ease-in-out infinite; }
+  @keyframes fs-seg-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  .fs-rise { animation: fs-ob-rise 420ms cubic-bezier(0.2, 0.9, 0.25, 1.1) both; }
+  .fs-rise-1 { animation-delay: 40ms; }
+  .fs-rise-2 { animation-delay: 110ms; }
+  .fs-rise-3 { animation-delay: 180ms; }
+  .fs-rise-4 { animation-delay: 250ms; }
+}
+.fs-step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface-alt);
+  color: var(--fs-text-muted);
+}
+.fs-step-done {
+  background: var(--fs-teal-soft);
+  border-color: transparent;
+  color: var(--fs-accent-text);
+}
+.fs-step-current {
+  background: var(--fs-brand);
+  border-color: transparent;
+  color: var(--fs-ink);
+  box-shadow: var(--fs-shadow-btn);
+}
+.fs-plate {
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 148px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1.5px solid #171717;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+}
+.fs-plate-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 8px;
+  background: #0077b6;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.fs-plate-body {
+  padding: 3px 10px 5px;
+  text-align: center;
+  color: #171717;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+}
+.fs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 9999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.fs-pill-ok { background: var(--fs-teal-soft); color: var(--fs-accent-text); }
+.fs-pill-wait { background: var(--fs-orange-soft); color: var(--fs-brand-text); }
+.fs-pill-bad { background: rgba(248, 113, 113, 0.14); color: var(--fs-danger); }
+.fs-pill-mute { background: var(--fs-surface-alt); color: var(--fs-text-muted); }
+.fs-icon-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: var(--fs-orange-soft);
+  color: var(--fs-brand-text);
+}
+.fs-doc-drop {
+  border: 1.5px dashed rgba(255, 150, 5, 0.55);
+  background: rgba(255, 150, 5, 0.06);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 160ms ease;
+}
+.fs-doc-drop:hover { border-color: var(--fs-brand); background: rgba(255, 150, 5, 0.11); }
+.fs-skel {
+  border-radius: 14px;
+  background: var(--fs-surface-alt);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fs-skel { animation: fs-skel-pulse 1.4s ease-in-out infinite; }
+  @keyframes fs-skel-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+}
+.fs-price-hero {
+  border-radius: 22px;
+  padding: 20px;
+  background: var(--fs-brand-grad);
+  color: var(--fs-ink);
+  box-shadow: var(--fs-shadow-btn), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.fs-copy-num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+}
+.fs-legal-card {
+  border-radius: 20px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-surface);
+  box-shadow: var(--fs-shadow-card);
+  padding: 18px;
+}
+.fs-legal-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--fs-orange-soft);
+  color: var(--fs-brand-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+.fs-tldr {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 150, 5, 0.35);
+  background: rgba(255, 150, 5, 0.09);
+  padding: 18px;
+}
+.fs-row-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--fs-surface-alt);
+  font-weight: 700;
+  color: var(--fs-text);
+  transition: transform 160ms ease, background-color 180ms ease;
+}
+.fs-row-link:hover { background: var(--fs-orange-soft); }
+.fs-emergency {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 20px;
+  padding: 16px;
+  background: linear-gradient(150deg, #dc2626, #991b1b);
+  color: #ffffff;
+  box-shadow: 0 8px 22px -8px rgba(220, 38, 38, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.fs-input {
+  min-height: 52px;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--fs-border);
+  background: var(--fs-input-bg);
+  padding: 12px 16px;
+  font-size: 16px;
+  color: var(--fs-text);
+  outline: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.fs-input:focus {
+  border-color: var(--fs-border-focus);
+  box-shadow: var(--fs-shadow-focus);
+}

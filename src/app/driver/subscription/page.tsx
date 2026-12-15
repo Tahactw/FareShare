@@ -53,20 +53,19 @@ export default function DriverSubscriptionPage() {
   return (
     <main dir="rtl" lang="ar" className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]">
       <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
-        <header>
-          <p className="font-bold text-[#FFB03A]">فير شير للسائقين</p>
-          <h1 className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
-            الاشتراك
-          </h1>
-          <p className="mt-2 text-[#9BAEB3]">
+        <header className="fs-hero fs-rise">
+          <p className="fs-eyebrow">فير شير للسائقين</p>
+          <h1 className="fs-page-title mt-1.5">الاشتراك</h1>
+          <p className="fs-page-sub mt-1.5 max-w-[300px]">
             اشتراكك الشهري وحالته، وتقدر تلغي في أي وقت ويرجع لك باقي
-            الشهر.
+            الشهر على إنستاباي.
           </p>
         </header>
 
         {loading ? (
-          <div className="flex min-h-40 items-center justify-center rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-            <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-100 border-t-[#3B82F6]" />
+          <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="space-y-4">
+            <div className="fs-skel h-44" />
+            <div className="fs-skel h-28" />
           </div>
         ) : !userId ? (
           <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
