@@ -18,7 +18,11 @@ import {
   type Vehicle,
   type VerificationSubmission,
 } from "@/lib/backend";
-import { deleteVerificationFile, uploadVerificationFile } from "@/lib/upload";
+import {
+  deleteVerificationFile,
+  uploadVerificationFile,
+  verificationObjectKey,
+} from "@/lib/upload";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
@@ -38,7 +42,12 @@ type VehicleRow = Pick<
 
 type SubmissionRow = Pick<
   VerificationSubmission,
-  "id" | "user_id" | "submission_type" | "s3_object_key" | "status"
+  | "id"
+  | "user_id"
+  | "submission_type"
+  | "s3_object_key"
+  | "status"
+  | "rejection_reason"
 > & {
   created_at?: string | null;
 };
@@ -590,7 +599,7 @@ export default function DriverVehiclesPage() {
 
     // Random suffix: two concurrent same-millisecond uploads must never
     // share a key, or an orphan cleanup could delete the other's live file.
-    const objectKey = `verifications/${userId}/${submissionType}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+    const objectKey = verificationObjectKey(userId, submissionType, file);
 
     let stage: "upload" | "insert" | "profile" = "upload";
 
@@ -1182,12 +1191,22 @@ export default function DriverVehiclesPage() {
                       </p>
                     ) : null}
 
-                    {latest ? (
-                      <p
-                        dir="ltr"
-                        className="break-all text-left text-xs text-[#9BAEB3]"
-                      >
-                        {latest.s3_object_key}
+                    {latest?.status === "rejected" ? (
+                      <div className="rounded-xl bg-red-50 p-3 text-sm text-[#F87171]">
+                        <p className="font-bold">
+                          {latest.rejection_reason
+                            ? `سبب الرفض: ${latest.rejection_reason}`
+                            : "المستند ده اترفض."}
+                        </p>
+                        <p className="mt-1">
+                          ارفع صورة أوضح من جديد وهنراجعها تاني.
+                        </p>
+                      </div>
+                    ) : latest ? (
+                      <p className="text-xs text-[#9BAEB3]">
+                        {latest.status === "approved"
+                          ? "المستند ده اتقبل خلاص."
+                          : "المستند وصلنا وهو قيد المراجعة."}
                       </p>
                     ) : null}
                   </div>

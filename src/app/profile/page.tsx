@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile } from "@/lib/upload";
+import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -562,7 +562,7 @@ export default function ProfilePage() {
 
     // Random suffix: two concurrent same-millisecond uploads must never
     // share a key, or an orphan cleanup could delete the other's live file.
-    const objectKey = `verifications/${userId}/student_id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+    const objectKey = verificationObjectKey(userId, "student_id", selectedFile);
 
     // يتتبع مرحلة الفشل حتى لا تكذب رسالة الخطأ: «الصورة نفسها مش اترفعت»
     // صحيحة فقط لو فشل الرفع نفسه، لا بعد نجاحه.

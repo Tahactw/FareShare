@@ -795,13 +795,12 @@ export default function AdminVerificationsPage() {
                       <dl className="space-y-2 rounded-xl bg-[#232F33] p-4">
                         <div>
                           <dt className="font-bold text-[#9BAEB3]">
-                            مفتاح المستند
+                            المستند
                           </dt>
-                          <dd
-                            dir="ltr"
-                            className="break-all text-left font-mono text-xs text-[#F2F6F7]"
-                          >
-                            {item.s3_object_key || "—"}
+                          <dd className="text-[#F2F6F7]">
+                            {item.s3_object_key
+                              ? "مرفوع وجاهز للمراجعة"
+                              : "لسه ما اترفعش"}
                           </dd>
                           {item.s3_object_key ? (
                             <button
