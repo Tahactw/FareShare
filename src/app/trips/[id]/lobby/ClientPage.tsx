@@ -348,6 +348,8 @@ export default function TripLobbyPage() {
       return;
     }
 
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setBlockPendingId(targetUserId);
     setBlockError(null);
 
@@ -366,20 +368,25 @@ export default function TripLobbyPage() {
         if (!data || data.length === 0) {
           throw new Error('unblock matched 0 rows');
         }
-        setBlockedIds((current) => {
-          const next = new Set(current);
-          next.delete(targetUserId);
-          return next;
-        });
+        if (!stale()) {
+          setBlockedIds((current) => {
+            const next = new Set(current);
+            next.delete(targetUserId);
+            return next;
+          });
+        }
       } else {
         const { error } = await db.from('user_blocks').insert({
           blocker_id: currentUserId,
           blocked_id: targetUserId,
         });
         if (error) throw error;
-        setBlockedIds((current) => new Set(current).add(targetUserId));
+        if (!stale()) {
+          setBlockedIds((current) => new Set(current).add(targetUserId));
+        }
       }
     } catch (caughtError) {
+      if (stale()) return;
       const errorObject =
         typeof caughtError === 'object' && caughtError !== null
           ? (caughtError as { code?: unknown; message?: unknown })
@@ -433,6 +440,7 @@ export default function TripLobbyPage() {
           liveSessionUserId: liveUser?.id ?? null,
           mountUserId: currentUserId,
         });
+        if (stale()) return;
         if (outcome === 'markBlocked') {
           setBlockedIds((current) => new Set(current).add(targetUserId));
         } else if (outcome === 'session') {
@@ -444,7 +452,7 @@ export default function TripLobbyPage() {
         }
       }
     } finally {
-      setBlockPendingId(null);
+      if (!stale()) setBlockPendingId(null);
     }
   }
 
@@ -669,6 +677,16 @@ export default function TripLobbyPage() {
     setLeaveError(null);
     setBlockError(null);
     setMeetupMsg(null);
+    // Busy flags + picker: the previous account's in-flight handlers
+    // are epoch-guarded, so reset here or the new account inherits
+    // stuck spinners / an open picker it never opened.
+    setJoining(false);
+    setSending(false);
+    setLeavePending(false);
+    setMeetupSaving(false);
+    setBlockPendingId(null);
+    setMeetupPickerOpen(false);
+    setMeetupOptions([]);
     setError(null);
     setLoading(true);
     setIdentityReloadKey((key) => key + 1);
@@ -687,6 +705,8 @@ export default function TripLobbyPage() {
 
   async function handleJoinTrip() {
     if (!db || joining || !routeId) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setJoining(true);
     setJoinError(null);
     try {
@@ -701,8 +721,9 @@ export default function TripLobbyPage() {
         p_dropoff_label: asText(tripRowNow.destination_label) || null,
       });
       if (error) throw error;
-      await fetchLobby(false);
+      if (!stale()) await fetchLobby(false);
     } catch (e) {
+      if (stale()) return;
       // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الرسالة منه مباشرة.
       const message =
         e instanceof Error
@@ -738,16 +759,18 @@ export default function TripLobbyPage() {
                         ? 'إنت في المجموعة أصلًا.'
                         : 'معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.',
       );
-      if (/already reserved/i.test(message)) {
+      if (/already reserved/i.test(message) && !stale()) {
         await fetchLobby(false);
       }
     } finally {
-      setJoining(false);
+      if (!stale()) setJoining(false);
     }
   }
 
   async function openMeetupPicker() {
     if (!db || !trip) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setMeetupMsg(null);
     const campusId = asText(asRecord(trip).campus_id);
     const { data, error } = await db
@@ -755,6 +778,7 @@ export default function TripLobbyPage() {
       .select('id, name, landmark_hint')
       .eq('campus_id', campusId)
       .eq('is_active', true);
+    if (stale()) return;
     if (error || !data) {
       setMeetupMsg('معرفناش نحمّل نقاط التجمع. جرّب تاني.');
       return;
@@ -930,6 +954,8 @@ function classifySendMessageWriteConflict(args: {
 
   async function saveMeetupPoint(pointId: string) {
     if (!db || meetupSaving || !routeId) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setMeetupSaving(true);
     setMeetupMsg(null);
     try {
@@ -941,6 +967,7 @@ function classifySendMessageWriteConflict(args: {
         .in('status', ['matching', 'locked'])
         .select('id');
       if (error) throw error;
+      if (stale()) return;
       if (!data || data.length === 0) {
         // 0 rows, no error: either the session expired after mount
         // (trips_update_creator RLS fails with 0 rows, no error; identity
@@ -969,6 +996,7 @@ function classifySendMessageWriteConflict(args: {
           liveSessionUserId: liveUser?.id ?? null,
           mountUserId: currentUserId,
         });
+        if (stale()) return;
         if (outcome === 'status') {
           setMeetupMsg(
             'حالة الرحلة اتغيرت، فمش هينفع تغيّر نقطة التجمع دلوقتي.',
@@ -984,13 +1012,14 @@ function classifySendMessageWriteConflict(args: {
         }
         throw new Error('no row updated');
       }
+      if (stale()) return;
       setMeetupPickerOpen(false);
       setMeetupMsg('نقطة التجمع اتحدّثت — الكل هيشوف التغيير هنا.');
       await fetchLobby(false);
     } catch {
-      setMeetupMsg('معرفناش نغيّر نقطة التجمع. جرّب تاني.');
+      if (!stale()) setMeetupMsg('معرفناش نغيّر نقطة التجمع. جرّب تاني.');
     } finally {
-      setMeetupSaving(false);
+      if (!stale()) setMeetupSaving(false);
     }
   }
 
@@ -1014,6 +1043,8 @@ function classifySendMessageWriteConflict(args: {
       return;
     }
 
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setSending(true);
     setChatError(null);
 
@@ -1032,10 +1063,10 @@ function classifySendMessageWriteConflict(args: {
         });
 
         if (insertError) throw insertError;
-        await fetchLobby(false);
+        if (!stale()) await fetchLobby(false);
       }
 
-      if (messageType === 'text') setDraft('');
+      if (messageType === 'text' && !stale()) setDraft('');
     } catch (e) {
       // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الـcode والرسالة
       // منه مباشرة. trip_messages مفيهاش UNIQUE غير الـPK id، فـWRITE_CONFLICT
@@ -1048,6 +1079,7 @@ function classifySendMessageWriteConflict(args: {
       // (نمط PR #75/#87 في نفس الملف). في حالة «مبقتش مشارك» بس بنحدّث
       // حالة اللوبي عشان الصندوق يتقفل بدل ما يفضل شكله شغال
       // (fetchLobby مش بيمسح chatError).
+      if (stale()) return;
       const code =
         typeof e === "object" &&
         e !== null &&
@@ -1094,6 +1126,7 @@ function classifySendMessageWriteConflict(args: {
             mountUserId: currentUserId,
           });
         }
+        if (stale()) return;
         if (outcome === 'session') {
           setChatError(
             'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
@@ -1112,7 +1145,7 @@ function classifySendMessageWriteConflict(args: {
         setChatError('الرسالة ماتبعتتش. جرّب تاني.');
       }
     } finally {
-      setSending(false);
+      if (!stale()) setSending(false);
     }
   }
 
@@ -1125,6 +1158,8 @@ function classifySendMessageWriteConflict(args: {
     const tripRow = asRecord(trip);
     const currentTripId = asText(tripRow.id) || routeId;
 
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setLeavePending(true);
     setLeaveError(null);
 
@@ -1135,9 +1170,12 @@ function classifySendMessageWriteConflict(args: {
 
       if (rpcError) throw rpcError;
 
-      router.push('/trips/mine');
+      // A left; if the account already switched, B must not be
+      // navigated away by A's completed leave.
+      if (!stale()) router.push('/trips/mine');
     } catch (e) {
       // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الرسالة منه مباشرة.
+      if (stale()) return;
       const message =
         e instanceof Error
           ? e.message
@@ -1157,7 +1195,7 @@ setLeaveError(
       );
       setLeaveArmed(false);
     } finally {
-      setLeavePending(false);
+      if (!stale()) setLeavePending(false);
     }
   }
 
