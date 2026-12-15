@@ -339,6 +339,11 @@ export default function TripSummaryPage() {
   // Epoch guard: results from a load started before a cross-tab
   // identity change must never commit over the cleared page.
   const loadEpochRef = useRef(0);
+  // Dedicated identity epoch (Gemini review: do not reuse loadEpochRef,
+  // which tracks load/poll cycles). Bumped ONLY on cross-tab identity
+  // invalidation; async handlers capture it and drop post-await state
+  // writes if the account changed mid-flight (profile/subcard pattern).
+  const identityEpochRef = useRef(0);
   const refreshInFlightRef = useRef(false);
 
   // silent=true is the two-party refresh path (poll/focus/post-action):
@@ -540,6 +545,7 @@ export default function TripSummaryPage() {
   // under the live identity.
   useAuthIdentityInvalidation(() => {
     loadEpochRef.current += 1;
+    identityEpochRef.current += 1;
     setCurrentUserId(null);
     setTrip(null);
     setParticipants([]);
@@ -718,8 +724,10 @@ export default function TripSummaryPage() {
     ) {
       return;
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     if (trip.trip_mode === "rider_split" && boardedSeats <= 0) {
-      setFeedback({
+      if (!stale()) setFeedback({
         type: "error",
         text: "الحساب لسه مش جاهز لأن مفيش مقاعد اتأكد ركوبها.",
       });
@@ -810,8 +818,8 @@ export default function TripSummaryPage() {
           // فقدان الوصول؛ ولو بقي pending فهذا المتبقي غير المتوقع عمليًا،
           // لذلك نبقى محايدين من غير فحص للجلسة هنا.
           const oracle = await reReadOwnSettlement();
-          await load({ silent: true });
-          setFeedback({
+          if (!stale()) await load({ silent: true });
+          if (!stale()) setFeedback({
             type: "error",
             text:
               oracle === null
@@ -843,13 +851,14 @@ export default function TripSummaryPage() {
           .limit(1)) as DbResult<Array<Pick<SettlementRow, "id" | "status">>>;
         const existingRows = requiredData(existingResult);
         if (existingRows.length > 0) {
-          await load({ silent: true });
-          setFeedback({
+          if (!stale()) await load({ silent: true });
+          if (!stale()) setFeedback({
             type: "error",
             text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
           });
           return;
         }
+        if (stale()) return;
         const result = (await db
           .from("settlements")
           .insert({
@@ -870,8 +879,8 @@ export default function TripSummaryPage() {
         saved = requiredData(result);
       }
 
-      putSettlement(saved);
-      setFeedback({
+      if (!stale()) putSettlement(saved);
+      if (!stale()) setFeedback({
         type: "success",
         text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
       });
@@ -906,16 +915,16 @@ export default function TripSummaryPage() {
         } catch {
           oracle = undefined;
         }
-        await load({ silent: true });
+        if (!stale()) await load({ silent: true });
         if (oracle) {
-          setFeedback({
+          if (!stale()) setFeedback({
             type: "error",
             text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
           });
         } else if (oracle === null) {
           const liveId = await getLiveSessionUserId();
           if (liveId === null || liveId !== currentUserId) {
-            setFeedback({
+            if (!stale()) setFeedback({
               type: "error",
               text: "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             });
@@ -951,32 +960,32 @@ export default function TripSummaryPage() {
               }
             }
             if (leftTrip) {
-              await load({ silent: true });
-              setFeedback({
+              if (!stale()) await load({ silent: true });
+              if (!stale()) setFeedback({
                 type: "error",
                 text: "الدفع متاح للمشاركين في المشوار بس.",
               });
             } else {
-              setFeedback({
+              if (!stale()) setFeedback({
                 type: "error",
                 text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
               });
             }
           }
         } else {
-          setFeedback({
+          if (!stale()) setFeedback({
             type: "error",
             text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
           });
         }
       } else {
-        setFeedback({
+        if (!stale()) setFeedback({
           type: "error",
           text: "الدفع ما اتسجّلش. اتأكد من النت وجرب تاني.",
         });
       }
     } finally {
-      setActionPending(null);
+      if (!stale()) setActionPending(null);
     }
   }
 
@@ -990,8 +999,10 @@ export default function TripSummaryPage() {
     ) {
       return;
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setRatingSubmitting(true);
-    setRatingMessage(null);
+    if (!stale()) setRatingMessage(null);
     try {
       const result = (await db
         .from("trip_ratings")
@@ -1004,8 +1015,8 @@ export default function TripSummaryPage() {
         .select("stars")
         .single()) as DbResult<{ stars: number }>;
       requiredData(result);
-      setExistingRating(rating);
-      setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
+      if (!stale()) setExistingRating(rating);
+      if (!stale()) setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
     } catch (caughtError) {
       // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
       // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
@@ -1072,11 +1083,11 @@ export default function TripSummaryPage() {
         });
         switch (outcome) {
           case "duplicate":
-            await load({ silent: true });
-            setRatingMessage("انت قيّمت المشوار ده قبل كده.");
+            if (!stale()) await load({ silent: true });
+            if (!stale()) setRatingMessage("انت قيّمت المشوار ده قبل كده.");
             break;
           case "session":
-            setRatingMessage(
+            if (!stale()) setRatingMessage(
               "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             );
             break;
@@ -1112,24 +1123,24 @@ export default function TripSummaryPage() {
               }
             }
             if (leftTrip) {
-              await load({ silent: true });
-              setRatingMessage(
+              if (!stale()) await load({ silent: true });
+              if (!stale()) setRatingMessage(
                 oraclePartStatus === "confirmed" ||
                   oraclePartStatus === "arrived_meetup"
                   ? "التقييم بيفتح بعد ما تأكّد ركوبك برقم الركوب مع الكابتن."
                   : "التقييم متاح للمشاركين في المشوار بس.",
               );
             } else {
-              setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+              if (!stale()) setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
             }
             break;
           }
         }
       } else {
-        setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
+        if (!stale()) setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
       }
     } finally {
-      setRatingSubmitting(false);
+      if (!stale()) setRatingSubmitting(false);
     }
   }
 
@@ -1142,6 +1153,8 @@ export default function TripSummaryPage() {
       return;
     }
 
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
     setActionPending(pendingKey);
     setFeedback(null);
@@ -1222,8 +1235,8 @@ export default function TripSummaryPage() {
               : reReadRows[0]?.status !== "payer_sent"
                 ? "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة."
                 : "مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.";
-          await load({ silent: true });
-          setFeedback({
+          if (!stale()) await load({ silent: true });
+          if (!stale()) setFeedback({
             type: "error",
             text: feedbackText,
           });
@@ -1236,18 +1249,18 @@ export default function TripSummaryPage() {
         };
       }
 
-      putSettlement(saved);
-      setFeedback({
+      if (!stale()) putSettlement(saved);
+      if (!stale()) setFeedback({
         type: "success",
         text: "تمام، تأكد الاستلام والتسوية دي اتقفلت.",
       });
     } catch {
-      setFeedback({
+      if (!stale()) setFeedback({
         type: "error",
         text: "تأكيد الاستلام ما اتسجّلش. جرّب كمان مرة.",
       });
     } finally {
-      setActionPending(null);
+      if (!stale()) setActionPending(null);
     }
   }
 

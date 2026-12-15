@@ -5,7 +5,7 @@ import { MapPin, MapPinOff } from "lucide-react";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -192,12 +192,18 @@ export default function MeetupPage() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  // Identity epoch (profile/subcard pattern): bumped on cross-tab
+  // invalidation; arrival/boarding handlers capture it and abort
+  // before writes / drop post-await state if the account changed.
+  const identityEpochRef = useRef(0);
 
   // Cross-tab sign-out / account switch: the creator PIN and the
   // participant list are identity-scoped — clear them (and the actor)
   // immediately, then reload under the live identity. reloadKey also
   // re-runs the actor-id effect below.
   useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
+    setBusy(false);
     setTrip(null);
     setMeetupPoint(null);
     setParticipants([]);
@@ -408,6 +414,7 @@ export default function MeetupPage() {
   async function checkMeetupStillOpen(
     currentTrip: MeetupTrip,
     participant: Participant,
+    stale: () => boolean = () => false,
   ): Promise<boolean> {
     if (!db) return true;
 
@@ -440,11 +447,11 @@ export default function MeetupPage() {
     ).status;
 
     if (liveTripStatus === "cancelled" || liveTripStatus === "completed") {
-      setTrip((current) =>
+      if (!stale()) setTrip((current) =>
         current ? { ...current, status: liveTripStatus } : current,
       );
-      setActionMessage(null);
-      setActionError(
+      if (!stale()) setActionMessage(null);
+      if (!stale()) setActionError(
         liveTripStatus === "cancelled"
           ? "الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا."
           : "الرحلة دي خلصت، فمفيش وصول أو ركوب يتسجل هنا.",
@@ -453,15 +460,15 @@ export default function MeetupPage() {
     }
 
     if (liveParticipantStatus && ["cancelled", "canceled", "declined", "left", "completed", "no_show"].includes(liveParticipantStatus)) {
-      setParticipants((current) =>
+      if (!stale()) setParticipants((current) =>
         current.map((item) =>
           item.id === participant.id
             ? { ...item, status: liveParticipantStatus }
             : item,
         ),
       );
-      setActionMessage(null);
-      setActionError("إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.");
+      if (!stale()) setActionMessage(null);
+      if (!stale()) setActionError("إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.");
       return false;
     }
 
@@ -474,23 +481,26 @@ export default function MeetupPage() {
 
     if (!currentTrip || !participant || busy || hasArrived || meetupBlocked) return;
 
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setBusy(true);
-    setActionError(null);
+    if (!stale()) setActionError(null);
 
-    if (!(await checkMeetupStillOpen(currentTrip, participant))) {
-      setBusy(false);
+    if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
+      if (!stale()) setBusy(false);
       return;
     }
 
-    setActionMessage("ثواني، بنسجل وصولك...");
+    if (!stale()) setActionMessage("ثواني، بنسجل وصولك...");
 
     const locationResult = await requestLocation();
     // Geolocation can take seconds (permission prompt); leaving from
     // another tab meanwhile must not be resurrected by this write.
-    if (!(await checkMeetupStillOpen(currentTrip, participant))) {
-      setBusy(false);
+    if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
+      if (!stale()) setBusy(false);
       return;
     }
+    if (stale()) return;
     const arrivedAt = new Date().toISOString();
 
     try {
@@ -516,7 +526,7 @@ export default function MeetupPage() {
         }
       }
 
-      setParticipants((current) =>
+      if (!stale()) setParticipants((current) =>
         current.map((item) =>
           item.id === participant.id
             ? {
@@ -530,16 +540,16 @@ export default function MeetupPage() {
 
       // We do not have a coordinates-by-point-name map yet. Location permission
       // is therefore only an arrival aid; no inaccurate distance is calculated.
-      setActionMessage(
+      if (!stale()) setActionMessage(
         locationResult === "located"
           ? "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى الكابتن في مكان آمن."
           : "اتسجل وصولك من غير حساب مسافة. لو الموقع مش متاح، ده مش هيمنعك من إكمال الرحلة.",
       );
     } catch (error) {
-      setActionMessage(null);
-      setActionError(`مش قادرين نسجل وصولك: ${getErrorMessage(error)}`);
+      if (!stale()) setActionMessage(null);
+      if (!stale()) setActionError(`مش قادرين نسجل وصولك: ${getErrorMessage(error)}`);
     } finally {
-      setBusy(false);
+      if (!stale()) setBusy(false);
     }
   }
 
@@ -551,16 +561,18 @@ export default function MeetupPage() {
 
     if (!currentTrip || !participant || busy || hasBoarded || meetupBlocked) return;
 
-    setActionError(null);
-    setActionMessage(null);
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
+    if (!stale()) setActionError(null);
+    if (!stale()) setActionMessage(null);
 
     if (!hasArrived) {
-      setActionError("سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.");
+      if (!stale()) setActionError("سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.");
       return;
     }
 
     if (!/^\d{4}$/.test(pin)) {
-      setActionError("رقم الركوب لازم يكون ٤ أرقام.");
+      if (!stale()) setActionError("رقم الركوب لازم يكون ٤ أرقام.");
       return;
     }
 
@@ -569,17 +581,18 @@ export default function MeetupPage() {
       (!currentTrip.boarding_pin ||
         pin !== String(currentTrip.boarding_pin).trim())
     ) {
-      setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+      if (!stale()) setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
       return;
     }
 
     setBusy(true);
 
-    if (!(await checkMeetupStillOpen(currentTrip, participant))) {
-      setBusy(false);
+    if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
+      if (!stale()) setBusy(false);
       return;
     }
 
+    if (stale()) return;
     const boardedAt = new Date().toISOString();
 
     try {
@@ -599,21 +612,21 @@ export default function MeetupPage() {
         if (error) throw new Error(error.message);
         if (boardStatus !== "boarded") {
           if (boardStatus === "locked") {
-            setActionError(
+            if (!stale()) setActionError(
               "جرّبت الرقم غلط كذا مرة، فالركوب مقفول مؤقتًا. استنى ١٥ دقيقة وجرّب تاني.",
             );
           } else if (boardStatus === "not_authenticated") {
-            setActionError(
+            if (!stale()) setActionError(
               "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             );
           } else if (boardStatus === "not_arrived") {
-            setActionError(
+            if (!stale()) setActionError(
               "سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.",
             );
           } else {
-            setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+            if (!stale()) setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
           }
-          setBusy(false);
+          if (!stale()) setBusy(false);
           return;
         }
       }
@@ -659,8 +672,8 @@ export default function MeetupPage() {
         }
       }
 
-      setParticipants(rosterForDecision);
-      setPin("");
+      if (!stale()) setParticipants(rosterForDecision);
+      if (!stale()) setPin("");
 
       const peopleExpectedToBoard = rosterForDecision.filter(
         (item) => isActiveParticipant(item) && item.role !== "driver",
@@ -721,6 +734,7 @@ export default function MeetupPage() {
           ) {
             // Verify the row actually changed: a bare update returns no
             // error even when RLS matches zero rows.
+            if (stale()) return;
             const { data, error } = await db
               .from("trips")
               .update({ status: "in_progress" })
@@ -738,13 +752,13 @@ export default function MeetupPage() {
         }
 
         if (tripStarted) {
-          setTrip((current) =>
+          if (!stale()) setTrip((current) =>
             current ? { ...current, status: "in_progress" } : current,
           );
         }
       }
 
-      setActionMessage(
+      if (!stale()) setActionMessage(
         tripStarted
           ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت"
           : everyoneBoarded
@@ -752,11 +766,11 @@ export default function MeetupPage() {
             : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
       );
 
-      if (startWarning) setActionError(startWarning);
+      if (startWarning && !stale()) setActionError(startWarning);
     } catch (error) {
-      setActionError(`مش قادرين نأكد ركوبك: ${getErrorMessage(error)}`);
+      if (!stale()) setActionError(`مش قادرين نأكد ركوبك: ${getErrorMessage(error)}`);
     } finally {
-      setBusy(false);
+      if (!stale()) setBusy(false);
     }
   }
 
