@@ -198,20 +198,20 @@ export default function AuthClient({
     }
   }
 
-  const inputCls = "fs-field";
+  const inputCls = "fs-a-field";
   const labelCls = "fs-field-label";
 
   return (
-    <main className="mx-auto w-full max-w-[460px] px-4 pb-24 pt-5 md:pb-12">
-      <div className="fs-premium-card fs-pop-in p-5 sm:p-6">
-      <span className="fs-eyebrow">طلبة جامعة هليوبوليس بس</span>
-      <h1 className="mt-3.5 text-[24px] font-bold leading-snug text-[#F2F6F7]">{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
-      <p className="fs-subtitle mt-2 !text-sm">
+    <main className="mx-auto w-full max-w-[460px] px-4 pb-10 pt-3 md:pb-12">
+      <div className="fs-a-auth-card fs-pop-in">
+      <span className="fs-a-eyebrow">طلبة جامعة هليوبوليس بس</span>
+      <h1 className="mt-2.5 text-[23px] leading-[1.25] text-[#F2F6F7]" style={{ fontWeight: 800 }}>{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
+      <p className="mt-1 text-[13.5px] font-normal leading-[1.5] text-[var(--fs-text-muted)]">
         {recovery ? (
           "اكتب كلمة سر جديدة لحسابك، وبعدها هتدخل على طول."
         ) : (
           <>
-            سجّل بإيميلك الجامعي (<bdi dir="ltr">@hu.edu.eg</bdi>) وادخل شبكة
+            سجّل بإيميلك الجامعي <bdi dir="ltr">@hu.edu.eg</bdi> وادخل شبكة
             طلبة هليوبوليس — مشاوير من الجامعة للبيت.
           </>
         )}
@@ -223,7 +223,7 @@ export default function AuthClient({
         </div>
       )}
 
-      {!recovery && (<div className="fs-segmented mt-5 grid-cols-2" role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
+      {!recovery && (<div className="fs-segmented mt-4 grid-cols-2" style={{ height: 48 }} role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
@@ -244,22 +244,24 @@ export default function AuthClient({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={busy || googleBusy}
-            className="tap mt-4 flex min-h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-[#DADCE0] bg-[#FFFFFF] px-4 py-3 text-[15px] font-semibold text-[#1F1F1F] shadow-sm transition hover:bg-[#F2F2F2] active:scale-[0.98] disabled:opacity-60"
+            className="tap fs-a-google-btn mt-3.5"
             aria-label="كمّل بحساب الجامعة على Google"
           >
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
-          <p className="fs-field-hint mt-2.5 text-center">
-            اختار حسابك اللي بينتهي بـ <bdi dir="ltr">@hu.edu.eg</bdi>.
-            حسابك هيتفعّل على طول من غير صورة بطاقة ولا انتظار — تكمّل بس
-            كليتك ونوعك.
-          </p>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="fs-trust-chip fs-trust-chip-verified">تفعيل فوري بإيميل الجامعة</span>
-            <span className="fs-trust-chip">رقمك مش بيظهر لحد</span>
-          </div>
-          <div className="my-5 flex items-center gap-3" aria-hidden="true">
+          {mode === "signup" && (
+            <>
+              <p className="fs-field-hint mt-2.5 text-center">
+                حسابك الجامعي على Google بيتفعّل فورًا بدون صورة كارنيه.
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+                <span className="fs-trust-chip fs-trust-chip-verified">تفعيل فوري بإيميل الجامعة</span>
+                <span className="fs-trust-chip">رقمك مش بيظهر لحد</span>
+              </div>
+            </>
+          )}
+          <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
             <span className="text-xs font-medium text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -267,7 +269,7 @@ export default function AuthClient({
         </>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3">
         {!recovery && mode === "signup" && (
           <div>
             <label htmlFor="auth-name" className={labelCls}>
@@ -305,11 +307,13 @@ export default function AuthClient({
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <p className="fs-field-hint">
-            لازم الإيميل ينتهي بـ <bdi dir="ltr">@hu.edu.eg</bdi> — ده إثبات
-            إنك طالب في جامعة هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
-          </p>
+          {mode === "signup" && (
+            <p className="fs-field-hint">
+              بالإيميل وكلمة السر، إثبات الطالب بيتراجع يدويًا قبل التفعيل.
+            </p>
+          )}
         </div>)}
+        <div className={(recovery || mode === "signup") ? "grid grid-cols-2 gap-2.5" : undefined}>
         <div>
           <label htmlFor="auth-password" className={labelCls}>
             كلمة السر
@@ -331,11 +335,6 @@ export default function AuthClient({
             required
             minLength={8}
           />
-          {mode === "signup" && (
-            <p className="fs-field-hint">
-              كلمة السر لازم تكون ٨ حروف على الأقل.
-            </p>
-          )}
           {!recovery && mode === "signin" && (
             <button
               type="button"
@@ -366,6 +365,7 @@ export default function AuthClient({
             />
           </div>
         )}
+        </div>
         {error && (
           <p
             role="alert"
@@ -382,39 +382,28 @@ export default function AuthClient({
             {notice}
           </p>
         )}
-        {mode === "signup" && (
-          <p className="rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3 text-sm leading-6 text-[#9BAEB3]">
-            بعد إنشاء الحساب هتقدر تدخل فورًا وتكمّل بياناتك. توثيق الطالب
-            بيتراجع يدويًا من الإدارة، وهو اللي بيفعّل الحجز والمطابقة.
-          </p>
-        )}
         <button
           type="submit"
           disabled={busy}
-          className="tap min-h-[52px] w-full rounded-xl bg-[#FF9605] px-5 py-3.5 text-[16px] font-bold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00] active:scale-[0.98] disabled:opacity-50"
+          className="tap fs-a-submit mt-1.5"
         >
           {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
       {mode === "signup" && (
-        <p className="mt-5 text-center text-[13px] leading-6 text-[#9BAEB3]">
+        <p className="mt-3.5 text-center text-[12px] leading-[1.6] text-[#9BAEB3]">
           بالتسجيل انت موافق على{" "}
-        <Link href="/terms" className="font-semibold text-[#FFB03A]">
+        <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
           شروط الاستخدام
         </Link>{" "}
         و
-          <Link href="/privacy" className="font-semibold text-[#FFB03A]">
+          <Link href="/privacy" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
             سياسة الخصوصية
           </Link>
           .
         </p>
       )}
-      <p className="mt-3 text-center text-sm">
-        <Link href="/" className="tap inline-flex items-center px-2 text-sm font-semibold text-[#9BAEB3]">
-          ارجع للرئيسية
-        </Link>
-      </p>
       </div>
     </main>
   );

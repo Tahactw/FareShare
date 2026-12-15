@@ -53,6 +53,11 @@ export default function BottomNav() {
   if ((role === "guest" || role === "loading") && !sessionHint) {
     return null;
   }
+  // Focused funnels (Gemini polish 2026-12-15): no bottom nav during
+  // auth or onboarding — linear flows, tabs break completion.
+  if (pathname?.startsWith("/auth") || pathname?.startsWith("/onboarding")) {
+    return null;
+  }
 
   // Taha (2026-12-10): the bottom bar is THREE buttons only. The middle
   // one is the centre of attention — raised — and it is «الرئيسية», shown

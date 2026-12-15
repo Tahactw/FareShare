@@ -119,7 +119,7 @@ export default function LandingPage() {
     ],
   };
   return (
-    <main className="mx-auto w-full max-w-[560px] px-4 pb-24 pt-6 md:pb-12">
+    <main className="mx-auto w-full max-w-[560px] px-4 pb-24 pt-4 md:pb-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -131,54 +131,44 @@ export default function LandingPage() {
           <GraduationCap className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
           لطلبة جامعة هليوبوليس بس
         </span>
-        <h1 className="fs-title mt-4 max-w-xl">
+        <h1 className="fs-a-title mt-3 max-w-xl">
           مروّح فين
           <br />
           من الجامعة النهاردة؟
         </h1>
-        <p className="fs-subtitle mt-3 max-w-lg">
+        <p className="fs-a-subtitle mt-2.5 max-w-lg">
           اتجمّع مع طلبة رايحين نفس منطقتك، اتكلموا واختاروا نقطة التجمع
           واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة بسعر الكرسي
           اللي شايفه، من غير أي زيادة.
         </p>
-        <div className="fs-route-line mt-5" aria-hidden="true">
+        <div className="fs-route-line mt-4" aria-hidden="true">
           <span className="fs-route-dot" />
           <span className="text-[12.5px] font-semibold text-[#F2F6F7]">الجامعة</span>
-          <span className="fs-route-track" />
-          <Car className="h-[18px] w-[18px] shrink-0 text-[#9BAEB3]" strokeWidth={2} />
-          <span className="fs-route-track" />
+          <span className="fs-a-route-track" />
+          <span className="fs-a-route-car"><Car className="h-4 w-4" strokeWidth={2.2} /></span>
+          <span className="fs-a-route-track" />
           <span className="text-[12.5px] font-semibold text-[#F2F6F7]">البيت</span>
           <span className="fs-route-dot fs-route-dot-end" />
         </div>
         <LandingCtas />
-        <div className="fs-trust-row mt-4">
-          <span className="fs-trust-item">
-            <span className="fs-trust-icon fs-trust-icon-teal">
-              <BadgeCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-            </span>
-            طلبة الجامعة بس
-          </span>
-          <span className="fs-trust-item">
-            <span className="fs-trust-icon fs-trust-icon-brand">
-              <ShieldCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-            </span>
+        <div className="fs-a-trust-strip mt-3.5">
+          <span className="fs-a-trust-badge">
+            <ShieldCheck className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2} aria-hidden="true" />
             سائقين موثّقين
           </span>
-          <span className="fs-trust-item">
-            <span className="fs-trust-icon fs-trust-icon-info">
-              <Wallet className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-            </span>
+          <span className="fs-a-trust-badge">
+            <Wallet className="h-5 w-5 text-[var(--fs-info)]" strokeWidth={2} aria-hidden="true" />
             كاش لما توصل
           </span>
         </div>
-        <div className="fs-premium-card mt-5 overflow-hidden">
+        <div className="fs-a-card mt-4 overflow-hidden">
           <HeroScene />
-          <div className="px-4 pb-4 pt-3.5">
+          <div className="flex items-baseline justify-between gap-3 px-4 pb-3.5 pt-3">
             <p className="text-[15px] font-semibold text-[#F2F6F7]">
               طلبة زيك، على نفس الخط
             </p>
-            <p className="mt-1 text-[13px] leading-6 text-[#9BAEB3]">
-              الجروب ٤ أماكن بالكتير، وبتعرف مين معاك قبل ما تتحرك.
+            <p className="shrink-0 text-[12.5px] leading-5 text-[#9BAEB3]">
+              الجروب ٤ أماكن بالكتير
             </p>
           </div>
         </div>
@@ -190,7 +180,7 @@ export default function LandingPage() {
       <Reveal>
       <section className="mt-10" aria-labelledby="how-it-helps">
         <p className="fs-section-eyebrow">مشوار واحد، فايدة للطرفين</p>
-        <h2 id="how-it-helps" className="fs-section-title mt-1.5">
+        <h2 id="how-it-helps" className="fs-a-section-title mt-1.5">
           فير شير بيوفّر عليك إزاي؟
         </h2>
         <p className="fs-subtitle mt-2 !text-sm">
@@ -198,41 +188,36 @@ export default function LandingPage() {
         </p>
 
         <div className="fs-stagger mt-5 grid gap-3.5 md:grid-cols-2">
-          <article className="fs-premium-card p-4">
-            <div className="flex items-start gap-4">
+          <article className="fs-a-card p-4">
+            <div className="flex items-center gap-3">
               <span className="fs-icon-tile">
                 <Users className="h-6 w-6" strokeWidth={2} />
               </span>
-              <div>
-                <h3 className="text-[16px] font-semibold leading-snug text-[#F2F6F7]">اتجمّع مع طلبة على خطك</h3>
-                <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
-                  اختار منطقتك، ادخل غرفة طلبة رايحين نفس الاتجاه، واتفقوا في
-                  الشات على نقطة التجمع والميعاد.
-                </p>
-              </div>
+              <h3 className="fs-a-card-title">اتجمّع مع طلبة على خطك</h3>
             </div>
+            <p className="fs-a-body mt-2.5">
+              اختار منطقتك، ادخل غرفة طلبة رايحين نفس الاتجاه، واتفقوا في
+              الشات على نقطة التجمع والميعاد.
+            </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="fs-trust-chip">غرف تجمع فورية</span>
               <span className="fs-trust-chip">نقاط تجمع عند الجامعة</span>
             </div>
           </article>
 
-          <article className="fs-premium-card p-4">
-            <div className="flex items-start gap-4">
+          <article className="fs-a-card p-4">
+            <div className="flex items-center gap-3">
               <span className="fs-icon-tile fs-icon-tile-teal">
                 <Car className="h-6 w-6" strokeWidth={2} />
               </span>
-              <div>
-                <h3 className="text-[16px] font-semibold leading-snug text-[#F2F6F7]">سوق واكسب</h3>
-                <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
-                  لو معاك عربية وراجع من الجامعة أصلًا، اعرض الكراسي الفاضية.
-                  الأجرة كلها ليك كاش لما توصّلهم — ما فيش نسبة بتتاخد منك، اشتراكك ٢٠٠ جنيه في الشهر بس.
-                </p>
-              </div>
+              <h3 className="fs-a-card-title">سوق واكسب</h3>
             </div>
+            <p className="fs-a-body mt-2.5">
+              لو معاك عربية وراجع من الجامعة أصلًا، اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
+            </p>
             <div className="mt-4 flex flex-wrap gap-2">
+              <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر • ٠٪ عمولة</span>
               <span className="fs-trust-chip">غطي مصاريف البنزين</span>
-              <span className="fs-trust-chip">صحاب في الطريق</span>
             </div>
           </article>
         </div>
@@ -242,7 +227,7 @@ export default function LandingPage() {
       <Reveal>
       <section className="mt-10" aria-labelledby="how-it-works">
         <p className="fs-section-eyebrow">من التسجيل للمشوار</p>
-        <h2 id="how-it-works" className="fs-section-title mt-1.5">بيشتغل إزاي؟</h2>
+        <h2 id="how-it-works" className="fs-a-section-title mt-1.5">بيشتغل إزاي؟</h2>
         <p className="fs-subtitle mt-2 !text-sm">
           ٣ خطوات بسيطة وتكون جاهز لأول مشوار مع صحابك.
         </p>
@@ -250,7 +235,7 @@ export default function LandingPage() {
           {steps.map(({ Icon, title, text }, i) => (
             <article
               key={title}
-              className="fs-premium-card p-4"
+              className="fs-a-card p-4"
             >
               <div className="flex items-center gap-3">
                 <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
@@ -260,8 +245,8 @@ export default function LandingPage() {
                   خطوة {new Intl.NumberFormat("ar-EG").format(i + 1)}
                 </span>
               </div>
-              <h3 className="mt-3 text-[15px] font-semibold leading-snug text-[#F2F6F7]">{title}</h3>
-              <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">{text}</p>
+              <h3 className="fs-a-card-title mt-3">{title}</h3>
+              <p className="fs-a-body mt-1.5">{text}</p>
             </article>
           ))}
         </div>
@@ -270,12 +255,12 @@ export default function LandingPage() {
 
 
       <Reveal>
-      <section className="fs-premium-card mt-10 p-5 text-center sm:p-6">
+      <section className="fs-a-card mt-10 p-5 text-center sm:p-6">
         <p className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#9BAEB3]">
           <ShieldCheck className="h-[18px] w-[18px] text-[#34D399]" strokeWidth={2} />
           أمانك أولويتنا
         </p>
-        <p className="fs-section-title mt-2">مجتمع صغير وآمن من صحابك</p>
+        <p className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</p>
         <p className="fs-subtitle mx-auto mt-2 max-w-md !text-sm">
           الحساب بإيميل الجامعة وإثبات طالب بيتراجع يدويًا، ونقطة التجمّع
           والتكلفة والمقاعد باينة قبل ما تتفق على أي مشوار.
@@ -300,7 +285,7 @@ export default function LandingPage() {
       <Reveal>
       <section className="mt-10" aria-labelledby="faq-title">
         <p className="fs-section-eyebrow text-center">قبل ما تبدأ</p>
-        <h2 id="faq-title" className="fs-section-title mt-1.5 text-center">أسئلة شائعة</h2>
+        <h2 id="faq-title" className="fs-a-section-title mt-1.5 text-center">أسئلة شائعة</h2>
         <p className="fs-subtitle mt-2 text-center !text-sm">
           كل اللي محتاج تعرفه عن استخدام فير شير في جامعة هليوبوليس.
         </p>
@@ -326,7 +311,8 @@ function HeroScene() {
   return (
     <svg
       viewBox="0 0 360 220"
-      className="block h-auto w-full"
+      preserveAspectRatio="xMidYMax slice"
+      className="block h-[112px] w-full"
       role="img"
       aria-label="عربية طلبة طالعة من الجامعة للبيت وقت الغروب"
     >
