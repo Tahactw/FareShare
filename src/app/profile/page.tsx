@@ -188,11 +188,17 @@ export default function ProfilePage() {
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [profileReloadKey, setProfileReloadKey] = useState(0);
+  // Identity epoch: bumped on cross-tab sign-out / account switch so an
+  // in-flight handler (avatar / student-ID upload, edit save, unblock)
+  // cannot write the previous account's result into the new account's
+  // profile state after invalidation cleared and reloaded it.
+  const identityEpochRef = useRef(0);
 
   // Cross-tab sign-out / account switch: clear every private field of
   // the previous account (profile, email, submission, blocks, edit
   // form, avatar) immediately, then reload under the live identity.
   useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
     setProfile(null);
     setUserId(null);
     setSessionEmail(null);
@@ -212,6 +218,10 @@ export default function ProfilePage() {
     setGeneratedObjectKey(null);
     setAvatarUrl(null);
     setAvatarError(null);
+    setUploading(false);
+    setAvatarBusy(false);
+    setSavingEdit(false);
+    setUnblockPendingId(null);
     setLoading(true);
     setProfileReloadKey((key) => key + 1);
   });
@@ -254,6 +264,8 @@ export default function ProfilePage() {
       setAvatarError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
       return;
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setAvatarBusy(true);
     setAvatarError(null);
     let uploadedKey: string | null = null;
@@ -285,14 +297,16 @@ export default function ProfilePage() {
         ) {
           // Update committed but response was lost: keep the file.
           uploadedKey = null;
-          setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
+          if (!stale())
+            setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
           return;
         }
         if (!reRead.error && !reRead.data) {
           // Keep PR #73's orphan cleanup on this early-return path too
           // (best-effort: it 401s/403s if the session really is gone).
           void deleteAvatarFile(key);
-          setAvatarError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+          if (!stale())
+            setAvatarError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
           return;
         }
         // Only delete the upload when a successful re-read proves it is
@@ -300,7 +314,8 @@ export default function ProfilePage() {
         if (reRead.error) uploadedKey = null;
         throw new Error("save_failed");
       }
-      setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
+      if (!stale())
+        setProfile((prev) => (prev ? { ...prev, avatar_key: key } : prev));
     } catch (caughtError: unknown) {
       // The upload succeeded but the profile save failed (0 rows / error):
       // the fresh avatar key is orphaned in S3 with no row referencing it
@@ -315,19 +330,21 @@ export default function ProfilePage() {
       const err = caughtError as { message?: unknown } | null;
       const details =
         typeof err?.message === "string" ? err.message.toLowerCase() : "";
-      if (stage === "upload" && /upload_url_failed:(401|403)/.test(details)) {
-        setAvatarError(
-          "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-        );
-      } else {
-        setAvatarError(
-          stage === "upload"
-            ? "مش قادرين نرفع الصورة دلوقتي. جرّب تاني."
-            : "الصورة اترفعت بس ما اتحفظتش. جرّب تاني.",
-        );
+      if (!stale()) {
+        if (stage === "upload" && /upload_url_failed:(401|403)/.test(details)) {
+          setAvatarError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+        } else {
+          setAvatarError(
+            stage === "upload"
+              ? "مش قادرين نرفع الصورة دلوقتي. جرّب تاني."
+              : "الصورة اترفعت بس ما اتحفظتش. جرّب تاني.",
+          );
+        }
       }
     } finally {
-      setAvatarBusy(false);
+      if (!stale()) setAvatarBusy(false);
     }
   }
 
@@ -556,6 +573,8 @@ export default function ProfilePage() {
       return;
     }
 
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setUploading(true);
     setUploadError(null);
     setUploadSuccess(null);
@@ -586,9 +605,10 @@ export default function ProfilePage() {
           .limit(1);
 
         if (pendingRows && pendingRows.length > 0) {
-          setUploadError(
-            "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
-          );
+          if (!stale())
+            setUploadError(
+              "عندك طلب توثيق قيد المراجعة بالفعل. استنّى نتيجة المراجعة — ولو اترفض هتقدر تبعت طلب جديد.",
+            );
           return;
         }
 
@@ -656,17 +676,18 @@ export default function ProfilePage() {
               // so the just-uploaded file is orphaned — clean it up
               // best-effort.
               void deleteVerificationFile(objectKey);
-              setUploadError(
-                await classifySubmissionInsertConflict(userId),
-              );
+              const conflictMessage =
+                await classifySubmissionInsertConflict(userId);
+              if (!stale()) setUploadError(conflictMessage);
               return;
             }
             if (oracleFailed) {
               // Inconclusive: insert may have landed; deleting the file
               // would orphan a live pending submission. Keep it.
-              setUploadError(
-                "مش متأكدين الطلب اتسجل ولا لأ. حدّث الصفحة قبل ما ترفع تاني.",
-              );
+              if (!stale())
+                setUploadError(
+                  "مش متأكدين الطلب اتسجل ولا لأ. حدّث الصفحة قبل ما ترفع تاني.",
+                );
               return;
             }
             throw submissionError;
@@ -683,7 +704,8 @@ export default function ProfilePage() {
 
         if (profileError) throw profileError;
         if (!profileData || profileData.length === 0) {
-          setUploadError("الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.");
+          if (!stale())
+            setUploadError("الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.");
           return;
         }
         storedStatus = profileData[0]?.student_status ?? null;
@@ -691,6 +713,7 @@ export default function ProfilePage() {
 
       const now = new Date().toISOString();
 
+      if (stale()) return;
       setProfile((current) =>
         current
           ? {
@@ -729,14 +752,16 @@ export default function ProfilePage() {
       const details =
         typeof err?.message === "string" ? err.message.toLowerCase() : "";
       if (stage === "upload") {
-        if (/upload_url_failed:(401|403)/.test(details)) {
-          setUploadError(
-            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-          );
-        } else {
-          setUploadError(
-            "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
-          );
+        if (!stale()) {
+          if (/upload_url_failed:(401|403)/.test(details)) {
+            setUploadError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+          } else {
+            setUploadError(
+              "معرفناش نسجّل طلب التوثيق دلوقتي. الصورة نفسها مش اترفعت؛ جرّب تاني.",
+            );
+          }
         }
       } else if (stage === "insert") {
         // The oracle in the submissionError branch already proved no
@@ -745,16 +770,17 @@ export default function ProfilePage() {
         // just-uploaded file is orphaned — clean it up best-effort (never
         // on profile-stage: the row exists there).
         void deleteVerificationFile(objectKey);
-        setUploadError(
-          "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.",
-        );
-      } else {
+        if (!stale())
+          setUploadError(
+            "الصورة اترفعت، بس معرفناش نسجّل طلب التوثيق. جرّب تاني.",
+          );
+      } else if (!stale()) {
         setUploadError(
           "الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.",
         );
       }
     } finally {
-      setUploading(false);
+      if (!stale()) setUploading(false);
     }
   }
 
@@ -771,12 +797,17 @@ export default function ProfilePage() {
     // + retries internally and falls back to revoking the endpoint;
     // if even that is unconfirmed, sign-out still proceeds but the
     // failure is surfaced on /auth instead of swallowed.
+    const epoch = identityEpochRef.current;
     let pushReleaseConfirmed = false;
     try {
       pushReleaseConfirmed = await releasePushSubscription();
     } catch {
       pushReleaseConfirmed = false;
     }
+    // Account switched in another tab while releasing pushes: the live
+    // session is now a different account — signing out here would sign
+    // THEM out and navigate away from their reloaded profile.
+    if (epoch !== identityEpochRef.current) return;
     try {
       await getAuth()?.signOut();
     } catch {
@@ -822,6 +853,8 @@ function classifyUnblockZeroRows(args: {
   async function handleUnblock(blockedId: string) {
     const db = getDb();
     if (!db || !userId || unblockPendingId) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setUnblockPendingId(blockedId);
     setBlockListError(null);
     const { data, error } = await db
@@ -831,7 +864,7 @@ function classifyUnblockZeroRows(args: {
       .eq("blocked_id", blockedId)
       .select("blocker_id");
     if (error) {
-      setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
+      if (!stale()) setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
     } else if (!data || data.length === 0) {
       // PostgREST delete returns no error on 0 rows: that happens both
       // when the block was genuinely removed already (another tab/device)
@@ -870,19 +903,21 @@ function classifyUnblockZeroRows(args: {
           mountUserId: userId,
         });
       }
-      if (outcome === "session") {
-        setBlockListError(
-          "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-        );
-      } else {
-        setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
+      if (!stale()) {
+        if (outcome === "session") {
+          setBlockListError(
+            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+          );
+        } else {
+          setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
+        }
       }
-    } else {
+    } else if (!stale()) {
       setBlockedUsers((current) =>
         current.filter((row) => row.blocked_id !== blockedId),
       );
     }
-    setUnblockPendingId(null);
+    if (!stale()) setUnblockPendingId(null);
   }
 
   if (loading) {
@@ -987,6 +1022,8 @@ function classifyUnblockZeroRows(args: {
         return;
       }
     }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setSavingEdit(true);
     setEditError(null);
     try {
@@ -1011,22 +1048,26 @@ function classifyUnblockZeroRows(args: {
           .eq("user_id", userId)
           .maybeSingle();
         if (!reRead.error && !reRead.data) {
-          setEditError(
-            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-          );
-          setEditing(false);
-          setNeedsAuth(true);
+          if (!stale()) {
+            setEditError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+            setEditing(false);
+            setNeedsAuth(true);
+          }
           return;
         }
         throw new Error("Profile update matched no rows");
       }
-      setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
-      setEditing(false);
-      setEditSuccess("بياناتك اتحدّثت.");
+      if (!stale()) {
+        setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+        setEditing(false);
+        setEditSuccess("بياناتك اتحدّثت.");
+      }
     } catch {
-      setEditError("معرفناش نحدّث البيانات دلوقتي. جرّب تاني.");
+      if (!stale()) setEditError("معرفناش نحدّث البيانات دلوقتي. جرّب تاني.");
     } finally {
-      setSavingEdit(false);
+      if (!stale()) setSavingEdit(false);
     }
   };
 
