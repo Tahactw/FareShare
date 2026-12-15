@@ -3,10 +3,11 @@
 import { ArrowRight, PhoneCall, ShieldCheck, Siren } from "lucide-react";
 
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { getDb, getSessionUser } from "@/lib/backend";
+import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type ReportCategory =
   | "no_show"
@@ -55,8 +56,15 @@ export default function SafetyPage() {
   } | null>(null);
   const [severityTouched, setSeverityTouched] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  // Identity epoch: bumped on cross-tab sign-out / account switch so an
+  // in-flight submit (or loader) from the previous account cannot write
+  // its success/error state into the new account's freshly cleared form.
+  const epochRef = useRef(0);
+  const loadSeqRef = useRef(0);
 
-  useEffect(() => {
+  const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const stale = () => seq !== loadSeqRef.current;
     const db = getDb();
 
     setPreview(db === null);
@@ -70,25 +78,24 @@ export default function SafetyPage() {
       setCategory(typeParam as ReportCategory);
     }
     const linkedTrip = params.get("trip_id");
-    if (linkedTrip) {
-      setTripId(linkedTrip);
+    setTripId(linkedTrip);
+    if (linkedTrip && db) {
       // Round 13: show which trip the report is linked to (RLS-gated read;
       // falls back to the generic note when the trip isn't readable).
-      if (db) {
-        void (async () => {
-          try {
-            const { data, error } = await db
-              .from("trips")
-              .select("destination_label,departure_window_start")
-              .eq("id", linkedTrip)
-              .single();
-            if (!error && data) setTripSummary(data);
-          } catch {
-            // RLS hides trips the user can't see; keep the generic note.
-          }
-        })();
+      // Re-read on every identity load so the summary is always gated by
+      // the live account's RLS, never the previous account's.
+      try {
+        const { data, error } = await db
+          .from("trips")
+          .select("destination_label,departure_window_start")
+          .eq("id", linkedTrip)
+          .single();
+        if (!stale() && !error && data) setTripSummary(data);
+      } catch {
+        // RLS hides trips the user can't see; keep the generic note.
       }
     }
+    if (stale()) return;
     // Session-strict: RLS requires reporter_id to equal the signed-in user.
     // A stored id goes stale on session expiry and used to leave the form
     // enabled for a dead identity whose insert RLS rejects with a generic
@@ -99,17 +106,44 @@ export default function SafetyPage() {
       setReady(true);
       return;
     }
-    void (async () => {
-      try {
-        const sessionUser = await getSessionUser();
-        setReporterId(sessionUser?.id ?? null);
-      } catch {
+    try {
+      const sessionUser = await getSessionUser();
+      if (!stale()) setReporterId(sessionUser?.id ?? null);
+    } catch {
+      if (!stale())
         setFormError("مقدرناش نتأكد من جلستك. حدّث الصفحة وجرّب تاني.");
-      } finally {
-        setReady(true);
-      }
-    })();
+    } finally {
+      if (!stale()) setReady(true);
+    }
   }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // Cross-tab sign-out / account switch: the typed report (potentially
+  // sensitive harassment/safety details), the linked trip's summary and
+  // the enabled form under the previous reporterId must not stay on
+  // screen for the next account — clear everything synchronously, then
+  // reload as the live user (trip_id stays: it is in the URL and its
+  // summary is re-read under the new identity's RLS).
+  useAuthIdentityInvalidation(() => {
+    epochRef.current += 1;
+    loadSeqRef.current += 1;
+    setReporterId(null);
+    setReady(false);
+    setCategory("no_show");
+    setSeverity("medium");
+    setSeverityTouched(false);
+    setDescription("");
+    setSubmitting(false);
+    setFormError(null);
+    setSuccessMessage(null);
+    setPreviewReport(null);
+    setNeedsOnboarding(false);
+    setTripSummary(null);
+    void load();
+  });
 
   async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,6 +165,11 @@ export default function SafetyPage() {
     }
 
     setSubmitting(true);
+    // If the identity changes while the insert is in flight, the
+    // invalidation callback has already cleared the form for the new
+    // account — this submit must not write success/error state into it.
+    const epoch = epochRef.current;
+    const stale = () => epoch !== epochRef.current;
 
     try {
       const db = getDb();
@@ -148,6 +187,7 @@ export default function SafetyPage() {
         });
 
         if (error) throw error;
+        if (stale()) return;
 
         setSuccessMessage(
           "بلاغك وصل. فريق المراجعة هيبص عليه، ولو محتاجين تفاصيل هنتواصل معاك.",
@@ -163,8 +203,10 @@ export default function SafetyPage() {
         );
       }
 
-      setDescription((cur) => (cur.trim() === cleanDescription ? "" : cur));
+      if (!stale())
+        setDescription((cur) => (cur.trim() === cleanDescription ? "" : cur));
     } catch (caughtError) {
+      if (stale()) return;
       // The insert throws the raw PostgREST error object (not an Error
       // instance), so read the code off the object directly. The Data API
       // surfaces both a bogus ?trip_id= FK failure and an RLS rejection as
@@ -205,6 +247,7 @@ export default function SafetyPage() {
         } catch {
           // A failed oracle read cannot prove expiry or an account switch.
         }
+        if (stale()) return;
 
         if (revealSignIn) {
           // The oracle proved the profile row is unreadable, but that alone
@@ -216,6 +259,7 @@ export default function SafetyPage() {
           // is live, so the missing row means onboarding is unfinished and
           // the remedy is completing registration, not signing in again.
           const liveUser = await getSessionUser().catch(() => null);
+          if (stale()) return;
           if (liveUser && liveUser.id !== reporterId) setReporterId(liveUser.id);
           if (liveUser?.id === reporterId) {
             setNeedsOnboarding(true);
@@ -239,7 +283,7 @@ export default function SafetyPage() {
         setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
       }
     } finally {
-      setSubmitting(false);
+      if (!stale()) setSubmitting(false);
     }
   }
 
