@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getAuth, isBackendConfigured } from "@/lib/backend";
@@ -22,6 +22,13 @@ export default function AuthClient({
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const [forgotBusy, setForgotBusy] = useState(false);
+  // Synchronous in-flight lock shared by submit / forgot / Google:
+  // state + disabled only apply after re-render, so a same-tick double
+  // tap (or Enter implicit submission) could re-enter a handler —
+  // double reset emails hitting the 60s rate limit and overwriting
+  // the success notice, or email submit racing the Google redirect.
+  const authLockRef = useRef(false);
   const [error, setError] = useState<string | null>(initialError);
   const [notice, setNotice] = useState<string | null>(null);
   const [recovery, setRecovery] = useState(false);
@@ -35,6 +42,16 @@ export default function AuthClient({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (authLockRef.current) return;
+    authLockRef.current = true;
+    try {
+      await submitAuth();
+    } finally {
+      authLockRef.current = false;
+    }
+  }
+
+  async function submitAuth() {
     setError(null);
     setNotice(null);
     if (recovery) {
@@ -114,6 +131,18 @@ export default function AuthClient({
   }
 
   async function handleForgotPassword() {
+    if (authLockRef.current) return;
+    authLockRef.current = true;
+    setForgotBusy(true);
+    try {
+      await requestReset();
+    } finally {
+      authLockRef.current = false;
+      setForgotBusy(false);
+    }
+  }
+
+  async function requestReset() {
     setError(null);
     setNotice(null);
     // Round 19: same cleanup as sign-in/sign-up — an untrimmed email
@@ -168,6 +197,16 @@ export default function AuthClient({
   }
 
   async function handleGoogleSignIn() {
+    if (authLockRef.current) return;
+    authLockRef.current = true;
+    try {
+      await googleSignIn();
+    } finally {
+      authLockRef.current = false;
+    }
+  }
+
+  async function googleSignIn() {
     setError(null);
     setNotice(null);
     const auth = getAuth();
@@ -243,7 +282,7 @@ export default function AuthClient({
           <button
             type="button"
             onClick={handleGoogleSignIn}
-            disabled={busy || googleBusy}
+            disabled={busy || googleBusy || forgotBusy}
             className="tap fs-a-google-btn mt-3.5"
             aria-label="كمّل بحساب الجامعة على Google"
           >
@@ -339,7 +378,8 @@ export default function AuthClient({
             <button
               type="button"
               onClick={handleForgotPassword}
-              className="mt-2 text-[13px] font-semibold text-[#FFB03A]"
+              disabled={busy || googleBusy || forgotBusy}
+              className="mt-2 text-[13px] font-semibold text-[#FFB03A] disabled:opacity-50"
             >
               نسيت كلمة السر؟
             </button>
@@ -384,7 +424,7 @@ export default function AuthClient({
         )}
         <button
           type="submit"
-          disabled={busy}
+          disabled={busy || googleBusy || forgotBusy}
           className="tap fs-a-submit mt-1.5"
         >
           {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
