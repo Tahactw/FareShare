@@ -492,6 +492,15 @@ export default function NewCommutePage() {
   useAuthIdentityInvalidation(() => {
     setExistingIntent(null);
     setError(null);
+    // The driver gate (car + plate, subscription status) is the previous
+    // account's too: clear it synchronously so it neither renders for
+    // the next account nor feeds handleSubmit's vehicle/subscription
+    // checks. The [role, userId] gate effect reloads it for the live
+    // driver; signed out / non-driver it stays cleared.
+    setDriverVehicle(null);
+    setDriverSub(null);
+    setDriverGateError(false);
+    setDriverGateLoading(false);
     void (async () => {
       let liveId: string | null = null;
       try {
