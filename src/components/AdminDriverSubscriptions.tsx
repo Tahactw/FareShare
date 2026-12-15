@@ -45,6 +45,11 @@ export default function AdminDriverSubscriptions() {
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
+  // Handler epoch (subscription-card #196 pattern): invalidation clears
+  // rows and the admin page unmounts this queue, but an in-flight
+  // review/refund/proof-view would still execute its write (or open the
+  // proof) under the new live session. Capture + stale-guard handlers.
+  const identityEpochRef = useRef(0);
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -102,6 +107,7 @@ export default function AdminDriverSubscriptions() {
   // it is rendered.
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
     setRows([]);
     setBusyId(null);
     setError(null);
@@ -112,19 +118,27 @@ export default function AdminDriverSubscriptions() {
 
   async function viewProof(row: SubscriptionRow) {
     if (!row.proof_s3_key) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     const win = window.open("", "_blank");
     if (win) win.opener = null;
     try {
       const url = await getVerificationDownloadUrl(row.proof_s3_key);
+      if (stale()) {
+        win?.close();
+        return;
+      }
       if (win) win.location.assign(url);
       else setError("المتصفح منع فتح نافذة جديدة. اسمح بالنوافذ المنبثقة وجرّب تاني.");
     } catch {
       if (win) win.close();
-      setError("مقدرناش نفتح صورة التحويل.");
+      if (!stale()) setError("مقدرناش نفتح صورة التحويل.");
     }
   }
 
   async function review(row: SubscriptionRow, approve: boolean) {
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     const db = getDb();
     if (!db) return;
     let reason: string | null = null;
@@ -133,6 +147,9 @@ export default function AdminDriverSubscriptions() {
       if (reason === null) return;
       reason = reason.trim() || "إثبات الدفع مش واضح. ارفع صورة أوضح.";
     }
+    // Account may have switched while the prompt was open: the row is
+    // the previous admin's queue, never decide it as the new identity.
+    if (stale()) return;
     setBusyId(row.id);
     setError(null);
     setFeedback(null);
@@ -150,6 +167,7 @@ export default function AdminDriverSubscriptions() {
       .eq("id", row.id)
       .eq("status", "proof_submitted")
       .select("id, status, expires_at");
+    if (stale()) return;
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
     if (updateError) {
@@ -182,6 +200,8 @@ export default function AdminDriverSubscriptions() {
   const cancellations = rows.filter((r) => r.status === "cancel_requested");
 
   async function markRefundSent(row: SubscriptionRow) {
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     const db = getDb();
     if (!db) return;
     setBusyId(row.id);
@@ -193,6 +213,7 @@ export default function AdminDriverSubscriptions() {
       .eq("id", row.id)
       .eq("status", "cancel_requested")
       .select("id, status");
+    if (stale()) return;
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
     if (updateError || !updated || updated.status !== "cancelled") {
