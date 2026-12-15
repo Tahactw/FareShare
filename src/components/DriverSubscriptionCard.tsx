@@ -85,6 +85,24 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   // cancel from the previous account cannot graft its result (sub row,
   // error/feedback banners, busy flags) onto the new account's card.
   const identityEpochRef = useRef(0);
+  // Proof upload and cancel are mutually exclusive money actions and
+  // render together (active month + renewal proof). State-only
+  // disabling lets a slow proof upload race a cancel-confirm: the
+  // fresh proof INSERT would land after the cancel cascade and
+  // escape it, leaving a live proof in the admin queue for a driver
+  // who cancelled and awaits his refund. One synchronous lock for
+  // both handlers (matches/auth pattern); token-checked release so
+  // a stale finally never clears a newer action's lock.
+  const actionLockRef = useRef<symbol | null>(null);
+  const acquireAction = () => {
+    if (actionLockRef.current !== null) return null;
+    const token = Symbol("subscription-action");
+    actionLockRef.current = token;
+    return token;
+  };
+  const releaseAction = (token: symbol) => {
+    if (actionLockRef.current === token) actionLockRef.current = null;
+  };
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -122,6 +140,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     // stay actionable until the refetch resolves.
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
     setRows([]);
     setLoadFailed(false);
     setUploading(false);
@@ -153,8 +172,17 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       input.value = "";
       return;
     }
+    const token = acquireAction();
+    if (!token) {
+      // A cancel (or another upload) is already in flight. Reset the
+      // input so re-picking the same screenshot fires change again.
+      input.value = "";
+      setError("في عملية شغالة دلوقتي، استنى تخلص وجرّب تاني.");
+      return;
+    }
     const epoch = identityEpochRef.current;
     const current = () => epoch === identityEpochRef.current;
+    setCancelOpen(false);
     setUploading(true);
     setError(null);
     setFeedback(null);
@@ -212,6 +240,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         );
       }
     } finally {
+      releaseAction(token);
       if (current()) setUploading(false);
       input.value = "";
     }
@@ -221,6 +250,11 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     const destination = refundInstapay.trim();
     if (destination.length < 5) {
       setError("اكتب رقم أو حساب إنستاباي اللي نرجّع لك عليه باقي الشهر.");
+      return;
+    }
+    const token = acquireAction();
+    if (!token) {
+      setError("في عملية شغالة دلوقتي، استنى تخلص وجرّب تاني.");
       return;
     }
     const epoch = identityEpochRef.current;
@@ -253,6 +287,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         setError("مقدرناش نسجّل الإلغاء. اتأكد من النت وجرّب تاني.");
       }
     } finally {
+      releaseAction(token);
       if (current()) setCancelling(false);
     }
   }
@@ -384,14 +419,16 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         id="driver-subscription-proof"
         type="file"
         accept="image/*,.pdf"
-        disabled={uploading}
+        disabled={uploading || cancelling}
         onChange={(event) => void handleProofSelected(event, target)}
         className="hidden"
       />
       <label
         htmlFor="driver-subscription-proof"
         className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98] ${
-          uploading ? "pointer-events-none opacity-50" : "cursor-pointer"
+          uploading || cancelling
+            ? "pointer-events-none opacity-50"
+            : "cursor-pointer"
         }`}
       >
         <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
@@ -438,7 +475,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            disabled={cancelling}
+            disabled={cancelling || uploading}
             onClick={() => void handleCancel(cancelTarget)}
             className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
           >
@@ -446,7 +483,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           </button>
           <button
             type="button"
-            disabled={cancelling}
+            disabled={cancelling || uploading}
             onClick={() => setCancelOpen(false)}
             className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-3 font-bold text-amber-900 transition active:scale-[0.98] disabled:opacity-50"
           >
@@ -457,8 +494,9 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     ) : (
       <button
         type="button"
+        disabled={uploading}
         onClick={() => setCancelOpen(true)}
-        className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-[#9BAEB3] transition active:scale-[0.98]"
+        className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-[#9BAEB3] transition active:scale-[0.98] disabled:opacity-50"
       >
         إلغاء الاشتراك واسترداد باقي الشهر
       </button>
