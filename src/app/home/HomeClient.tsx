@@ -611,8 +611,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </p>
           <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
             سجّل كسائق: ارفع رخصة القيادة ورخصة العربية، وبعد موافقة
-            الإدارة واشتراك الترم هتنزّل رحلاتك وقت ما تكون طالع من
-            الجامعة وتحصّل الأجرة كاش من زمايلك.
+            الإدارة واشتراك ٢٠٠ جنيه كل شهر هتنزّل رحلاتك وقت ما تكون
+            طالع من الجامعة. الأجرة كلها ليك، بتاخدها كاش من زمايلك لما
+            توصلهم — ما فيش نسبة بتتاخد منك.
           </p>
           <span className="mt-3 inline-block rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]">
             سجّل كسائق

@@ -79,12 +79,12 @@ export default function BottomNav() {
     { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
     ...(isDriver
       ? [
-          { href: "/driver/earnings", label: "أرباحي", Icon: Wallet },
+          { href: "/driver/subscription", label: "الاشتراك", Icon: Wallet },
           { href: "/driver/vehicles", label: "عربيتي", Icon: Car },
         ]
       : []),
     // Pending drivers get «عربيتي» too (their application/doc statuses
-    // live there) — mirrors HeaderNav's driverPendingItems; «أرباحي»
+    // live there) — mirrors HeaderNav's driverPendingItems; «الاشتراك»
     // stays verified-only.
     ...(role === "driver_pending"
       ? [{ href: "/driver/vehicles", label: "عربيتي", Icon: Car }]

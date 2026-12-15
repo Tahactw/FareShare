@@ -14,7 +14,7 @@ const driverItems = [
   { href: "/home", label: "الرئيسية" },
   { href: "/trips/mine", label: "رحلاتي" },
   { href: "/driver/vehicles", label: "عربيتي" },
-  { href: "/driver/earnings", label: "أرباحي" },
+  { href: "/driver/subscription", label: "الاشتراك" },
   { href: "/profile", label: "حسابي" },
 ] as const;
 
@@ -33,7 +33,7 @@ const guestItems = [
 
 /**
  * Role-aware header navigation (Gemini modification prompt, 2026-12-09):
- * «أرباحي» renders only for verified drivers, «عربيتي» renders for
+ * «الاشتراك» renders only for verified drivers, «عربيتي» renders for
  * verified drivers and for pending drivers (their application/doc statuses
  * live on /driver/vehicles), and a signed-in user never sees the guest
  * sign-in buttons. Admins (profile.role_flags includes "admin") also get

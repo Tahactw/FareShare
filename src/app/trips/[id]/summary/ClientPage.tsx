@@ -264,8 +264,8 @@ function createPreview(tripId: string): {
         payer_id: "preview-rider-other",
         payee_id: "preview-captain",
         gross_amount_egp: 80,
-        platform_fee_egp: 8,
-        net_payee_amount_egp: 72,
+        platform_fee_egp: 0,
+        net_payee_amount_egp: 80,
         calculation_breakdown: { source: "preview" },
         payment_method: "instapay",
         payer_marked_paid_at: now.toISOString(),
@@ -1502,17 +1502,11 @@ export default function TripSummaryPage() {
 
                     <dl className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
                       <div>
-                        <dt className="inline">صافي المستلم: </dt>
+                        <dt className="inline">المستلم بياخده كله: </dt>
                         <dd className="inline font-bold text-slate-700">
-                          {money(settlement.net_payee_amount_egp)}
+                          {money(settlement.gross_amount_egp)}
                         </dd>
                       </div>
-                      {toNumber(settlement.platform_fee_egp) > 0 && (
-                        <div>
-                          <dt className="inline">رسوم المنصة: </dt>
-                          <dd className="inline">{money(settlement.platform_fee_egp)}</dd>
-                        </div>
-                      )}
                       <div>
                         <dt className="inline">تسجيل الدفع: </dt>
                         <dd className="inline">{dateTime(settlement.payer_marked_paid_at)}</dd>
