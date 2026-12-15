@@ -238,9 +238,12 @@ export default function OnboardingJourney({
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       // Uniform scale (no vertical squash); crop the empty sky band so
-      // the visible design window is y 44..292 in a 248px frame.
+      // the visible design window is y 44..292 in a 248px frame. Shorter
+      // frames (200px, Gemini polish) crop more sky, never the car/road:
+      // the bottom of the design window stays anchored.
       const scale = width / DW;
-      ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, -44 * scale * dpr);
+      const yOff = Math.max(0, 44 + (248 - height) / scale);
+      ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, -yOff * scale * dpr);
       if (reduced) draw(performance.now());
     };
 

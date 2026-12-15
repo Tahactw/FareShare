@@ -77,7 +77,7 @@ export default function LandingCtas() {
     "M 22.4 4.9 C 110 4.1 230 4.5 317.6 4.9 C 328.9 5.1 335.7 11.8 335.7 22 L 335.7 38 C 335.7 48.2 328.9 54.9 317.6 55.1 C 230 55.9 110 55.5 22.4 55.1 C 11.1 54.9 4.3 48.2 4.3 38 L 4.3 22 C 4.3 11.8 11.1 5.1 22.4 4.9 Z";
 
   return (
-    <div className="fs-ink-stack mt-6">
+    <div className="fs-ink-stack mt-5" style={{ gap: 6 }}>
       <svg
         width="0"
         height="0"
@@ -93,7 +93,7 @@ export default function LandingCtas() {
       </svg>
       <Link
         href="/auth?mode=signup"
-        className="fs-ink-btn fs-ink-primary"
+        className="fs-ink-btn fs-ink-primary" style={{ height: 52, borderRadius: 14 }}
         onClick={vibrate}
       >
         <svg
@@ -117,33 +117,10 @@ export default function LandingCtas() {
       </Link>
       <Link
         href="/auth?mode=signin"
-        className="fs-ink-btn fs-ink-secondary"
+        className="tap fs-a-ghost-cta"
         onClick={vibrate}
       >
-        <svg
-          className="fs-ink-svg"
-          preserveAspectRatio="none"
-          viewBox="0 0 340 60"
-          aria-hidden="true"
-        >
-          <path className="fs-sec-fill" d={fill} />
-          <path className="fs-ink-path" fillRule="evenodd" d={frame} />
-        </svg>
-        <span className="fs-ink-content">
-          <span
-            style={{
-              display: "inline-flex",
-              flexDirection: "column",
-              alignItems: "center",
-              lineHeight: 1.25,
-            }}
-          >
-            <span>تسجيل الدخول</span>
-            <svg className="fs-ink-squiggle" viewBox="0 0 120 11" fill="none" aria-hidden="true">
-              <path d="M 4 6.5 Q 24 2 44 6.5 T 82 5.5 T 116 6.5" />
-            </svg>
-          </span>
-        </span>
+        تسجيل الدخول
       </Link>
     </div>
   );

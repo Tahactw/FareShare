@@ -11,24 +11,24 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
   const [open, setOpen] = useState(0);
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="mt-4 space-y-2">
       {faqs.map((faq, i) => {
         const isOpen = open === i;
         return (
-          <div key={faq.q} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div key={faq.q} className="fs-a-card overflow-hidden">
             <button
               type="button"
               onClick={() => setOpen(isOpen ? -1 : i)}
               aria-expanded={isOpen}
               aria-controls={`faq-panel-${i}`}
               id={`faq-button-${i}`}
-              className="flex w-full items-center justify-between gap-3 p-4 text-start font-bold"
+              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start text-[15px] font-bold text-[var(--fs-text)]"
             >
               <span>{faq.q}</span>
               <motion.span
                 animate={{ rotate: isOpen ? 180 : 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 24 }}
-                className="shrink-0 text-slate-400"
+                className={`shrink-0 ${isOpen ? "text-[#FF9605]" : "text-[var(--fs-text-subtle)]"}`}
               >
                 <ChevronDown className="h-5 w-5" strokeWidth={2} />
               </motion.span>
@@ -45,7 +45,7 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ type: "spring", stiffness: 260, damping: 30 }}
                 >
-                  <p className="px-4 pb-4 text-sm leading-7 text-slate-600">
+                  <p className="fs-a-body px-4 pb-4">
                     {faq.a}
                   </p>
                 </motion.div>

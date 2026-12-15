@@ -486,20 +486,28 @@ export function InstallCard({
           ? { duration: 0 }
           : { type: "spring", stiffness: 320, damping: 30, delay: 0.35 }
       }
-      className="fs-premium-card relative overflow-hidden p-4"
+      className="fs-a-card relative overflow-hidden px-3.5 py-3"
     >
-      <div className="relative flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)]">
-          <Logo className="h-9 w-9" />
-        </span>
+      <div className="relative flex items-center gap-3">
+        <span className="fs-a-install-icon" aria-hidden="true">FS</span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold leading-6 text-[#F2F6F7]">
+          <p className="truncate text-[13.5px] font-semibold leading-5 text-[#F2F6F7]">
             {title}
           </p>
-          <p className="mt-0.5 text-[13px] leading-5 text-[#9BAEB3]">
+          <p className="truncate text-[12px] leading-4 text-[#9BAEB3]">
             {benefit}
           </p>
         </div>
+        <motion.button
+          type="button"
+          whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+          transition={{ type: "spring", stiffness: 500, damping: 28 }}
+          onClick={() => void requestInstall()}
+          className="tap relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#FF9605] px-3.5 text-[13.5px] font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00]"
+        >
+          <Download className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+          ثبّت
+        </motion.button>
         <button
           type="button"
           aria-label="مش دلوقتي"
@@ -512,16 +520,6 @@ export function InstallCard({
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
-      <motion.button
-        type="button"
-        whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-        transition={{ type: "spring", stiffness: 500, damping: 28 }}
-        onClick={() => void requestInstall()}
-        className="tap relative mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9605] px-5 py-3 text-[15px] font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00]"
-      >
-        <Download className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
-        ثبّت التطبيق
-      </motion.button>
     </motion.section>
   );
 }

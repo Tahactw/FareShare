@@ -576,10 +576,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       ) : (
         <section className="pt-2">
-          <p className="text-[13px] font-semibold text-[#9BAEB3]">
+          <p className="text-[13px] font-semibold text-[var(--fs-brand-text)]">
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
           </p>
-          <h1 className="mt-1 text-[26px] font-bold leading-[1.35] text-[#F2F6F7]">
+          <h1 className="mt-1 text-[24px] font-extrabold leading-[1.3] text-[#F2F6F7]">
             خلصت يومك في الجامعة؟
           </h1>
           <p className="fs-subtitle mt-1.5 !text-sm">
@@ -612,15 +612,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             </Link>
           ) : null}
           <div className="fs-stagger mt-5 space-y-3">
-            <Link href="/home?browse=1" className="tap fs-action-card fs-action-card-primary">
-              <span className="fs-icon-tile fs-icon-tile-brand">
+            <Link href="/home?browse=1" className="tap fs-a-action-primary">
+              <span className="fs-a-action-icon">
                 <Search className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[17px] font-semibold leading-snug">دوّر على رحلة</span>
-                <span className="fs-action-sub">رحلات طالعة من الجامعة دلوقتي</span>
+                <span className="fs-a-action-title block">دوّر على رحلة</span>
+                <span className="fs-a-action-sub">رحلات طالعة من الجامعة دلوقتي</span>
               </span>
-              <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
+              <ArrowLeft className="h-5 w-5 shrink-0 text-[#141A1C]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
             <Link
               href={
@@ -628,7 +628,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   ? "/commute/new?mode=drive"
                   : "/commute/new"
               }
-              className="tap fs-action-card"
+              className="tap fs-a-action-secondary"
             >
               <span className="fs-icon-tile">
                 {role === "driver_verified" ? (
@@ -638,7 +638,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[17px] font-semibold leading-snug">
+                <span className="block text-[15.5px] font-bold leading-snug">
                   {role === "driver_verified" ? "انشر رحلة بعربيتك" : "إنشاء رحلة"}
                 </span>
                 <span className="fs-action-sub">
@@ -659,20 +659,21 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse && (role === "rider" || role === "guest") ? (
         <Link
           href="/driver/vehicles"
-          className="tap fs-pop-in fs-premium-card block p-4"
+          className="tap fs-pop-in fs-a-card block p-4"
         >
-          <span className="fs-eyebrow"><Car className="h-3.5 w-3.5" aria-hidden="true" /> للسائقين</span>
-          <p className="mt-3 text-[17px] font-semibold leading-snug text-[#F2F6F7]">
-            عندك عربية؟ اكسب من الكراسي الفاضية
-          </p>
-          <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
-            سجّل كسائق: ارفع رخصة القيادة ورخصة العربية، وبعد موافقة
-            الإدارة واشتراك ٢٠٠ جنيه كل شهر هتنزّل رحلاتك وقت ما تكون
-            طالع من الجامعة. الأجرة كلها ليك، بتاخدها كاش من زمايلك لما
-            توصلهم — ما فيش نسبة بتتاخد منك.
-          </p>
-          <span className="mt-3.5 inline-flex min-h-[44px] items-center rounded-xl bg-[#FF9605] px-4 py-2 text-sm font-semibold text-[#171717]">
-            سجّل كسائق
+          <span className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11.5px] font-bold leading-4 text-[var(--fs-brand-text)]">للسائقين • ٠٪ عمولة</span>
+              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[#F2F6F7]">
+                عندك عربية؟ اكسب من الكراسي الفاضية
+              </span>
+              <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
+                الأجرة ليك كاش ١٠٠٪ باشتراك ٢٠٠ ج/شهر
+              </span>
+            </span>
+            <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
+              سجّل كسائق
+            </span>
           </span>
         </Link>
       ) : null}
