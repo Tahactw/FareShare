@@ -2,10 +2,15 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Car, ChevronDown, Users } from 'lucide-react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
+import {
+  subscriptionIsActive,
+  type DriverSubscription,
+} from '@/lib/driver-subscription';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
 type TripDirection = 'campus_to_home' | 'home_to_campus';
@@ -60,7 +65,7 @@ const MODE_OPTIONS: Array<{
   {
     value: 'driver_carpool',
     label: 'أسوق وأكسب (سائق)',
-    description: 'هتعرض الأماكن الفاضية في عربيتك وتقسّم التكلفة مع الركاب.',
+    description: 'هتعرض الأماكن الفاضية في عربيتك بسعر المقعد اللي تحدده، والفلوس كلها ليك — ما بناخدش نسبة.',
   },
   {
     value: 'rider_split',
@@ -125,6 +130,10 @@ export default function NewCommutePage() {
   const [driverNotice, setDriverNotice] = useState<string | null>(null);
   const [existingIntent, setExistingIntent] = useState<ExistingIntent | null>(null);
   const [cancellingIntent, setCancellingIntent] = useState(false);
+  // null = not checked yet / check failed (DB guard is the backstop);
+  // true/false = latest subscription row is/isn't active.
+  const [subscriptionActive, setSubscriptionActive] = useState<boolean | null>(null);
+  const errorRef = useRef<HTMLDivElement | null>(null);
 
   const isGoingToCampus = false; // trips always start at the university
   const missingOnboarding = storageChecked && (!campusId || !userId);
@@ -393,6 +402,47 @@ export default function NewCommutePage() {
     })();
     return () => { active = false; };
   }, [userId]);
+
+  // Subscription gate (Taha, 2026-12-15): a verified driver without an
+  // active monthly subscription cannot publish a driver trip — the DB
+  // guard raises driver_subscription_required at publish time. Surface
+  // it HERE, before the driver fills the whole form, with the way to fix
+  // it. A failed read leaves subscriptionActive null (no banner, submit
+  // re-checks live and the DB guard still backstops).
+  useEffect(() => {
+    if (role !== 'driver_verified' || !userId) return;
+    const db = getDb();
+    if (!db) return;
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await db
+          .from('driver_subscriptions')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (!active || error) return;
+        const latest = ((data ?? []) as DriverSubscription[])[0] ?? null;
+        setSubscriptionActive(subscriptionIsActive(latest));
+      } catch {
+        // Keep null — the submit-time check + DB guard cover it.
+      }
+    })();
+    return () => { active = false; };
+  }, [role, userId]);
+
+  // The submit button is fixed at the bottom, so a validation error can
+  // render off-screen above it. Bring it into view (instantly when the
+  // user prefers reduced motion).
+  useEffect(() => {
+    if (!error) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    errorRef.current?.scrollIntoView({
+      behavior: reduced ? 'auto' : 'smooth',
+      block: 'center',
+    });
+  }, [error]);
 
   // Cross-tab identity invalidation (earnings/admin pattern): the banner
   // above shows the mount-time account's intent, so a sign-out or account
@@ -700,6 +750,33 @@ export default function NewCommutePage() {
       }
       // 'verified' أو 'fallback' (القراءة فشلت) → كمّل بإدخال السائق زي ما هو.
 
+      // اشتراك السائق ممكن يخلص أو يتلغي والفورم مفتوحة، فاقرأ أحدث صف
+      // اشتراك لحظة الإرسال بدل ما السائق يكمّل لحد النشر ويصطدم بحارس
+      // قاعدة البيانات من غير تفسير. فشل القراءة = كمّل (الحارس هو الضمان).
+      if (db && activeUserId) {
+        try {
+          const { data, error } = await db
+            .from('driver_subscriptions')
+            .select('*')
+            .eq('user_id', activeUserId)
+            .order('created_at', { ascending: false })
+            .limit(1);
+          if (!error) {
+            const latest = ((data ?? []) as DriverSubscription[])[0] ?? null;
+            const activeSub = subscriptionIsActive(latest);
+            setSubscriptionActive(activeSub);
+            if (!activeSub) {
+              setError(
+                'اشتراكك كسائق مش مفعّل، فمش هتقدر تعرض رحلة دلوقتي. فعّل الاشتراك الشهري (٢٠٠ جنيه) من صفحة الاشتراك وارجع كمّل.',
+              );
+              return;
+            }
+          }
+        } catch {
+          // Live read failed — the DB publish guard still backstops.
+        }
+      }
+
       const payload = {
         campus_id: campusId ?? 'preview-campus',
         user_id: activeUserId ?? 'preview-user',
@@ -754,7 +831,10 @@ export default function NewCommutePage() {
         code === "23505" ||
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message);
-      if (/trip_creation_rate_limited/i.test(message)) {
+      if (/driver_subscription_required/i.test(message)) {
+        setSubscriptionActive(false);
+        setError('اشتراكك كسائق مش مفعّل، فمش هتقدر تعرض رحلة دلوقتي. فعّل الاشتراك الشهري (٢٠٠ جنيه) من صفحة الاشتراك وارجع كمّل.');
+      } else if (/trip_creation_rate_limited/i.test(message)) {
         setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
       } else if (/intent_creation_rate_limited/i.test(message)) {
         setError('عملت طلبات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
@@ -864,6 +944,9 @@ export default function NewCommutePage() {
     }
   }
 
+  const isDriverMode = role === 'driver_verified' && mode === 'driver_carpool';
+  const subscriptionBlocked = isDriverMode && subscriptionActive === false;
+
   return (
     <main
       dir="rtl"
@@ -872,9 +955,13 @@ export default function NewCommutePage() {
     >
       <div className="mx-auto max-w-[430px] pb-28">
         <div className="mb-5 text-center">
-          <h1 className="text-3xl font-black">مشوار جديد</h1>
-          <p className="mt-1.5 text-sm font-bold text-[#9BAEB3]">
-            اختار التفاصيل وهنفتح لك جروب على خطك تستنى فيه الناس
+          <h1 className="text-3xl font-black">
+            {isDriverMode ? 'اعرض رحلتك' : 'مشوار جديد'}
+          </h1>
+          <p className="mt-1.5 text-sm font-bold leading-6 text-[#9BAEB3]">
+            {isDriverMode
+              ? 'اختار خطك والأماكن الفاضية، وبعدها حدّد سعر المقعد وافتح رحلتك للركاب'
+              : 'اختار التفاصيل وهنفتح لك جروب على خطك تستنى فيه الناس'}
           </p>
         </div>
 
@@ -893,6 +980,22 @@ export default function NewCommutePage() {
               className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
             >
               سجّل كسائق من هنا
+            </Link>
+          </div>
+        )}
+
+        {subscriptionBlocked && (
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[rgba(255,176,58,0.45)] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#F2F6F7]">
+            <p>
+              اشتراكك كسائق مش مفعّل لشهر ده، فمش هتقدر تعرض رحلة دلوقتي.
+              الاشتراك ٢٠٠ جنيه في الشهر، والفلوس اللي بتاخدها من الركاب
+              كلها ليك.
+            </p>
+            <Link
+              href="/driver/subscription"
+              className="tap mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-[#FF9605] px-4 py-2 font-black text-[#171717]"
+            >
+              فعّل اشتراكك من هنا
             </Link>
           </div>
         )}
@@ -972,12 +1075,17 @@ export default function NewCommutePage() {
                     type="button"
                     onClick={() => setMode(option.value)}
                     aria-pressed={mode === option.value}
-                    className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
+                    className={`tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-2 py-3 text-sm font-bold transition ${
                       mode === option.value
                         ? 'bg-[#FF9605] text-[#171717] shadow-sm'
                         : 'text-[#9BAEB3]'
                     }`}
                   >
+                    {option.value === 'driver_carpool' ? (
+                      <Car className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <Users className="h-5 w-5" aria-hidden="true" />
+                    )}
                     {option.label}
                   </button>
                 ))}
@@ -992,8 +1100,9 @@ export default function NewCommutePage() {
               choices open a dropdown list, no «هتتحرك إمتى» — departure
               is now. */}
           <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
-            <h2 className="mb-4 text-lg font-black">تفاصيل الجروب</h2>
+            <h2 className="mb-4 text-lg font-black">{isDriverMode ? 'تفاصيل الرحلة' : 'تفاصيل الجروب'}</h2>
             <label htmlFor="zone" className="mb-2 block font-black">رايح فين؟</label>
+            <div className="relative">
             <select
               id="zone"
               value={selectedCorridor ?? ''}
@@ -1003,7 +1112,7 @@ export default function NewCommutePage() {
                 );
                 if (corridor) chooseCorridor(corridor);
               }}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] py-3 pe-11 ps-4 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
             >
               <option value="" disabled>اختار المنطقة</option>
               {CORRIDORS.map((corridor) => (
@@ -1012,23 +1121,29 @@ export default function NewCommutePage() {
                 </option>
               ))}
             </select>
-            <label htmlFor="seats" className="mb-2 mt-5 block font-black">محتاج كام مكان؟</label>
+              <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9BAEB3]" aria-hidden="true" />
+            </div>
+            <label htmlFor="seats" className="mb-2 mt-5 block font-black">{isDriverMode ? 'عندك كام مكان فاضي في العربية؟' : 'محتاج كام مكان؟'}</label>
+            <div className="relative">
             <select
               id="seats"
               value={seatsNeeded}
               onChange={(event) => setSeatsNeeded(Number(event.target.value))}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] py-3 pe-11 ps-4 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
             >
-              <option value={1}>مكان واحد</option>
-              <option value={2}>مكانين</option>
-              <option value={3}>٣ أماكن</option>
+              <option value={1}>{isDriverMode ? 'مكان فاضي واحد' : 'مكان واحد'}</option>
+              <option value={2}>{isDriverMode ? 'مكانين فاضيين' : 'مكانين'}</option>
+              <option value={3}>{isDriverMode ? '٣ أماكن فاضية' : '٣ أماكن'}</option>
             </select>
-            <label htmlFor="gender-policy" className="mb-2 mt-5 block font-black">الجروب لمين؟</label>
+              <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9BAEB3]" aria-hidden="true" />
+            </div>
+            <label htmlFor="gender-policy" className="mb-2 mt-5 block font-black">{isDriverMode ? 'الركاب مين؟' : 'الجروب لمين؟'}</label>
+            <div className="relative">
             <select
               id="gender-policy"
               value={genderPolicy}
               onChange={(event) => setGenderPolicy(event.target.value)}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] py-3 pe-11 ps-4 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
             >
               <option value="any">أي حد</option>
               {profile?.gender === 'female' ? (
@@ -1038,12 +1153,15 @@ export default function NewCommutePage() {
                 <option value="male_only">ولاد بس</option>
               ) : null}
             </select>
-            <label htmlFor="max-wait" className="mb-2 mt-5 block font-black">تستنى قد إيه؟</label>
+              <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9BAEB3]" aria-hidden="true" />
+            </div>
+            <label htmlFor="max-wait" className="mb-2 mt-5 block font-black">{isDriverMode ? 'تستنى الركاب قد إيه؟' : 'تستنى قد إيه؟'}</label>
+            <div className="relative">
             <select
               id="max-wait"
               value={maxWaitMinutes}
               onChange={(event) => setMaxWaitMinutes(Number(event.target.value))}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] py-3 pe-11 ps-4 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
             >
               <option value={5}>٥ دقائق</option>
               <option value={10}>١٠ دقائق</option>
@@ -1051,10 +1169,13 @@ export default function NewCommutePage() {
               <option value={20}>٢٠ دقيقة</option>
               <option value={30}>٣٠ دقيقة</option>
             </select>
+              <ChevronDown className="pointer-events-none absolute end-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9BAEB3]" aria-hidden="true" />
+            </div>
           </section>
 
           {error && (
             <div
+              ref={errorRef}
               role="alert"
               className="rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.1)] p-4 text-sm font-bold leading-6 text-[#F87171]"
             >
@@ -1069,10 +1190,14 @@ export default function NewCommutePage() {
               className="tap mx-auto block min-h-[60px] w-full max-w-[398px] rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:cursor-wait disabled:opacity-60"
             >
             {submitting
-              ? 'ثواني ونفتح الجروب…'
-              : role === 'driver_verified' && mode === 'driver_carpool'
-                ? 'يلا دوّر على مشوار'
-                : 'أنشئ الرحلة وادخل الجروب'}
+              ? isDriverMode
+                ? 'ثواني ونجهّز رحلتك…'
+                : 'ثواني ونفتح الجروب…'
+              : subscriptionBlocked
+                ? 'فعّل اشتراكك الأول'
+                : isDriverMode
+                  ? 'كمّل: حدّد سعر المقعد'
+                  : 'أنشئ الرحلة وادخل الجروب'}
             </button>
           </div>
         </form>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Plus, Search, Users, X } from "lucide-react";
+import { ArrowRight, Car, Plus, Search, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -674,14 +674,28 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     type="button"
                     key={trip.id}
                     onClick={() => void openTripCard(trip)}
-                    className="fs-radar-bubble tap"
+                    className={`fs-radar-bubble tap ${isDriverTrip ? "fs-radar-bubble-driver" : ""}`}
                     style={{
                       left: `${left}%`,
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
+                    aria-label={`${isDriverTrip ? "رحلة سائق بعربية" : "غرفة تجمع"} — ${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
                   >
+                    <span
+                      className={`mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full ${
+                        isDriverTrip
+                          ? "bg-[#FF9605] text-[#171717]"
+                          : "bg-[rgba(52,211,153,0.18)] text-[#34D399]"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isDriverTrip ? (
+                        <Car className="h-4 w-4" />
+                      ) : (
+                        <Users className="h-4 w-4" />
+                      )}
+                    </span>
                     <span className="block max-w-[118px] truncate text-[12px] font-black leading-4 text-[#F2F6F7]">
                       {trip.destination_label ?? "مشوار من الجامعة"}
                     </span>

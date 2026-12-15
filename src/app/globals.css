@@ -523,6 +523,14 @@ body {
 .fs-radar-bubble:focus-visible {
   border-color: var(--fs-brand);
 }
+/* Driver trips read as a CAR at a glance (Taha, 2026-12-15): stronger
+   brand border + warm tint vs the neutral student ride-split bubble. */
+.fs-radar-bubble-driver {
+  border: 2px solid var(--fs-brand);
+  box-shadow:
+    var(--fs-sonar-bubble-shadow),
+    0 0 0 4px rgba(255, 150, 5, 0.16);
+}
 @keyframes fsRadarPop {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
   100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }

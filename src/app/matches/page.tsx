@@ -792,7 +792,9 @@ function MatchesContent() {
       const caughtMessage = String(
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
-      if (/already have an active trip/i.test(caughtMessage)) {
+      if (/driver_subscription_required/i.test(caughtMessage)) {
+        setOfferError('اشتراكك كسائق مش مفعّل، فمش هتقدر تعرض رحلة دلوقتي. فعّل الاشتراك الشهري (٢٠٠ جنيه) من صفحة الاشتراك وارجع كمّل.');
+      } else if (/already have an active trip/i.test(caughtMessage)) {
         setError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين ابدأ لوبي جديد.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
         setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
@@ -991,7 +993,7 @@ function classifyMatchesLoadError(args: {
     }
 
     const price = Number(offerPrice);
-    if (offerPrice.trim() === '' || !Number.isFinite(price) || price < 0) {
+    if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
       setOfferError('اكتب سعر المقعد بالجنيه.');
       return;
     }
@@ -1210,7 +1212,7 @@ function classifyMatchesLoadError(args: {
       <h2 className="text-xl font-black">اعرض رحلتك كسائق</h2>
       <p className="mt-2 text-sm leading-7 text-slate-600">
         اعرض الأماكن الفاضية في عربيتك على خطك، والركاب يحجزوا معاك من هنا.
-        سعر المقعد اللي هتكتبه هو اللي هيدفعه كل راكب.
+        سعر المقعد اللي هتكتبه هو اللي هيدفعه كل راكب، والفلوس كلها ليك — ما بناخدش نسبة.
       </p>
 
       {offerLoading ? (
@@ -1273,7 +1275,7 @@ function classifyMatchesLoadError(args: {
                 type="number"
                 inputMode="decimal"
                 dir="ltr"
-                min={0}
+                min={1}
                 max={5000}
                 value={offerPrice}
                 onChange={(event) => setOfferPrice(event.target.value)}
@@ -1296,7 +1298,7 @@ function classifyMatchesLoadError(args: {
             type="button"
             onClick={() => void startDriverOffer()}
             disabled={offering}
-            className="w-full rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 disabled:opacity-60"
+            className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-[#F08C00] disabled:opacity-60"
           >
             {offering ? 'بنعرض رحلتك…' : 'اعرض الرحلة وافتح اللوبي'}
           </button>
