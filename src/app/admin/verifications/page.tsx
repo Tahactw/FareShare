@@ -156,6 +156,16 @@ export default function AdminVerificationsPage() {
   // new admin's page. Handlers capture the epoch and abort before each
   // write / guard every post-await setState when it changes.
   const identityEpochRef = useRef(0);
+  // Cross-action lock (AdminDriverSubscriptions pattern): busyId is
+  // state, so disabled={busyId !== null} only bites after re-render —
+  // a fast double-tap, or approving one item then acting on another
+  // (or approve+reject on the same item) inside that gap, started two
+  // concurrent review() runs sharing one busyId/notice/actionError and
+  // reject drawer; the first finally re-enabled every button while the
+  // second was still in flight. The symbol token is acquired
+  // synchronously, released only by its owner, and dropped on identity
+  // invalidation so a stale finally cannot clear the new admin's lock.
+  const actionLockRef = useRef<symbol | null>(null);
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -296,6 +306,7 @@ export default function AdminVerificationsPage() {
     setPhase("loading");
     setItems([]);
     setAdminId("");
+    actionLockRef.current = null;
     setBusyId(null);
     setLoadError("");
     setActionError("");
@@ -316,6 +327,12 @@ export default function AdminVerificationsPage() {
   ) {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
+    // Another review already owns the queue: ignore silently instead of
+    // grafting this click's error/feedback over the in-flight review.
+    // Checked before validation so an empty-reason reject tapped during
+    // a review cannot clobber its feedback either; no await between
+    // this check and acquiring below, so the pair is atomic.
+    if (actionLockRef.current !== null) return;
     let rejectionReason: string | null = null;
 
     if (decision === "rejected") {
@@ -326,6 +343,8 @@ export default function AdminVerificationsPage() {
         return;
       }
     }
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
     setRejectingId(null);
     setRejectReason("");
 
@@ -675,7 +694,13 @@ export default function AdminVerificationsPage() {
         "المراجعة ما اتكملتش. حدّث الصفحة واتأكد من حالة الطلب قبل ما تجرّب تاني.",
       );
     } finally {
-      if (!stale()) setBusyId(null);
+      // Token-checked: if identity invalidation dropped the lock and a
+      // new admin's review already owns it, this stale finally must not
+      // release that lock or clear the new review's busy state.
+      if (actionLockRef.current === lockToken) {
+        actionLockRef.current = null;
+        if (!stale()) setBusyId(null);
+      }
     }
   }
 
@@ -773,7 +798,16 @@ export default function AdminVerificationsPage() {
               </h2>
               <button
                 type="button"
-                onClick={() => void load()}
+                onClick={() => {
+                  // Manual refresh must not race an in-flight review:
+                  // load() clears feedback and replaces the queue, so a
+                  // refresh tapped in the pre-render gap could resurrect
+                  // the item being reviewed or wipe its result. load()
+                  // itself stays unlocked so identity invalidation and
+                  // mount reloads always proceed.
+                  if (actionLockRef.current !== null) return;
+                  void load();
+                }}
                 disabled={busyId !== null}
                 className="tap flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-100 bg-white px-4 py-2 text-sm font-extrabold text-[#FFB03A] shadow-sm transition active:scale-[0.97] disabled:opacity-50"
               >
