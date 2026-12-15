@@ -19,8 +19,8 @@ import { useEffect, useRef } from "react";
  * glass cabin with driver + student silhouettes, rotating alloy
  * wheels, LED headlight beam, taillight bloom, suspension pitch/bob)
  * that physically drives campus -> home on a damped spring as the
- * student answers. Name -> nameplate + student appears; faculty ->
- * door badge; gender -> silhouette variant + shield shimmer; ID ->
+ * student answers. Name -> student appears waving; gender -> silhouette
+ * variant; ID ->
  * amber review bay at home; Google instant -> arrival + confetti +
  * passengers fill. Email path never gets confetti or a false promise.
  *
@@ -48,7 +48,7 @@ const DH = 292;
 const HORIZON = 212; // ground line / curb top
 const ROAD_BOT = 272;
 const CAR_Y = 250; // wheel contact line
-const CAR_X0 = 298; // campus (right, RTL start)
+const CAR_X0 = 270; // campus (right, RTL start)
 const CAR_X1 = 92; // home (left)
 
 type Scene = {
@@ -98,12 +98,12 @@ function readScene(): Scene {
     return {
       ...base,
       dark,
-      sky: ["#0B1220", "#14202F", "#232036", "#452A34", "#7A3E26"],
-      far: "#131C26",
-      mid: "#18242E",
-      campus: "#1E2A33",
-      campusTower: "#26343F",
-      home: "#1D2830",
+      sky: ["#17142A", "#241C38", "#3A2740", "#6B3A36", "#A85A30"],
+      far: "#241E33",
+      mid: "#2C2438",
+      campus: "#453A4C",
+      campusTower: "#463A4A",
+      home: "#42384A",
       recess: "#0C1218",
       curbTop: "#28333B",
       curbFace: "#141B20",
@@ -114,18 +114,18 @@ function readScene(): Scene {
       cloudRim: "rgba(255,150,5,0.20)",
       windowLit: "#FFB03A",
       windowGlass: "#10181F",
-      carPaint: ["#FFFDF9", "#EFE5D8", "#D8C8B2", "#A68F72", "#6E5B45"],
+      carPaint: ["#FBF7EE", "#EFE6D6", "#D9C9AE", "#A89274", "#77644C"],
     };
   }
   return {
     ...base,
     dark,
-    sky: ["#B9D6EE", "#DCE8F2", "#F5ECE2", "#FDE4C8", "#FFF1DC"],
-    far: "#D8CDBB",
-    mid: "#C9BBA4",
-    campus: "#C4B49A",
-    campusTower: "#D2C2A8",
-    home: "#CBB99F",
+    sky: ["#A9CBE8", "#CFE2F0", "#F2E7D8", "#FBDDB8", "#FFE9C9"],
+    far: "#DCCDB4",
+    mid: "#CDB99C",
+    campus: "#C9B28E",
+    campusTower: "#D8C29C",
+    home: "#D3BC97",
     recess: "#8A7A63",
     curbTop: "#E9E2D4",
     curbFace: "#B9AE9C",
@@ -136,7 +136,7 @@ function readScene(): Scene {
     cloudRim: "rgba(255,150,5,0.14)",
     windowLit: "#FFD9A0",
     windowGlass: "#7FA3B8",
-    carPaint: ["#4A5568", "#2E3644", "#1E232A", "#14181F", "#0F1216"],
+    carPaint: ["#5A6B7A", "#3D4C5C", "#2A3642", "#1D2731", "#141C24"],
   };
 }
 
@@ -237,7 +237,10 @@ export default function OnboardingJourney({
       const height = Math.max(160, rect.height);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      ctx.setTransform((width / DW) * dpr, 0, 0, (height / DH) * dpr, 0, 0);
+      // Uniform scale (no vertical squash); crop the empty sky band so
+      // the visible design window is y 44..292 in a 248px frame.
+      const scale = width / DW;
+      ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, -44 * scale * dpr);
       if (reduced) draw(performance.now());
     };
 
@@ -253,7 +256,7 @@ export default function OnboardingJourney({
 
       if (sc.dark) {
         for (const s of stars) {
-          const a = reduced ? 0.55 : 0.3 + 0.5 * (0.5 + 0.5 * Math.sin(now / 900 * s.f + s.ph));
+          const a = reduced ? 0.4 : 0.18 + 0.34 * (0.5 + 0.5 * Math.sin(now / 900 * s.f + s.ph));
           ctx.globalAlpha = a;
           ctx.fillStyle = "#E8EEF7";
           ctx.beginPath();
@@ -262,17 +265,19 @@ export default function OnboardingJourney({
         }
         ctx.globalAlpha = 1;
         // crescent moon + bloom
-        const mx = 196, my = 40;
+        const mx = 196, my = 72;
         const bloom = ctx.createRadialGradient(mx, my, 4, mx, my, 52);
         bloom.addColorStop(0, "rgba(255,246,220,0.20)");
         bloom.addColorStop(1, "rgba(255,246,220,0)");
         ctx.fillStyle = bloom;
         ctx.beginPath(); ctx.arc(mx, my, 52, 0, Math.PI * 2); ctx.fill();
+        // true crescent: outer arc + offset inner arc
         ctx.beginPath();
-        ctx.arc(mx, my, 13, 0, Math.PI * 2);
-        ctx.arc(mx + 7, my - 4, 11.5, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255,243,214,0.92)";
-        ctx.fill("evenodd");
+        ctx.arc(mx, my, 10.5, Math.PI * 0.38, Math.PI * 1.62, false);
+        ctx.quadraticCurveTo(mx - 5.5, my, mx + Math.cos(Math.PI * 0.38) * 10.5, my + Math.sin(Math.PI * 0.38) * 10.5);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(255,240,210,0.92)";
+        ctx.fill();
         // horizon afterglow
         const glow = ctx.createRadialGradient(DW * 0.72, HORIZON, 10, DW * 0.72, HORIZON, 230);
         glow.addColorStop(0, "rgba(255,140,40,0.20)");
@@ -292,30 +297,46 @@ export default function OnboardingJourney({
         ctx.beginPath(); ctx.arc(sx, sy, 21, 0, Math.PI * 2); ctx.fill();
       }
 
-      // clouds: multi-lobe ribbons, slow drift
-      const drift = reduced ? 0 : (now / 24000) % 1;
-      const clouds: Array<[number, number, number]> = [
-        [84, 52, 0.95], [222, 34, 0.7], [322, 56, 0.8], [158, 62, 0.5],
+      // clouds: thin layered cirrus bands, warm-lit undersides
+      const drift = reduced ? 0 : (now / 32000) % 1;
+      const bands: Array<[number, number, number, number]> = [
+        [70, 82, 180, 13], [255, 68, 200, 12], [150, 102, 150, 10], [335, 96, 140, 10],
       ];
-      for (const [cx, cy, s] of clouds) {
-        const x = ((cx + drift * 60) % (DW + 140)) - 70;
-        const cg = ctx.createLinearGradient(0, cy - 14 * s, 0, cy + 12 * s);
-        if (sc.dark) {
-          cg.addColorStop(0, "rgba(42,36,56,0.88)");
-          cg.addColorStop(0.75, "rgba(58,42,54,0.72)");
-          cg.addColorStop(1, "rgba(232,122,72,0.30)");
-        } else {
-          cg.addColorStop(0, "rgba(255,255,255,0.95)");
-          cg.addColorStop(0.75, "rgba(255,244,232,0.9)");
-          cg.addColorStop(1, "rgba(255,212,184,0.55)");
-        }
-        ctx.fillStyle = cg;
-        for (const [ox, oy, r] of [[-26, 4, 15], [-8, -4, 20], [14, -2, 17], [30, 5, 12]] as const) {
+      for (const [cx, cy, w, h] of bands) {
+        const x = ((cx + drift * 46) % (DW + 220)) - 110;
+        for (let layer = 0; layer < 3; layer++) {
+          const ly = cy + layer * 3.2;
+          const lw = w * (1 - layer * 0.16);
+          const cg = ctx.createLinearGradient(x - lw / 2, 0, x + lw / 2, 0);
+          const a = sc.dark ? 0.20 - layer * 0.05 : 0.42 - layer * 0.1;
+          const col = sc.dark ? "86,64,84" : "255,252,246";
+          cg.addColorStop(0, `rgba(${col},0)`);
+          cg.addColorStop(0.5, `rgba(${col},${a})`);
+          cg.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = cg;
           ctx.beginPath();
-          ctx.ellipse(x + ox * s, cy + oy * s, r * s * 1.5, r * s * 0.52, 0, 0, Math.PI * 2);
+          ctx.ellipse(x, ly, lw / 2, h - layer * 1.4, 0, 0, Math.PI * 2);
           ctx.fill();
         }
       }
+      // diagonal light shafts from the low sun (right)
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 3; i++) {
+        const sx0 = 330 - i * 46;
+        const shaft = ctx.createLinearGradient(sx0, 90, sx0 - 150, HORIZON);
+        shaft.addColorStop(0, sc.dark ? "rgba(255,150,60,0.02)" : "rgba(255,180,90,0)");
+        shaft.addColorStop(1, "rgba(255,150,60,0)");
+        ctx.fillStyle = shaft;
+        ctx.beginPath();
+        ctx.moveTo(sx0, 84);
+        ctx.lineTo(sx0 + 26, 84);
+        ctx.lineTo(sx0 - 118, HORIZON);
+        ctx.lineTo(sx0 - 158, HORIZON);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
 
       // distant swallows
       if (!reduced) {
@@ -395,16 +416,45 @@ export default function OnboardingJourney({
           }
         }
       }
-      // acacia umbrellas
-      ctx.fillStyle = sc.palm;
-      for (const [x, s] of [[96, 1], [186, 0.8], [282, 0.9]] as const) {
-        ctx.fillRect(x - 1.2, HORIZON - 20 * s, 2.4, 20 * s);
+      // canopy trees: branching trunks + clustered foliage masses
+      for (const [x, sc2] of [[96, 1], [186, 0.82], [282, 0.92]] as const) {
+        ctx.strokeStyle = sc.dark ? "#1C2420" : "#5C4630";
+        ctx.lineCap = "round";
+        ctx.lineWidth = 2.6 * sc2;
         ctx.beginPath();
-        ctx.ellipse(x, HORIZON - 24 * s, 21 * s, 6.5 * s, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(x - 10 * s, HORIZON - 19 * s, 13 * s, 4.5 * s, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(x, HORIZON);
+        ctx.quadraticCurveTo(x + 1.5 * sc2, HORIZON - 13 * sc2, x + 3 * sc2, HORIZON - 22 * sc2);
+        ctx.stroke();
+        ctx.lineWidth = 1.5 * sc2;
+        for (const dir of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(x + 2 * sc2, HORIZON - 16 * sc2);
+          ctx.quadraticCurveTo(x + dir * 8 * sc2, HORIZON - 22 * sc2, x + dir * 13 * sc2, HORIZON - 27 * sc2);
+          ctx.stroke();
+        }
+        const blobs: Array<[number, number, number]> = [
+          [0, -31, 13], [-12, -26, 9.5], [12, -27, 10], [-5, -36, 8.5], [6, -37, 9], [-16, -31, 7], [16, -32, 7.5],
+        ];
+        for (const [ox, oy, r] of blobs) {
+          const fg = ctx.createRadialGradient(
+            x + (ox + 4) * sc2, HORIZON + (oy - 4) * sc2, 2,
+            x + ox * sc2, HORIZON + oy * sc2, r * sc2,
+          );
+          fg.addColorStop(0, sc.dark ? "#2A3D34" : "#6E8A72");
+          fg.addColorStop(1, sc.dark ? "#18261F" : "#4A6650");
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.ellipse(x + ox * sc2, HORIZON + oy * sc2, r * sc2, r * 0.78 * sc2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // warm rim flecks on sun side
+        ctx.fillStyle = sc.dark ? "rgba(255,170,80,0.20)" : "rgba(255,190,100,0.35)";
+        const rr = rng(500 + x);
+        for (let i = 0; i < 9; i++) {
+          ctx.beginPath();
+          ctx.arc(x + (4 + rr() * 16) * sc2, HORIZON - (26 + rr() * 15) * sc2, 1.1 * sc2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       ctx.restore();
     };
@@ -435,10 +485,21 @@ export default function OnboardingJourney({
       ctx.lineTo(388, base);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = sc.campus;
+      const campusGrad = ctx.createLinearGradient(292, base - 84, 388, base);
+      campusGrad.addColorStop(0, sc.campusTower);
+      campusGrad.addColorStop(0.55, sc.campus);
+      campusGrad.addColorStop(1, sc.dark ? "#2A2230" : "#B39A72");
+      ctx.fillStyle = campusGrad;
       ctx.fillRect(292, base - 60, 96, 60);
-      ctx.fillStyle = sc.campusTower;
+      ctx.fillStyle = campusGrad;
       ctx.fillRect(322, base - 84, 38, 84);
+      // warm rim light on the sun-facing (right) edges
+      ctx.strokeStyle = sc.dark ? "rgba(255,170,80,0.45)" : "rgba(255,190,110,0.65)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(387.4, base - 60); ctx.lineTo(387.4, base);
+      ctx.moveTo(359.4, base - 84); ctx.lineTo(359.4, base - 60);
+      ctx.stroke();
       // dome + finial
       ctx.beginPath();
       ctx.moveTo(320, base - 84);
@@ -526,10 +587,17 @@ export default function OnboardingJourney({
         ctx.ellipse(hx2, base - 3.5, 7, 4.5, 0, Math.PI, 0);
         ctx.fill();
       }
-      ctx.font = "800 11px 'Playpen Sans', system-ui, sans-serif";
+      // entrance sign plaque (integrated, not floating text)
+      roundRect(ctx, 290, base - 30, 42, 15, 4);
+      ctx.fillStyle = sc.dark ? "rgba(24,20,32,0.88)" : "rgba(255,251,243,0.92)";
+      ctx.fill();
+      ctx.strokeStyle = sc.dark ? "rgba(255,170,80,0.4)" : "rgba(168,110,50,0.45)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.font = "700 10px 'Playpen Sans', system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = sc.dark ? "rgba(242,246,247,0.85)" : "rgba(20,26,28,0.75)";
-      ctx.fillText("الجامعة", 341, base - 126);
+      ctx.fillStyle = sc.dark ? "#F5E7D3" : "#5C4326";
+      ctx.fillText("الجامعة", 311, base - 19.5);
     };
 
     const drawHome = (now: number) => {
@@ -544,8 +612,16 @@ export default function OnboardingJourney({
       ctx.lineTo(14, base);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = sc.home;
+      const homeGrad = ctx.createLinearGradient(14, base - 68, 84, base);
+      homeGrad.addColorStop(0, sc.dark ? "#453A48" : "#DEC49E");
+      homeGrad.addColorStop(1, sc.home);
+      ctx.fillStyle = homeGrad;
       ctx.fillRect(14, base - 56, 70, 56);
+      ctx.strokeStyle = sc.dark ? "rgba(255,170,80,0.4)" : "rgba(255,190,110,0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(83.4, base - 56); ctx.lineTo(83.4, base);
+      ctx.stroke();
       ctx.fillStyle = "rgba(0,0,0,0.28)";
       ctx.fillRect(14, base - 55, 70, 5);
       ctx.fillRect(24, base - 68, 50, 14); // stepped parapet block
@@ -616,10 +692,16 @@ export default function OnboardingJourney({
         ctx.ellipse(hx2, base - 2, 8.5, 5, 0, Math.PI, 0);
         ctx.fill();
       }
-      ctx.font = "800 11px 'Playpen Sans', system-ui, sans-serif";
+      roundRect(ctx, 30, base - 79, 36, 14, 4);
+      ctx.fillStyle = sc.dark ? "rgba(24,20,32,0.88)" : "rgba(255,251,243,0.92)";
+      ctx.fill();
+      ctx.strokeStyle = sc.dark ? "rgba(255,170,80,0.4)" : "rgba(168,110,50,0.45)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.font = "700 10px 'Playpen Sans', system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = sc.dark ? "rgba(242,246,247,0.85)" : "rgba(20,26,28,0.75)";
-      ctx.fillText("البيت", 48, base - 80);
+      ctx.fillStyle = sc.dark ? "#F5E7D3" : "#5C4326";
+      ctx.fillText("البيت", 48, base - 69);
     };
 
     /* ---------- road, lamps, palms ---------- */
@@ -667,10 +749,10 @@ export default function OnboardingJourney({
         ctx.fill();
       }
       // center dashes, flowing with car travel
-      ctx.strokeStyle = sc.dark ? "rgba(255,160,80,0.45)" : "rgba(255,205,130,0.6)";
-      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = sc.dark ? "rgba(245,232,210,0.34)" : "rgba(255,246,228,0.5)";
+      ctx.lineWidth = 2.4;
       ctx.lineCap = "round";
-      ctx.setLineDash([18, 24]);
+      ctx.setLineDash([16, 22]);
       ctx.lineDashOffset = dashOffset;
       ctx.beginPath();
       ctx.moveTo(-60, 263);
@@ -748,11 +830,11 @@ export default function OnboardingJourney({
           ctx.lineTo(xx + 2.6 * s, yy - 2.4 * s);
           ctx.stroke();
         }
-        for (let i = 0; i < 8; i++) {
-          const ang = Math.PI * (0.04 + i * 0.13);
+        for (let i = 0; i < 11; i++) {
+          const ang = Math.PI * (0.02 + i * 0.096);
           const len = (28 + (i % 3) * 6) * s;
           ctx.strokeStyle = i % 2 ? (sc.dark ? "#1F3634" : "#4D7057") : sc.palm;
-          ctx.lineWidth = 2.7 * s;
+          ctx.lineWidth = 1.9 * s;
           ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(tx, ty);
@@ -779,67 +861,124 @@ export default function OnboardingJourney({
 
     /* ---------- the car ---------- */
     const drawWheel = (x: number, y: number) => {
-      ctx.fillStyle = "#0B0F12";
-      ctx.beginPath(); ctx.arc(x, y, 10.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.10)";
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "#1F2937";
-      ctx.beginPath(); ctx.arc(x, y, 6.8, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "#CBD5E1";
-      ctx.lineWidth = 1.7;
+      // tire with sidewall shading
+      const tire = ctx.createRadialGradient(x - 2, y - 3, 2, x, y, 10);
+      tire.addColorStop(0, "#2A3138");
+      tire.addColorStop(0.72, "#14181D");
+      tire.addColorStop(1, "#0A0D10");
+      ctx.fillStyle = tire;
+      ctx.beginPath(); ctx.arc(x, y, 9.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,220,180,0.14)";
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.arc(x, y, 9.1, Math.PI * 1.05, Math.PI * 1.75); ctx.stroke();
+      // alloy disc
+      const rim = ctx.createRadialGradient(x - 1.5, y - 2, 1, x, y, 6.4);
+      rim.addColorStop(0, "#C7D0D8");
+      rim.addColorStop(0.6, "#8B97A2");
+      rim.addColorStop(1, "#5A6672");
+      ctx.fillStyle = rim;
+      ctx.beginPath(); ctx.arc(x, y, 6.1, 0, Math.PI * 2); ctx.fill();
+      // five split spokes (dark cutouts over the disc)
+      ctx.strokeStyle = "#232A31";
+      ctx.lineWidth = 1.3;
       ctx.lineCap = "round";
       for (let i = 0; i < 5; i++) {
         const a = wheelAngle + (i * Math.PI * 2) / 5;
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(a) * 1.8, y + Math.sin(a) * 1.8);
-        ctx.lineTo(x + Math.cos(a) * 6.2, y + Math.sin(a) * 6.2);
-        ctx.stroke();
+        for (const off of [-0.16, 0.16]) {
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a + off) * 2.1, y + Math.sin(a + off) * 2.1);
+          ctx.lineTo(x + Math.cos(a + off * 0.55) * 5.5, y + Math.sin(a + off * 0.55) * 5.5);
+          ctx.stroke();
+        }
       }
+      ctx.fillStyle = "#39434C";
+      ctx.beginPath(); ctx.arc(x, y, 1.9, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = sc.brand;
-      ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 0.85, 0, Math.PI * 2); ctx.fill();
     };
 
-    const silhouette = (x: number, y: number, kind: "driver" | "female" | "male" | "guest", alpha: number) => {
+    const silhouette = (x: number, y: number, kind: "driver" | "female" | "male" | "guest", alpha: number, wave = 0) => {
       if (alpha <= 0.01) return;
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = sc.dark ? "#263442" : "#52667A";
-      // shoulders
+      const skin = kind === "female" ? "#E8B48C" : kind === "guest" ? "#C98A5E" : "#D99E70";
+      const cloth = kind === "driver" ? "#2F5D5A" : kind === "female" ? "#7A4A5E" : kind === "guest" ? "#B0623A" : "#3E5A78";
+      // torso / shoulders with fabric shading
+      const torso = ctx.createLinearGradient(x - 7, y, x + 7, y + 14);
+      torso.addColorStop(0, cloth);
+      torso.addColorStop(1, "rgba(16,20,26,0.55)");
+      ctx.fillStyle = torso;
       ctx.beginPath();
-      ctx.ellipse(x, y + 8, 6.2, 5, 0, Math.PI, 0);
+      ctx.ellipse(x, y + 10.5, 7.8, 6, 0, Math.PI, 0);
       ctx.fill();
-      ctx.fillRect(x - 6.2, y + 7, 12.4, 5);
-      // head
+      ctx.fillRect(x - 7.2, y + 9.5, 14.4, 6);
+      // waving arm (student greeting) — sleeve + hand
+      if (wave > 0) {
+        const sway = Math.sin(wave) * 1.6;
+        ctx.strokeStyle = cloth;
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x - 5.5, y + 8);
+        ctx.quadraticCurveTo(x - 9.5, y + 3, x - 10.5 + sway, y - 3.5);
+        ctx.stroke();
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.arc(x - 10.5 + sway, y - 4.6, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // neck + head
+      ctx.fillStyle = skin;
+      ctx.fillRect(x - 1.6, y + 3, 3.2, 4);
       ctx.beginPath();
-      ctx.arc(x, y, 3.8, 0, Math.PI * 2);
+      ctx.arc(x, y, 5, 0, Math.PI * 2);
       ctx.fill();
-      // warm rim light on front profile
-      ctx.strokeStyle = sc.dark ? "rgba(255,210,150,0.4)" : "rgba(255,255,255,0.5)";
+      // soft face shading + warm rim on sun side
+      ctx.fillStyle = "rgba(120,70,40,0.16)";
+      ctx.beginPath();
+      ctx.arc(x - 1.6, y + 0.8, 3.9, Math.PI * 0.4, Math.PI * 1.25);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,205,150,0.65)";
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(x, y, 3.8, Math.PI * 0.72, Math.PI * 1.28);
+      ctx.arc(x, y, 4.5, Math.PI * 1.55, Math.PI * 2.05);
       ctx.stroke();
       if (kind === "female") {
-        // hijab drape
+        // hijab: draped shape framing the face, sage-plum cloth
+        ctx.fillStyle = "#8A5A72";
         ctx.beginPath();
-        ctx.moveTo(x - 4.5, y + 0.5);
-        ctx.quadraticCurveTo(x - 5.4, y + 8, x - 3.9, y + 11);
-        ctx.lineTo(x + 3.9, y + 11);
-        ctx.quadraticCurveTo(x + 5.4, y + 8, x + 4.5, y + 0.5);
-        ctx.quadraticCurveTo(x, y - 5.4, x - 4.5, y + 0.5);
+        ctx.moveTo(x - 5.6, y + 1);
+        ctx.quadraticCurveTo(x - 6.4, y + 9, x - 4.6, y + 13);
+        ctx.lineTo(x + 4.6, y + 13);
+        ctx.quadraticCurveTo(x + 6.4, y + 9, x + 5.6, y + 1);
+        ctx.quadraticCurveTo(x + 5.2, y - 5.6, x, y - 5.9);
+        ctx.quadraticCurveTo(x - 5.2, y - 5.6, x - 5.6, y + 1);
+        ctx.closePath();
         ctx.fill();
-      } else if (kind === "male" || kind === "driver") {
-        // hair cap
+        // face opening
+        ctx.fillStyle = skin;
         ctx.beginPath();
-        ctx.arc(x, y - 0.6, 3.9, Math.PI * 1.02, Math.PI * 1.98);
-        ctx.quadraticCurveTo(x, y - 2.8, x - 3.9, y - 0.6);
+        ctx.ellipse(x - 0.4, y + 0.4, 3.5, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,205,150,0.5)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(x, y - 0.4, 5.5, Math.PI * 1.5, Math.PI * 2.02);
+        ctx.stroke();
+      } else {
+        // hair cap with a little volume
+        ctx.fillStyle = kind === "guest" ? "#241A14" : "#2E2018";
+        ctx.beginPath();
+        ctx.arc(x, y - 0.9, 4.65, Math.PI * 0.98, Math.PI * 2.02);
+        ctx.quadraticCurveTo(x + 2, y - 3.4, x - 4.6, y - 0.9);
+        ctx.closePath();
         ctx.fill();
       }
       if (kind === "driver") {
+        // verified-driver dot on the chest
         ctx.fillStyle = sc.teal;
         ctx.beginPath();
-        ctx.arc(x + 3.4, y + 8.6, 1.5, 0, Math.PI * 2);
+        ctx.arc(x + 3.8, y + 10.4, 1.6, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -855,7 +994,7 @@ export default function OnboardingJourney({
 
       // headlight beam (behind body, over road)
       const beam = ctx.createLinearGradient(cx - 72, 0, cx - 208, 0);
-      beam.addColorStop(0, sc.dark ? "rgba(255,228,178,0.42)" : "rgba(255,228,178,0.20)");
+      beam.addColorStop(0, sc.dark ? "rgba(255,228,178,0.30)" : "rgba(255,228,178,0.08)");
       beam.addColorStop(0.5, sc.dark ? "rgba(255,190,120,0.14)" : "rgba(255,190,120,0.07)");
       beam.addColorStop(1, "rgba(255,190,90,0)");
       ctx.fillStyle = beam;
@@ -868,7 +1007,7 @@ export default function OnboardingJourney({
       ctx.fill();
       // beam road pool
       const pool = ctx.createRadialGradient(cx - 128, baseY + 2, 3, cx - 128, baseY + 2, 76);
-      pool.addColorStop(0, sc.dark ? "rgba(255,210,130,0.18)" : "rgba(255,210,130,0.10)");
+      pool.addColorStop(0, sc.dark ? "rgba(255,210,130,0.13)" : "rgba(255,210,130,0.05)");
       pool.addColorStop(1, "rgba(255,210,130,0)");
       ctx.fillStyle = pool;
       ctx.beginPath();
@@ -908,7 +1047,7 @@ export default function OnboardingJourney({
       ctx.save();
       ctx.translate(cx, baseY + bob);
       ctx.rotate(pitch);
-      ctx.scale(1.38, 1.38); // hero car ~152px wide
+      ctx.scale(1.26, 1.4); // compact hero car ~138px wide, taller cabin
 
       // body silhouette (fastback sedan facing left)
       const body = new Path2D();
@@ -932,6 +1071,9 @@ export default function OnboardingJourney({
       sc.carPaint.forEach((c, i) => paint.addColorStop(pStops[i], c));
       ctx.fillStyle = paint;
       ctx.fill(body);
+      ctx.strokeStyle = sc.dark ? "rgba(46,34,26,0.4)" : "rgba(30,38,46,0.45)";
+      ctx.lineWidth = 1.05;
+      ctx.stroke(body);
       // amber rim light along roofline (dusk) / sky sheen (dawn)
       ctx.strokeStyle = sc.dark ? "rgba(255,170,70,0.55)" : "rgba(255,255,255,0.5)";
       ctx.lineWidth = 1.3;
@@ -954,9 +1096,12 @@ export default function OnboardingJourney({
       ctx.moveTo(-50, -15.7);
       ctx.quadraticCurveTo(0, -18.7, 51, -16.7);
       ctx.stroke();
-      // brand pinstripe skirt
-      ctx.fillStyle = sc.brand;
-      roundRect(ctx, -17, -7.2, 34, 1.9, 0.95);
+      // dark side skirt + hairline brand pinstripe
+      ctx.fillStyle = "rgba(18,24,30,0.5)";
+      roundRect(ctx, -18, -6.4, 36, 1.6, 0.8);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,150,5,0.75)";
+      roundRect(ctx, -17, -8.1, 34, 1.05, 0.5);
       ctx.fill();
       // door outlines + handles
       ctx.strokeStyle = "rgba(10,16,22,0.35)";
@@ -971,7 +1116,7 @@ export default function OnboardingJourney({
       roundRect(ctx, -9, -17.6, 6.5, 1.7, 0.85); ctx.fill();
       roundRect(ctx, 13, -17.6, 6.5, 1.7, 0.85); ctx.fill();
       // mirror
-      ctx.fillStyle = sc.carPaint[3];
+      ctx.fillStyle = sc.brand;
       roundRect(ctx, -21, -24.5, 6, 4.4, 2);
       ctx.fill();
       ctx.fillStyle = "rgba(190,225,245,0.8)";
@@ -987,9 +1132,9 @@ export default function OnboardingJourney({
       glass.lineTo(-23, -20.8);
       glass.closePath();
       const gg = ctx.createLinearGradient(0, -33, 0, -20);
-      gg.addColorStop(0, sc.dark ? "#4A4058" : "#A8C6DA");
-      gg.addColorStop(0.55, sc.dark ? "#2E2A3E" : "#6E8FA6");
-      gg.addColorStop(1, sc.dark ? "#1C1826" : "#48687E");
+      gg.addColorStop(0, sc.dark ? "#6B5A68" : "#B9D2E2");
+      gg.addColorStop(0.55, sc.dark ? "#4A3E52" : "#84A6BC");
+      gg.addColorStop(1, sc.dark ? "#332A3E" : "#5C7E96");
       ctx.save();
       ctx.clip(glass);
       ctx.fillStyle = gg;
@@ -1016,13 +1161,18 @@ export default function OnboardingJourney({
       // passengers: driver front-left, student front, guests rear on arrival
       const elapsed = now - phaseSince;
       const studentAlpha = s.firstName.trim().length >= 2 ? 1 : 0;
-      silhouette(-9, -26.5, "driver", 0.95);
-      silhouette(9, -26.5, s.gender === "female" ? "female" : "male", studentAlpha);
+      silhouette(-10, -27.6, "driver", 0.97);
+      silhouette(
+        8, -27.6,
+        s.gender === "female" ? "female" : "male",
+        studentAlpha,
+        reduced ? 0 : now / 340,
+      );
       if (s.phase === "instant") {
-        silhouette(24, -25.5, "guest", reduced || elapsed > 350 ? 0.9 : 0);
+        silhouette(23, -26.6, "guest", reduced || elapsed > 350 ? 0.92 : 0);
       }
       // diagonal sheen
-      ctx.fillStyle = "rgba(255,255,255,0.15)";
+      ctx.fillStyle = "rgba(255,255,255,0.07)";
       ctx.beginPath();
       ctx.moveTo(-14, -33);
       ctx.lineTo(-4, -33);
@@ -1065,71 +1215,130 @@ export default function OnboardingJourney({
       // wheels (unsprung: no bob/pitch), scaled with body
       ctx.save();
       ctx.translate(cx, baseY);
-      ctx.scale(1.38, 1.38);
+      ctx.scale(1.26, 1.4);
       drawWheel(-30, -5.5);
       drawWheel(30, -5.5);
       ctx.restore();
 
-      // faculty door badge
-      if (s.faculty) {
-        const bx = cx + 23, by = baseY - 17 + bob;
-        ctx.beginPath();
-        ctx.arc(bx, by, 6.2, 0, Math.PI * 2);
-        ctx.fillStyle = sc.teal;
-        ctx.fill();
-        ctx.strokeStyle = sc.dark ? "#0E2A20" : "#FFFFFF";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "900 8px 'Playpen Sans', system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(s.faculty.slice(0, 1), bx, by + 0.5);
-        ctx.textBaseline = "alphabetic";
-      }
+    };
 
-      // gender shield shimmer above roof
-      if (s.gender && s.phase === "form" && !reduced) {
-        const a = 0.35 + 0.3 * Math.sin(now / 520);
-        ctx.globalAlpha = a;
-        ctx.strokeStyle = sc.teal;
-        ctx.lineWidth = 1.6;
+    /* ---------- waiting students at the gate ---------- */
+    const drawPerson = (
+      x: number, base: number, h: number,
+      opts: { hijab?: boolean; coat: string; pants: string; skin: string; bag: string; wave?: number; flip?: boolean },
+    ) => {
+      const u = h / 44; // unit
+      const dir = opts.flip ? -1 : 1;
+      // contact shadow
+      ctx.fillStyle = "rgba(10,10,14,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(x, base + 1.5, 9 * u, 2.4 * u, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // legs + shoes
+      ctx.strokeStyle = opts.pants;
+      ctx.lineWidth = 3.4 * u;
+      ctx.lineCap = "round";
+      for (const off of [-2.6, 2.8]) {
         ctx.beginPath();
-        ctx.arc(cx + 2, baseY - 58 + bob, 23, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.moveTo(x + off * u * 0.6, base - 17 * u);
+        ctx.lineTo(x + off * u, base - 1.5 * u);
         ctx.stroke();
-        ctx.globalAlpha = 1;
       }
+      ctx.fillStyle = sc.dark ? "#B9B2A4" : "#EDEAE2";
+      for (const off of [-2.6, 2.8]) {
+        ctx.beginPath();
+        ctx.ellipse(x + off * u + dir * 1.2 * u, base - 0.8 * u, 2.6 * u, 1.3 * u, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // coat / torso with soft shading + hem
+      const coat = ctx.createLinearGradient(x - 7 * u, base - h, x + 7 * u, base - 14 * u);
+      coat.addColorStop(0, opts.coat);
+      coat.addColorStop(1, "rgba(14,16,22,0.5)");
+      ctx.fillStyle = coat;
+      ctx.beginPath();
+      ctx.moveTo(x - 6.4 * u, base - 15 * u);
+      ctx.quadraticCurveTo(x - 7 * u, base - 30 * u, x - 4.6 * u, base - 34.5 * u);
+      ctx.quadraticCurveTo(x, base - 37 * u, x + 4.6 * u, base - 34.5 * u);
+      ctx.quadraticCurveTo(x + 7 * u, base - 30 * u, x + 6.4 * u, base - 15 * u);
+      ctx.quadraticCurveTo(x, base - 12.6 * u, x - 6.4 * u, base - 15 * u);
+      ctx.closePath();
+      ctx.fill();
+      // backpack on the far shoulder
+      ctx.fillStyle = opts.bag;
+      roundRect(ctx, x + dir * 4.4 * u - 3.4 * u, base - 33 * u, 6.8 * u, 11 * u, 3 * u);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      roundRect(ctx, x + dir * 4.4 * u - 3.4 * u, base - 33 * u, 6.8 * u, 3.4 * u, 1.6 * u);
+      ctx.fill();
+      // arms: one down, optional wave
+      ctx.strokeStyle = opts.coat;
+      ctx.lineWidth = 3.2 * u;
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 5.4 * u, base - 32 * u);
+      ctx.quadraticCurveTo(x + dir * 8 * u, base - 25 * u, x + dir * 7.4 * u, base - 18 * u);
+      ctx.stroke();
+      if (opts.wave !== undefined) {
+        const sway = Math.sin(opts.wave) * 2 * u;
+        ctx.beginPath();
+        ctx.moveTo(x - dir * 5.4 * u, base - 32 * u);
+        ctx.quadraticCurveTo(x - dir * 9.5 * u, base - 38 * u, x - dir * 10 * u + sway, base - 44 * u);
+        ctx.stroke();
+        ctx.fillStyle = opts.skin;
+        ctx.beginPath();
+        ctx.arc(x - dir * 10 * u + sway, base - 45.4 * u, 2.1 * u, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x - dir * 5.4 * u, base - 32 * u);
+        ctx.quadraticCurveTo(x - dir * 8 * u, base - 25 * u, x - dir * 7.2 * u, base - 18.5 * u);
+        ctx.stroke();
+      }
+      // head (+ hijab drape or hair)
+      const hy = base - 40.5 * u;
+      if (opts.hijab) {
+        ctx.fillStyle = "#7E5570";
+        ctx.beginPath();
+        ctx.moveTo(x - 5.4 * u, hy + 2 * u);
+        ctx.quadraticCurveTo(x - 6 * u, hy + 10 * u, x - 4 * u, hy + 13 * u);
+        ctx.lineTo(x + 4 * u, hy + 13 * u);
+        ctx.quadraticCurveTo(x + 6 * u, hy + 10 * u, x + 5.4 * u, hy + 2 * u);
+        ctx.quadraticCurveTo(x + 5 * u, hy - 6 * u, x, hy - 6.4 * u);
+        ctx.quadraticCurveTo(x - 5 * u, hy - 6 * u, x - 5.4 * u, hy + 2 * u);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = opts.skin;
+        ctx.beginPath();
+        ctx.ellipse(x - dir * 0.5 * u, hy + 0.6 * u, 3.6 * u, 4.2 * u, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = opts.skin;
+        ctx.beginPath();
+        ctx.arc(x, hy, 4.7 * u, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#2A1D15";
+        ctx.beginPath();
+        ctx.arc(x, hy - 1 * u, 4.85 * u, Math.PI * 0.98, Math.PI * 2.02);
+        ctx.quadraticCurveTo(x + 2 * u, hy - 3.6 * u, x - 4.8 * u, hy - 1 * u);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // warm rim light on sun side
+      ctx.strokeStyle = "rgba(255,200,140,0.55)";
+      ctx.lineWidth = 1.2 * u;
+      ctx.beginPath();
+      ctx.arc(x, hy, 5 * u, Math.PI * 1.55, Math.PI * 2.02);
+      ctx.stroke();
+    };
 
-      // glass nameplate
-      const name = s.firstName.trim();
-      if (name.length >= 2) {
-        const label = `رحلة ${name.split(/\s+/)[0]}`;
-        ctx.font = "800 12px 'Playpen Sans', system-ui, sans-serif";
-        const w = ctx.measureText(label).width + 30;
-        const px = Math.min(Math.max(cx - w / 2, 6), DW - w - 6);
-        const py = Math.max(46, baseY - 104 + bob);
-        ctx.strokeStyle = sc.dark ? "rgba(255,255,255,0.25)" : "rgba(20,26,28,0.22)";
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([2.5, 3.5]);
-        ctx.beginPath();
-        ctx.moveTo(cx, py + 25);
-        ctx.lineTo(cx, baseY - 54 + bob);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        roundRect(ctx, px, py, w, 25, 12.5);
-        ctx.fillStyle = sc.dark ? "rgba(22,32,38,0.82)" : "rgba(255,255,255,0.88)";
-        ctx.fill();
-        ctx.strokeStyle = sc.dark ? "rgba(255,255,255,0.16)" : "rgba(20,26,28,0.10)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(px + w - 12, py + 12.5, 3.6, 0, Math.PI * 2);
-        ctx.fillStyle = sc.teal;
-        ctx.fill();
-        ctx.fillStyle = sc.text;
-        ctx.textAlign = "center";
-        ctx.fillText(label, px + w / 2 - 6, py + 17);
-      }
+    const drawPeople = (now: number) => {
+      // two students waiting by the campus gate, one waving the car down
+      drawPerson(364, HORIZON + 2, 58, {
+        hijab: true, coat: "#8A5A72", pants: "#33313E", skin: "#E8B48C",
+        bag: "#C98A3A", wave: reduced ? 0 : now / 380, flip: true,
+      });
+      drawPerson(340, HORIZON + 3, 61, {
+        coat: "#3E5A78", pants: "#262A33", skin: "#D99E70", bag: "#5A7A5E",
+      });
     };
 
     /* ---------- review bay / confetti / atmosphere ---------- */
@@ -1137,33 +1346,24 @@ export default function OnboardingJourney({
       const s = stateRef.current;
       if (!(s.phase === "pending" || (s.phase === "form" && s.progress > 0.8))) return;
       const gx = 92, gy = CAR_Y;
-      const pulse = reduced ? 0.7 : 0.55 + 0.3 * Math.sin(now / 420);
-      // illuminated bay on asphalt
-      ctx.strokeStyle = sc.warning;
-      ctx.globalAlpha = pulse;
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([7, 6]);
+      // soft amber ground halo + slow pulse ring (review bay, not a cage)
+      const halo = ctx.createRadialGradient(gx, gy + 3, 4, gx, gy + 3, 84);
+      halo.addColorStop(0, sc.dark ? "rgba(255,170,60,0.20)" : "rgba(255,150,5,0.16)");
+      halo.addColorStop(1, "rgba(255,150,5,0)");
+      ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.ellipse(gx, gy + 3, 62, 10, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-      // arch
-      ctx.strokeStyle = sc.warning;
-      ctx.globalAlpha = pulse + 0.15;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(gx - 56, gy + 2);
-      ctx.lineTo(gx - 56, gy - 52);
-      ctx.quadraticCurveTo(gx, gy - 72, gx + 56, gy - 52);
-      ctx.lineTo(gx + 56, gy + 2);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.font = "800 11px 'Playpen Sans', system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillStyle = sc.warning;
-      ctx.fillText("بوابة المراجعة", gx, gy - 66);
+      ctx.ellipse(gx, gy + 3, 84, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!reduced) {
+        const ph = ((now / 2200) % 1 + 1) % 1;
+        ctx.strokeStyle = sc.warning;
+        ctx.globalAlpha = 0.4 * (1 - ph);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(gx, gy + 3, 40 + ph * 42, 6 + ph * 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
     };
 
     const drawConfetti = (now: number) => {
@@ -1204,7 +1404,7 @@ export default function OnboardingJourney({
 
     const drawForeground = () => {
       // out-of-focus foliage framing the bottom corners (depth)
-      ctx.fillStyle = sc.dark ? "rgba(10,18,16,0.85)" : "rgba(52,78,58,0.55)";
+      ctx.fillStyle = sc.dark ? "rgba(12,20,18,0.55)" : "rgba(52,78,58,0.38)";
       for (const [fx, flip] of [[-14, 1], [DW + 14, -1]] as const) {
         for (let i = 0; i < 5; i++) {
           ctx.beginPath();
@@ -1234,6 +1434,14 @@ export default function OnboardingJourney({
         ctx.fill();
       }
       ctx.globalAlpha = 1;
+      // fine monochromatic grain
+      const gr = rng(2024);
+      ctx.fillStyle = sc.dark ? "#FFFFFF" : "#3A2E22";
+      for (let i = 0; i < 620; i++) {
+        ctx.globalAlpha = 0.016 + gr() * 0.03;
+        ctx.fillRect(gr() * DW, 40 + gr() * (DH - 40), 1.15, 1.15);
+      }
+      ctx.globalAlpha = 1;
       // vignette
       const vg = ctx.createRadialGradient(DW / 2, DH / 2 - 20, DW * 0.42, DW / 2, DH / 2, DW * 0.85);
       vg.addColorStop(0, "rgba(0,0,0,0)");
@@ -1257,6 +1465,7 @@ export default function OnboardingJourney({
       drawCampus(now);
       drawHome(now);
       drawRoad(now);
+      drawPeople(now);
       drawGate(now);
       drawCar(now);
       drawConfetti(now);
