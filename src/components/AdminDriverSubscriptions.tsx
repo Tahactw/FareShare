@@ -50,6 +50,26 @@ export default function AdminDriverSubscriptions() {
   // review/refund/proof-view would still execute its write (or open the
   // proof) under the new live session. Capture + stale-guard handlers.
   const identityEpochRef = useRef(0);
+  // Confirm/reject/refund are money decisions sharing one busyId and
+  // one error/feedback slot, but each button disabled only its own
+  // row: acting on driver B while A's decision was in flight ran
+  // both handlers, B overwrote busyId, and A finishing cleared it
+  // while B was still running — re-enabling B for a duplicate submit
+  // whose 0-row status-guard result grafted a state-changed error
+  // over the success feedback. One synchronous lock for both write
+  // handlers (matches/subscription-card pattern); token-checked
+  // release so a stale finally never clears a newer action's lock.
+  // viewProof stays unlocked: it is a read-only signed URL.
+  const actionLockRef = useRef<symbol | null>(null);
+  const acquireAction = () => {
+    if (actionLockRef.current !== null) return null;
+    const token = Symbol("admin-subscription-action");
+    actionLockRef.current = token;
+    return token;
+  };
+  const releaseAction = (token: symbol) => {
+    if (actionLockRef.current === token) actionLockRef.current = null;
+  };
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -108,6 +128,7 @@ export default function AdminDriverSubscriptions() {
   useAuthIdentityInvalidation(() => {
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
     setRows([]);
     setBusyId(null);
     setError(null);
@@ -137,6 +158,11 @@ export default function AdminDriverSubscriptions() {
   }
 
   async function review(row: SubscriptionRow, approve: boolean) {
+    // Acquire before the reject prompt: the prompt is part of the
+    // decision, and no other row's decision may start under it.
+    const token = acquireAction();
+    if (!token) return;
+    try {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     const db = getDb();
@@ -189,6 +215,9 @@ export default function AdminDriverSubscriptions() {
         : `اترفض إثبات دفع ${row.driverName} واتسجّل السبب.`,
     );
     void load();
+    } finally {
+      releaseAction(token);
+    }
   }
 
   if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
@@ -200,6 +229,9 @@ export default function AdminDriverSubscriptions() {
   const cancellations = rows.filter((r) => r.status === "cancel_requested");
 
   async function markRefundSent(row: SubscriptionRow) {
+    const token = acquireAction();
+    if (!token) return;
+    try {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     const db = getDb();
@@ -222,6 +254,9 @@ export default function AdminDriverSubscriptions() {
     }
     setFeedback(`اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`);
     void load();
+    } finally {
+      releaseAction(token);
+    }
   }
 
   return (
@@ -303,7 +338,7 @@ export default function AdminDriverSubscriptions() {
           ) : null}
           <button
             type="button"
-            disabled={busyId === row.id}
+            disabled={busyId !== null}
             onClick={() => void markRefundSent(row)}
             className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
           >
@@ -356,7 +391,7 @@ export default function AdminDriverSubscriptions() {
               </button>
               <button
                 type="button"
-                disabled={busyId === row.id}
+                disabled={busyId !== null}
                 onClick={() => void review(row, true)}
                 className="tap flex min-h-[48px] flex-[1.4] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-3 font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:opacity-50"
               >
@@ -365,7 +400,7 @@ export default function AdminDriverSubscriptions() {
               </button>
               <button
                 type="button"
-                disabled={busyId === row.id}
+                disabled={busyId !== null}
                 onClick={() => void review(row, false)}
                 className="tap flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-extrabold text-[#F87171] transition active:scale-[0.97] disabled:opacity-50"
               >
