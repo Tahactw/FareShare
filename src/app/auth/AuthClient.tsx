@@ -198,16 +198,18 @@ export default function AuthClient({
     }
   }
 
-  const inputCls =
-    "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[15px] outline-none focus:border-[#FFB03A] min-h-[48px]";
-  const labelCls = "mb-1.5 block text-sm font-bold text-[#F2F6F7]";
+  const inputCls = "fs-field";
+  const labelCls = "fs-field-label";
 
   return (
-    <main className="mx-auto w-full max-w-[430px] px-4 py-8">
-      <h1 className="text-2xl font-bold text-[#F2F6F7]">{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">
-        سجّل بإيميلك الجامعي (@hu.edu.eg) عشان توصل لشبكة طلبة هليوبوليس
-        الموثّقة.
+    <main className="mx-auto w-full max-w-[460px] px-4 pb-28 pt-6 md:pb-12">
+      <div className="fs-hero-glow fs-premium-card fs-pop-in p-6 sm:p-7">
+      <span className="fs-eyebrow">طلبة جامعة هليوبوليس بس</span>
+      <h1 className="mt-4 text-[28px] font-extrabold leading-snug text-[#F2F6F7]">{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
+      <p className="fs-subtitle mt-2 !text-[14.5px]">
+        {recovery
+          ? "اكتب كلمة سر جديدة لحسابك، وبعدها هتدخل على طول."
+          : "سجّل بإيميلك الجامعي (@hu.edu.eg) وادخل شبكة طلبة هليوبوليس — مشاوير من الجامعة للبيت مع ناس تعرفهم."}
       </p>
 
       {!configured && (
@@ -216,15 +218,15 @@ export default function AuthClient({
         </div>
       )}
 
-      {!recovery && (<div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-gray-100 p-1">
+      {!recovery && (<div className="fs-segmented mt-6 grid-cols-2" role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => { setMode(m); setError(null); setNotice(null); }}
-            className={`rounded-xl py-2.5 font-bold transition ${
-              mode === m ? "bg-white text-[#FFB03A] shadow-sm" : "text-[#9BAEB3]"
-            }`}
+            role="tab"
+            aria-selected={mode === m}
+            className="fs-segmented-btn"
           >
             {m === "signin" ? "تسجيل الدخول" : "حساب جديد"}
           </button>
@@ -237,15 +239,20 @@ export default function AuthClient({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={busy || googleBusy}
-            className="tap mt-5 flex min-h-[54px] w-full items-center justify-center gap-3 rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] px-4 py-3 font-bold text-[#1F1F1F] shadow-sm transition hover:bg-[#F2F2F2] active:scale-[0.98] disabled:opacity-60"
+            className="tap mt-5 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] px-4 py-3 text-[15px] font-extrabold text-[#1F1F1F] shadow-sm transition hover:bg-[#F2F2F2] active:scale-[0.98] disabled:opacity-60"
             aria-label="كمّل بحساب الجامعة على Google"
           >
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
-          <p className="mt-2 text-center text-xs leading-5 text-[#9BAEB3]">
-            اختار حسابك اللي بينتهي بـ @hu.edu.eg بس. هناخد من Google اسمك وإيميلك الجامعي بس، وحسابك هيتفعّل على طول من غير صورة بطاقة ولا انتظار مراجعة — تكمّل بس كليتك ونوعك.
+          <p className="fs-field-hint mt-2.5 text-center">
+            اختار حسابك اللي بينتهي بـ @hu.edu.eg. حسابك هيتفعّل على طول من
+            غير صورة بطاقة ولا انتظار — تكمّل بس كليتك ونوعك.
           </p>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <span className="fs-trust-chip fs-trust-chip-verified">تفعيل فوري بإيميل الجامعة</span>
+            <span className="fs-trust-chip">رقمك مش بيظهر لحد</span>
+          </div>
           <div className="my-5 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[#2F3F44]" />
             <span className="text-xs font-bold text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
@@ -292,7 +299,7 @@ export default function AuthClient({
             onChange={(e) => setEmail(e.target.value)}
             required
           />
-          <p className="mt-1.5 text-xs leading-5 text-[#9BAEB3]">
+          <p className="fs-field-hint">
             لازم الإيميل ينتهي بـ @hu.edu.eg — ده إثبات إنك طالب في جامعة
             هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
           </p>
@@ -319,7 +326,7 @@ export default function AuthClient({
             minLength={8}
           />
           {mode === "signup" && (
-            <p className="mt-1.5 text-xs leading-5 text-[#9BAEB3]">
+            <p className="fs-field-hint">
               كلمة السر لازم تكون ٨ حروف على الأقل.
             </p>
           )}
@@ -378,14 +385,14 @@ export default function AuthClient({
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50 min-h-[48px]"
+          className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-[16px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.98] disabled:opacity-50 min-h-[56px]"
         >
           {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
       {mode === "signup" && (
-        <p className="mt-6 text-center text-sm leading-6 text-[#9BAEB3]">
+        <p className="mt-5 text-center text-[13px] font-semibold leading-6 text-[#9BAEB3]">
           بالتسجيل انت موافق على{" "}
         <Link href="/terms" className="font-bold text-[#FFB03A]">
           شروط الاستخدام
@@ -397,11 +404,12 @@ export default function AuthClient({
           .
         </p>
       )}
-      <p className="mt-4 text-center text-sm">
-        <Link href="/" className="font-bold text-[#FFB03A]">
+      <p className="mt-5 text-center text-sm">
+        <Link href="/" className="tap inline-flex items-center px-2 font-extrabold text-[#FFB03A]">
           ارجع للرئيسية
         </Link>
       </p>
+      </div>
     </main>
   );
 }

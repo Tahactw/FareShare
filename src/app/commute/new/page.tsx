@@ -6,6 +6,21 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
+import {
+  subscriptionIsActive,
+  type DriverSubscription,
+} from '@/lib/driver-subscription';
+import {
+  BadgeCheck,
+  Car,
+  Clock3,
+  MapPin,
+  Minus,
+  Plus,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from 'lucide-react';
 
 type ModePreference = 'either' | 'driver_carpool' | 'rider_split';
 type TripDirection = 'campus_to_home' | 'home_to_campus';
@@ -59,15 +74,30 @@ const MODE_OPTIONS: Array<{
   // rider_split group flow (isDriverOffer is driver_carpool-only).
   {
     value: 'driver_carpool',
-    label: 'أسوق وأكسب (سائق)',
-    description: 'هتعرض الأماكن الفاضية في عربيتك وتقسّم التكلفة مع الركاب.',
+    label: 'أسوق بعربيتي',
+    description:
+      'انشر رحلتك من هنا على طول: منطقتك، كراسيك الفاضية، وسعر الكرسي. الأجرة كلها ليك كاش لما توصّلهم — ما فيش نسبة.',
   },
   {
     value: 'rider_split',
-    label: 'أركب وأقسّم (راكب)',
-    description: 'هتركب مع سوّاق على خطك وتقسّم معاه تكلفة المشوار.',
+    label: 'أركب مع جروب',
+    description: 'ابدأ جروب طلبة على خطك واستنى زمايلك ينضموا ليك هنا.',
   },
 ];
+
+type DriverVehicle = {
+  id: string;
+  make: string;
+  model: string;
+  model_year: number | null;
+  color: string | null;
+  plate_number: string;
+  max_passenger_seats: number;
+  verification_status: string;
+};
+
+const moneyFmt = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
+const numFmt = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
 
 function randomShareToken() {
   if (typeof globalThis.crypto?.randomUUID === 'function') {
@@ -125,8 +155,17 @@ export default function NewCommutePage() {
   const [driverNotice, setDriverNotice] = useState<string | null>(null);
   const [existingIntent, setExistingIntent] = useState<ExistingIntent | null>(null);
   const [cancellingIntent, setCancellingIntent] = useState(false);
+  // Driver publish (Taha 2026-12-15: create-trip «كلها غلط وليس متظبطة»):
+  // the whole driver flow lives on THIS page — one car, seats, price,
+  // subscription state — and publishes straight to the sonar/lobby.
+  const [driverVehicle, setDriverVehicle] = useState<DriverVehicle | null>(null);
+  const [driverGateLoading, setDriverGateLoading] = useState(false);
+  const [driverGateError, setDriverGateError] = useState(false);
+  const [driverSub, setDriverSub] = useState<DriverSubscription | null>(null);
+  const [offerSeats, setOfferSeats] = useState(3);
+  const [offerPrice, setOfferPrice] = useState('');
+  const [priceError, setPriceError] = useState<string | null>(null);
 
-  const isGoingToCampus = false; // trips always start at the university
   const missingOnboarding = storageChecked && (!campusId || !userId);
   const selectedModeDescription =
     MODE_OPTIONS.find((option) => option.value === mode)?.description ?? '';
@@ -394,6 +433,55 @@ export default function NewCommutePage() {
     return () => { active = false; };
   }, [userId]);
 
+  useEffect(() => {
+    if (role !== 'driver_verified' || !userId) return;
+    let active = true;
+    void (async () => {
+      const db = getDb();
+      if (!db) return;
+      setDriverGateLoading(true);
+      setDriverGateError(false);
+      try {
+        const [vehicleRes, subRes] = await Promise.all([
+          db
+            .from('vehicles')
+            .select(
+              'id,make,model,model_year,color,plate_number,max_passenger_seats,verification_status',
+            )
+            .eq('driver_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(1),
+          db
+            .from('driver_subscriptions')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(1),
+        ]);
+        if (!active) return;
+        if (vehicleRes.error || subRes.error) throw vehicleRes.error ?? subRes.error;
+        const car =
+          ((vehicleRes.data ?? [])[0] as unknown as DriverVehicle) ?? null;
+        setDriverVehicle(car);
+        if (car) {
+          setOfferSeats((prev) =>
+            Math.max(1, Math.min(prev, car.max_passenger_seats || 1)),
+          );
+        }
+        setDriverSub(
+          ((subRes.data ?? [])[0] as unknown as DriverSubscription) ?? null,
+        );
+      } catch {
+        if (active) setDriverGateError(true);
+      } finally {
+        if (active) setDriverGateLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [role, userId]);
+
   // Cross-tab identity invalidation (earnings/admin pattern): the banner
   // above shows the mount-time account's intent, so a sign-out or account
   // switch in another tab leaves it on screen until reload. Clear it
@@ -467,7 +555,10 @@ export default function NewCommutePage() {
         window.localStorage.setItem('fareshare_user_id', sessionUserId);
       }
 
-      const activeIntent = activeUserId ? await loadExistingIntent(activeUserId) : null;
+      const activeIntent =
+        activeUserId && !isDriverOffer
+          ? await loadExistingIntent(activeUserId)
+          : null;
       if (activeIntent) {
         setExistingIntent(activeIntent);
         setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
@@ -482,7 +573,6 @@ export default function NewCommutePage() {
       }
 
       const end = new Date(start.getTime() + 30 * 60 * 1000);
-      const expiresAt = new Date(end.getTime() + 2 * 60 * 60 * 1000);
 
       // Taha's group model (2026-12-10): «إنشاء رحلة» means the person
       // STARTS A GROUP — the trip is created now, the creator lands inside
@@ -642,19 +732,24 @@ export default function NewCommutePage() {
         return;
       }
 
-      const originLabel = isGoingToCampus ? selectedCorridor : 'الجامعة';
-      const finalDestinationLabel = isGoingToCampus
-        ? 'الجامعة'
-        : selectedCorridor;
+      // Driver publish, in one step (Taha 2026-12-15): no detour through
+      // a commute intent + /matches. Validate car + subscription + seats
+      // + price here, insert the driver_carpool trip, land in its lobby.
+      // The DB guard re-checks verified vehicle + active subscription
+      // (verified_vehicle_required / driver_subscription_required).
+      const price = Number(offerPrice);
+      if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
+        setPriceError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
+        setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
+        return;
+      }
+      if (price > 5000) {
+        setPriceError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
+        setError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
+        return;
+      }
+      setPriceError(null);
 
-      // The current intent payload has no direction column, so the complete
-      // route is encoded in destination_label without adding any DB fields.
-      const encodedDestinationLabel = `${finalDestinationLabel} (من ${originLabel})`;
-
-      // حالة السائق ممكن تتغيّر والفورم مفتوحة (إيقاف/رفض من الأدمن)، والـrole
-      // بتاع التحميل مبيتحدّثش غير على focus — فاقرأ driver_status حيّة لحظة
-      // الإرسال قبل ما نبعت الـintent، وإلا الـtrigger بيحوّلها بصمت لـrider_split.
-      // undefined = القراءة الحية لم تتم أو فشلت ونرجع لدور التحميل.
       let liveDriverStatus: string | null | undefined;
       if (db && activeUserId) {
         try {
@@ -676,19 +771,19 @@ export default function NewCommutePage() {
       const driverGate = classifyLiveDriverStatus(liveDriverStatus);
       if (driverGate === 'pending') {
         setError(
-          'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.',
+          'طلبك كسائق لسه قيد المراجعة — هتقدر تنشر رحلات أول ما يتوافق عليه.',
         );
         return;
       }
       if (driverGate === 'blocked') {
         setError(
-          'حساب السائق بتاعك موقوف أو مرفوض حاليًا، فمش هينفع تعرض رحلة كسائق دلوقتي.',
+          'حساب السائق بتاعك موقوف أو مرفوض حاليًا، فمش هينفع تنشر رحلة كسائق دلوقتي.',
         );
         return;
       }
       if (driverGate === 'not-driver') {
         setError(
-          'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من ملفك الشخصي.',
+          'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من هنا.',
         );
         return;
       }
@@ -698,49 +793,131 @@ export default function NewCommutePage() {
         );
         return;
       }
-      // 'verified' أو 'fallback' (القراءة فشلت) → كمّل بإدخال السائق زي ما هو.
 
-      const payload = {
-        campus_id: campusId ?? 'preview-campus',
-        user_id: activeUserId ?? 'preview-user',
-        preferred_mode: role === 'driver_verified' ? mode : 'rider_split',
-        destination_label: encodedDestinationLabel,
-        destination_point: isGoingToCampus ? null : destinationPoint,
-        departure_window_start: start.toISOString(),
-        departure_window_end: end.toISOString(),
-        seats_needed: seatsNeeded,
-        gender_policy: genderPolicy,
-        max_wait_minutes: maxWaitMinutes,
-        status: 'searching',
-        expires_at: expiresAt.toISOString(),
-      };
-
-      if (!db) {
-        const previewIntentId = `preview-intent-${Date.now()}`;
-        window.localStorage.setItem(
-          'fareshare_preview_intent',
-          JSON.stringify({ ...payload, id: previewIntentId }),
+      if (db && !driverVehicle) {
+        setError('لسه مفيش عربية على حسابك. سجّل عربيتك ووثّقها الأول من صفحة عربيتي.');
+        return;
+      }
+      if (db && driverVehicle && driverVehicle.verification_status !== 'verified') {
+        setError('عربيتك لسه قيد المراجعة — أول ما تتوثّق هتقدر تنشر رحلات بيها.');
+        return;
+      }
+      if (db && !subscriptionIsActive(driverSub)) {
+        setError(
+          driverSub?.status === 'proof_submitted'
+            ? 'إثبات دفع الاشتراك بيتراجع دلوقتي — أول ما يتأكد هتقدر تنشر رحلاتك.'
+            : 'اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك — الأجرة كلها ليك من غير نسبة.',
         );
-        router.push(`/matches?intent=${encodeURIComponent(previewIntentId)}`);
         return;
       }
 
-      const { data, error: insertError } = await db
-        .from('commute_intents')
-        .insert(payload)
+      const seats = Math.max(
+        1,
+        Math.min(offerSeats, driverVehicle?.max_passenger_seats ?? offerSeats),
+      );
+      const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+
+      if (!db) {
+        const previewTripId = `preview-offer-${Date.now()}`;
+        window.localStorage.setItem(
+          'fareshare_preview_trip',
+          JSON.stringify({
+            id: previewTripId,
+            campus_id: campusId ?? 'preview-campus',
+            creator_id: activeUserId ?? 'preview-user',
+            trip_mode: 'driver_carpool',
+            vehicle_id: driverVehicle?.id ?? 'preview-vehicle',
+            meetup_point_id: 'preview-meetup',
+            destination_label: selectedCorridor,
+            destination_point: destinationPoint,
+            departure_window_start: start.toISOString(),
+            departure_window_end: end.toISOString(),
+            max_wait_minutes: maxWaitMinutes,
+            total_seats: seats,
+            seats_available: seats,
+            gender_policy: genderPolicy,
+            price_per_seat_egp: price,
+            estimated_total_fare_egp: null,
+            actual_total_fare_egp: null,
+            status: 'matching',
+            boarding_pin: boardingPin,
+            share_token: 'preview-share-token',
+          }),
+        );
+        router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
+        return;
+      }
+
+      const { data: pointData, error: pointError } = await db
+        .from('campus_meetup_points')
+        .select('id')
+        .eq('campus_id', campusId)
+        .eq('is_active', true)
+        .order('name', { ascending: true })
+        .limit(1);
+      if (pointError) throw pointError;
+      const meetupPoint =
+        ((pointData ?? []) as Array<{ id: string }>)[0] ?? null;
+      if (!meetupPoint) {
+        setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+        return;
+      }
+
+      const { data: tripData, error: tripError } = await db
+        .from('trips')
+        .insert({
+          campus_id: campusId,
+          creator_id: activeUserId,
+          trip_mode: 'driver_carpool',
+          vehicle_id: driverVehicle?.id,
+          meetup_point_id: meetupPoint.id,
+          destination_label: selectedCorridor,
+          destination_point: destinationPoint,
+          departure_window_start: start.toISOString(),
+          departure_window_end: end.toISOString(),
+          max_wait_minutes: maxWaitMinutes,
+          total_seats: seats,
+          seats_available: seats,
+          gender_policy: genderPolicy,
+          price_per_seat_egp: price,
+          estimated_total_fare_egp: null,
+          actual_total_fare_egp: null,
+          status: 'matching',
+          boarding_pin: boardingPin,
+          share_token: randomShareToken(),
+        })
         .select('id')
         .single();
+      if (tripError) throw tripError;
+      const createdTrip = tripData as { id: string } | null;
+      if (!createdTrip?.id) throw new Error('Missing trip id');
 
-      if (insertError) {
-        throw insertError;
+      const { error: driverParticipantError } = await db
+        .from('trip_participants')
+        .insert({
+          trip_id: createdTrip.id,
+          user_id: activeUserId,
+          role: 'driver',
+          status: 'confirmed',
+          seats_reserved: 1,
+          dropoff_label: selectedCorridor,
+        });
+      if (driverParticipantError) {
+        const { data, error } = await db
+          .from('trips')
+          .delete()
+          .eq('id', createdTrip.id)
+          .select('id');
+        if (error || !data || data.length === 0) {
+          console.warn(
+            `Orphan trip cleanup did not delete trip ${createdTrip.id}`,
+          );
+        }
+        throw driverParticipantError;
       }
 
-      const inserted = data as { id: string } | null;
-      if (!inserted?.id) {
-        throw new Error('Missing commute intent id');
-      }
-
-      router.push(`/matches?intent=${encodeURIComponent(inserted.id)}`);
+      router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
+      return;
     } catch (caughtError: unknown) {
       const code = (caughtError as { code?: unknown } | null)?.code;
       // The Data API surfaces the unique-index violation as WRITE_CONFLICT
@@ -754,7 +931,11 @@ export default function NewCommutePage() {
         code === "23505" ||
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message);
-      if (/trip_creation_rate_limited/i.test(message)) {
+      if (/driver_subscription_required/i.test(message)) {
+        setError('اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك.');
+      } else if (/verified_vehicle_required/i.test(message)) {
+        setError('عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تنشر رحلات بيها.');
+      } else if (/trip_creation_rate_limited/i.test(message)) {
         setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
       } else if (/intent_creation_rate_limited/i.test(message)) {
         setError('عملت طلبات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
@@ -763,32 +944,7 @@ export default function NewCommutePage() {
       } else if (/already have an active trip/i.test(message)) {
         setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
       } else if (isConflict && isDriverOffer) {
-        if (activeUserId) {
-          const found = await loadExistingIntent(activeUserId);
-          if (found) {
-            setExistingIntent(found);
-            setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
-          } else {
-            // No searching intent for the live account, so the WRITE_CONFLICT
-            // was not a duplicate: the only other reachable cause is the
-            // user_id FK (live account has no user_profiles row, i.e. the
-            // account switched after mount to an unfinished account). The
-            // oracle is sound here — the partial unique index
-            // idx_one_active_intent_per_user (user_id WHERE status='searching')
-            // matches loadExistingIntent's filter exactly, and the re-read
-            // runs AFTER the failed insert, so a real duplicate would be
-            // found. Clear any stale mount-time intent banner, then split
-            // by live session vs mount-time id (PR #56 pattern).
-            setExistingIntent(null);
-            if (activeUserId !== userId) {
-              setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
-            } else {
-              setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
-            }
-          }
-        } else {
-          setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
-        }
+        setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تنشر رحلة جديدة.');
       } else if (isConflict) {
         // تعارض الراكب هنا RLS مش duplicate (مفيش intent يتكرر في المسار ده
         // ولا unique قابل للوصول على trips): صنّفه بالحالة الحية اللي اتقريت
@@ -865,17 +1021,34 @@ export default function NewCommutePage() {
   }
 
   return (
-    <main
-      dir="rtl"
-      lang="ar"
-      className="min-h-screen bg-[#12181A] px-4 py-6 text-[#F2F6F7]"
-    >
-      <div className="mx-auto max-w-[430px] pb-28">
-        <div className="mb-5 text-center">
-          <h1 className="text-3xl font-black">مشوار جديد</h1>
-          <p className="mt-1.5 text-sm font-bold text-[#9BAEB3]">
-            اختار التفاصيل وهنفتح لك جروب على خطك تستنى فيه الناس
+    <main dir="rtl" lang="ar" className="px-4 pb-6 pt-6 text-[#F2F6F7]">
+      <div className="mx-auto w-full max-w-[560px] pb-32">
+        <div className="fs-hero-glow mb-6">
+          <span className="fs-eyebrow">
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            من الجامعة للبيت
+          </span>
+          <h1 className="mt-3.5 text-[30px] font-black leading-[1.3]">
+            {role === 'driver_verified' && mode === 'driver_carpool'
+              ? 'انشر رحلتك بعربيتك'
+              : 'مشوار جديد'}
+          </h1>
+          <p className="fs-subtitle mt-2 !text-sm">
+            {role === 'driver_verified' && mode === 'driver_carpool'
+              ? 'كل حاجة في صفحة واحدة: منطقتك، كراسيك، وسعرك — وبعدها رحلتك بتظهر على السونار على طول.'
+              : 'اختار منطقتك وهنفتح لك جروب على خطك تستنى فيه زمايلك.'}
           </p>
+          <div className="fs-route-line mt-5" aria-hidden="true">
+            <span className="fs-route-dot" />
+            <span className="text-[13px] font-extrabold">جامعة هليوبوليس</span>
+            <span className="fs-route-track" />
+            <Car className="h-5 w-5 shrink-0 text-[#FFB03A]" strokeWidth={2.2} />
+            <span className="fs-route-track" />
+            <span className="text-[13px] font-extrabold">
+              {selectedCorridor ?? 'البيت'}
+            </span>
+            <span className="fs-route-dot fs-route-dot-end" />
+          </div>
         </div>
 
         {previewMode && (
@@ -963,94 +1136,346 @@ export default function NewCommutePage() {
           className="space-y-3"
         >
           {role === 'driver_verified' ? (
-            <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
-              <label className="mb-3 block text-lg font-black">نفسك في إيه؟</label>
-              <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#232F33] p-1.5">
+            <section className="fs-pop-in fs-premium-card p-4 sm:p-5">
+              <div
+                className="fs-segmented grid-cols-2"
+                role="group"
+                aria-label="نوع المشوار"
+              >
                 {MODE_OPTIONS.map((option) => (
                   <button
                     key={option.value}
                     type="button"
                     onClick={() => setMode(option.value)}
                     aria-pressed={mode === option.value}
-                    className={`min-h-14 rounded-xl px-2 py-3 text-sm font-bold transition ${
-                      mode === option.value
-                        ? 'bg-[#FF9605] text-[#171717] shadow-sm'
-                        : 'text-[#9BAEB3]'
-                    }`}
+                    className="fs-segmented-btn !min-h-[52px] !text-[15px]"
                   >
                     {option.label}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-sm leading-6 text-[#9BAEB3]">
+              <p className="mt-3 text-sm font-semibold leading-7 text-[#9BAEB3]">
                 {selectedModeDescription}
               </p>
             </section>
           ) : null}
 
-          {/* Taha (2026-12-10): everything in ONE «تفاصيل الجروب» card,
-              choices open a dropdown list, no «هتتحرك إمتى» — departure
-              is now. */}
-          <section className="fs-pop-in rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4">
-            <h2 className="mb-4 text-lg font-black">تفاصيل الجروب</h2>
-            <label htmlFor="zone" className="mb-2 block font-black">رايح فين؟</label>
-            <select
-              id="zone"
-              value={selectedCorridor ?? ''}
-              onChange={(event) => {
-                const corridor = CORRIDORS.find(
-                  (item) => item.label === event.target.value,
-                );
-                if (corridor) chooseCorridor(corridor);
-              }}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
+          {role === 'driver_verified' && mode === 'driver_carpool' ? (
+            <section
+              className="fs-pop-in fs-premium-card space-y-5 p-4 sm:p-5"
+              aria-label="بيانات رحلتك كسائق"
             >
-              <option value="" disabled>اختار المنطقة</option>
-              {CORRIDORS.map((corridor) => (
-                <option key={corridor.label} value={corridor.label}>
-                  {corridor.label}
-                </option>
-              ))}
-            </select>
-            <label htmlFor="seats" className="mb-2 mt-5 block font-black">محتاج كام مكان؟</label>
-            <select
-              id="seats"
-              value={seatsNeeded}
-              onChange={(event) => setSeatsNeeded(Number(event.target.value))}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
-            >
-              <option value={1}>مكان واحد</option>
-              <option value={2}>مكانين</option>
-              <option value={3}>٣ أماكن</option>
-            </select>
-            <label htmlFor="gender-policy" className="mb-2 mt-5 block font-black">الجروب لمين؟</label>
-            <select
-              id="gender-policy"
-              value={genderPolicy}
-              onChange={(event) => setGenderPolicy(event.target.value)}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
-            >
-              <option value="any">أي حد</option>
-              {profile?.gender === 'female' ? (
-                <option value="female_only">بنات بس</option>
-              ) : null}
-              {profile?.gender === 'male' ? (
-                <option value="male_only">ولاد بس</option>
-              ) : null}
-            </select>
-            <label htmlFor="max-wait" className="mb-2 mt-5 block font-black">تستنى قد إيه؟</label>
-            <select
-              id="max-wait"
-              value={maxWaitMinutes}
-              onChange={(event) => setMaxWaitMinutes(Number(event.target.value))}
-              className="min-h-[56px] w-full appearance-none rounded-2xl border border-[#2F3F44] bg-[#232F33] px-4 py-3 text-[16px] font-black text-[#F2F6F7] outline-none transition focus:border-[#FFB03A]"
-            >
-              <option value={5}>٥ دقائق</option>
-              <option value={10}>١٠ دقائق</option>
-              <option value={15}>١٥ دقيقة</option>
-              <option value={20}>٢٠ دقيقة</option>
-              <option value={30}>٣٠ دقيقة</option>
-            </select>
+              {/* One car + subscription state, up front — never a surprise
+                  error after filling the form. */}
+              {driverGateLoading ? (
+                <div className="space-y-3" aria-label="بنجهّز عربيتك واشتراكك">
+                  <div className="fs-skeleton h-[68px] w-full" />
+                  <div className="fs-skeleton h-[52px] w-full" />
+                </div>
+              ) : driverGateError ? (
+                <div role="alert" className="rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.1)] p-4 text-sm font-bold leading-7 text-[#F87171]">
+                  معرفناش نحمّل عربيتك واشتراكك دلوقتي. حدّث الصفحة وجرّب تاني.
+                </div>
+              ) : (
+                <>
+                  {driverVehicle ? (
+                    <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4">
+                      <span className="fs-icon-tile">
+                        <Car className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16px] font-black leading-snug">
+                          {driverVehicle.make} {driverVehicle.model}
+                          {driverVehicle.color ? ` • ${driverVehicle.color}` : ''}
+                        </span>
+                        <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
+                          عربيتك الوحيدة على فير شير • {driverVehicle.plate_number}
+                        </span>
+                      </span>
+                      {driverVehicle.verification_status === 'verified' ? (
+                        <span className="fs-trust-chip fs-trust-chip-verified shrink-0">
+                          <BadgeCheck className="h-4 w-4" aria-hidden="true" /> موثّقة
+                        </span>
+                      ) : (
+                        <span className="fs-trust-chip fs-trust-chip-brand shrink-0">
+                          قيد المراجعة
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.08)] p-4">
+                      <p className="font-black">لسه مفيش عربية على حسابك</p>
+                      <p className="mt-1 text-sm font-semibold leading-7 text-[#9BAEB3]">
+                        سجّل عربيتك وارفع رخصتها، وبعد ما الإدارة توثّقها
+                        هتقدر تنشر رحلاتك من هنا.
+                      </p>
+                      <Link href="/driver/vehicles" className="tap mt-3 inline-flex min-h-[46px] items-center rounded-xl bg-[#FF9605] px-5 py-2.5 text-sm font-black text-[#171717]">
+                        سجّل عربيتك
+                      </Link>
+                    </div>
+                  )}
+
+                  {subscriptionIsActive(driverSub) ? (
+                    <p className="flex items-center gap-2 text-[13.5px] font-extrabold text-[#34D399]">
+                      <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      اشتراكك الشهري شغال — الأجرة كلها ليك، ما فيش نسبة.
+                    </p>
+                  ) : (
+                    <div className="rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.08)] p-4">
+                      <p className="flex items-center gap-2 font-black">
+                        <Wallet className="h-5 w-5 text-[#FFB03A]" aria-hidden="true" />
+                        {driverSub?.status === 'proof_submitted'
+                          ? 'إثبات دفع الاشتراك بيتراجع'
+                          : 'فعّل اشتراكك عشان تنشر رحلاتك'}
+                      </p>
+                      <p className="mt-1.5 text-sm font-semibold leading-7 text-[#9BAEB3]">
+                        {driverSub?.status === 'proof_submitted'
+                          ? 'أول ما الإدارة تأكد الدفع هتقدر تنشر رحلتك من هنا على طول.'
+                          : '٢٠٠ جنيه في الشهر بس، وهي دي الحاجة الوحيدة اللي بنكسب منها. أجرة كل مشوار بتاخدها كاملة كاش من الركاب لما توصّلهم.'}
+                      </p>
+                      <Link href="/driver/subscription" className="tap mt-3 inline-flex min-h-[46px] items-center rounded-xl bg-[#FF9605] px-5 py-2.5 text-sm font-black text-[#171717]">
+                        {driverSub?.status === 'proof_submitted' ? 'شوف حالة الاشتراك' : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
+                      </Link>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div>
+                <span className="fs-field-label" id="driver-zone-label">
+                  رايح فين من الجامعة؟
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="driver-zone-label">
+                  {CORRIDORS.map((corridor) => (
+                    <button
+                      key={corridor.label}
+                      type="button"
+                      aria-pressed={selectedCorridor === corridor.label}
+                      onClick={() => chooseCorridor(corridor)}
+                      className="fs-choice-chip tap text-start"
+                    >
+                      {corridor.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <span>
+                  <span className="block text-[15px] font-black">كراسي فاضية للركاب</span>
+                  <span className="mt-0.5 block text-[12.5px] font-bold text-[#9BAEB3]">
+                    {driverVehicle
+                      ? `عربيتك تشيل لحد ${numFmt.format(driverVehicle.max_passenger_seats)} ركاب`
+                      : 'اختار عدد الكراسي اللي هتعرضها'}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    aria-label="قلّل كرسي"
+                    disabled={offerSeats <= 1}
+                    onClick={() => setOfferSeats((v) => Math.max(1, v - 1))}
+                    className="fs-stepper-btn tap"
+                  >
+                    <Minus className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                  <span className="min-w-[64px] text-center text-[18px] font-black" aria-live="polite">
+                    {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : `${numFmt.format(offerSeats)} كراسي`}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="زوّد كرسي"
+                    disabled={offerSeats >= (driverVehicle?.max_passenger_seats ?? 6)}
+                    onClick={() =>
+                      setOfferSeats((v) =>
+                        Math.min(driverVehicle?.max_passenger_seats ?? 6, v + 1),
+                      )
+                    }
+                    className="fs-stepper-btn tap"
+                  >
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </span>
+              </div>
+
+              <div>
+                <label htmlFor="seat-price" className="fs-field-label">
+                  سعر الكرسي الواحد
+                </label>
+                <div className="relative">
+                  <input
+                    id="seat-price"
+                    type="number"
+                    inputMode="decimal"
+                    dir="ltr"
+                    min={1}
+                    max={5000}
+                    value={offerPrice}
+                    aria-invalid={priceError ? true : undefined}
+                    aria-describedby={priceError ? 'seat-price-error' : undefined}
+                    onChange={(event) => {
+                      setOfferPrice(event.target.value);
+                      setPriceError(null);
+                    }}
+                    placeholder="40"
+                    className="fs-field !min-h-[62px] !ps-24 text-center !text-[24px] !font-black"
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[13px] font-extrabold text-[#9BAEB3]">
+                    جنيه / راكب
+                  </span>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {[25, 35, 40, 50].map((quick) => (
+                    <button
+                      key={quick}
+                      type="button"
+                      aria-pressed={offerPrice === String(quick)}
+                      onClick={() => {
+                        setOfferPrice(String(quick));
+                        setPriceError(null);
+                      }}
+                      className="fs-choice-chip tap !min-h-[42px] !px-4"
+                    >
+                      {numFmt.format(quick)} ج
+                    </button>
+                  ))}
+                </div>
+                {priceError ? (
+                  <p id="seat-price-error" role="alert" className="fs-field-error">
+                    {priceError}
+                  </p>
+                ) : null}
+                <div className="fs-fare-preview mt-4 flex items-center justify-between gap-3" aria-live="polite">
+                  <span className="text-[13.5px] font-extrabold leading-6">
+                    لو الكراسي اتملت، هتاخد
+                    <span className="block text-[12px] font-bold text-[#9BAEB3]">
+                      كاش من الركاب لما توصّلهم — كله ليك، من غير نسبة
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-[24px] font-black leading-none text-[#34D399]">
+                    {Number.isFinite(Number(offerPrice)) && offerPrice.trim() !== ''
+                      ? `${moneyFmt.format(offerSeats * Number(offerPrice))} ج`
+                      : '— ج'}
+                  </span>
+                </div>
+              </div>
+            </section>
+          ) : null}
+
+          <section className="fs-pop-in fs-premium-card space-y-5 p-4 sm:p-5">
+            <h2 className="flex items-center gap-2 text-[17px] font-black">
+              <Users className="h-5 w-5 text-[#FFB03A]" aria-hidden="true" />
+              {role === 'driver_verified' && mode === 'driver_carpool'
+                ? 'مين يركب معاك وتستنى قد إيه؟'
+                : 'تفاصيل الجروب'}
+            </h2>
+
+            {!(role === 'driver_verified' && mode === 'driver_carpool') ? (
+              <div>
+                <span className="fs-field-label" id="zone-label">
+                  رايح فين من الجامعة؟
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="zone-label">
+                  {CORRIDORS.map((corridor) => (
+                    <button
+                      key={corridor.label}
+                      type="button"
+                      aria-pressed={selectedCorridor === corridor.label}
+                      onClick={() => chooseCorridor(corridor)}
+                      className="fs-choice-chip tap text-start"
+                    >
+                      {corridor.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {!(role === 'driver_verified' && mode === 'driver_carpool') ? (
+              <div>
+                <span className="fs-field-label" id="seats-label">
+                  محتاج كام مكان ليك وللي معاك؟
+                </span>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="seats-label">
+                  {[
+                    { value: 1, label: 'مكان واحد' },
+                    { value: 2, label: 'مكانين' },
+                    { value: 3, label: '٣ أماكن' },
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={seatsNeeded === option.value}
+                      onClick={() => setSeatsNeeded(option.value)}
+                      className="fs-choice-chip tap"
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="fs-field-hint">الجروب كله ٤ أماكن بالكتير.</p>
+              </div>
+            ) : null}
+
+            <div>
+              <span className="fs-field-label" id="gender-label">
+                {role === 'driver_verified' && mode === 'driver_carpool'
+                  ? 'الركاب مين؟'
+                  : 'الجروب لمين؟'}
+              </span>
+              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="gender-label">
+                <button
+                  type="button"
+                  aria-pressed={genderPolicy === 'any'}
+                  onClick={() => setGenderPolicy('any')}
+                  className="fs-choice-chip tap flex-1"
+                >
+                  أي حد
+                </button>
+                {profile?.gender === 'female' ? (
+                  <button
+                    type="button"
+                    aria-pressed={genderPolicy === 'female_only'}
+                    onClick={() => setGenderPolicy('female_only')}
+                    className="fs-choice-chip tap flex-1"
+                  >
+                    بنات بس
+                  </button>
+                ) : null}
+                {profile?.gender === 'male' ? (
+                  <button
+                    type="button"
+                    aria-pressed={genderPolicy === 'male_only'}
+                    onClick={() => setGenderPolicy('male_only')}
+                    className="fs-choice-chip tap flex-1"
+                  >
+                    ولاد بس
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div>
+              <span className="fs-field-label" id="wait-label">
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock3 className="h-4 w-4 text-[#FFB03A]" aria-hidden="true" />
+                  هتتحرك دلوقتي — تستنى الناس قد إيه؟
+                </span>
+              </span>
+              <div className="grid grid-cols-5 gap-2" role="group" aria-labelledby="wait-label">
+                {[5, 10, 15, 20, 30].map((minutes) => (
+                  <button
+                    key={minutes}
+                    type="button"
+                    aria-pressed={maxWaitMinutes === minutes}
+                    onClick={() => setMaxWaitMinutes(minutes)}
+                    className="fs-choice-chip tap !px-1"
+                  >
+                    {numFmt.format(minutes)} د
+                  </button>
+                ))}
+              </div>
+            </div>
           </section>
 
           {error && (
@@ -1066,12 +1491,26 @@ export default function NewCommutePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="tap mx-auto block min-h-[60px] w-full max-w-[398px] rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:cursor-wait disabled:opacity-60"
+              className="tap mx-auto block min-h-[62px] w-full max-w-[520px] rounded-2xl bg-[#FF9605] px-5 py-4 text-[18px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
             >
             {submitting
-              ? 'ثواني ونفتح الجروب…'
+              ? role === 'driver_verified' && mode === 'driver_carpool'
+                ? 'بننشر رحلتك على السونار…'
+                : 'ثواني ونفتح الجروب…'
               : role === 'driver_verified' && mode === 'driver_carpool'
-                ? 'يلا دوّر على مشوار'
+                ? !previewMode && !driverGateLoading && !driverVehicle
+                  ? 'سجّل عربيتك الأول عشان تنشر'
+                  : !previewMode &&
+                      !driverGateLoading &&
+                      driverVehicle?.verification_status !== 'verified'
+                    ? 'عربيتك قيد المراجعة — النشر هيفتح بعد التوثيق'
+                    : !previewMode &&
+                        !driverGateLoading &&
+                        !subscriptionIsActive(driverSub)
+                      ? driverSub?.status === 'proof_submitted'
+                        ? 'إثبات الاشتراك بيتراجع — النشر هيفتح بعد التأكيد'
+                        : 'فعّل اشتراكك بـ ٢٠٠ جنيه عشان تنشر'
+                      : 'انشر الرحلة وادخل اللوبي'
                 : 'أنشئ الرحلة وادخل الجروب'}
             </button>
           </div>

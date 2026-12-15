@@ -1176,9 +1176,18 @@ setLeaveError(
         <div className="mx-auto max-w-[430px]">
           {isPreview && <PreviewNotice />}
           {loading ? (
-            <div className="py-16 text-center">
-              <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[rgba(255,150,5,0.2)] border-t-[#FF9605]" />
-              <p className="font-black">بنجهز الرحلة…</p>
+            <div className="space-y-3.5 pt-4" aria-label="بنجهّز الرحلة">
+              <div className="fs-premium-card space-y-3 p-5">
+                <div className="fs-skeleton h-7 w-2/3" />
+                <div className="fs-skeleton h-4 w-1/2" />
+                <div className="flex justify-between pt-1">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="fs-skeleton h-12 w-12 !rounded-full" />
+                  ))}
+                </div>
+              </div>
+              <div className="fs-skeleton h-40 w-full" />
+              <p className="pt-1 text-center font-black text-[#9BAEB3]">بنجهّز الرحلة…</p>
             </div>
           ) : (
             <div className="py-16 text-center">
@@ -1317,7 +1326,7 @@ setLeaveError(
       dir="rtl"
       className="flex h-full min-h-0 flex-col px-4 pb-3 pt-3 text-[#F2F6F7]"
     >
-      <div className="mx-auto flex min-h-0 w-full max-w-[430px] flex-1 flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
         {isPreview && <PreviewNotice />}
 
         {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
@@ -1335,11 +1344,14 @@ setLeaveError(
               →
             </Link>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-lg font-black leading-6">
+              <h1 className="truncate text-[20px] font-black leading-7">
                 رايحين {destination}
               </h1>
-              <p className="truncate text-xs font-bold text-[#9BAEB3]">
-                {meetup?.name ? `📍 التجمع عند ${meetup.name}` : 'نقطة التجمع هتتأكد في الشات'}
+              <p className="truncate text-[12.5px] font-bold text-[#9BAEB3]">
+                {asText(tripRow.trip_mode) === 'driver_carpool'
+                  ? 'رحلة سائق موثّق • '
+                  : '👥 جروب طلبة • '}
+                {meetup?.name ? `التجمع عند ${meetup.name}` : 'نقطة التجمع هتتأكد في الشات'}
               </p>
             </div>
             <span
@@ -1355,12 +1367,12 @@ setLeaveError(
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-1 border-t border-[var(--fs-border)] px-3 py-3">
+          <div className="grid grid-cols-4 gap-1.5 border-t border-[var(--fs-border)] px-3 py-3.5">
             {memberSlots.map((slot, index) => (
               <div key={slot.key} className="flex min-w-0 flex-col items-center gap-1">
                 <div className="relative">
                   <div
-                    className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-base font-black ${avatarColors[index % avatarColors.length]}`}
+                    className={`flex h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full text-base font-black ring-2 ring-[var(--fs-border)] ${avatarColors[index % avatarColors.length]}`}
                     aria-hidden="true"
                   >
                     {slot.extra ? (
@@ -1384,7 +1396,7 @@ setLeaveError(
             {Array.from({ length: emptySlots }).map((_, index) => (
               <div key={`empty-${index}`} className="flex min-w-0 flex-col items-center gap-1">
                 <div
-                  className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-sm font-black text-[#9BAEB3]"
+                  className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-sm font-black text-[#9BAEB3]"
                   aria-hidden="true"
                 >
                   ؟
@@ -1598,7 +1610,7 @@ setLeaveError(
         <section aria-label="شات الرحلة" className="mt-3 flex min-h-0 flex-1 flex-col">
           <div
             ref={chatScrollRef}
-            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto rounded-3xl border border-[var(--fs-border)] bg-[rgba(26,35,38,0.6)] px-3.5 py-4"
+            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 py-4 shadow-lg shadow-black/10"
             aria-live="polite"
           >
             {visibleMessages.length === 0 ? (

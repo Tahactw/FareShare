@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Check, Compass, Radar } from 'lucide-react';
+import { Car, Check, Compass, Radar, Users } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -991,8 +991,8 @@ function classifyMatchesLoadError(args: {
     }
 
     const price = Number(offerPrice);
-    if (offerPrice.trim() === '' || !Number.isFinite(price) || price < 0) {
-      setOfferError('اكتب سعر المقعد بالجنيه.');
+    if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
+      setOfferError('اكتب سعر كرسي أكبر من صفر بالجنيه.');
       return;
     }
     if (price > 5000) {
@@ -1206,15 +1206,16 @@ function classifyMatchesLoadError(args: {
   const selectedOfferVehicle = offerVehicle;
 
   const driverOffer = showDriverOffer ? (
-    <section className="rounded-3xl border border-blue-200 bg-blue-50 p-5 text-start shadow-sm sm:p-6">
-      <h2 className="text-xl font-black">اعرض رحلتك كسائق</h2>
-      <p className="mt-2 text-sm leading-7 text-slate-600">
-        اعرض الأماكن الفاضية في عربيتك على خطك، والركاب يحجزوا معاك من هنا.
-        سعر المقعد اللي هتكتبه هو اللي هيدفعه كل راكب.
+    <section className="rounded-3xl border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] p-5 text-start shadow-sm sm:p-6">
+      <span className="fs-eyebrow">رحلة سائق موثّق</span>
+      <h2 className="mt-3 text-[22px] font-black leading-snug">اعرض رحلتك كسائق</h2>
+      <p className="mt-2 text-sm font-semibold leading-7 text-[#9BAEB3]">
+        اعرض الكراسي الفاضية في عربيتك على خطك. سعر الكرسي اللي هتكتبه هو
+        اللي كل راكب هيدفعه كاش لما توصّله — وكله ليك، من غير نسبة.
       </p>
 
       {offerLoading ? (
-        <p className="mt-4 font-bold text-slate-600">بنجهّز عربيتك…</p>
+        <p className="mt-4 font-bold text-[#9BAEB3]">بنجهّز عربيتك…</p>
       ) : offerVehicleError ? (
         <div
           role="alert"
@@ -1244,14 +1245,16 @@ function classifyMatchesLoadError(args: {
         </div>
       ) : (
         <div className="mt-4 space-y-4">
-          <p className="rounded-xl bg-white px-4 py-3 text-sm font-bold text-slate-700">
-            {selectedOfferVehicle?.make} {selectedOfferVehicle?.model} —{' '}
-            {selectedOfferVehicle?.plate_number}
+          <p className="rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3.5 text-[15px] font-black">
+            {selectedOfferVehicle?.make} {selectedOfferVehicle?.model}
+            <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
+              عربيتك الوحيدة • {selectedOfferVehicle?.plate_number} • موثّقة
+            </span>
           </p>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-bold text-slate-700">
+              <span className="mb-1.5 block text-sm font-bold text-[#9BAEB3]">
                 المقاعد الفاضية
               </span>
               <input
@@ -1262,11 +1265,11 @@ function classifyMatchesLoadError(args: {
                 max={selectedOfferVehicle?.max_passenger_seats ?? 6}
                 value={offerSeats}
                 onChange={(event) => setOfferSeats(event.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#FFB03A]"
+                className="fs-field text-center !text-[18px] !font-black"
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-bold text-slate-700">
+              <span className="mb-1.5 block text-sm font-bold text-[#9BAEB3]">
                 سعر المقعد (ج.م)
               </span>
               <input
@@ -1278,9 +1281,21 @@ function classifyMatchesLoadError(args: {
                 value={offerPrice}
                 onChange={(event) => setOfferPrice(event.target.value)}
                 placeholder="مثال: ٤٠"
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center outline-none focus:border-[#FFB03A]"
+                className="fs-field text-center !text-[18px] !font-black"
               />
             </label>
+          </div>
+
+          <div className="fs-fare-preview flex items-center justify-between gap-3" aria-live="polite">
+            <span className="text-[13.5px] font-extrabold leading-6">
+              لو الكراسي اتملت، هتاخد
+              <span className="block text-[12px] font-bold text-[#9BAEB3]">كاش كله ليك — من غير نسبة</span>
+            </span>
+            <span className="shrink-0 text-[24px] font-black leading-none text-[#34D399]">
+              {Number.isFinite(Number(offerSeats)) && Number.isFinite(Number(offerPrice)) && offerPrice.trim() !== ''
+                ? `${formatArabicNumber(Number(offerSeats) * Number(offerPrice))} ج`
+                : '— ج'}
+            </span>
           </div>
 
           {offerError && (
@@ -1296,9 +1311,9 @@ function classifyMatchesLoadError(args: {
             type="button"
             onClick={() => void startDriverOffer()}
             disabled={offering}
-            className="w-full rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 disabled:opacity-60"
+            className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-[16px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-60"
           >
-            {offering ? 'بنعرض رحلتك…' : 'اعرض الرحلة وافتح اللوبي'}
+            {offering ? 'بننشر رحلتك على السونار…' : 'انشر الرحلة وادخل اللوبي'}
           </button>
         </div>
       )}
@@ -1309,12 +1324,12 @@ function classifyMatchesLoadError(args: {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900"
+      className="px-4 pb-28 pt-6 md:pb-10"
     >
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto w-full max-w-[560px]">
         <nav
           aria-label="مراحل المشوار"
-          className="mb-6 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm"
+          className="fs-premium-card mb-6 px-4 py-4"
         >
           <ol className="grid grid-cols-3 gap-2">
             {journeySteps.map((step) => (
@@ -1329,8 +1344,8 @@ function classifyMatchesLoadError(args: {
                     step.completed
                       ? 'border-emerald-600 bg-emerald-600 text-white'
                       : step.current
-                        ? 'border-[#3B82F6] bg-blue-50 text-[#FFB03A] ring-4 ring-blue-50'
-                        : 'border-slate-200 bg-slate-50 text-slate-400'
+                        ? 'border-[#FF9605] bg-[rgba(255,150,5,0.12)] text-[#FFB03A] ring-4 ring-[rgba(255,150,5,0.18)]'
+                        : 'border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[#7E939A]'
                   }`}
                 >
                   {step.completed ? (
@@ -1344,8 +1359,8 @@ function classifyMatchesLoadError(args: {
                     step.completed
                       ? 'text-emerald-700'
                       : step.current
-                        ? 'text-slate-900'
-                        : 'text-slate-400'
+                        ? 'text-[#F2F6F7]'
+                        : 'text-[#7E939A]'
                   }`}
                 >
                   {step.label}
@@ -1361,7 +1376,7 @@ function classifyMatchesLoadError(args: {
               {requestStepComplete ? 'الخطوة ٢' : 'الخطوة ١'}
             </p>
             <h1 className="mt-1 text-3xl font-black">مشاوير على خطك</h1>
-            <p className="mt-2 text-slate-600">
+            <p className="mt-2 text-[#9BAEB3]">
               {sessionExpired
                 ? 'انتهت جلستك — سجّل دخول من الأول وجرّب تاني'
                 : requestExpired
@@ -1380,7 +1395,7 @@ function classifyMatchesLoadError(args: {
               type="button"
               onClick={() => void loadMatches()}
               disabled={loading}
-              className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
+              className="shrink-0 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-2 text-sm font-bold text-[#9BAEB3] disabled:opacity-50"
             >
               تحديث
             </button>
@@ -1423,8 +1438,8 @@ function classifyMatchesLoadError(args: {
         )}
 
         {sessionExpired ? (
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -1434,27 +1449,27 @@ function classifyMatchesLoadError(args: {
             <h2 className="mt-6 text-2xl font-black">
               سجّل دخول من الأول
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
               انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.
             </p>
             <Link
               href={`/auth?mode=signin&redirect=${encodeURIComponent(`/matches?intent=${intentId}`)}`}
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-[#F08C00] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
             >
               تسجيل الدخول
             </Link>
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
               </Link>
             </div>
           </section>
         ) : showNoRequestState ? (
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -1464,28 +1479,28 @@ function classifyMatchesLoadError(args: {
             <h2 className="mt-6 text-2xl font-black">
               لسه مفيش طلب مشوار شغّال
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
               ابدأ طلب جديد وحدّد وجهتك ومعادك، وبعدها هنقدر ندوّر لك على
               أقرب المشاوير على خطك.
             </p>
             <Link
               href="/commute/new"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-[#F08C00] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
             >
               ابدأ مشوار جديد
             </Link>
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
               </Link>
             </div>
           </section>
         ) : requestExpired ? (
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -1493,28 +1508,28 @@ function classifyMatchesLoadError(args: {
               />
             </div>
             <h2 className="mt-6 text-2xl font-black">وقت الطلب خلص</h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
               وقت طلب المشوار ده خلص، فمبقاش ينفع تحجز أو تبدأ لوبي منه.
               اعمل طلب جديد عشان ندوّر لك على مشاوير طالعة دلوقتي.
             </p>
             <Link
               href="/commute/new"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-[#F08C00] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
             >
               ابدأ مشوار جديد
             </Link>
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
               </Link>
             </div>
           </section>
         ) : requestEnded ? (
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-[#FFB03A]">
+          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -1524,29 +1539,38 @@ function classifyMatchesLoadError(args: {
             <h2 className="mt-6 text-2xl font-black">
               طلب المشوار ده مبقاش شغال
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
               ممكن تكون حجزت مقعدك خلاص، أو الطلب خلص — شوف رحلتك في «رحلاتي»،
               أو اعمل طلب مشوار جديد.
             </p>
             <Link
               href="/trips/mine"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-100"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 font-black text-[#171717] transition hover:bg-[#F08C00] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
             >
               رحلاتي
             </Link>
             <div className="mt-5">
               <Link
                 href="/commute/new"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-slate-600 transition hover:text-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ابدأ مشوار جديد
               </Link>
             </div>
           </section>
         ) : loading ? (
-          <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-emerald-100 border-t-emerald-600" />
-            <p className="font-bold">بنلف على المشاوير القريبة منك…</p>
+          <div className="space-y-3.5" aria-label="بنلف على المشاوير القريبة منك">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="fs-premium-card space-y-3 p-5">
+                <div className="fs-skeleton h-6 w-28" />
+                <div className="fs-skeleton h-8 w-2/3" />
+                <div className="fs-skeleton h-4 w-1/2" />
+                <div className="fs-skeleton h-[52px] w-full" />
+              </div>
+            ))}
+            <p className="pt-1 text-center text-sm font-extrabold text-[#9BAEB3]">
+              بنلف على المشاوير القريبة منك…
+            </p>
           </div>
         ) : matches.length > 0 ? (
           <div className="space-y-4">
@@ -1569,22 +1593,30 @@ function classifyMatchesLoadError(args: {
                     damping: 28,
                     delay: matchIndex * 0.045,
                   }}
-                  className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 sm:p-6"
+                  className="fs-premium-card p-5 transition hover:!border-[rgba(255,150,5,0.5)] sm:p-6"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <span
                         className={`inline-flex rounded-full px-3 py-1 text-xs font-black ${
                           match.trip_mode === 'driver_carpool'
-                            ? 'bg-blue-50 text-blue-800'
-                            : 'bg-violet-50 text-violet-800'
+                            ? 'bg-[rgba(255,150,5,0.16)] text-[#FFB03A]'
+                            : 'bg-[rgba(52,211,153,0.16)] text-[#34D399]'
                         }`}
                       >
-                        {match.trip_mode === 'driver_carpool'
-                          ? 'عربية مع سوّاق'
-                          : 'تقسيم مشوار'}
+                        {match.trip_mode === 'driver_carpool' ? (
+                          <>
+                            <Car className="me-1 inline h-4 w-4 align-[-2px]" aria-hidden="true" />
+                            سائق موثّق
+                          </>
+                        ) : (
+                          <>
+                            <Users className="me-1 inline h-4 w-4 align-[-2px]" aria-hidden="true" />
+                            جروب طلبة
+                          </>
+                        )}
                       </span>
-                      <h2 className="mt-3 text-xl font-black">
+                      <h2 className="mt-3 text-[22px] font-black leading-snug">
                         {match.destination_label}
                       </h2>
                     </div>
@@ -1601,19 +1633,19 @@ function classifyMatchesLoadError(args: {
                   <div className="mt-5 flex gap-3">
                     <div className="flex flex-col items-center pt-1.5" aria-hidden="true">
                       <span className="h-2.5 w-2.5 rounded-full bg-[#FF9605]" />
-                      <span className="my-1 w-px flex-1 border-r border-dashed border-slate-300" />
+                      <span className="my-1 w-px flex-1 border-r border-dashed border-[var(--fs-border)]" />
                       <span className="h-2.5 w-2.5 rounded-full bg-[#8B5CF6]" />
                     </div>
                     <div className="min-w-0 flex-1 space-y-3.5">
                       <p className="text-sm font-bold leading-6">
                         من جامعة هليوبوليس
-                        <span className="block text-xs font-semibold text-slate-500">
+                        <span className="block text-xs font-semibold text-[#9BAEB3]">
                           التحرك {formatDeparture(match.departure_window_start)}
                         </span>
                       </p>
                       <p className="text-sm font-bold leading-6">
                         إلى {match.destination_label}
-                        <span className="block text-xs font-semibold text-slate-500">
+                        <span className="block text-xs font-semibold text-[#9BAEB3]">
                           {seats < 1
                             ? 'المشوار اتملى'
                             : seats === 1
@@ -1629,9 +1661,9 @@ function classifyMatchesLoadError(args: {
                     ) : null}
                   </div>
 
-                  <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
+                  <div className="mt-5 flex items-center gap-3 border-t border-[var(--fs-border)] pt-4">
                     <div className="shrink-0">
-                      <p className="text-xs font-semibold text-slate-500">سعر المقعد</p>
+                      <p className="text-xs font-semibold text-[#9BAEB3]">سعر المقعد</p>
                       <p className="mt-0.5 text-xl font-black text-[#FFB03A]">
                         {match.price_per_seat_egp == null
                           ? 'بعد المشوار'
@@ -1644,7 +1676,7 @@ function classifyMatchesLoadError(args: {
                       disabled={
                         reservingId !== null || seats < 1 || notEnoughSeats
                       }
-                      className="tap flex-1 rounded-2xl bg-[#FF9605] px-5 py-3.5 font-black text-[#171717] shadow-sm shadow-blue-600/25 transition hover:bg-[#F08C00] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="tap flex-1 rounded-2xl bg-[#FF9605] px-5 py-3.5 font-black text-[#171717] shadow-sm shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {reservingId === match.trip_id
                         ? 'بنحجز مكانك…'
@@ -1659,21 +1691,21 @@ function classifyMatchesLoadError(args: {
               );
             })}
             <div className="pt-2 text-center">
-              <p className="text-sm font-semibold text-slate-500">
+              <p className="text-sm font-semibold text-[#9BAEB3]">
                 مش لاقي اللي يناسبك بالظبط؟
               </p>
               <button
                 type="button"
                 onClick={() => void startSplitLobby()}
                 disabled={startingLobby}
-                className="tap mt-3 w-full max-w-md rounded-2xl border-2 border-emerald-600 bg-white px-5 py-3.5 font-black text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
+                className="tap mt-3 w-full max-w-md rounded-2xl border-2 border-emerald-600 bg-[var(--fs-surface)] px-5 py-3.5 font-black text-emerald-700 transition hover:bg-emerald-50 disabled:opacity-60"
               >
                 {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد والناس تنضم ليك'}
               </button>
             </div>
           </div>
         ) : intent ? (
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-10 text-center shadow-sm sm:px-10">
+          <section className="fs-premium-card px-5 py-10 text-center sm:px-10">
             <div className="relative mx-auto flex h-44 w-44 items-center justify-center overflow-hidden rounded-full bg-emerald-50">
               <div className="absolute h-28 w-28 animate-ping rounded-full border border-emerald-300" />
               <div className="absolute h-20 w-20 rounded-full border border-emerald-200" />
@@ -1683,7 +1715,7 @@ function classifyMatchesLoadError(args: {
               </div>
             </div>
             <h2 className="mt-6 text-2xl font-black">لسه مفيش مشوار مناسب</h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-slate-600">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
               الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو مستعجل،
               افتح لوبي تقسيم جديد والناس تنضم ليك.
             </p>
@@ -1701,7 +1733,7 @@ function classifyMatchesLoadError(args: {
           // The intent SELECT itself failed (network/500): intent is still
           // null, so without this arm the chain rendered nothing under the
           // error banner. Offer the same retry the header button does.
-          <section className="rounded-3xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm sm:px-10">
+          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
             <h2 className="text-2xl font-black">
               مش قادرين نوصل لنتائج المطابقة دلوقتي
             </h2>
@@ -1727,9 +1759,14 @@ export default function MatchesPage() {
         <main
           dir="rtl"
           lang="ar"
-          className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-700"
+          className="mx-auto w-full max-w-[560px] px-4 pt-6"
+          aria-label="بنجهّز نتائجك"
         >
-          <p className="font-bold">بنجهّز نتائجك…</p>
+          <div className="space-y-3.5">
+            <div className="fs-skeleton h-24 w-full" />
+            <div className="fs-skeleton h-44 w-full" />
+            <div className="fs-skeleton h-44 w-full" />
+          </div>
         </main>
       }
     >

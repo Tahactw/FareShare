@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Plus, Search, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Car, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -476,8 +476,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     return (
       <main className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
         <section className="fs-pop-in w-full rounded-[2rem] border border-[#2F3F44] bg-[#1A2326] p-7 text-center shadow-sm">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[rgba(255,150,5,0.14)] text-4xl">
-            {noProfile ? "📝" : rejected ? "⚠️" : suspended ? "⛔" : "⏳"}
+          <div className="fs-icon-tile mx-auto !h-20 !w-20 !rounded-[26px]">
+            <ShieldCheck className="h-9 w-9" strokeWidth={2} aria-hidden="true" />
           </div>
           <h1 className="mt-5 text-2xl font-black text-[#F2F6F7]">
             {noProfile
@@ -518,7 +518,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
   return (
-    <main className="space-y-5 px-4 pb-28 pt-6 md:pb-8">
+    <main className="mx-auto w-full max-w-[560px] space-y-5 px-4 pb-28 pt-6 md:pb-10">
       {browse ? (
         <section className="flex items-center justify-between">
           <Link
@@ -543,12 +543,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       ) : (
         <section className="pt-4">
-          <p className="text-base font-bold text-[#FFB03A]">
-            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}،
+          <p className="text-[14px] font-extrabold text-[#FFB03A]">
+            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"} 👋
           </p>
-          <h1 className="mt-1 text-[26px] font-black leading-snug text-[#F2F6F7]">
+          <h1 className="mt-1.5 text-[30px] font-black leading-[1.3] text-[#F2F6F7]">
             خلصت يومك في الجامعة؟
           </h1>
+          <p className="fs-subtitle mt-2 !text-sm">
+            شوف مين مروّح على خطك دلوقتي، أو ابدأ جروبك واستنى زمايلك.
+          </p>
           {activeGroup ? (
             <Link
               href={`/trips/${activeGroup.id}/lobby`}
@@ -575,13 +578,16 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
             </Link>
           ) : null}
-          <div className="mt-6 space-y-3">
-            <Link
-              href="/home?browse=1"
-              className="tap flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
-            >
-              <Search className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
-              دوّر على رحلة
+          <div className="fs-stagger mt-6 space-y-3">
+            <Link href="/home?browse=1" className="tap fs-action-card fs-action-card-primary">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[rgba(23,23,23,0.14)]">
+                <Search className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[19px] font-black leading-snug">دوّر على رحلة</span>
+                <span className="fs-action-sub">رحلات طالعة من الجامعة دلوقتي على السونار</span>
+              </span>
+              <ArrowLeft className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
             </Link>
             <Link
               href={
@@ -589,10 +595,26 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   ? "/commute/new?mode=drive"
                   : "/commute/new"
               }
-              className="tap flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#FF9605] bg-[rgba(255,150,5,0.08)] px-5 py-4 text-lg font-black text-[#FFB03A] transition hover:bg-[rgba(255,150,5,0.14)] active:scale-[0.99]"
+              className="tap fs-action-card"
             >
-              <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
-              إنشاء رحلة
+              <span className="fs-icon-tile">
+                {role === "driver_verified" ? (
+                  <Car className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[19px] font-black leading-snug">
+                  {role === "driver_verified" ? "انشر رحلة بعربيتك" : "إنشاء رحلة"}
+                </span>
+                <span className="fs-action-sub">
+                  {role === "driver_verified"
+                    ? "حدّد منطقتك وسعر الكرسي — الأجرة كلها ليك كاش"
+                    : "ابدأ جروب على خطك وزمايلك هينضموا ليك"}
+                </span>
+              </span>
+              <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2.4} aria-hidden="true" />
             </Link>
           </div>
         <div className="mt-6 space-y-4">
@@ -604,9 +626,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse && role === "rider" ? (
         <Link
           href="/driver/vehicles"
-          className="tap fs-pop-in block rounded-[16px] border border-[rgba(255,150,5,0.35)] bg-[rgba(255,150,5,0.08)] p-5"
+          className="tap fs-pop-in fs-premium-card block !border-[rgba(255,150,5,0.4)] p-5"
         >
-          <p className="text-lg font-black text-[#F2F6F7]">
+          <span className="fs-eyebrow"><Car className="h-3.5 w-3.5" aria-hidden="true" /> للسائقين</span>
+          <p className="mt-3 text-[19px] font-black leading-snug text-[#F2F6F7]">
             عندك عربية؟ اكسب من الكراسي الفاضية
           </p>
           <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
@@ -624,8 +647,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
-            أول ما يتوافق عليه هتقدر تعرض رحلات كسائق، وتتابع أرباحك من صفحة
-            الأرباح.
+            أول ما يتوافق عليه هتفعّل اشتراكك الشهري وتنزّل رحلاتك وقت ما
+            تكون طالع من الجامعة.
           </p>
         </section>
       ) : null}
@@ -640,6 +663,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               the logo and available trips pop in around it like
               discovered devices. No search box, no zone pills, no filter
               chips, no cards list. */}
+          <div className="mb-4 flex flex-wrap items-center justify-center gap-2" aria-label="دليل السونار">
+            <span className="fs-trust-chip fs-trust-chip-brand">
+              <Car className="h-4 w-4" aria-hidden="true" /> عربية سائق موثّق — بسعر كرسي
+            </span>
+            <span className="fs-trust-chip fs-trust-chip-verified">
+              <Users className="h-4 w-4" aria-hidden="true" /> جروب طلبة بيتجمّع
+            </span>
+          </div>
           <div className="fs-radar" role="img" aria-label="رادار بيدوّر على رحلات">
             <span className="fs-radar-ring fs-radar-ring-1" aria-hidden="true" />
             <span className="fs-radar-ring fs-radar-ring-2" aria-hidden="true" />
@@ -674,15 +705,20 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     type="button"
                     key={trip.id}
                     onClick={() => void openTripCard(trip)}
-                    className="fs-radar-bubble tap"
+                    className={`fs-radar-bubble tap ${isDriverTrip ? "fs-radar-bubble-driver" : "fs-radar-bubble-student"}`}
                     style={{
                       left: `${left}%`,
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
+                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
                   >
-                    <span className="block max-w-[118px] truncate text-[12px] font-black leading-4 text-[#F2F6F7]">
+                    {isDriverTrip ? (
+                      <span className="fs-radar-car-badge" aria-hidden="true">
+                        <Car className="h-4 w-4" strokeWidth={2.4} />
+                      </span>
+                    ) : null}
+                    <span className="block max-w-[118px] truncate text-[12.5px] font-black leading-4 text-[#F2F6F7]">
                       {trip.destination_label ?? "مشوار من الجامعة"}
                     </span>
                     <span className="mt-0.5 flex items-center justify-center gap-1 text-[10px] font-bold leading-3 text-[#9BAEB3]">
@@ -692,15 +728,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         ? ` · ${moneyFormatter.format(trip.price_per_seat_egp)} ج.م`
                         : ""}
                     </span>
-                    <span
-                      className={`mt-1 inline-block rounded-full px-2 py-px text-[9px] font-black ${
-                        isDriverTrip
-                          ? "bg-[rgba(255,150,5,0.18)] text-[#FFB03A]"
-                          : "bg-[rgba(52,211,153,0.16)] text-[#34D399]"
-                      }`}
-                    >
-                      {isDriverTrip ? "رحلة سائق" : "غرفة تجمع"}
-                    </span>
+                    {!isDriverTrip ? (
+                      <span className="mt-1 inline-block rounded-full bg-[rgba(52,211,153,0.16)] px-2 py-px text-[9px] font-black text-[#34D399]">
+                        جروب طلبة
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -719,14 +751,34 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </button>
               </>
             ) : loading ? (
-              <p className="text-[15px] font-black text-[#F2F6F7]">
-                بندوّر على رحلات طالعة دلوقتي…
-              </p>
+              <>
+                <p className="text-[16px] font-black text-[#F2F6F7]">
+                  بندوّر على رحلات طالعة دلوقتي…
+                </p>
+                <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
+                  السونار بيحدّث نفسه لوحده، استنى ثواني
+                </p>
+              </>
             ) : visibleTrips.length === 0 ? (
               <>
-                <p className="text-[15px] font-black text-[#F2F6F7]">
+                <p className="text-[17px] font-black text-[#F2F6F7]">
                   لسه مفيش رحلات طالعة
                 </p>
+                <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
+                  ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس
+                  الاتجاه هيلاقوك هنا على السونار.
+                </p>
+                <Link
+                  href={
+                    role === "driver_verified"
+                      ? "/commute/new?mode=drive"
+                      : "/commute/new"
+                  }
+                  className="tap mt-4 inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-[#FF9605] px-6 py-3 text-[15px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                >
+                  <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+                  {role === "driver_verified" ? "انشر رحلة بعربيتك" : "ابدأ جروب"}
+                </Link>
               </>
             ) : (
               <p className="text-[15px] font-black text-[#F2F6F7]">
@@ -751,12 +803,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             onClick={() => setCardTrip(null)}
           >
             <div
-              className="fs-pop-in w-full max-w-[430px] rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5"
+              className="fs-pop-in w-full max-w-[480px] rounded-t-[30px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl"
               onClick={(event) => event.stopPropagation()}
             >
+              <div className="fs-sheet-handle mb-4" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[22px] font-black leading-snug text-[#F2F6F7]">
+                  <h2 className="text-[24px] font-black leading-snug text-[#F2F6F7]">
                     رايحين {cardTrip.destination_label ?? "مشوار من الجامعة"}
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
@@ -775,19 +828,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-black ${
-                    cardTrip.trip_mode === "driver_carpool"
-                      ? "bg-[rgba(255,150,5,0.16)] text-[#FFB03A]"
-                      : "bg-[rgba(52,211,153,0.16)] text-[#34D399]"
-                  }`}
-                >
-                  {cardTrip.trip_mode === "driver_carpool" ? "رحلة سائق" : "غرفة تجمع"}
-                </span>
+                {cardTrip.trip_mode === "driver_carpool" ? (
+                  <>
+                    <span className="fs-trust-chip fs-trust-chip-brand">
+                      <Car className="h-4 w-4" aria-hidden="true" /> رحلة سائق
+                    </span>
+                    <span className="fs-trust-chip fs-trust-chip-verified">
+                      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> سائق موثّق من الإدارة
+                    </span>
+                  </>
+                ) : (
+                  <span className="fs-trust-chip fs-trust-chip-verified">
+                    <Users className="h-4 w-4" aria-hidden="true" /> جروب طلبة
+                  </span>
+                )}
                 {cardTrip.trip_mode === "driver_carpool" &&
                 cardTrip.price_per_seat_egp ? (
                   <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
-                    المقعد بـ {moneyFormatter.format(cardTrip.price_per_seat_egp)} ج.م
+                    الكرسي بـ {moneyFormatter.format(cardTrip.price_per_seat_egp)} ج.م كاش
                   </span>
                 ) : null}
                 <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
@@ -823,9 +881,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     </p>
                   )
                 ) : cardMembers === null ? (
-                  <p className="py-4 text-sm font-bold text-[#9BAEB3]">
-                    بنجيب الأعضاء…
-                  </p>
+                  <div className="flex gap-4 py-2" aria-label="بنجهّز أعضاء الجروب">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div key={i} className="flex w-[68px] flex-col items-center gap-2">
+                        <div className="fs-skeleton h-16 w-16 !rounded-full" />
+                        <div className="fs-skeleton h-3 w-12" />
+                      </div>
+                    ))}
+                  </div>
                 ) : (
                   <>
                     {cardMembers.flatMap((member, memberIndex) =>
@@ -901,6 +964,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 )}
               </div>
 
+              <p className="mt-4 text-center text-[12px] font-bold leading-5 text-[#9BAEB3]">
+                {cardTrip.trip_mode === "driver_carpool"
+                  ? "رقم السائق وبيانات عربيته مش بيظهروا هنا — هتتفقوا على كل حاجة في شات الرحلة بعد ما تنضم."
+                  : "هتشوف مين معاك وتتفقوا على نقطة التجمع في شات الجروب بعد ما تنضم."}
+              </p>
               {cardError ? (
                 <p className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
                   {cardError}
