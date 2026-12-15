@@ -52,6 +52,10 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   const [cancelling, setCancelling] = useState(false);
   const [copied, setCopied] = useState(false);
   const loadSeqRef = useRef(0);
+  // Bumped on every identity change so an in-flight proof upload or
+  // cancel from the previous account cannot graft its result (sub row,
+  // error/feedback banners, busy flags) onto the new account's card.
+  const identityEpochRef = useRef(0);
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -86,12 +90,15 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     // InstaPay and cancel/proof actions must clear synchronously, not
     // stay actionable until the refetch resolves.
     loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
     setSub(null);
     setLoadFailed(false);
+    setUploading(false);
     setError(null);
     setFeedback(null);
     setCancelOpen(false);
     setRefundInstapay("");
+    setCancelling(false);
     setCopied(false);
     setLoading(true);
     void load();
@@ -106,6 +113,8 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       input.value = "";
       return;
     }
+    const epoch = identityEpochRef.current;
+    const current = () => epoch === identityEpochRef.current;
     setUploading(true);
     setError(null);
     setFeedback(null);
@@ -114,6 +123,11 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       const db = getDb();
       if (!db) throw new Error("Database unavailable");
       await uploadVerificationFile(file, objectKey);
+      // Identity switched mid-upload: writing now would attach this
+      // account's proof file to the new account's cycle (the insert
+      // guard forces user_id to the live session). Stop before the
+      // write; the orphaned upload is left for storage cleanup.
+      if (!current()) return;
       // Resubmit on the open cycle; a finished cycle (cancelled /
       // expired / active-past-month) opens a fresh one instead.
       let saved: DriverSubscription;
@@ -144,6 +158,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       // cycle was activated/cancelled in another tab between load and
       // upload). Only claim «وصلنا إثبات الدفع» when the stored row
       // really is proof_submitted with this exact proof key.
+      if (!current()) return;
       if (saved.status !== "proof_submitted" || saved.proof_s3_key !== objectKey) {
         setSub(saved);
         setError(
@@ -156,11 +171,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هنبلغك أول ما يتأكد.",
       );
     } catch {
-      setError(
-        "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
-      );
+      if (current()) {
+        setError(
+          "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
+        );
+      }
     } finally {
-      setUploading(false);
+      if (current()) setUploading(false);
       input.value = "";
     }
   }
@@ -172,6 +189,8 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       setError("اكتب رقم أو حساب إنستاباي اللي نرجّع لك عليه باقي الشهر.");
       return;
     }
+    const epoch = identityEpochRef.current;
+    const current = () => epoch === identityEpochRef.current;
     setCancelling(true);
     setError(null);
     setFeedback(null);
@@ -189,15 +208,18 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       if (updated.status !== "cancel_requested") {
         throw new Error("cancel not recorded");
       }
+      if (!current()) return;
       setSub(updated);
       setCancelOpen(false);
       setFeedback(
         "اتسجّل إلغاء الاشتراك. هنرجّع لك باقي الشهر على إنستاباي اللي كتبته، وهنأكد لك هنا أول ما الفلوس تتبعت.",
       );
     } catch {
-      setError("مقدرناش نسجّل الإلغاء. اتأكد من النت وجرّب تاني.");
+      if (current()) {
+        setError("مقدرناش نسجّل الإلغاء. اتأكد من النت وجرّب تاني.");
+      }
     } finally {
-      setCancelling(false);
+      if (current()) setCancelling(false);
     }
   }
 
