@@ -232,6 +232,28 @@ function MatchesContent() {
   const [offerPrice, setOfferPrice] = useState('');
   const [offering, setOffering] = useState(false);
   const [offerError, setOfferError] = useState<string | null>(null);
+  // Reserve / start-split / driver-offer are mutually exclusive ways to
+  // spend the same intent, but each button only disabled on its own busy
+  // flag — on a slow network the user could tap reserve, then start a
+  // split lobby or driver offer while it was still in flight. Both
+  // handlers ran, both could router.push, and the DB one-active-trip
+  // guard rejected the loser only after the winner committed, grafting
+  // its error over a success. One synchronous owner-token lock (Gemini
+  // 3.1 Pro GO-WITH-EDITS) admits exactly one action; a second tap is
+  // silently ignored. Identity invalidation resets the busy flags and
+  // drops the lock for the new account — the owner token means the old
+  // handler's finally can never release a lock the new account took.
+  const anyActionBusy = reservingId !== null || startingLobby || offering;
+  const actionLockRef = useRef<symbol | null>(null);
+  function acquireActionLock(): symbol | null {
+    if (actionLockRef.current !== null) return null;
+    const token = Symbol('matches-action');
+    actionLockRef.current = token;
+    return token;
+  }
+  function releaseActionLock(token: symbol) {
+    if (actionLockRef.current === token) actionLockRef.current = null;
+  }
 
   // silent=true is the radar auto-refresh: it must not flash the loading
   // spinner, wipe banners, or blank the current results on a transient
@@ -448,6 +470,7 @@ function MatchesContent() {
     setSessionExpired(false);
     setReservingId(null);
     setStartingLobby(false);
+    actionLockRef.current = null;
     setOfferVehicle(null);
     setOfferVehicleError(false);
     setOfferSub(null);
@@ -655,6 +678,8 @@ function MatchesContent() {
     if (!intent) {
       return;
     }
+    const lockToken = acquireActionLock();
+    if (!lockToken) return;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
 
@@ -744,6 +769,7 @@ function MatchesContent() {
         setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
     } finally {
+      releaseActionLock(lockToken);
       if (!stale()) setReservingId(null);
     }
   }
@@ -752,11 +778,13 @@ function MatchesContent() {
     if (!intent) {
       return;
     }
+    const lockToken = acquireActionLock();
+    if (!lockToken) return;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
 
     const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
-    if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); loadErrorRef.current = false; return; }
+    if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); loadErrorRef.current = false; releaseActionLock(lockToken); return; }
 
     setStartingLobby(true);
     setError(null);
@@ -963,6 +991,7 @@ function MatchesContent() {
         }
       }
     } finally {
+      releaseActionLock(lockToken);
       if (!stale()) setStartingLobby(false);
     }
   }
@@ -1074,18 +1103,21 @@ function classifyMatchesLoadError(args: {
     if (!intent) {
       return;
     }
+    const lockToken = acquireActionLock();
+    if (!lockToken) return;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
 
     setOfferError(null);
 
     const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
-    if (intentWindowEnded) { setOfferError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); return; }
+    if (intentWindowEnded) { setOfferError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); releaseActionLock(lockToken); return; }
 
     const vehicle = offerVehicle;
 
     if (!vehicle) {
       setOfferError('ضيف عربيتك ووثّقها الأول من صفحة عربيتي.');
+      releaseActionLock(lockToken);
       return;
     }
 
@@ -1096,6 +1128,7 @@ function classifyMatchesLoadError(args: {
       setOfferError(
         'اشتراكك الشهري مش شغال أو خلص. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين اعرض رحلتك.',
       );
+      releaseActionLock(lockToken);
       return;
     }
 
@@ -1109,16 +1142,19 @@ function classifyMatchesLoadError(args: {
       setOfferError(
         `عدد المقاعد لازم يكون من ١ لـ ${formatArabicNumber(vehicle.max_passenger_seats)}.`,
       );
+      releaseActionLock(lockToken);
       return;
     }
 
     const price = Number(offerPrice);
     if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
       setOfferError('اكتب سعر كرسي أكبر من صفر بالجنيه.');
+      releaseActionLock(lockToken);
       return;
     }
     if (price > 5000) {
       setOfferError('سعر المقعد لازم يكون ٥٠٠٠ جنيه أو أقل.');
+      releaseActionLock(lockToken);
       return;
     }
 
@@ -1335,6 +1371,7 @@ function classifyMatchesLoadError(args: {
         }
       }
     } finally {
+      releaseActionLock(lockToken);
       if (!stale()) setOffering(false);
     }
   }
@@ -1544,7 +1581,7 @@ function classifyMatchesLoadError(args: {
           <button
             type="button"
             onClick={() => void startDriverOffer()}
-            disabled={offering}
+            disabled={anyActionBusy}
             className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-[16px] font-bold text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-60"
           >
             {offering ? 'بننشر رحلتك على السونار…' : 'انشر الرحلة وادخل اللوبي'}
@@ -1908,7 +1945,7 @@ function classifyMatchesLoadError(args: {
                       type="button"
                       onClick={() => void reserveSeat(match)}
                       disabled={
-                        reservingId !== null || seats < 1 || notEnoughSeats
+                        anyActionBusy || seats < 1 || notEnoughSeats
                       }
                       className="tap h-[46px] shrink-0 self-center rounded-xl bg-[#FF9605] px-4 text-[14px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -1931,7 +1968,7 @@ function classifyMatchesLoadError(args: {
               <button
                 type="button"
                 onClick={() => void startSplitLobby()}
-                disabled={startingLobby}
+                disabled={anyActionBusy}
                 className="tap mt-3 min-h-[48px] w-full max-w-md rounded-xl border border-[var(--fs-teal)] bg-[var(--fs-surface)] px-5 text-[14px] font-bold text-[var(--fs-accent-text)] transition hover:bg-[var(--fs-teal-soft)] active:scale-[0.99] disabled:opacity-60"
               >
                 {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد والناس تنضم ليك'}
@@ -1956,7 +1993,7 @@ function classifyMatchesLoadError(args: {
             <button
               type="button"
               onClick={() => void startSplitLobby()}
-              disabled={startingLobby}
+              disabled={anyActionBusy}
               className="tap mt-5 min-h-[48px] w-full max-w-md rounded-xl bg-[var(--fs-teal)] px-5 text-[14px] font-bold text-white transition active:scale-[0.99] disabled:opacity-60"
             >
               {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد'}
