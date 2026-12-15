@@ -1030,14 +1030,14 @@ export default function NewCommutePage() {
   }
 
   return (
-    <main dir="rtl" lang="ar" className="px-4 pb-6 pt-6 text-[#F2F6F7]">
-      <div className="mx-auto w-full max-w-[560px] pb-32">
-        <div className="fs-hero-glow mb-6">
+    <main dir="rtl" lang="ar" className="px-4 pb-6 pt-5 text-[#F2F6F7]">
+      <div className="mx-auto w-full max-w-[560px] pb-44">
+        <div className="mb-5">
           <span className="fs-eyebrow">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
             من الجامعة للبيت
           </span>
-          <h1 className="mt-3.5 text-[30px] font-black leading-[1.3]">
+          <h1 className="mt-3 text-[24px] font-bold leading-[1.35]">
             {role === 'driver_verified' && mode === 'driver_carpool'
               ? 'انشر رحلتك بعربيتك'
               : 'مشوار جديد'}
@@ -1047,13 +1047,13 @@ export default function NewCommutePage() {
               ? 'كل حاجة في صفحة واحدة: منطقتك، كراسيك، وسعرك — وبعدها رحلتك بتظهر على السونار على طول.'
               : 'اختار منطقتك وهنفتح لك جروب على خطك تستنى فيه زمايلك.'}
           </p>
-          <div className="fs-route-line mt-5" aria-hidden="true">
+          <div className="fs-route-line mt-4" aria-hidden="true">
             <span className="fs-route-dot" />
-            <span className="text-[13px] font-extrabold">جامعة هليوبوليس</span>
+            <span className="text-[12.5px] font-semibold">جامعة هليوبوليس</span>
             <span className="fs-route-track" />
-            <Car className="h-5 w-5 shrink-0 text-[#FFB03A]" strokeWidth={2.2} />
+            <Car className="h-[18px] w-[18px] shrink-0 text-[#9BAEB3]" strokeWidth={2} />
             <span className="fs-route-track" />
-            <span className="text-[13px] font-extrabold">
+            <span className="text-[12.5px] font-semibold">
               {selectedCorridor ?? 'البيت'}
             </span>
             <span className="fs-route-dot fs-route-dot-end" />
@@ -1061,18 +1061,18 @@ export default function NewCommutePage() {
         </div>
 
         {previewMode && (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#FFB03A]">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#FFB03A]">
             وضع المعاينة شغّال: مفيش اتصال بالسيرفر دلوقتي، فهنكمّل ببيانات
             تجريبية محفوظة على جهازك من غير ما أي حاجة تضيع أو تبوظ.
           </div>
         )}
 
         {driverNotice && (
-          <div className="mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#FFB03A]">
+          <div className="mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#FFB03A]">
             <p>{driverNotice}</p>
             <Link
               href="/driver/vehicles"
-              className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
+              className="mt-2 inline-block font-semibold text-[#FFB03A] underline underline-offset-4"
             >
               سجّل كسائق من هنا
             </Link>
@@ -1082,7 +1082,7 @@ export default function NewCommutePage() {
         {!missingOnboarding &&
         profile &&
         profile.student_status !== 'verified' ? (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#F2F6F7]">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#F2F6F7]">
             <p>
               {profile.student_status === 'pending_review'
                 ? 'كارنيهك لسه بيتراجع — أول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
@@ -1092,7 +1092,7 @@ export default function NewCommutePage() {
             </p>
             <Link
               href="/profile"
-              className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
+              className="mt-2 inline-block font-semibold text-[#FFB03A] underline underline-offset-4"
             >
               افتح ملفك الشخصي
             </Link>
@@ -1100,11 +1100,11 @@ export default function NewCommutePage() {
         ) : null}
 
         {missingOnboarding && (
-          <div className="mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#F2F6F7]">
+          <div className="mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#F2F6F7]">
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
-              className="mt-2 inline-block font-black text-[#FFB03A] underline underline-offset-4"
+              className="mt-2 inline-block font-semibold text-[#FFB03A] underline underline-offset-4"
             >
               كمّل التعريف من هنا
             </Link>
@@ -1112,7 +1112,7 @@ export default function NewCommutePage() {
         )}
 
         {existingIntent && (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4 text-sm font-bold leading-6 text-[#FFB03A]">
+          <div className="fs-pop-in mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#FFB03A]">
             <p className="font-bold">عندك طلب تنقّل شغال بالفعل</p>
             <p className="mt-1">
               {existingIntent.destination_label}
@@ -1254,16 +1254,17 @@ export default function NewCommutePage() {
                 <span className="fs-field-label" id="driver-zone-label">
                   رايح فين من الجامعة؟
                 </span>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="driver-zone-label">
+                <div className="grid auto-rows-fr grid-cols-2 gap-2" role="group" aria-labelledby="driver-zone-label">
                   {CORRIDORS.map((corridor) => (
                     <button
                       key={corridor.label}
                       type="button"
                       aria-pressed={selectedCorridor === corridor.label}
                       onClick={() => chooseCorridor(corridor)}
-                      className="fs-choice-chip tap text-start"
+                      className="fs-choice-chip tap !justify-start text-start"
                     >
-                      {corridor.label}
+                      <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      <span className="min-w-0">{corridor.label}</span>
                     </button>
                   ))}
                 </div>
@@ -1271,7 +1272,7 @@ export default function NewCommutePage() {
 
               <div className="flex items-center justify-between gap-3">
                 <span>
-                  <span className="block text-[15px] font-black">كراسي فاضية للركاب</span>
+                  <span className="block text-[15px] font-semibold">كراسي فاضية للركاب</span>
                   <span className="mt-0.5 block text-[12.5px] font-bold text-[#9BAEB3]">
                     {driverVehicle
                       ? `عربيتك تشيل لحد ${numFmt.format(driverVehicle.max_passenger_seats)} ركاب`
@@ -1288,7 +1289,7 @@ export default function NewCommutePage() {
                   >
                     <Minus className="h-5 w-5" aria-hidden="true" />
                   </button>
-                  <span className="min-w-[64px] text-center text-[18px] font-black" aria-live="polite">
+                  <span className="min-w-[64px] text-center text-[16px] font-semibold" aria-live="polite">
                     {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : `${numFmt.format(offerSeats)} كراسي`}
                   </span>
                   <button
@@ -1327,9 +1328,9 @@ export default function NewCommutePage() {
                       setPriceError(null);
                     }}
                     placeholder="40"
-                    className="fs-field !min-h-[62px] !ps-24 text-center !text-[24px] !font-black"
+                    className="fs-field !min-h-[56px] !ps-24 text-center !text-[20px] !font-bold"
                   />
-                  <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[13px] font-extrabold text-[#9BAEB3]">
+                  <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[12.5px] font-semibold text-[#9BAEB3]">
                     جنيه / راكب
                   </span>
                 </div>
@@ -1361,7 +1362,7 @@ export default function NewCommutePage() {
                       كاش من الركاب لما توصّلهم — كله ليك، من غير نسبة
                     </span>
                   </span>
-                  <span className="shrink-0 text-[24px] font-black leading-none text-[#34D399]">
+                  <span className="shrink-0 text-[20px] font-bold leading-none text-[#34D399]">
                     {Number.isFinite(Number(offerPrice)) && offerPrice.trim() !== ''
                       ? `${moneyFmt.format(offerSeats * Number(offerPrice))} ج`
                       : '— ج'}
@@ -1372,8 +1373,8 @@ export default function NewCommutePage() {
           ) : null}
 
           <section className="fs-pop-in fs-premium-card space-y-5 p-4 sm:p-5">
-            <h2 className="flex items-center gap-2 text-[17px] font-black">
-              <Users className="h-5 w-5 text-[#FFB03A]" aria-hidden="true" />
+            <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+              <Users className="h-5 w-5 text-[#9BAEB3]" aria-hidden="true" />
               {role === 'driver_verified' && mode === 'driver_carpool'
                 ? 'مين يركب معاك وتستنى قد إيه؟'
                 : 'تفاصيل الجروب'}
@@ -1384,16 +1385,17 @@ export default function NewCommutePage() {
                 <span className="fs-field-label" id="zone-label">
                   رايح فين من الجامعة؟
                 </span>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-labelledby="zone-label">
+                <div className="grid auto-rows-fr grid-cols-2 gap-2" role="group" aria-labelledby="zone-label">
                   {CORRIDORS.map((corridor) => (
                     <button
                       key={corridor.label}
                       type="button"
                       aria-pressed={selectedCorridor === corridor.label}
                       onClick={() => chooseCorridor(corridor)}
-                      className="fs-choice-chip tap text-start"
+                      className="fs-choice-chip tap !justify-start text-start"
                     >
-                      {corridor.label}
+                      <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                      <span className="min-w-0">{corridor.label}</span>
                     </button>
                   ))}
                 </div>
@@ -1496,11 +1498,11 @@ export default function NewCommutePage() {
             </div>
           )}
 
-          <div className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 px-4">
+          <div className="fs-sticky-cta fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-4">
             <button
               type="submit"
               disabled={submitting}
-              className="tap mx-auto block min-h-[62px] w-full max-w-[520px] rounded-2xl bg-[#FF9605] px-5 py-4 text-[18px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
+              className="tap mx-auto block min-h-[54px] w-full max-w-[520px] rounded-xl bg-[#FF9605] px-5 py-3.5 text-[16px] font-bold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
             >
             {submitting
               ? role === 'driver_verified' && mode === 'driver_carpool'

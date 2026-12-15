@@ -474,7 +474,7 @@ export function InstallCard({
       ? isDesktop
         ? "افتحه بضغطة واحدة من سطح المكتب، من غير ما ياخد مساحة من جهازك."
         : "افتحه بلمسة واحدة من الشاشة الرئيسية، من غير ما ياخد مساحة من موبايلك."
-      : "ثبّت فير شير على شاشتك وتابع جروبك بلمسة واحدة.";
+      : "ثبّت فير شير وتابع جروبك بلمسة واحدة.";
 
   return (
     <motion.section
@@ -486,52 +486,17 @@ export function InstallCard({
           ? { duration: 0 }
           : { type: "spring", stiffness: 320, damping: 30, delay: 0.35 }
       }
-      className="relative overflow-hidden rounded-[24px] border border-[#2F3F44] bg-[#1A2326] p-4"
+      className="fs-premium-card relative overflow-hidden p-4"
     >
-      {/* Doodle accents: hand-drawn dashed arrow + squiggle (Gemini spec). */}
-      <svg
-        className="pointer-events-none absolute left-3 top-2 h-10 w-14 text-[#F2F6F7] opacity-20"
-        viewBox="0 0 56 40"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M50 4C38 2 18 8 12 26"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray="1 6"
-        />
-        <path
-          d="M6 20l6 8 7-5"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
       <div className="relative flex items-start gap-3">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#2F3F44] bg-[#12181A]">
-          <Logo className="h-12 w-12" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)]">
+          <Logo className="h-9 w-9" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-black leading-6 text-[#F2F6F7]">
+          <p className="text-[15px] font-semibold leading-6 text-[#F2F6F7]">
             {title}
           </p>
-          <svg
-            className="mt-0.5 h-[6px] w-24 text-[#FF9605]"
-            viewBox="0 0 96 6"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M2 4c10-3 18 2 28-1s18 2 28-1 18 2 36 0"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          <p className="mt-1 text-[13px] font-bold leading-5 text-[#9BAEB3]">
+          <p className="mt-0.5 text-[13px] leading-5 text-[#9BAEB3]">
             {benefit}
           </p>
         </div>
@@ -552,9 +517,9 @@ export function InstallCard({
         whileTap={reduceMotion ? undefined : { scale: 0.97 }}
         transition={{ type: "spring", stiffness: 500, damping: 28 }}
         onClick={() => void requestInstall()}
-        className="tap relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+        className="tap relative mt-3.5 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9605] px-5 py-3 text-[15px] font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00]"
       >
-        <Download className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+        <Download className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
         ثبّت التطبيق
       </motion.button>
     </motion.section>

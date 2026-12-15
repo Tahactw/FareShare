@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BadgeCheck, Car, MapPin, RotateCcw, Wallet } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId } from "@/lib/backend";
@@ -66,12 +67,12 @@ export default function DriverSubscriptionPage() {
   });
 
   return (
-    <main dir="rtl" lang="ar" className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]">
-      <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
-        <header className="fs-hero fs-rise">
-          <p className="fs-eyebrow">فير شير للسائقين</p>
-          <h1 className="fs-page-title mt-1.5">الاشتراك</h1>
-          <p className="fs-page-sub mt-1.5 max-w-[300px]">
+    <main dir="rtl" lang="ar" className="text-[15px] leading-relaxed text-[#F2F6F7]">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-4 px-4 pb-24 pt-5">
+        <header className="fs-rise">
+          <span className="fs-eyebrow">فير شير للسائقين</span>
+          <h1 className="mt-3 text-[24px] font-bold leading-[1.35]">الاشتراك</h1>
+          <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[#9BAEB3]">
             اشتراكك الشهري وحالته، وتقدر تلغي في أي وقت ويرجع لك باقي
             الشهر على إنستاباي.
           </p>
@@ -83,26 +84,24 @@ export default function DriverSubscriptionPage() {
             <div className="fs-skel h-28" />
           </div>
         ) : !userId ? (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
-              محتاجين تسجيل الدخول
-            </h2>
-            <p className="mt-2 text-[#9BAEB3]">
-              سجّل دخولك عشان تشوف اشتراكك كسائق.
+          <section className="fs-premium-card p-5">
+            <h2 className="text-[17px] font-semibold">محتاجين تسجيل الدخول</h2>
+            <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
+              سجّل دخولك عشان تشوف اشتراكك كسائق وحالته.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/driver/subscription"
-              className="tap mt-4 block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+              className="tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
             >
               تسجيل الدخول
             </Link>
           </section>
         ) : statusLoadFailed ? (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
+          <section className="fs-premium-card p-5">
+            <h2 className="text-[17px] font-semibold">
               مقدرناش نحمّل حالة توثيقك
             </h2>
-            <p className="mt-2 leading-7 text-[#9BAEB3]">
+            <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
               اتأكد من النت وحدّث الصفحة — اشتراكك وحالته زي ما هم، دي
               مشكلة تحميل بس.
             </p>
@@ -110,11 +109,11 @@ export default function DriverSubscriptionPage() {
         ) : driverStatus === "verified" ? (
           <DriverSubscriptionCard userId={userId} />
         ) : (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
+          <section className="fs-premium-card p-5">
+            <h2 className="text-[17px] font-semibold">
               الاشتراك بيبدأ بعد توثيقك كسائق
             </h2>
-            <p className="mt-2 leading-7 text-[#9BAEB3]">
+            <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
               لو عندك عربية وعايز تكسب: سجّل عربيتك وارفع رخصة القيادة
               ورخصة العربية، وبعد موافقة الإدارة هتدفع اشتراك ٢٠٠ جنيه
               كل شهر وتنزّل رحلاتك. الأجرة كلها ليك، بتاخدها كاش من
@@ -122,12 +121,85 @@ export default function DriverSubscriptionPage() {
             </p>
             <Link
               href="/driver/vehicles"
-              className="tap mt-4 block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+              className="tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
             >
               سجّل كسائق
             </Link>
           </section>
         )}
+
+        {/* Plan explainer — always visible (quality pass #2: the page
+            must never be half void, even signed out). */}
+        <section className="fs-premium-card p-5" aria-labelledby="plan-title">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="plan-title" className="text-[16px] font-semibold">
+                اشتراك السائق الشهري
+              </h2>
+              <p className="mt-1 text-[13px] leading-6 text-[#9BAEB3]">
+                دي الحاجة الوحيدة اللي بنكسب منها — ما فيش نسبة من أجرتك.
+              </p>
+            </div>
+            <p className="shrink-0 text-start leading-none">
+              <span className="text-[30px] font-bold">٢٠٠</span>{" "}
+              <span className="text-[13px] font-medium text-[#9BAEB3]">
+                جنيه / شهر
+              </span>
+            </p>
+          </div>
+          <ul className="mt-4 space-y-3 text-sm leading-6 text-[#9BAEB3]">
+            <li className="flex items-start gap-3">
+              <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
+                <Car className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span>
+                تنزّل رحلاتك بعربيتك وقت ما تكون طالع من الجامعة، والأجرة
+                كلها ليك كاش من الركاب لما توصّلهم.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
+                <MapPin className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span>
+                رحلتك بتظهر على السونار كعربية سائق موثّق، والطلبة
+                بيشوفوا سعر الكرسي قبل ما ينضموا.
+              </span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
+                <BadgeCheck className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span>
+                تتبّع مباشر لرحلتك أثناء المشوار، بيشوفه أعضاء الرحلة بس.
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section className="fs-premium-card p-5" aria-labelledby="cancel-title">
+          <h2
+            id="cancel-title"
+            className="flex items-center gap-2 text-[16px] font-semibold"
+          >
+            <RotateCcw className="h-5 w-5 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
+            الإلغاء والاسترداد
+          </h2>
+          <ul className="mt-3 space-y-2.5 text-sm leading-6 text-[#9BAEB3]">
+            <li>تقدر تلغي اشتراكك في أي وقت من الصفحة دي، من غير أسئلة.</li>
+            <li className="flex items-start gap-2">
+              <Wallet className="mt-1 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              <span>
+                بيرجع لك باقي الشهر على إنستاباي، على قد الأيام الباقية
+                بالظبط.
+              </span>
+            </li>
+            <li>
+              بعد ما الإلغاء يتأكد مش هتقدر تنزّل رحلات جديدة، وأي رحلة
+              شغالة أو جروب مفتوح هيكمّل عادي لآخره.
+            </li>
+          </ul>
+        </section>
       </div>
     </main>
   );

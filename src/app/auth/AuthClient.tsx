@@ -80,7 +80,7 @@ export default function AuthClient({
     // a non-university email is rejected before it reaches the backend.
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
-      setError("الإيميل لازم ينتهي بـ @hu.edu.eg — سجّل بإيميلك الجامعي.");
+      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — سجّل بإيميلك الجامعي.");
       return;
     }
     const auth = getAuth();
@@ -125,7 +125,7 @@ export default function AuthClient({
       return;
     }
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
-      setError("الإيميل لازم ينتهي بـ @hu.edu.eg — سجّل بإيميلك الجامعي.");
+      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — سجّل بإيميلك الجامعي.");
       return;
     }
     const auth = getAuth() as unknown as {
@@ -202,14 +202,19 @@ export default function AuthClient({
   const labelCls = "fs-field-label";
 
   return (
-    <main className="mx-auto w-full max-w-[460px] px-4 pb-28 pt-6 md:pb-12">
-      <div className="fs-hero-glow fs-premium-card fs-pop-in p-6 sm:p-7">
+    <main className="mx-auto w-full max-w-[460px] px-4 pb-24 pt-5 md:pb-12">
+      <div className="fs-premium-card fs-pop-in p-5 sm:p-6">
       <span className="fs-eyebrow">طلبة جامعة هليوبوليس بس</span>
-      <h1 className="mt-4 text-[28px] font-extrabold leading-snug text-[#F2F6F7]">{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
-      <p className="fs-subtitle mt-2 !text-[14.5px]">
-        {recovery
-          ? "اكتب كلمة سر جديدة لحسابك، وبعدها هتدخل على طول."
-          : "سجّل بإيميلك الجامعي (@hu.edu.eg) وادخل شبكة طلبة هليوبوليس — مشاوير من الجامعة للبيت مع ناس تعرفهم."}
+      <h1 className="mt-3.5 text-[24px] font-bold leading-snug text-[#F2F6F7]">{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
+      <p className="fs-subtitle mt-2 !text-sm">
+        {recovery ? (
+          "اكتب كلمة سر جديدة لحسابك، وبعدها هتدخل على طول."
+        ) : (
+          <>
+            سجّل بإيميلك الجامعي (<bdi dir="ltr">@hu.edu.eg</bdi>) وادخل شبكة
+            طلبة هليوبوليس — مشاوير من الجامعة للبيت.
+          </>
+        )}
       </p>
 
       {!configured && (
@@ -218,7 +223,7 @@ export default function AuthClient({
         </div>
       )}
 
-      {!recovery && (<div className="fs-segmented mt-6 grid-cols-2" role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
+      {!recovery && (<div className="fs-segmented mt-5 grid-cols-2" role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
@@ -239,24 +244,25 @@ export default function AuthClient({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={busy || googleBusy}
-            className="tap mt-5 flex min-h-[56px] w-full items-center justify-center gap-3 rounded-2xl border border-[#DADCE0] bg-[#FFFFFF] px-4 py-3 text-[15px] font-extrabold text-[#1F1F1F] shadow-sm transition hover:bg-[#F2F2F2] active:scale-[0.98] disabled:opacity-60"
+            className="tap mt-4 flex min-h-[52px] w-full items-center justify-center gap-3 rounded-xl border border-[#DADCE0] bg-[#FFFFFF] px-4 py-3 text-[15px] font-semibold text-[#1F1F1F] shadow-sm transition hover:bg-[#F2F2F2] active:scale-[0.98] disabled:opacity-60"
             aria-label="كمّل بحساب الجامعة على Google"
           >
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="fs-field-hint mt-2.5 text-center">
-            اختار حسابك اللي بينتهي بـ @hu.edu.eg. حسابك هيتفعّل على طول من
-            غير صورة بطاقة ولا انتظار — تكمّل بس كليتك ونوعك.
+            اختار حسابك اللي بينتهي بـ <bdi dir="ltr">@hu.edu.eg</bdi>.
+            حسابك هيتفعّل على طول من غير صورة بطاقة ولا انتظار — تكمّل بس
+            كليتك ونوعك.
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="fs-trust-chip fs-trust-chip-verified">تفعيل فوري بإيميل الجامعة</span>
             <span className="fs-trust-chip">رقمك مش بيظهر لحد</span>
           </div>
           <div className="my-5 flex items-center gap-3" aria-hidden="true">
-            <span className="h-px flex-1 bg-[#2F3F44]" />
-            <span className="text-xs font-bold text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
-            <span className="h-px flex-1 bg-[#2F3F44]" />
+            <span className="h-px flex-1 bg-[var(--fs-border)]" />
+            <span className="text-xs font-medium text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
+            <span className="h-px flex-1 bg-[var(--fs-border)]" />
           </div>
         </>
       )}
@@ -300,8 +306,8 @@ export default function AuthClient({
             required
           />
           <p className="fs-field-hint">
-            لازم الإيميل ينتهي بـ @hu.edu.eg — ده إثبات إنك طالب في جامعة
-            هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
+            لازم الإيميل ينتهي بـ <bdi dir="ltr">@hu.edu.eg</bdi> — ده إثبات
+            إنك طالب في جامعة هليوبوليس، والحساب بيتراجع يدويًا بعد التسجيل.
           </p>
         </div>)}
         <div>
@@ -318,7 +324,7 @@ export default function AuthClient({
                 ? "new-password"
                 : "current-password"
             }
-            dir="ltr"
+            dir="auto"
             placeholder="٨ حروف على الأقل"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -334,7 +340,7 @@ export default function AuthClient({
             <button
               type="button"
               onClick={handleForgotPassword}
-              className="mt-2 text-sm font-bold text-[#FFB03A]"
+              className="mt-2 text-[13px] font-semibold text-[#FFB03A]"
             >
               نسيت كلمة السر؟
             </button>
@@ -351,7 +357,7 @@ export default function AuthClient({
               className={inputCls}
               type="password"
               autoComplete="new-password"
-              dir="ltr"
+              dir="auto"
               placeholder="اكتب كلمة السر تاني"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -363,7 +369,7 @@ export default function AuthClient({
         {error && (
           <p
             role="alert"
-            className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-[#F87171]"
+            className="rounded-xl bg-red-50 px-4 py-3 text-sm leading-6 text-[#F87171]"
           >
             {error}
           </p>
@@ -371,13 +377,13 @@ export default function AuthClient({
         {notice && (
           <p
             role="status"
-            className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-[#16A34A]"
+            className="rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-[#16A34A]"
           >
             {notice}
           </p>
         )}
         {mode === "signup" && (
-          <p className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-[#FFB03A]">
+          <p className="rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3 text-sm leading-6 text-[#9BAEB3]">
             بعد إنشاء الحساب هتقدر تدخل فورًا وتكمّل بياناتك. توثيق الطالب
             بيتراجع يدويًا من الإدارة، وهو اللي بيفعّل الحجز والمطابقة.
           </p>
@@ -385,27 +391,27 @@ export default function AuthClient({
         <button
           type="submit"
           disabled={busy}
-          className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-[16px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.98] disabled:opacity-50 min-h-[56px]"
+          className="tap min-h-[52px] w-full rounded-xl bg-[#FF9605] px-5 py-3.5 text-[16px] font-bold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00] active:scale-[0.98] disabled:opacity-50"
         >
           {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
       {mode === "signup" && (
-        <p className="mt-5 text-center text-[13px] font-semibold leading-6 text-[#9BAEB3]">
+        <p className="mt-5 text-center text-[13px] leading-6 text-[#9BAEB3]">
           بالتسجيل انت موافق على{" "}
-        <Link href="/terms" className="font-bold text-[#FFB03A]">
+        <Link href="/terms" className="font-semibold text-[#FFB03A]">
           شروط الاستخدام
         </Link>{" "}
         و
-          <Link href="/privacy" className="font-bold text-[#FFB03A]">
+          <Link href="/privacy" className="font-semibold text-[#FFB03A]">
             سياسة الخصوصية
           </Link>
           .
         </p>
       )}
-      <p className="mt-5 text-center text-sm">
-        <Link href="/" className="tap inline-flex items-center px-2 font-extrabold text-[#FFB03A]">
+      <p className="mt-3 text-center text-sm">
+        <Link href="/" className="tap inline-flex items-center px-2 text-sm font-semibold text-[#9BAEB3]">
           ارجع للرئيسية
         </Link>
       </p>

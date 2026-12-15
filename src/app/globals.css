@@ -20,8 +20,13 @@ body {
   margin: 0;
   background: var(--fs-bg, #12181a);
   color: var(--fs-text, #f2f6f7);
-  /* Taha (2026-12-10): Playpen thick and clear, site-wide. */
-  font-weight: 700;
+  /* Quality pass #2 (2026-12-15, Taha «سيئة جدا» + Gemini critique):
+     Playpen stays, but body is regular weight — hierarchy comes from
+     contrast between 400 body / 600 labels / 700 headings, not from
+     everything shouting at 700-800. */
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.6;
   font-family:
     var(--font-playpen),
     system-ui,
@@ -112,7 +117,7 @@ a {
   --fs-radius-badge: 8px;
   --fs-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.30);
   --fs-shadow-elevated: 0 8px 24px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
-  --fs-shadow-btn: 0 4px 12px rgba(255, 150, 5, 0.35);
+  --fs-shadow-btn: 0 2px 8px rgba(255, 150, 5, 0.22);
   --fs-shadow-focus: 0 0 0 3px rgba(255, 176, 58, 0.25);
   /* Theme tokens (2026-12-15 dark/light) */
   --fs-input-bg: #232F33;
@@ -156,7 +161,7 @@ html[data-theme="light"] {
   --fs-border-focus: #FF9605;
   --fs-shadow-card: 0 1px 2px rgba(20, 26, 28, 0.06), 0 4px 16px rgba(20, 26, 28, 0.07);
   --fs-shadow-elevated: 0 8px 28px -6px rgba(20, 26, 28, 0.16), 0 2px 8px rgba(20, 26, 28, 0.08);
-  --fs-shadow-btn: 0 4px 14px rgba(255, 150, 5, 0.35);
+  --fs-shadow-btn: 0 2px 8px rgba(255, 150, 5, 0.22);
   --fs-shadow-focus: 0 0 0 3px rgba(255, 150, 5, 0.30);
   --fs-input-bg: #F7F5F0;
   --fs-brand-text: #A85500;
@@ -186,14 +191,14 @@ body { background: var(--fs-bg); color: var(--fs-text); }
     color: var(--fs-ink);
     border-radius: var(--fs-radius-btn);
     box-shadow: var(--fs-shadow-btn);
-    font-weight: 700;
+    font-weight: 600;
   }
   .fs-btn-secondary {
     background: var(--fs-surface);
     color: var(--fs-navy);
     border: 1px solid var(--fs-border);
     border-radius: var(--fs-radius-btn);
-    font-weight: 700;
+    font-weight: 600;
   }
   .fs-chip {
     border-radius: 9999px;
@@ -211,14 +216,14 @@ body { background: var(--fs-bg); color: var(--fs-text); }
     background: var(--fs-teal-soft);
     color: var(--fs-teal);
     border-radius: var(--fs-radius-badge);
-    font-weight: 700;
+    font-weight: 600;
   }
   .fs-num {
     font-variant-numeric: tabular-nums;
   }
   .fs-price {
-    font-size: 22px;
-    font-weight: 800;
+    font-size: 20px;
+    font-weight: 700;
     line-height: 1.15;
     color: var(--fs-navy);
     font-variant-numeric: tabular-nums;
@@ -546,22 +551,21 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   --fs-ink: var(--fs-logo-ink);
   --fs-sec-fill: var(--fs-surface);
 }
-.fs-ink-frame { opacity: 0; }
-.fs-ink-f1 { animation: fsBoil1 0.6s linear infinite; }
-.fs-ink-f2 { animation: fsBoil2 0.6s linear infinite; }
-.fs-ink-f3 { animation: fsBoil3 0.6s linear infinite; }
+/* Quality #2: CTA frame is a single static thin hand line — the boil
+   wobble stays only inside Taha's logo. */
+.fs-ink-frame { opacity: 1; }
 @keyframes fsBoil1 { 0%, 33.33% { opacity: 1; } 33.34%, 100% { opacity: 0; } }
 @keyframes fsBoil2 { 0%, 33.33% { opacity: 0; } 33.34%, 66.66% { opacity: 1; } 66.67%, 100% { opacity: 0; } }
 @keyframes fsBoil3 { 0%, 66.66% { opacity: 0; } 66.67%, 100% { opacity: 1; } }
 .fs-ink-btn {
   position: relative;
   width: 100%;
-  height: 70px;
-  padding: 0 28px;
+  height: 56px;
+  padding: 0 24px;
   border: none;
   background: transparent;
   cursor: pointer;
@@ -570,15 +574,16 @@ body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-playpen), cursive, sans-serif;
-  font-weight: 800;
+  font-weight: 700;
+  white-space: nowrap;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   text-decoration: none;
   box-sizing: border-box;
-  transition: transform 0.34s cubic-bezier(0.34, 1.65, 0.64, 1);
+  transition: transform 0.2s ease;
 }
 .fs-ink-btn:active {
-  transform: scale(0.95, 0.92);
+  transform: scale(0.98);
   transition: transform 0.08s ease-out;
 }
 .fs-ink-svg {
@@ -591,6 +596,7 @@ body {
   z-index: 0;
 }
 .fs-ink-path { fill: var(--fs-ink); }
+.fs-ink-path-dark { fill: #171717; }
 .fs-ink-content {
   position: relative;
   z-index: 1;
@@ -600,21 +606,21 @@ body {
   gap: 10px;
 }
 .fs-ink-primary {
-  color: #ffffff;
-  font-size: 23px;
-  -webkit-text-stroke: 3.2px #1a1a1a;
-  paint-order: stroke fill;
+  /* Ink text on the citrus fill, no text-stroke (quality #2): the
+     signature is the thin hand frame, not outlined lettering. */
+  color: #171717;
+  font-size: 17px;
 }
-.fs-ink-arrow { width: 26px; height: 26px; flex-shrink: 0; }
+.fs-ink-arrow { width: 20px; height: 20px; flex-shrink: 0; }
 .fs-ink-primary:hover .fs-ink-arrow { animation: fsArrowNudge 0.42s steps(2, end) 2; }
-@keyframes fsArrowNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-7px); } }
-.fs-ink-secondary { color: var(--fs-ink); font-size: 21px; }
+@keyframes fsArrowNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
+.fs-ink-secondary { color: var(--fs-ink); font-size: 16px; font-weight: 600; }
 .fs-sec-fill { fill: var(--fs-sec-fill); transition: fill 0.2s ease; }
 .fs-ink-secondary:active .fs-sec-fill { fill: rgba(255, 136, 0, 0.14); }
-.fs-ink-squiggle { width: 118px; height: 10px; overflow: visible; }
+.fs-ink-squiggle { width: 84px; height: 7px; overflow: visible; }
 .fs-ink-squiggle path {
   stroke: #ff8800;
-  stroke-width: 3.2;
+  stroke-width: 2.2;
   stroke-linecap: round;
   fill: none;
   stroke-dasharray: 135;
@@ -820,40 +826,25 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
 .fs-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  padding: 20px;
+  border-radius: 16px;
+  padding: 18px;
   background:
-    radial-gradient(120% 160% at 100% 0%, rgba(255, 176, 58, 0.28), transparent 55%),
+    radial-gradient(120% 160% at 100% 0%, rgba(255, 176, 58, 0.10), transparent 55%),
     linear-gradient(150deg, var(--fs-surface-alt), var(--fs-surface) 62%);
   border: 1px solid var(--fs-border);
   box-shadow: var(--fs-shadow-card);
 }
-.fs-hero::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: -34px;
-  top: -34px;
-  width: 118px;
-  height: 118px;
-  border-radius: 9999px;
-  border: 22px solid rgba(255, 150, 5, 0.14);
-  pointer-events: none;
-}
-.fs-eyebrow {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--fs-brand-text);
-}
+
 .fs-page-title {
-  font-size: 26px;
-  line-height: 1.25;
-  font-weight: 800;
+  font-size: 22px;
+  line-height: 1.35;
+  font-weight: 700;
   color: var(--fs-text);
 }
 .fs-page-sub {
   font-size: 14px;
-  line-height: 1.75;
+  line-height: 1.65;
+  font-weight: 400;
   color: var(--fs-text-muted);
 }
 .fs-seg-track {
@@ -924,7 +915,7 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   background: #0077b6;
   color: #ffffff;
   font-size: 9px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.5;
 }
 .fs-plate-body {
@@ -932,7 +923,7 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   text-align: center;
   color: #171717;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.35;
 }
@@ -943,7 +934,7 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   border-radius: 9999px;
   padding: 4px 11px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -958,9 +949,9 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   width: 42px;
   height: 42px;
   flex-shrink: 0;
-  border-radius: 14px;
-  background: var(--fs-orange-soft);
-  color: var(--fs-brand-text);
+  border-radius: 12px;
+  background: var(--fs-surface-alt);
+  color: var(--fs-text-muted);
 }
 .fs-doc-drop {
   border: 1.5px dashed rgba(255, 150, 5, 0.55);
@@ -980,22 +971,23 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   }
 }
 .fs-price-hero {
-  border-radius: 22px;
-  padding: 20px;
-  background: var(--fs-brand-grad);
-  color: var(--fs-ink);
-  box-shadow: var(--fs-shadow-btn), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  /* Quality #2: no orange slab — neutral surface, price carries it. */
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--fs-surface-alt);
+  border: 1px solid var(--fs-border);
+  color: var(--fs-text);
 }
 .fs-copy-num {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
 }
 .fs-legal-card {
-  border-radius: 20px;
+  border-radius: 16px;
   border: 1px solid var(--fs-border);
   background: var(--fs-surface);
   box-shadow: var(--fs-shadow-card);
-  padding: 18px;
+  padding: 16px;
 }
 .fs-legal-num {
   display: inline-flex;
@@ -1008,7 +1000,7 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   background: var(--fs-orange-soft);
   color: var(--fs-brand-text);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .fs-tldr {
   border-radius: 20px;
@@ -1020,11 +1012,11 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 54px;
+  min-height: 52px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: 12px;
   background: var(--fs-surface-alt);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--fs-text);
   transition: transform 160ms ease, background-color 180ms ease;
 }
@@ -1042,11 +1034,12 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
 .fs-input {
   min-height: 52px;
   width: 100%;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--fs-border);
   background: var(--fs-input-bg);
-  padding: 12px 16px;
-  font-size: 16px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-weight: 500;
   color: var(--fs-text);
   outline: none;
   transition: border-color 180ms ease, box-shadow 180ms ease;
@@ -1060,85 +1053,115 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
    harsh critique adapted: Playpen + sonar kept per Taha's locked rules).
    Shared premium primitives for landing/auth/home/sonar/create-trip/
    matches/lobby. Token-driven so dark + light both stay polished. ——— */
+/* Quality pass #2 type scale (Gemini critique, adapted — Playpen kept):
+   hero 30/700, section 22/700, card title 17/600, body 15/400 lh1.6,
+   subtitle 14/400. Orange = primary action + active state only;
+   eyebrows and chips are neutral. */
 .fs-eyebrow {
   display: inline-flex; align-items: center; gap: 6px;
   border-radius: 9999px; padding: 6px 12px;
-  background: var(--fs-orange-soft); color: var(--fs-brand-text);
-  font-size: 12px; font-weight: 800; line-height: 1;
+  background: var(--fs-surface-alt); color: var(--fs-text-muted);
+  border: 1px solid var(--fs-border);
+  font-size: 12px; font-weight: 600; line-height: 1.4;
 }
-.fs-title { font-size: clamp(30px, 8.4vw, 38px); font-weight: 800; line-height: 1.32; letter-spacing: -0.01em; color: var(--fs-text); }
-.fs-subtitle { font-size: 15px; line-height: 1.85; color: var(--fs-text-muted); font-weight: 600; }
-.fs-section-eyebrow { font-size: 13px; font-weight: 800; color: var(--fs-brand-text); }
-.fs-section-title { font-size: 24px; font-weight: 800; line-height: 1.35; color: var(--fs-text); }
+.fs-title { font-size: 30px; font-weight: 700; line-height: 1.35; color: var(--fs-text); }
+.fs-subtitle { font-size: 15px; line-height: 1.65; color: var(--fs-text-muted); font-weight: 400; }
+.fs-section-eyebrow { font-size: 12.5px; font-weight: 600; color: var(--fs-text-subtle); }
+.fs-section-title { font-size: 22px; font-weight: 700; line-height: 1.4; color: var(--fs-text); }
 .fs-premium-card {
   background: var(--fs-surface); border: 1px solid var(--fs-border);
-  border-radius: 24px; box-shadow: var(--fs-shadow-card);
+  border-radius: 16px; box-shadow: var(--fs-shadow-card);
 }
 .fs-icon-tile {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 48px; height: 48px; border-radius: 16px;
-  background: var(--fs-orange-soft); color: var(--fs-brand-text);
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--fs-surface-alt); color: var(--fs-text-muted);
 }
+.fs-icon-tile-brand { background: var(--fs-brand); color: var(--fs-ink); }
 .fs-icon-tile-teal { background: var(--fs-teal-soft); color: var(--fs-accent-text); }
 .fs-trust-chip {
   display: inline-flex; align-items: center; gap: 5px;
-  border-radius: 9999px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; line-height: 1.4;
+  border-radius: 9999px; padding: 6px 11px; font-size: 12px; font-weight: 600; line-height: 1.4;
   background: var(--fs-surface-alt); color: var(--fs-text-muted);
   border: 1px solid var(--fs-border);
+  white-space: nowrap;
 }
 .fs-trust-chip-verified { background: var(--fs-teal-soft); color: var(--fs-accent-text); border-color: transparent; }
-.fs-trust-chip-brand { background: var(--fs-orange-soft); color: var(--fs-brand-text); border-color: transparent; }
+.fs-trust-chip-brand { background: var(--fs-surface-alt); color: var(--fs-text-muted); border-color: var(--fs-border); }
+/* Balanced trust row: 3 equal columns, never a 2+1 wrap. */
+.fs-trust-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fs-trust-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 74px; padding: 12px 6px; text-align: center;
+  border-radius: 14px; border: 1px solid var(--fs-border); background: var(--fs-surface);
+  box-shadow: var(--fs-shadow-card);
+  font-size: 12.5px; font-weight: 600; line-height: 1.45; color: var(--fs-text);
+}
+.fs-trust-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 9999px;
+  background: var(--fs-surface-alt);
+}
+.fs-trust-icon-teal { color: var(--fs-accent-text); background: var(--fs-teal-soft); }
+.fs-trust-icon-brand { color: var(--fs-brand-text); background: var(--fs-orange-soft); }
+.fs-trust-icon-info { color: var(--fs-info); background: rgba(125, 211, 252, 0.14); }
+html[data-theme="light"] .fs-trust-icon-info { background: rgba(3, 105, 161, 0.10); }
 .fs-field {
-  width: 100%; min-height: 54px; border-radius: 16px; padding: 12px 16px;
-  background: var(--fs-input-bg); border: 1.5px solid var(--fs-border);
-  color: var(--fs-text); font-size: 16px; font-weight: 700; outline: none;
+  width: 100%; min-height: 52px; border-radius: 12px; padding: 12px 14px;
+  background: var(--fs-input-bg); border: 1px solid var(--fs-border);
+  color: var(--fs-text); font-size: 15px; font-weight: 500; outline: none;
   transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 .fs-field:focus { border-color: var(--fs-border-focus); box-shadow: var(--fs-shadow-focus); }
 .fs-field[aria-invalid="true"] { border-color: var(--fs-danger); }
-.fs-field-label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 800; color: var(--fs-text); }
-.fs-field-hint { margin-top: 6px; font-size: 12px; line-height: 1.7; font-weight: 600; color: var(--fs-text-muted); }
-.fs-field-error { margin-top: 6px; font-size: 12.5px; line-height: 1.7; font-weight: 800; color: var(--fs-danger); }
+.fs-field-label { display: block; margin-bottom: 7px; font-size: 13.5px; font-weight: 600; color: var(--fs-text); }
+.fs-field-hint { margin-top: 6px; font-size: 12.5px; line-height: 1.6; font-weight: 400; color: var(--fs-text-muted); }
+.fs-field-error { margin-top: 6px; font-size: 12.5px; line-height: 1.6; font-weight: 600; color: var(--fs-danger); }
 .fs-segmented {
-  display: grid; gap: 6px; padding: 6px; border-radius: 18px;
-  background: var(--fs-surface-alt); border: 1px solid var(--fs-border);
+  display: grid; gap: 4px; padding: 4px; border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22); border: 1px solid var(--fs-border);
 }
+html[data-theme="light"] .fs-segmented { background: rgba(20, 26, 28, 0.06); }
 .fs-segmented-btn {
-  min-height: 48px; border-radius: 13px; padding: 10px 8px;
-  font-size: 14.5px; font-weight: 800; color: var(--fs-text-muted);
+  min-height: 44px; border-radius: 10px; padding: 9px 8px;
+  font-size: 14.5px; font-weight: 600; color: var(--fs-text-muted);
   transition: transform 160ms ease, background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
 }
 .fs-segmented-btn[aria-pressed="true"], .fs-segmented-btn[aria-selected="true"] {
-  background: var(--fs-surface); color: var(--fs-brand-text); box-shadow: var(--fs-shadow-card);
+  background: var(--fs-surface); color: var(--fs-text); box-shadow: var(--fs-shadow-card);
 }
 .fs-choice-chip {
-  min-height: 46px; border-radius: 14px; padding: 10px 14px;
-  border: 1.5px solid var(--fs-border); background: var(--fs-input-bg);
-  color: var(--fs-text-muted); font-size: 14px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 50px; border-radius: 12px; padding: 9px 11px;
+  border: 1px solid var(--fs-border); background: var(--fs-surface);
+  color: var(--fs-text); font-size: 13.5px; font-weight: 500; line-height: 1.4;
   transition: transform 160ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease;
 }
+.fs-choice-chip svg { color: var(--fs-text-subtle); flex-shrink: 0; }
 .fs-choice-chip[aria-pressed="true"] {
-  border-color: var(--fs-brand); background: var(--fs-orange-soft); color: var(--fs-brand-text);
+  border-color: var(--fs-brand); background: var(--fs-orange-soft); color: var(--fs-brand-text); font-weight: 600;
 }
+.fs-choice-chip[aria-pressed="true"] svg { color: var(--fs-brand-text); }
 .fs-route-line { display: flex; align-items: center; gap: 10px; }
-.fs-route-dot { width: 10px; height: 10px; border-radius: 9999px; flex-shrink: 0; background: var(--fs-brand); box-shadow: 0 0 0 4px var(--fs-orange-soft); }
-.fs-route-dot-end { background: var(--fs-teal); box-shadow: 0 0 0 4px var(--fs-teal-soft); }
+.fs-route-dot { width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; background: var(--fs-brand); box-shadow: 0 0 0 3px var(--fs-orange-soft); }
+.fs-route-dot-end { background: var(--fs-teal); box-shadow: 0 0 0 3px var(--fs-teal-soft); }
 .fs-route-track { flex: 1; height: 2px; border-radius: 2px; background-image: linear-gradient(to left, var(--fs-border) 55%, transparent 45%); background-size: 9px 2px; background-repeat: repeat-x; }
 .fs-sheet-handle { width: 44px; height: 5px; border-radius: 9999px; background: var(--fs-border); margin-inline: auto; }
 .fs-skeleton { border-radius: 14px; background: var(--fs-surface-alt); position: relative; overflow: hidden; }
 .fs-action-card {
-  display: flex; align-items: center; gap: 14px; width: 100%; text-align: start;
-  border-radius: 22px; padding: 18px; border: 1px solid var(--fs-border);
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: start;
+  border-radius: 16px; padding: 16px; border: 1px solid var(--fs-border);
   background: var(--fs-surface); box-shadow: var(--fs-shadow-card); color: var(--fs-text);
   transition: transform 160ms ease, border-color 180ms ease, box-shadow 200ms ease;
 }
-.fs-action-card-primary { background: var(--fs-brand-grad); border-color: transparent; color: var(--fs-ink); box-shadow: var(--fs-shadow-btn); }
-.fs-action-card-primary .fs-action-sub { color: rgba(23, 23, 23, 0.72); }
-.fs-action-sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.65; font-weight: 700; color: var(--fs-text-muted); }
+/* Quality #2: primary action is a refined card, not an orange slab —
+   the orange lives in its icon tile + a hairline brand border. */
+.fs-action-card-primary { border-color: rgba(255, 150, 5, 0.45); }
+.fs-action-sub { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.55; font-weight: 400; color: var(--fs-text-muted); }
 .fs-hero-glow { position: relative; }
 .fs-hero-glow::before {
-  content: ""; position: absolute; inset: -40px -20px auto; height: 320px; pointer-events: none;
-  background: radial-gradient(55% 55% at 50% 38%, var(--fs-orange-soft) 0%, transparent 72%);
+  content: ""; position: absolute; inset: -30px -16px auto; height: 240px; pointer-events: none;
+  background: radial-gradient(55% 55% at 50% 38%, rgba(255, 150, 5, 0.07) 0%, transparent 72%);
 }
 .fs-hero-glow > * { position: relative; }
 /* Sonar: driver trips read as a CAR at a glance (Taha 2026-12-15) —
@@ -1159,14 +1182,14 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
 }
 [dir="ltr"] .fs-radar-car-badge { transform: translateX(-50%); }
 .fs-fare-preview {
-  border-radius: 18px; padding: 14px 16px;
+  border-radius: 12px; padding: 14px 16px;
   background: var(--fs-teal-soft); border: 1px solid rgba(52, 211, 153, 0.35);
 }
 .fs-stepper-btn {
   display: flex; align-items: center; justify-content: center;
-  width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+  width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
   background: var(--fs-surface); border: 1px solid var(--fs-border);
-  color: var(--fs-text); font-size: 20px; font-weight: 800;
+  color: var(--fs-text); font-size: 18px; font-weight: 600;
   transition: transform 140ms ease, opacity 160ms ease;
 }
 .fs-stepper-btn:disabled { opacity: 0.35; }
@@ -1181,4 +1204,20 @@ html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
   .fs-stagger > *:nth-child(2) { animation-delay: 70ms; }
   .fs-stagger > *:nth-child(3) { animation-delay: 140ms; }
   .fs-stagger > *:nth-child(4) { animation-delay: 210ms; }
+}
+
+/* ——— Quality pass #2 weight ceiling (2026-12-15) ———
+   The app was built with font-black/font-extrabold on nearly every
+   label; unlayered rules beat Tailwind's utilities layer, so the whole
+   surface recalibrates without touching every file: headings cap at
+   700, labels at 600. Playpen family unchanged (owner's choice). */
+.font-black, .font-extrabold { font-weight: 700; }
+.font-bold, .font-semibold { font-weight: 600; }
+/* Latin handles/emails inside Arabic copy must never bidi-flip. */
+bdi[dir="ltr"] { unicode-bidi: isolate; }
+/* Sticky CTA bar: content fades under it instead of colliding. */
+.fs-sticky-cta {
+  background: linear-gradient(to top, var(--fs-bg) 72%, transparent);
+  padding-top: 18px;
+  padding-bottom: 10px;
 }

@@ -142,17 +142,17 @@ export default function RootLayout({
         <ScrollProgress />
         <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] md:max-w-4xl lg:max-w-7xl">
           <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)]">
-            <div className="flex h-[72px] items-center justify-between px-4 md:px-6">
+            <div className="flex h-14 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
                 className="fs-mainbtn tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <Logo className="h-[66px] w-[66px] shrink-0" />
+                <Logo className="h-12 w-12 shrink-0" />
               </Link>
               <HeaderNav />
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
+                <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-text-muted)] md:hidden">
                   طلبة هليوبوليس
                 </span>
                 <ThemeToggleButton />
