@@ -8,7 +8,6 @@ import {
   Check,
   ChevronRight,
   Cog,
-  GraduationCap,
   HeartPulse,
   House,
   IdCard,
@@ -74,7 +73,7 @@ const FACULTY_ICONS: Record<(typeof FACULTIES)[number], LucideIcon> = {
 };
 
 const inputClass =
-  "tap w-full rounded-[18px] border-2 border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-5 py-4 text-base font-bold text-[var(--fs-text)] placeholder:font-semibold placeholder:text-[var(--fs-text-subtle)] outline-none transition focus:border-[var(--fs-brand)] focus:shadow-[var(--fs-shadow-focus)]";
+  "tap h-[52px] w-full rounded-[14px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-4 text-[15px] font-medium text-[var(--fs-text)] placeholder:font-normal placeholder:text-[var(--fs-text-subtle)] outline-none transition focus:border-[var(--fs-brand)] focus:shadow-[var(--fs-shadow-focus)]";
 
 type AuthSessionUser = {
   id?: string;
@@ -792,7 +791,7 @@ export default function OnboardingPage() {
   const firstName = fullName.trim().split(/\s+/)[0] ?? "";
 
   const journey = (phase: "form" | "instant" | "pending", progress: number) => (
-    <div className="relative h-[292px] shrink-0 overflow-hidden">
+    <div className="relative h-[248px] shrink-0 overflow-hidden">
       <OnboardingJourney
         progress={progress}
         scrub={phase === "form" ? scrub : null}
@@ -809,36 +808,37 @@ export default function OnboardingPage() {
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col">
         {journey(instant ? "instant" : "pending", instant ? 1 : 0.88)}
-        <section className="relative z-10 -mt-5 flex-1 fs-ob-sheet rounded-t-[28px] border-t border-[var(--fs-border)] px-5 pb-8 pt-4">
-          <span className="mx-auto mb-5 block h-1 w-9 rounded-full bg-[var(--fs-border)]" aria-hidden="true" />
+        <section className="relative z-10 -mt-4 flex-1 fs-ob-sheet rounded-t-[24px] border-t border-[var(--fs-border)] px-5 pb-6 pt-3">
           <div className="relative mx-auto w-fit">
             <div
-              className={`flex h-20 w-20 items-center justify-center rounded-full ${
+              className={`flex h-14 w-14 items-center justify-center rounded-full ${
                 instant
                   ? "bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]"
                   : "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
               }`}
             >
               {instant ? (
-                <House className="h-10 w-10" strokeWidth={2.2} aria-hidden="true" />
+                <House className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
               ) : (
-                <IdCard className="h-10 w-10" strokeWidth={2.2} aria-hidden="true" />
+                <IdCard className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
               )}
             </div>
+          </div>
+          <p className="mt-3 text-center">
             <span
-              className={`fs-ob-stamp absolute -left-9 top-1 rounded-lg border-2 px-2 py-0.5 text-xs font-black ${
+              className={`inline-block rounded-full px-3 py-1 text-[12px] font-semibold ${
                 instant
-                  ? "border-[var(--fs-teal)] text-[var(--fs-accent-text)]"
-                  : "border-[var(--fs-warning)] text-[var(--fs-warning)]"
+                  ? "bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]"
+                  : "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
               }`}
             >
               {instant ? "جاهز للانطلاق" : "قيد المراجعة"}
             </span>
-          </div>
-          <h1 className="mt-5 text-center text-[28px] font-black leading-tight text-[var(--fs-text)]">
+          </p>
+          <h1 className="mt-3 text-center text-[25px] font-bold leading-[1.35] text-[var(--fs-text)]">
             {instant ? `وصلنا يا ${firstName}!` : `تمام يا ${firstName}`}
           </h1>
-          <p className="mx-auto mt-3 max-w-[330px] text-center text-sm font-semibold leading-7 text-[var(--fs-text-muted)]">
+          <p className="mx-auto mt-2 max-w-[330px] text-center text-[14px] font-normal leading-[1.7] text-[var(--fs-text-muted)]">
             {previewMode
               ? "دي كانت محاكاة في وضع المعاينة، فمفيش بيانات اتحفظت على السيرفر. تقدر تكمّل وتجرب باقي التطبيق."
               : doneInstant
@@ -846,35 +846,35 @@ export default function OnboardingPage() {
                 : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل، أول ما الإدارة تراجع البطاقة وتوافق هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
           </p>
           {/* Personal commuter pass: the screenshot-worthy artifact. */}
-          <div className="fs-ob-rise fs-ob-pass mx-auto mt-7 max-w-[340px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] text-start">
-            <div className="fs-ob-pass-head flex items-center gap-3 px-4 py-3 text-[var(--fs-ink)]">
+          <div className="fs-ob-rise fs-ob-pass mx-auto mt-5 max-w-[340px] overflow-hidden rounded-[18px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] text-start">
+            <div className="fs-ob-pass-head flex items-center gap-3 px-4 py-3 text-[var(--fs-text)]">
               <CarFront className="h-7 w-7" strokeWidth={2.3} aria-hidden="true" />
               <div>
-                <p className="text-sm font-black leading-5">تصريح مشوار هليوبوليس</p>
-                <p className="text-xs font-bold opacity-80">الجامعة ← البيت</p>
+                <p className="text-[14px] font-semibold leading-5">تصريح مشوار هليوبوليس</p>
+                <p className="text-[12px] font-normal text-[var(--fs-text-muted)]">الجامعة ← البيت</p>
               </div>
-              <span className="ms-auto rounded-full bg-[var(--fs-ink)] px-2.5 py-1 text-[11px] font-black text-[var(--fs-brand)]">
+              <span className="ms-auto rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--fs-brand-text)]">
                 {faculty || "طالب"}
               </span>
             </div>
-            <div className="space-y-1.5 px-4 py-3.5 text-sm font-bold text-[var(--fs-text)]">
+            <div className="space-y-1 px-4 py-3 text-[13.5px] font-normal text-[var(--fs-text)]">
               <p className="flex justify-between">
                 <span className="text-[var(--fs-text-muted)]">الاسم</span>
-                <span className="font-black">{fullName.trim()}</span>
+                <span className="font-semibold">{fullName.trim()}</span>
               </p>
               <p className="flex justify-between">
                 <span className="text-[var(--fs-text-muted)]">الكلية</span>
-                <span className="font-black">{faculty}</span>
+                <span className="font-semibold">{faculty}</span>
               </p>
               <p className="flex justify-between">
                 <span className="text-[var(--fs-text-muted)]">الحالة</span>
-                <span className="font-black">
+                <span className="font-semibold">
                   {instant ? "جاهز للانطلاق" : "قيد المراجعة"}
                 </span>
               </p>
             </div>
             <div
-              className="flex h-9 items-stretch justify-center gap-[3px] border-t border-dashed border-[var(--fs-border)] px-6 py-2"
+              className="flex h-8 items-stretch justify-center gap-[3px] border-t border-dashed border-[var(--fs-border)] px-6 py-2"
               aria-hidden="true"
             >
               {Array.from({ length: 34 }, (_, i) => {
@@ -885,7 +885,7 @@ export default function OnboardingPage() {
                   <span
                     key={i}
                     className="rounded-sm bg-[var(--fs-text)]"
-                    style={{ width: `${2 + (hash % 4)}px`, opacity: 0.85 }}
+                    style={{ width: `${2 + (hash % 4)}px`, opacity: 0.5 }}
                   />
                 );
               })}
@@ -906,17 +906,17 @@ export default function OnboardingPage() {
                 // User dismissed the share sheet; nothing to report.
               }
             }}
-            className="tap mx-auto mt-4 flex items-center justify-center gap-2 px-4 py-2 text-sm font-black text-[var(--fs-brand-text)]"
+            className="tap mx-auto mt-3 flex items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
           >
             <Share2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             {passShared ? "اتنسخ، ابعته لزمايلك" : "شير التصريح مع زمايلك"}
           </button>
           <Link
             href="/home"
-            className="tap mt-7 flex w-full items-center justify-center gap-2 fs-ob-cta rounded-[18px] px-5 py-4 text-base font-black text-[var(--fs-ink)]"
+            className="tap mt-4 flex h-[52px] w-full items-center justify-center gap-2 fs-ob-cta rounded-[14px] px-5 text-[16px] font-semibold text-[var(--fs-ink)]"
           >
             {doneInstant ? "يلا بينا على المشاوير" : "فهمت، هستنى التفعيل"}
-            <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+            <ArrowLeft className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
           </Link>
         </section>
       </main>
@@ -931,9 +931,9 @@ export default function OnboardingPage() {
       >
         <div
           role="alert"
-          className="rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] p-6 shadow-[var(--fs-shadow-card)]"
+          className="rounded-[18px] border border-[var(--fs-border)] bg-[var(--fs-surface)] p-6 shadow-[var(--fs-shadow-card)]"
         >
-          <p className="text-sm font-semibold leading-7 text-[var(--fs-text)]">
+          <p className="text-[14px] font-normal leading-[1.7] text-[var(--fs-text)]">
             {authCheckError}
           </p>
           <button
@@ -941,7 +941,7 @@ export default function OnboardingPage() {
             onClick={() => {
               void checkAuth();
             }}
-            className="tap mt-5 flex w-full items-center justify-center fs-ob-cta rounded-[18px] px-5 py-3.5 font-black text-[var(--fs-ink)]"
+            className="tap mt-5 flex h-[50px] w-full items-center justify-center fs-ob-cta rounded-[14px] px-5 text-[15px] font-semibold text-[var(--fs-ink)]"
           >
             جرّب التحقق تاني
           </button>
@@ -957,14 +957,14 @@ export default function OnboardingPage() {
         aria-label="بنتحقق من حسابك"
       >
         {journey("form", 0.1)}
-        <div className="relative z-10 -mt-5 flex-1 fs-ob-sheet rounded-t-[28px] border-t border-[var(--fs-border)] px-5 pt-7">
+        <div className="relative z-10 -mt-4 flex-1 fs-ob-sheet rounded-t-[24px] border-t border-[var(--fs-border)] px-5 pt-7">
           <div className="animate-pulse space-y-4" aria-hidden="true">
             <div className="h-8 w-2/3 rounded-xl bg-[var(--fs-surface-alt)]" />
             <div className="h-4 w-1/2 rounded bg-[var(--fs-surface-alt)]" />
             <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />
             <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />
           </div>
-          <p className="mt-6 text-center text-sm font-bold text-[var(--fs-text-muted)]">
+          <p className="mt-6 text-center text-[13.5px] font-medium text-[var(--fs-text-muted)]">
             ثواني، بنتأكد من حسابك…
           </p>
         </div>
@@ -995,36 +995,26 @@ export default function OnboardingPage() {
               type="button"
               onClick={goBack}
               aria-label="ارجع للخطوة اللي قبلها"
-              className="tap flex h-11 w-11 items-center justify-center fs-ob-pill rounded-full border border-[var(--fs-border)] text-[var(--fs-text)]"
+              className="tap flex h-10 w-10 items-center justify-center fs-ob-pill rounded-full border border-[var(--fs-border)] text-[var(--fs-text)]"
             >
               <ChevronRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
             </button>
           ) : (
-            <span className="flex items-center gap-1.5 fs-ob-pill rounded-full border border-[var(--fs-border)] px-3 py-1.5 text-xs font-black text-[var(--fs-text)]">
-              <GraduationCap
-                className="h-4 w-4 text-[var(--fs-brand-text)]"
-                strokeWidth={2.4}
-                aria-hidden="true"
-              />
-              طلبة هليوبوليس
-            </span>
+            <span aria-hidden="true" />
           )}
-          <span className="fs-ob-pill rounded-full border border-[var(--fs-border)] px-3 py-1.5 text-xs font-black text-[var(--fs-text-muted)]">
-            خطوة {arNum(step + 1)} من {arNum(totalSteps)}
-          </span>
+<span aria-hidden="true" />
         </div>
       </div>
 
-      <section className="relative z-10 -mt-6 flex flex-1 flex-col rounded-t-[28px] border-t border-[var(--fs-border)] fs-ob-sheet px-5 pb-8 pt-3">
-        <span className="mx-auto mb-4 block h-1 w-9 rounded-full bg-[var(--fs-border)]" aria-hidden="true" />
+      <section className="relative z-10 -mt-4 flex flex-1 flex-col rounded-t-[24px] border-t border-[var(--fs-border)] fs-ob-sheet px-5 pb-6 pt-4">
         {/* segmented progress */}
-        <div className="mb-6 flex gap-1.5" aria-hidden="true">
+        <div className="mb-5 flex items-center gap-1.5" aria-hidden="true">
           {Array.from({ length: totalSteps }, (_, i) => (
             <span
               key={i}
-              className={`h-1.5 flex-1 overflow-hidden rounded-full ${
+              className={`h-[3px] flex-1 overflow-hidden rounded-full ${
                 i < step
-                  ? "bg-[var(--fs-teal)]"
+                  ? "bg-[var(--fs-brand)] opacity-40"
                   : i === step
                     ? "bg-[var(--fs-brand)]"
                     : "bg-[var(--fs-surface-alt)]"
@@ -1038,7 +1028,7 @@ export default function OnboardingPage() {
         </div>
 
         {previewMode ? (
-          <div className="mb-5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-orange-soft)] p-4 text-sm font-semibold leading-7 text-[var(--fs-text)]">
+          <div className="mb-4 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3.5 py-2.5 text-[12.5px] font-normal leading-5 text-[var(--fs-text-muted)]">
             <strong>وضع المعاينة:</strong> الباك إند مش متوصل، فهنكمّل الفورم
             ونحاكي نجاح الحفظ من غير ما نبعت أي بيانات.
           </div>
@@ -1052,16 +1042,16 @@ export default function OnboardingPage() {
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="text-[27px] font-black leading-[1.3] text-[var(--fs-text)] outline-none"
+              className="fs-ob-heading text-[24px] font-bold leading-[1.35] text-[var(--fs-text)]"
             >
               {stepHeadlines[step]}
             </h1>
-            <p className="mt-2 text-sm font-semibold leading-7 text-[var(--fs-text-muted)]">
+            <p className="mt-1.5 text-[14.5px] font-normal leading-[1.65] text-[var(--fs-text-muted)]">
               {stepSubs[step]}
             </p>
 
             {step === 0 && googleInstant ? (
-              <p className="fs-ob-rise mt-4 flex items-start gap-2 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-text)]">
+              <p className="fs-ob-rise mt-4 flex items-start gap-2 rounded-[14px] bg-[var(--fs-teal-soft)] p-3.5 text-[13.5px] font-medium leading-6 text-[var(--fs-text)]">
                 <ShieldCheck
                   className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-accent-text)]"
                   strokeWidth={2.4}
@@ -1072,7 +1062,7 @@ export default function OnboardingPage() {
               </p>
             ) : null}
 
-            <div className="mt-6">
+            <div className="mt-5">
               {step === 0 ? (
                 <div>
                   <label htmlFor="fullName" className="sr-only">
@@ -1093,7 +1083,7 @@ export default function OnboardingPage() {
                     placeholder="زي: مريم أحمد محمد"
                     className={inputClass}
                   />
-                  <p className="mt-3 min-h-5 text-sm font-bold text-[var(--fs-accent-text)]">
+                  <p className="mt-2.5 min-h-5 text-[13.5px] font-medium text-[var(--fs-accent-text)]">
                     {firstName.length >= 2
                       ? `أهلاً يا ${firstName}، عربيتك جاهزة قدام الجامعة`
                       : ""}
@@ -1121,24 +1111,24 @@ export default function OnboardingPage() {
                           if (error) setError(null);
                         }}
                         style={{ animationDelay: `${i * 55}ms` }}
-                        className={`fs-ob-rise fs-ob-tile tap relative flex items-center gap-3 rounded-[20px] border-2 px-4 py-4 text-start ${
+                        className={`fs-ob-rise fs-ob-tile tap relative flex h-[56px] items-center gap-3 rounded-[14px] border px-3.5 text-start ${
                           item === "زراعة" ? "col-span-2" : ""
                         } ${
                           selected
-                            ? "fs-ob-tile-pop border-[var(--fs-brand)]"
+                            ? "fs-ob-tile-pop border-[var(--fs-brand)] bg-[var(--fs-orange-soft)]"
                             : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                         }`}
                       >
                         <span
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                             selected
-                              ? "bg-[var(--fs-brand)] text-[var(--fs-ink)]"
+                              ? "bg-[var(--fs-surface)] text-[var(--fs-brand-text)]"
                               : "bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]"
                           }`}
                         >
-                          <Icon className="h-6 w-6" strokeWidth={2.3} aria-hidden="true" />
+                          <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                         </span>
-                        <span className="text-base font-black text-[var(--fs-text)]">
+                        <span className="text-[15px] font-semibold text-[var(--fs-text)]">
                           {item}
                         </span>
                         {selected ? (
@@ -1171,33 +1161,33 @@ export default function OnboardingPage() {
                             setGender(option.value);
                             if (error) setError(null);
                           }}
-                          className={`fs-ob-tile tap relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-[22px] border-2 px-3 py-4 ${
+                          className={`fs-ob-tile tap relative flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[16px] border px-3 py-3.5 ${
                             selected
-                              ? "fs-ob-tile-pop border-[var(--fs-brand)]"
+                              ? "fs-ob-tile-pop border-[var(--fs-brand)] bg-[var(--fs-orange-soft)]"
                               : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                           }`}
                         >
                           <span
-                            className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                            className={`flex h-11 w-11 items-center justify-center rounded-full ${
                               selected
-                                ? "bg-[var(--fs-brand)] text-[var(--fs-ink)]"
+                                ? "bg-[var(--fs-surface)] text-[var(--fs-brand-text)]"
                                 : "bg-[var(--fs-surface-alt)] text-[var(--fs-text-muted)]"
                             }`}
                             aria-hidden="true"
                           >
                             {option.value === "female" ? (
-                              <Venus className="h-7 w-7" strokeWidth={2.4} />
+                              <Venus className="h-6 w-6" strokeWidth={2.1} />
                             ) : (
-                              <Mars className="h-7 w-7" strokeWidth={2.4} />
+                              <Mars className="h-6 w-6" strokeWidth={2.1} />
                             )}
                           </span>
-                          <span className="text-base font-black text-[var(--fs-text)]">
+                          <span className="text-[15px] font-semibold text-[var(--fs-text)]">
                             {option.value === "female" ? "بنت" : "ولد"}
                           </span>
-                          <span className="text-xs font-bold text-[var(--fs-text-muted)]">
+                          <span className="text-center text-[12px] font-normal leading-5 text-[var(--fs-text-muted)]">
                             {option.value === "female"
-                              ? "تقدري تختاري مشاوير بنات بس"
-                              : "متاح ليك كل المشاوير"}
+                              ? "مشاوير بنات بس"
+                              : "كل المشاوير متاحة"}
                           </span>
                           {selected ? (
                             <span className="absolute left-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)]">
@@ -1209,7 +1199,7 @@ export default function OnboardingPage() {
                     })}
                   </div>
                   {gender === "female" ? (
-                    <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-text)]">
+                    <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-[14px] bg-[var(--fs-teal-soft)] p-3.5 text-[13.5px] font-medium leading-6 text-[var(--fs-text)]">
                       <ShieldCheck
                         className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]"
                         strokeWidth={2.4}
@@ -1218,7 +1208,7 @@ export default function OnboardingPage() {
                       أمانك أولوية، فلتر البنات بس بضغطة واحدة قبل كل مشوار
                     </p>
                   ) : gender === "male" ? (
-                    <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-2xl bg-[var(--fs-orange-soft)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-text)]">
+                    <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-[14px] bg-[var(--fs-orange-soft)] p-3.5 text-[13.5px] font-medium leading-6 text-[var(--fs-text)]">
                       <CarFront
                         className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]"
                         strokeWidth={2.4}
@@ -1237,10 +1227,10 @@ export default function OnboardingPage() {
                   </label>
                   <label
                     htmlFor="student-id"
-                    className={`tap relative block cursor-pointer overflow-hidden rounded-[22px] border-2 border-dashed transition ${
+                    className={`tap relative block cursor-pointer overflow-hidden rounded-[16px] border border-dashed transition ${
                       idFile
                         ? "border-[var(--fs-teal)]"
-                        : "border-[var(--fs-brand)] bg-[var(--fs-orange-soft)]"
+                        : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                     }`}
                   >
                     {idPreview ? (
@@ -1256,20 +1246,20 @@ export default function OnboardingPage() {
                           className="fs-ob-scan pointer-events-none absolute inset-x-3 h-1 rounded-full bg-[var(--fs-teal)] shadow-[0_0_18px_var(--fs-teal)]"
                           aria-hidden="true"
                         />
-                        <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-black text-[var(--fs-accent-text)] shadow-[var(--fs-shadow-card)]">
+                        <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-[var(--fs-surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--fs-accent-text)] shadow-[var(--fs-shadow-card)]">
                           <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
                           الكارنيه جاهز، دوس عشان تغيّر الصورة
                         </span>
                       </span>
                     ) : (
-                      <span className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)]">
-                          <Camera className="h-7 w-7" strokeWidth={2.3} aria-hidden="true" />
+                      <span className="flex flex-col items-center gap-1.5 px-4 py-5 text-center">
+                        <span className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
+                          <Camera className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
                         </span>
-                        <span className="text-base font-black text-[var(--fs-text)]">
+                        <span className="text-[15px] font-semibold text-[var(--fs-text)]">
                           صوّر أو اختار صورة الكارنيه
                         </span>
-                        <span className="text-xs font-bold text-[var(--fs-text-muted)]">
+                        <span className="text-center text-[12px] font-normal leading-5 text-[var(--fs-text-muted)]">
                           اتأكد إن الاسم والكلية واضحين في الصورة
                         </span>
                       </span>
@@ -1293,7 +1283,7 @@ export default function OnboardingPage() {
                       setIdFile(file);
                     }}
                   />
-                  <p className="mt-3 text-xs font-semibold leading-5 text-[var(--fs-text-muted)]">
+                  <p className="mt-2.5 text-[12.5px] font-normal leading-5 text-[var(--fs-text-muted)]">
                     هنستخدمها بس عشان نتأكد إنك طالب في الجامعة. ولو سجلت
                     بـGoogle بإيميل الجامعة مش هتحتاجها أصلًا.
                   </p>
@@ -1302,16 +1292,16 @@ export default function OnboardingPage() {
             </div>
           </div>
 
-          {/* Live trip ticket: compact strip while answering, full
-              receipt on the final step. Tap any piece to edit it. */}
-          {step < lastStep ? (
-            <div className="fs-ob-ticket mt-7 flex flex-wrap items-center gap-1.5 rounded-[18px] border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-4 py-2.5">
+          {/* Live trip ticket: compact strip on step 1, summary
+              chips on the final step. Tap any piece to edit it. */}
+          {step === 0 ? (
+            <div className="mt-5 flex flex-wrap items-center gap-1.5 rounded-[14px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-3.5 py-2.5">
               <Ticket
                 className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]"
                 strokeWidth={2.4}
                 aria-hidden="true"
               />
-              <span className="text-xs font-black text-[var(--fs-text-muted)]">
+              <span className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">
                 الجامعة ← البيت
               </span>
               {[
@@ -1336,26 +1326,26 @@ export default function OnboardingPage() {
                       setDirection(chip.target < step ? "back" : "fwd");
                       setStep(chip.target);
                     }}
-                    className="fs-ob-rise rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-xs font-black text-[var(--fs-text)]"
+                    className="fs-ob-rise rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--fs-text)]"
                   >
                     {chip.value}
                   </button>
                 ))}
             </div>
-          ) : (
-          <div className="fs-ob-rise fs-ob-ticket mt-7 rounded-[22px] border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] p-4">
-            <p className="mb-3 flex items-center gap-2 text-sm font-black text-[var(--fs-text)]">
+          ) : step === lastStep ? (
+          <div className="fs-ob-rise mt-4 rounded-[14px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-3.5 py-3">
+            <p className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-[var(--fs-text)]">
               <Ticket
-                className="h-5 w-5 text-[var(--fs-brand-text)]"
-                strokeWidth={2.4}
+                className="h-4 w-4 text-[var(--fs-brand-text)]"
+                strokeWidth={2}
                 aria-hidden="true"
               />
               تذكرة مشوارك
-              <span className="ms-auto text-xs font-bold text-[var(--fs-text-muted)]">
+              <span className="ms-auto text-[11.5px] font-normal text-[var(--fs-text-muted)]">
                 الجامعة ← البيت
               </span>
             </p>
-            <div className="space-y-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {[
                 { label: "الاسم", value: fullName.trim(), target: 0 },
                 { label: "الكلية", value: faculty, target: 1 },
@@ -1386,25 +1376,26 @@ export default function OnboardingPage() {
                     setDirection(row.target < step ? "back" : "fwd");
                     setStep(row.target);
                   }}
-                  className="tap flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-start transition hover:bg-[var(--fs-surface-alt)]"
+                  className="tap flex items-center gap-1.5 rounded-full bg-[var(--fs-surface-alt)] py-1 pe-2.5 ps-1.5 text-[12.5px] transition hover:opacity-80"
+                  aria-label={`${row.label}: ${row.value || "لسه"} — دوس عشان تعدّل`}
                 >
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                    className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full ${
                       row.value
                         ? "bg-[var(--fs-teal)] text-white"
-                        : "border-2 border-dashed border-[var(--fs-border)]"
+                        : "border border-dashed border-[var(--fs-border)]"
                     }`}
                     aria-hidden="true"
                   >
                     {row.value ? (
-                      <Check className="h-3 w-3" strokeWidth={3.4} />
+                      <Check className="h-3 w-3" strokeWidth={3} />
                     ) : null}
                   </span>
-                  <span className="text-sm font-bold text-[var(--fs-text-muted)]">
+                  <span className="font-normal text-[var(--fs-text-muted)]">
                     {row.label}
                   </span>
                   <span
-                    className={`ms-auto text-sm font-black ${
+                    className={`font-semibold ${
                       row.value
                         ? "text-[var(--fs-text)]"
                         : "text-[var(--fs-text-subtle)]"
@@ -1416,12 +1407,29 @@ export default function OnboardingPage() {
               ))}
             </div>
           </div>
-          )}
+          ) : null}
+
+          {step === 0 ? (
+            <ul className="mt-5 flex items-center justify-between gap-2 whitespace-nowrap text-[12px] font-normal text-[var(--fs-text-muted)]" aria-label="ضمانات الأمان">
+              <li className="flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2} aria-hidden="true" />
+                طلبة الجامعة
+              </li>
+              <li className="flex items-center gap-1.5">
+                <IdCard className="h-4 w-4 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2} aria-hidden="true" />
+                رقمك خاص
+              </li>
+              <li className="flex items-center gap-1.5">
+                <House className="h-4 w-4 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2} aria-hidden="true" />
+                الجامعة ← البيت
+              </li>
+            </ul>
+          ) : null}
 
           {campusError ? (
             <div
               role="alert"
-              className="mt-5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4 text-sm font-semibold leading-6 text-[var(--fs-text)]"
+              className="mt-5 rounded-[14px] border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4 text-[13.5px] font-normal leading-6 text-[var(--fs-text)]"
             >
               {campusError}
               <button
@@ -1430,7 +1438,7 @@ export default function OnboardingPage() {
                 onClick={() => {
                   void loadCampus();
                 }}
-                className="tap mt-3 block rounded-xl bg-[var(--fs-brand)] px-4 py-2 font-black text-[var(--fs-ink)] disabled:opacity-60"
+                className="tap mt-3 block rounded-xl bg-[var(--fs-brand)] px-4 py-2 text-[14px] font-semibold text-[var(--fs-ink)] disabled:opacity-60"
               >
                 جرّب تاني
               </button>
@@ -1440,7 +1448,7 @@ export default function OnboardingPage() {
           {error ? (
             <p
               role="alert"
-              className="fs-ob-rise mt-5 rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-surface-alt)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]"
+              className="fs-ob-rise mt-5 rounded-[14px] border border-[var(--fs-danger)] bg-[var(--fs-surface-alt)] p-4 text-[13.5px] font-medium leading-6 text-[var(--fs-danger)]"
             >
               {error}
             </p>
@@ -1448,23 +1456,23 @@ export default function OnboardingPage() {
           {duplicateProfile ? (
             <Link
               href="/home"
-              className="tap mt-3 flex items-center justify-center text-sm font-black text-[var(--fs-brand-text)]"
+              className="tap mt-3 flex items-center justify-center text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
             >
               كمّل للرئيسية
             </Link>
           ) : null}
 
-          <div className="mt-auto pt-7">
+          <div className={step < lastStep ? "fs-ob-cta-zone sticky bottom-0 mt-auto pt-5" : "mt-auto pt-6"}>
             {step < lastStep ? (
               <button
                 type="button"
                 onClick={goNext}
-                className={`tap flex w-full items-center justify-center gap-2 fs-ob-cta rounded-[18px] px-5 py-4 text-base font-black text-[var(--fs-ink)] transition ${
+                className={`tap flex h-[52px] w-full items-center justify-center gap-2 fs-ob-cta rounded-[14px] px-5 text-[16px] font-semibold text-[var(--fs-ink)] transition ${
                   validateStep(step) ? "opacity-55" : "opacity-100"
                 }`}
               >
                 كمّل
-                <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+                <ArrowLeft className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
               </button>
             ) : (
               <div>
@@ -1490,14 +1498,14 @@ export default function OnboardingPage() {
                   onPointerMove={onSlidePointerMove}
                   onPointerUp={onSlidePointerUp}
                   onPointerCancel={onSlidePointerUp}
-                  className="fs-ob-slide relative h-16 touch-none select-none overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
+                  className="fs-ob-slide relative h-14 touch-none select-none overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                 >
                   <span
                     className="absolute inset-y-0 right-0 bg-[var(--fs-orange-soft)]"
                     style={{ width: `${slidePct * 100}%` }}
                     aria-hidden="true"
                   />
-                  <span className="absolute inset-0 flex items-center justify-center px-16 text-center text-sm font-black text-[var(--fs-text-muted)]">
+                  <span className="absolute inset-0 flex items-center justify-center px-16 text-center text-[14px] font-semibold text-[var(--fs-text-muted)]">
                     {saving
                       ? "ثواني، بنحفظ بياناتك…"
                       : googleInstant
@@ -1515,11 +1523,11 @@ export default function OnboardingPage() {
                     )}
                   </span>
                   <span
-                    className={`absolute top-1/2 flex h-[52px] w-[52px] -translate-y-1/2 items-center justify-center rounded-full fs-ob-slide-thumb text-[var(--fs-ink)] ${
+                    className={`absolute top-1/2 flex h-[46px] w-[46px] -translate-y-1/2 items-center justify-center rounded-full fs-ob-slide-thumb text-[var(--fs-ink)] ${
                       slidePct === 0 && !saving ? "fs-ob-nudge" : ""
                     }`}
                     style={{
-                      right: `calc(4px + ${slidePct} * (100% - 60px))`,
+                      right: `calc(4px + ${slidePct} * (100% - 54px))`,
                     }}
                     aria-hidden="true"
                   >
@@ -1535,7 +1543,7 @@ export default function OnboardingPage() {
                 <button
                   type="submit"
                   disabled={saving || campusLoading || campus === null}
-                  className="tap mx-auto mt-2 flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-black text-[var(--fs-brand-text)] underline-offset-4 hover:underline disabled:opacity-60"
+                  className="tap mx-auto mt-1.5 flex items-center justify-center gap-1.5 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)] underline-offset-4 hover:underline disabled:opacity-60"
                 >
                   {saving
                     ? "ثواني بنحفظ..."

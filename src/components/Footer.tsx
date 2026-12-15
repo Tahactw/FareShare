@@ -6,17 +6,17 @@ export default function Footer() {
       <p className="text-sm text-slate-500">
         فير شير — منصة مشاوير طلبة جامعة هليوبوليس.
       </p>
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
-        <Link href="/home" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
+      <div className="mx-auto mt-2 grid max-w-md grid-cols-4 items-center text-[13px]">
+        <Link href="/home" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap font-semibold text-slate-600 hover:text-[#FFB03A]">
           تصفح الرحلات
         </Link>
-        <Link href="/safety" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/safety" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap font-semibold text-slate-600 hover:text-[#FFB03A]">
           الأمان
         </Link>
-        <Link href="/terms" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/terms" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap font-semibold text-slate-600 hover:text-[#FFB03A]">
           شروط الاستخدام
         </Link>
-        <Link href="/privacy" className="inline-flex min-h-[44px] items-center font-semibold text-slate-600 hover:text-[#FFB03A]">
+        <Link href="/privacy" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap font-semibold text-slate-600 hover:text-[#FFB03A]">
           سياسة الخصوصية
         </Link>
       </div>

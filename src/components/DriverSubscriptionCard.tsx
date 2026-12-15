@@ -205,7 +205,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
 
   if (loadFailed) {
     return (
-      <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+      <section className="fs-premium-card flex flex-col gap-4 p-4">
         <h2 className="text-xl font-extrabold text-[#F2F6F7]">اشتراك السائق</h2>
         <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
           مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
@@ -253,16 +253,16 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       <div className="fs-price-hero">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-extrabold opacity-80">
+            <p className="text-xs font-semibold text-[#9BAEB3]">
               اشتراك السائق الشهري
             </p>
             <p className="mt-1 leading-none">
-              <span className="text-[40px] font-extrabold">
+              <span className="text-[32px] font-bold">
                 {DRIVER_SUBSCRIPTION.amountEgp}
               </span>{" "}
-              <span className="text-base font-extrabold">جنيه / شهر</span>
+              <span className="text-sm font-medium text-[#9BAEB3]">جنيه / شهر</span>
             </p>
-            <p className="mt-2 max-w-[270px] text-sm font-bold leading-6">
+            <p className="mt-2 max-w-[270px] text-sm leading-6 text-[#9BAEB3]">
               ده كل اللي بتدفعه. أجرة رحلاتك كلها ليك كاش من الركاب — ما
               فيش نسبة خالص.
             </p>
@@ -277,7 +277,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
 
       {active ? (
         <>
-          <div className="flex flex-col gap-2 rounded-2xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+          <div className="flex flex-col gap-2 rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
             {daysLeft !== null ? (
               <div aria-hidden="true" className="mb-1">
                 <div className="h-2 overflow-hidden rounded-full bg-[var(--fs-border)]">
@@ -360,7 +360,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           )}
         </>
       ) : sub?.status === "cancel_requested" ? (
-        <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+        <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
           الإلغاء اتسجّل
           {sub.cancel_requested_at
             ? ` يوم ${formatDate(sub.cancel_requested_at)}`
@@ -380,7 +380,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       ) : (
         <>
           {sub?.status === "cancelled" ? (
-            <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+            <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
               اشتراكك اتلغى
               {sub.refund_sent_at
                 ? ` وباقي الشهر (${formatMoney(Number(sub.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(sub.refund_sent_at)}`
@@ -395,12 +395,12 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </p>
           ) : null}
           {sub?.status === "proof_submitted" ? (
-            <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+            <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
               إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
               وقت — أول ما يتأكد هتقدر تنزّل رحلات.
             </p>
           ) : destination ? (
-            <div className="rounded-2xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+            <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
               <p className="font-extrabold">
                 ١ · حوّل {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستاباي على
                 الرقم ده
@@ -436,7 +436,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               </p>
             </div>
           ) : (
-            <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+            <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
               ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
             </p>
           )}

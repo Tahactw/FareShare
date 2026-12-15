@@ -508,11 +508,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     const suspended = profile?.student_status === "suspended";
     return (
       <main className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
-        <section className="fs-pop-in w-full rounded-[2rem] border border-[#2F3F44] bg-[#1A2326] p-7 text-center shadow-sm">
-          <div className="fs-icon-tile mx-auto !h-20 !w-20 !rounded-[26px]">
-            <ShieldCheck className="h-9 w-9" strokeWidth={2} aria-hidden="true" />
+        <section className="fs-pop-in fs-premium-card w-full p-6 text-center">
+          <div className="fs-icon-tile mx-auto !h-14 !w-14 !rounded-2xl">
+            <ShieldCheck className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
           </div>
-          <h1 className="mt-5 text-2xl font-black text-[#F2F6F7]">
+          <h1 className="mt-4 text-[22px] font-bold text-[#F2F6F7]">
             {noProfile
               ? "كمّل بياناتك الأول"
               : rejected
@@ -534,7 +534,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </p>
           <Link
             href={noProfile ? "/onboarding" : "/profile"}
-            className="tap mt-6 flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-3.5 font-extrabold text-[#171717]"
+            className="tap mt-5 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#FF9605] px-5 py-3.5 font-semibold text-[#171717]"
           >
             {noProfile
               ? "كمّل التسجيل"
@@ -551,12 +551,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[560px] space-y-5 px-4 pb-28 pt-6 md:pb-10">
+    <main className="mx-auto w-full max-w-[560px] space-y-4 px-4 pb-24 pt-5 md:pb-10">
       {browse ? (
         <section className="flex items-center justify-between">
           <Link
             href="/home"
-            className="tap inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
+            className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-[#9BAEB3]"
           >
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
             رجوع
@@ -568,37 +568,37 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 ? "/commute/new?mode=drive"
                 : "/commute/new"
             }
-            className="tap inline-flex items-center gap-1 rounded-full bg-[#FF9605] px-3.5 py-1.5 text-[13px] font-black text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
+            className="tap inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#FF9605] px-3.5 py-1.5 text-[13px] font-semibold text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
             إنشاء رحلة
           </Link>
         </section>
       ) : (
-        <section className="pt-4">
-          <p className="text-[14px] font-extrabold text-[#FFB03A]">
-            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"} 👋
+        <section className="pt-2">
+          <p className="text-[13px] font-semibold text-[#9BAEB3]">
+            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
           </p>
-          <h1 className="mt-1.5 text-[30px] font-black leading-[1.3] text-[#F2F6F7]">
+          <h1 className="mt-1 text-[26px] font-bold leading-[1.35] text-[#F2F6F7]">
             خلصت يومك في الجامعة؟
           </h1>
-          <p className="fs-subtitle mt-2 !text-sm">
-            شوف مين مروّح على خطك دلوقتي، أو ابدأ جروبك واستنى زمايلك.
+          <p className="fs-subtitle mt-1.5 !text-sm">
+            شوف مين مروّح على خطك دلوقتي، أو ابدأ جروبك.
           </p>
           {activeGroup ? (
             <Link
               href={`/trips/${activeGroup.id}/lobby`}
-              className="tap fs-pop-in mt-6 flex items-center gap-3 rounded-3xl border-2 border-[#FF9605] bg-[rgba(255,150,5,0.12)] p-4 shadow-lg shadow-[#FF9605]/15"
+              className="tap fs-pop-in mt-5 flex items-center gap-3 rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
             >
               <span className="relative flex h-3.5 w-3.5 shrink-0">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
                 <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[#34D399]" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-lg font-black text-[#F2F6F7]">
+                <span className="block truncate text-[16px] font-semibold text-[#F2F6F7]">
                   إنت في جروب رايح {activeGroup.destination}
                 </span>
-                <span className="block text-sm font-bold text-[#FFB03A]">
+                <span className="mt-0.5 block text-[13px] leading-5 text-[#9BAEB3]">
                   {activeGroup.seatsAvailable > 0
                     ? activeGroup.seatsAvailable === 1
                       ? "لسه فاضل مكان واحد — دوس وارجع للشات"
@@ -611,16 +611,16 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
             </Link>
           ) : null}
-          <div className="fs-stagger mt-6 space-y-3">
+          <div className="fs-stagger mt-5 space-y-3">
             <Link href="/home?browse=1" className="tap fs-action-card fs-action-card-primary">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[rgba(23,23,23,0.14)]">
-                <Search className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+              <span className="fs-icon-tile fs-icon-tile-brand">
+                <Search className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[19px] font-black leading-snug">دوّر على رحلة</span>
-                <span className="fs-action-sub">رحلات طالعة من الجامعة دلوقتي على السونار</span>
+                <span className="block text-[17px] font-semibold leading-snug">دوّر على رحلة</span>
+                <span className="fs-action-sub">رحلات طالعة من الجامعة دلوقتي</span>
               </span>
-              <ArrowLeft className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+              <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
             <Link
               href={
@@ -632,46 +632,46 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             >
               <span className="fs-icon-tile">
                 {role === "driver_verified" ? (
-                  <Car className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+                  <Car className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
                 ) : (
-                  <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+                  <Plus className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[19px] font-black leading-snug">
+                <span className="block text-[17px] font-semibold leading-snug">
                   {role === "driver_verified" ? "انشر رحلة بعربيتك" : "إنشاء رحلة"}
                 </span>
                 <span className="fs-action-sub">
                   {role === "driver_verified"
-                    ? "حدّد منطقتك وسعر الكرسي — الأجرة كلها ليك كاش"
-                    : "ابدأ جروب على خطك وزمايلك هينضموا ليك"}
+                    ? "حدّد منطقتك وسعر الكرسي"
+                    : "ابدأ جروب وزمايلك هينضموا ليك"}
                 </span>
               </span>
-              <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2.4} aria-hidden="true" />
+              <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>
-        <div className="mt-6 space-y-4">
+        <div className="mt-4">
                 <InstallCard variant="home" />
           </div>
         </section>
       )}
 
-      {!browse && role === "rider" ? (
+      {!browse && (role === "rider" || role === "guest") ? (
         <Link
           href="/driver/vehicles"
-          className="tap fs-pop-in fs-premium-card block !border-[rgba(255,150,5,0.4)] p-5"
+          className="tap fs-pop-in fs-premium-card block p-4"
         >
           <span className="fs-eyebrow"><Car className="h-3.5 w-3.5" aria-hidden="true" /> للسائقين</span>
-          <p className="mt-3 text-[19px] font-black leading-snug text-[#F2F6F7]">
+          <p className="mt-3 text-[17px] font-semibold leading-snug text-[#F2F6F7]">
             عندك عربية؟ اكسب من الكراسي الفاضية
           </p>
-          <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
+          <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
             سجّل كسائق: ارفع رخصة القيادة ورخصة العربية، وبعد موافقة
             الإدارة واشتراك ٢٠٠ جنيه كل شهر هتنزّل رحلاتك وقت ما تكون
             طالع من الجامعة. الأجرة كلها ليك، بتاخدها كاش من زمايلك لما
             توصلهم — ما فيش نسبة بتتاخد منك.
           </p>
-          <span className="mt-3 inline-block rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]">
+          <span className="mt-3.5 inline-flex min-h-[44px] items-center rounded-xl bg-[#FF9605] px-4 py-2 text-sm font-semibold text-[#171717]">
             سجّل كسائق
           </span>
         </Link>
@@ -842,7 +842,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <div className="fs-sheet-handle mb-4" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-[24px] font-black leading-snug text-[#F2F6F7]">
+                  <h2 className="text-[20px] font-bold leading-snug text-[#F2F6F7]">
                     رايحين {cardTrip.destination_label ?? "مشوار من الجامعة"}
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
