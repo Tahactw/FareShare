@@ -190,6 +190,7 @@ export default function ProfilePage() {
   );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [profileReloadKey, setProfileReloadKey] = useState(0);
@@ -200,12 +201,23 @@ export default function ProfilePage() {
   // cannot write the previous account's result into the new account's
   // profile state after invalidation cleared and reloaded it.
   const identityEpochRef = useRef(0);
+  // Cross-action lock: avatar upload, student-ID submit, edit save,
+  // unblock and logout each disabled only themselves with no synchronous
+  // entry guard — a double-tap/Enter before re-render re-entered the
+  // student-ID submit (two uploads, loser hits the one-pending index and
+  // its duplicate error can overwrite the winner's success) and raced
+  // two avatar uploads (avatar_key = last UPDATE, loser orphaned).
+  // One synchronous owner-token lock, acquired after cheap validation,
+  // released token-checked in finally; invalidation drops it.
+  const actionLockRef = useRef<symbol | null>(null);
 
   // Cross-tab sign-out / account switch: clear every private field of
   // the previous account (profile, email, submission, blocks, edit
   // form, avatar) immediately, then reload under the live identity.
   useAuthIdentityInvalidation(() => {
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
+    setLoggingOut(false);
     setProfile(null);
     setUserId(null);
     setSessionEmail(null);
@@ -272,6 +284,12 @@ export default function ProfilePage() {
       setAvatarError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
       return;
     }
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const releaseLock = () => {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+    };
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setAvatarBusy(true);
@@ -352,6 +370,7 @@ export default function ProfilePage() {
         }
       }
     } finally {
+      releaseLock();
       if (!stale()) setAvatarBusy(false);
     }
   }
@@ -597,6 +616,12 @@ export default function ProfilePage() {
       return;
     }
 
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const releaseLock = () => {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+    };
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setUploading(true);
@@ -804,6 +829,7 @@ export default function ProfilePage() {
         );
       }
     } finally {
+      releaseLock();
       if (!stale()) setUploading(false);
     }
   }
@@ -821,6 +847,10 @@ export default function ProfilePage() {
     // + retries internally and falls back to revoking the endpoint;
     // if even that is unconfirmed, sign-out still proceeds but the
     // failure is surfaced on /auth instead of swallowed.
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    setLoggingOut(true);
     const epoch = identityEpochRef.current;
     let pushReleaseConfirmed = false;
     try {
@@ -831,7 +861,14 @@ export default function ProfilePage() {
     // Account switched in another tab while releasing pushes: the live
     // session is now a different account — signing out here would sign
     // THEM out and navigate away from their reloaded profile.
-    if (epoch !== identityEpochRef.current) return;
+    if (epoch !== identityEpochRef.current) {
+      // Aborted before navigation: release so the new account's profile
+      // is not locked forever. On the normal path the lock stays held
+      // across the hard navigation below.
+      if (actionLockRef.current === token) actionLockRef.current = null;
+      setLoggingOut(false);
+      return;
+    }
     try {
       await getAuth()?.signOut();
     } catch {
@@ -876,73 +913,82 @@ function classifyUnblockZeroRows(args: {
 
   async function handleUnblock(blockedId: string) {
     const db = getDb();
-    if (!db || !userId || unblockPendingId) return;
-    const epoch = identityEpochRef.current;
-    const stale = () => epoch !== identityEpochRef.current;
-    setUnblockPendingId(blockedId);
-    setBlockListError(null);
-    const { data, error } = await db
-      .from("user_blocks")
-      .delete()
-      .eq("blocker_id", userId)
-      .eq("blocked_id", blockedId)
-      .select("blocker_id");
-    if (error) {
-      if (!stale()) setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
-    } else if (!data || data.length === 0) {
-      // PostgREST delete returns no error on 0 rows: that happens both
-      // when the block was genuinely removed already (another tab/device)
-      // AND when the RLS USING clause failed — session expired / account
-      // switched after mount, so current_auth_user_id() is NULL / not the
-      // blocker. The old branch always claimed "already removed", which
-      // lies in the second case: the block is still active and refresh
-      // cannot fix it until re-sign-in. Re-read the row (blocker_id only)
-      // as the oracle (PR #55/#56/#57 pattern): the oracle round-trip
-      // proves the network works, so the live-session split afterwards is
-      // safe (never a bare session check in the catch). No needsAuth flip:
-      // the needsAuth screen renders editError, not blockListError.
-      let oracleRowExists = true;
-      let oracleReadFailed = false;
-      try {
-        const { data: oracleRows, error: oracleError } = await db
-          .from("user_blocks")
-          .select("blocker_id")
-          .eq("blocker_id", userId)
-          .eq("blocked_id", blockedId)
-          .limit(1);
-        if (oracleError) throw oracleError;
-        oracleRowExists = (oracleRows ?? []).length > 0;
-      } catch {
-        oracleReadFailed = true;
-      }
-      let outcome: UnblockZeroRowOutcome;
-      if (oracleReadFailed || oracleRowExists) {
-        outcome = "already-removed";
-      } else {
-        const liveSessionUserId = await getLiveSessionUserId();
-        outcome = classifyUnblockZeroRows({
-          oracleReadFailed,
-          oracleRowExists,
-          liveSessionUserId,
-          mountUserId: userId,
-        });
-      }
-      if (!stale()) {
-        if (outcome === "session") {
-          setBlockListError(
-            "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
-          );
-        } else {
-          setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
-        }
-      }
-    } else if (!stale()) {
-      setBlockedUsers((current) =>
-        current.filter((row) => row.blocked_id !== blockedId),
-      );
+    if (!db || !userId || unblockPendingId || actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    try {
+      await unblockLocked(blockedId, db);
+    } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
     }
-    if (!stale()) setUnblockPendingId(null);
   }
+
+  async function unblockLocked(blockedId: string, db: NonNullable<ReturnType<typeof getDb>>) {
+      const epoch = identityEpochRef.current;
+      const stale = () => epoch !== identityEpochRef.current;
+      setUnblockPendingId(blockedId);
+      setBlockListError(null);
+      const { data, error } = await db
+        .from("user_blocks")
+        .delete()
+        .eq("blocker_id", userId)
+        .eq("blocked_id", blockedId)
+        .select("blocker_id");
+      if (error) {
+        if (!stale()) setBlockListError("معرفناش نلغي الحظر دلوقتي. جرّب تاني.");
+      } else if (!data || data.length === 0) {
+        // PostgREST delete returns no error on 0 rows: that happens both
+        // when the block was genuinely removed already (another tab/device)
+        // AND when the RLS USING clause failed — session expired / account
+        // switched after mount, so current_auth_user_id() is NULL / not the
+        // blocker. The old branch always claimed "already removed", which
+        // lies in the second case: the block is still active and refresh
+        // cannot fix it until re-sign-in. Re-read the row (blocker_id only)
+        // as the oracle (PR #55/#56/#57 pattern): the oracle round-trip
+        // proves the network works, so the live-session split afterwards is
+        // safe (never a bare session check in the catch). No needsAuth flip:
+        // the needsAuth screen renders editError, not blockListError.
+        let oracleRowExists = true;
+        let oracleReadFailed = false;
+        try {
+          const { data: oracleRows, error: oracleError } = await db
+            .from("user_blocks")
+            .select("blocker_id")
+            .eq("blocker_id", userId)
+            .eq("blocked_id", blockedId)
+            .limit(1);
+          if (oracleError) throw oracleError;
+          oracleRowExists = (oracleRows ?? []).length > 0;
+        } catch {
+          oracleReadFailed = true;
+        }
+        let outcome: UnblockZeroRowOutcome;
+        if (oracleReadFailed || oracleRowExists) {
+          outcome = "already-removed";
+        } else {
+          const liveSessionUserId = await getLiveSessionUserId();
+          outcome = classifyUnblockZeroRows({
+            oracleReadFailed,
+            oracleRowExists,
+            liveSessionUserId,
+            mountUserId: userId,
+          });
+        }
+        if (!stale()) {
+          if (outcome === "session") {
+            setBlockListError(
+              "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
+            );
+          } else {
+            setBlockListError("الحظر ده اتلغى قبل كده أو اتغيّر. حدّث الصفحة.");
+          }
+        }
+      } else if (!stale()) {
+        setBlockedUsers((current) =>
+          current.filter((row) => row.blocked_id !== blockedId),
+        );
+      }
+      if (!stale()) setUnblockPendingId(null);  }
 
   if (loading) {
     return (
@@ -1060,6 +1106,12 @@ function classifyUnblockZeroRows(args: {
         return;
       }
     }
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const releaseLock = () => {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+    };
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setSavingEdit(true);
@@ -1105,10 +1157,17 @@ function classifyUnblockZeroRows(args: {
     } catch {
       if (!stale()) setEditError("معرفناش نحدّث البيانات دلوقتي. جرّب تاني.");
     } finally {
+      releaseLock();
       if (!stale()) setSavingEdit(false);
     }
   };
 
+  const anyBusy =
+    avatarBusy ||
+    uploading ||
+    savingEdit ||
+    unblockPendingId !== null ||
+    loggingOut;
   const displayName =
     profile.full_name ?? profile.name ?? "طالب في FareShare";
   const studentStatus = studentStatusMeta(profile.student_status);
@@ -1144,7 +1203,7 @@ function classifyUnblockZeroRows(args: {
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
-              disabled={avatarBusy}
+              disabled={anyBusy}
               aria-label={avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
               className="tap relative flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[26px] bg-[var(--fs-orange-soft)] text-3xl font-extrabold text-[#FFB03A] ring-2 ring-[rgba(255,150,5,0.45)] disabled:opacity-60"
             >
@@ -1337,7 +1396,7 @@ function classifyUnblockZeroRows(args: {
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  disabled={savingEdit}
+                  disabled={anyBusy}
                   className="tap min-h-[48px] flex-1 rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] disabled:opacity-60"
                 >
                   {savingEdit ? "بنحفظ..." : "حفظ التعديلات"}
@@ -1422,7 +1481,7 @@ function classifyUnblockZeroRows(args: {
                 accept="image/*,.pdf"
                 capture="environment"
                 onChange={handleFileChange}
-                disabled={uploading}
+                disabled={anyBusy}
                 className="hidden"
               />
               <label
@@ -1450,7 +1509,7 @@ function classifyUnblockZeroRows(args: {
 
               <button
                 type="submit"
-                disabled={uploading || !selectedFile}
+                disabled={anyBusy || !selectedFile}
                 className="tap fs-c-btn-primary mt-4"
               >
                 {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
@@ -1574,7 +1633,7 @@ function classifyUnblockZeroRows(args: {
                     </div>
                     <button
                       type="button"
-                      disabled={unblockPendingId === row.blocked_id}
+                      disabled={anyBusy}
                       onClick={() => void handleUnblock(row.blocked_id)}
                       className="shrink-0 rounded-full border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 transition disabled:opacity-60"
                     >
@@ -1592,7 +1651,8 @@ function classifyUnblockZeroRows(args: {
         <button
           type="button"
           onClick={logout}
-          className="tap flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--fs-c-danger-bg)] bg-transparent px-4 py-3 text-sm font-bold text-[var(--fs-danger)] transition active:scale-[0.98]"
+          disabled={anyBusy}
+          className="tap flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--fs-c-danger-bg)] bg-transparent px-4 py-3 text-sm font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
         >
           <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.2} />
           تسجيل الخروج
