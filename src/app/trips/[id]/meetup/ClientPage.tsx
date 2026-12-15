@@ -196,6 +196,18 @@ export default function MeetupPage() {
   // invalidation; arrival/boarding handlers capture it and abort
   // before writes / drop post-await state if the account changed.
   const identityEpochRef = useRef(0);
+  // Synchronous cross-action lock (lobby/profile/summary pattern): busy
+  // is React state, so it only disables the buttons after a re-render —
+  // a fast double-tap/Enter re-enters arrival/boarding in the same tick
+  // (a wrong-PIN double submit burns 2 of the 5 lockout attempts, and
+  // arrival + boarding race the shared busy/error/message slots). One
+  // shared symbol token serializes both handlers; identity invalidation
+  // drops it, and the token check stops a pre-invalidation handler from
+  // releasing the new account's lock.
+  const actionLockRef = useRef<symbol | null>(null);
+  const releaseActionLock = (token: symbol) => {
+    if (actionLockRef.current === token) actionLockRef.current = null;
+  };
 
   // Cross-tab sign-out / account switch: the creator PIN and the
   // participant list are identity-scoped — clear them (and the actor)
@@ -203,6 +215,7 @@ export default function MeetupPage() {
   // re-runs the actor-id effect below.
   useAuthIdentityInvalidation(() => {
     identityEpochRef.current += 1;
+    actionLockRef.current = null;
     setBusy(false);
     setTrip(null);
     setMeetupPoint(null);
@@ -480,6 +493,9 @@ export default function MeetupPage() {
     const participant = ownParticipant;
 
     if (!currentTrip || !participant || busy || hasArrived || meetupBlocked) return;
+    if (actionLockRef.current) return;
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
 
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
@@ -488,6 +504,7 @@ export default function MeetupPage() {
 
     if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
       if (!stale()) setBusy(false);
+      releaseActionLock(lockToken);
       return;
     }
 
@@ -498,9 +515,13 @@ export default function MeetupPage() {
     // another tab meanwhile must not be resurrected by this write.
     if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
       if (!stale()) setBusy(false);
+      releaseActionLock(lockToken);
       return;
     }
-    if (stale()) return;
+    if (stale()) {
+      releaseActionLock(lockToken);
+      return;
+    }
     const arrivedAt = new Date().toISOString();
 
     try {
@@ -549,7 +570,9 @@ export default function MeetupPage() {
       if (!stale()) setActionMessage(null);
       if (!stale()) setActionError(`مش قادرين نسجل وصولك: ${getErrorMessage(error)}`);
     } finally {
-      if (!stale()) setBusy(false);
+      const ownsLock = actionLockRef.current === lockToken;
+      releaseActionLock(lockToken);
+      if (!stale() && ownsLock) setBusy(false);
     }
   }
 
@@ -560,6 +583,9 @@ export default function MeetupPage() {
     const participant = ownParticipant;
 
     if (!currentTrip || !participant || busy || hasBoarded || meetupBlocked) return;
+    // Locked (arrival/boarding in flight): ignore silently before
+    // clearing the shared error/message slots below.
+    if (actionLockRef.current) return;
 
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
@@ -585,14 +611,21 @@ export default function MeetupPage() {
       return;
     }
 
+    if (actionLockRef.current) return;
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
     setBusy(true);
 
     if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
       if (!stale()) setBusy(false);
+      releaseActionLock(lockToken);
       return;
     }
 
-    if (stale()) return;
+    if (stale()) {
+      releaseActionLock(lockToken);
+      return;
+    }
     const boardedAt = new Date().toISOString();
 
     try {
@@ -627,6 +660,7 @@ export default function MeetupPage() {
             if (!stale()) setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
           }
           if (!stale()) setBusy(false);
+          releaseActionLock(lockToken);
           return;
         }
       }
@@ -770,7 +804,9 @@ export default function MeetupPage() {
     } catch (error) {
       if (!stale()) setActionError(`مش قادرين نأكد ركوبك: ${getErrorMessage(error)}`);
     } finally {
-      if (!stale()) setBusy(false);
+      const ownsLock = actionLockRef.current === lockToken;
+      releaseActionLock(lockToken);
+      if (!stale() && ownsLock) setBusy(false);
     }
   }
 
