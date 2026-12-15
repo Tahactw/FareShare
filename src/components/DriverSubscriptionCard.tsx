@@ -48,6 +48,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [refundInstapay, setRefundInstapay] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     const db = getDb();
@@ -331,17 +332,33 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               وقت — أول ما يتأكد هتقدر تنزّل رحلات.
             </p>
           ) : destination ? (
-            <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
-              حوّل {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستاباي على{" "}
-              <span dir="ltr" className="font-black text-[#FFB03A]">
-                {destination}
-              </span>{" "}
-              وبعدين ارفع صورة التحويل هنا.
-            </p>
+            <div className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
+              <p>
+                حوّل {DRIVER_SUBSCRIPTION.amountEgp} جنيه إنستا باي على الرقم{" "}
+                <span dir="ltr" className="font-black text-[#FFB03A]">
+                  {destination}
+                </span>{" "}
+                وبعدين ارفع صورة التحويل هنا.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard
+                    ?.writeText(destination)
+                    .then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 2000);
+                    })
+                    .catch(() => setCopied(false));
+                }}
+                className="tap mt-3 min-h-[44px] rounded-xl border border-[#3B82F6] px-4 py-2 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98]"
+              >
+                {copied ? "اتنسخ الرقم ✓" : "انسخ الرقم"}
+              </button>
+            </div>
           ) : (
             <p className="rounded-xl bg-[#232F33] p-4 text-sm leading-7 text-[#F2F6F7]">
-              هيتم إعلان بيانات الدفع إنستاباي هنا قريب. لو الإدارة
-              بعتتلك البيانات مباشرة وحوّلت، ارفع صورة التحويل هنا.
+              ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
             </p>
           )}
           <input

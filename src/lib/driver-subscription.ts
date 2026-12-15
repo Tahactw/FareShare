@@ -11,14 +11,13 @@
 // the admin confirms (Africa/Cairo); see
 // migrations/20261215140000_no_commission_monthly_subscription.sql.
 //
-// INSTAPAY_DESTINATION: the handle/number drivers send to. EMPTY on
-// purpose — never invent a payment destination. While empty, the UI
-// shows «هيتم إعلان بيانات الدفع» and proof upload stays available
-// for drivers instructed directly.
+// INSTAPAY_DESTINATION: the number drivers send to, supplied by Taha
+// 2026-12-15 12:53 EET («حساب الإنستا على رقمي»). Displayed to
+// drivers on the subscription payment step by design.
 export const DRIVER_SUBSCRIPTION = {
   amountEgp: 200,
   periodLabel: "الشهر",
-  instapayDestination: "",
+  instapayDestination: "01515137804",
 } as const;
 
 export type DriverSubscriptionStatus =
