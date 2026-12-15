@@ -738,3 +738,20 @@ html[data-theme="dark"] .ring-slate-100, html[data-theme="dark"] .ring-slate-200
 html[data-theme="dark"] .ring-red-100, html[data-theme="dark"] .ring-emerald-100 {
   --tw-ring-color: var(--fs-border);
 }
+
+/* Leaflet map chrome follows the theme (tiles stay standard OSM). */
+.leaflet-container { background: var(--fs-surface-alt); font-family: inherit; }
+html[data-theme="dark"] .leaflet-container .leaflet-control-attribution {
+  background: rgba(18, 24, 26, 0.8);
+  color: var(--fs-text-muted);
+}
+html[data-theme="dark"] .leaflet-container .leaflet-control-attribution a {
+  color: var(--fs-brand-text);
+}
+html[data-theme="light"] .leaflet-container .leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--fs-text-muted);
+}
+html[data-theme="light"] .leaflet-container .leaflet-control-attribution a {
+  color: var(--fs-brand-text);
+}
