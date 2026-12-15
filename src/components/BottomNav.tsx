@@ -24,6 +24,7 @@ import MainButton from "@/components/MainButton";
 import { InstallMenuItem } from "@/components/InstallApp";
 import { PushMenuItem } from "@/components/PushNotifications";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import { ThemeMenuItem } from "@/components/ThemeToggle";
 
 export default function BottomNav() {
   const { role, profile, sessionHint } = useUserRole();
@@ -133,7 +134,7 @@ export default function BottomNav() {
   return (
     <>
       <nav
-        className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-border)] bg-[#161E21] md:hidden"
+        className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-nav)] md:hidden"
         aria-label="التنقل الرئيسي"
       >
         <div className="relative grid h-16 grid-cols-3 px-1">
@@ -223,6 +224,7 @@ export default function BottomNav() {
                     </span>
                   </Link>
                 ))}
+                <ThemeMenuItem />
                 <PushMenuItem />
                 <InstallMenuItem onNavigate={() => setMenuOpen(false)} />
               </div>

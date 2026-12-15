@@ -12,6 +12,8 @@ import MotionProvider from "@/components/MotionProvider";
 import { InstallManager } from "@/components/InstallApp";
 import { PushManager } from "@/components/PushNotifications";
 import NotificationsBell from "@/components/NotificationsBell";
+import { ThemeToggleButton } from "@/components/ThemeToggle";
+import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Chewy draws the "Fare Share" lettering inside Taha's ink logo.
@@ -86,7 +88,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#12181A",
+  // First paint follows the OS scheme; the inline theme script and the
+  // toggle then pin the meta to the user's chosen theme (dark/light).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
 };
 
 // The backend chunk now loads after hydration; warming the Supabase
@@ -105,7 +112,16 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${chewy.variable} ${playpen.variable}`}>
+    <html
+      lang="ar"
+      dir="rtl"
+      suppressHydrationWarning
+      className={`${chewy.variable} ${playpen.variable}`}
+    >
+      <head>
+        {/* Apply the saved/system theme before first paint — no flash. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body>
         {supabaseOrigin ? (
           <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
@@ -124,8 +140,8 @@ export default function RootLayout({
         <PushManager />
         <Suspense fallback={null}><SmoothScroll /></Suspense>
         <ScrollProgress />
-        <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[#12181A] md:max-w-4xl lg:max-w-7xl">
-          <header className="z-40 shrink-0 border-b border-[#2F3F44] bg-[#161E21]">
+        <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] md:max-w-4xl lg:max-w-7xl">
+          <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)]">
             <div className="flex h-[72px] items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
@@ -139,6 +155,7 @@ export default function RootLayout({
                 <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 md:hidden">
                   طلبة هليوبوليس
                 </span>
+                <ThemeToggleButton />
                 <NotificationsBell />
               </div>
             </div>
@@ -171,7 +188,7 @@ export default function RootLayout({
             fallback={
               <div
                 aria-hidden="true"
-                className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[#2F3F44] bg-[#161E21] md:hidden"
+                className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-nav)] md:hidden"
               />
             }
           >
