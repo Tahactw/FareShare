@@ -446,10 +446,10 @@ export default function NotificationsBell() {
                 aria-hidden="true"
               />
               <div className="flex shrink-0 items-center gap-2">
-                <p className="flex items-center gap-2 text-lg font-black text-[#F2F6F7]">
+                <p className="flex items-center gap-2 text-lg font-bold text-[var(--fs-text)]">
                   الإشعارات
                   {unread > 0 ? (
-                    <span className="rounded-full bg-[#232F33] px-2 py-0.5 text-xs font-black text-[#FFB03A]">
+                    <span className="fs-c-pill fs-c-pill-amber">
                       {unread} جديدة
                     </span>
                   ) : null}
@@ -470,7 +470,7 @@ export default function NotificationsBell() {
                 <button
                   type="button"
                   onClick={() => void markAllRead()}
-                  className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-black text-[#FFB03A] transition hover:text-[#FF9605]"
+                  className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605]"
                 >
                   <CheckCheck className="h-4 w-4" aria-hidden="true" />
                   علّم الكل كمقروء
@@ -480,8 +480,11 @@ export default function NotificationsBell() {
               <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {rows === null && loadFailed ? (
                   <div className="flex flex-col items-center px-6 py-10 text-center">
-                    <p className="text-sm font-bold text-[#9BAEB3]">
-                      مش قادرين نحمّل إشعاراتك دلوقتي.
+                    <p className="text-base font-bold text-[var(--fs-text)]">
+                      مقدرناش نحمّل الإشعارات
+                    </p>
+                    <p className="mt-1 text-[13px] leading-5 text-[var(--fs-text-muted)]">
+                      تأكد من اتصال الإنترنت وجرّب تاني.
                     </p>
                     <button
                       type="button"
@@ -489,9 +492,9 @@ export default function NotificationsBell() {
                         setLoadFailed(false);
                         void load();
                       }}
-                      className="tap mt-4 rounded-full border border-[#2F3F44] bg-[#232F33] px-4 py-2 text-sm font-black text-[#FFB03A] transition hover:border-[#FF9605]"
+                      className="tap mt-4 flex min-h-[38px] items-center rounded-full bg-[#FF9605] px-4 py-2 text-[13px] font-bold text-[#171717] transition active:scale-[0.98]"
                     >
-                      جرّب تاني
+                      إعادة المحاولة
                     </button>
                   </div>
                 ) : rows === null ? (
@@ -500,18 +503,19 @@ export default function NotificationsBell() {
                   </p>
                 ) : rows.length === 0 ? (
                   <div className="flex flex-col items-center px-6 py-12 text-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-3xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
                       <BellOff
                         className="h-8 w-8"
                         strokeWidth={2}
                         aria-hidden="true"
                       />
                     </span>
-                    <p className="mt-4 text-base font-black text-[#F2F6F7]">
-                      مفيش إشعارات لسه
+                    <p className="mt-4 text-base font-bold text-[var(--fs-text)]">
+                      مفيش إشعارات دلوقتي
                     </p>
-                    <p className="mt-1 text-[13px] font-bold leading-5 text-[#9BAEB3]">
-                      أول ما حد ينضم لجروبك أو توصلك رسالة، هتلاقيها هنا.
+                    <p className="mt-1 max-w-[260px] text-[13px] leading-5 text-[var(--fs-text-muted)]">
+                      أول ما حد ينضم لرحلتك، أو توصلك رسالة، أو يتحدّث
+                      توثيقك، هيظهر هنا.
                     </p>
                   </div>
                 ) : (
@@ -526,16 +530,10 @@ export default function NotificationsBell() {
                           <button
                             type="button"
                             onClick={() => void openRow(row)}
-                            className={`tap relative flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-start transition hover:bg-[#232F33] ${
-                              row.is_read ? "" : "bg-[#232F33]/70"
+                            className={`tap relative flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-start transition hover:bg-[var(--fs-surface-alt)] ${
+                              row.is_read ? "" : "bg-[var(--fs-c-unread-bg)]"
                             }`}
                           >
-                            {!row.is_read ? (
-                              <span
-                                aria-hidden="true"
-                                className="absolute inset-y-3 start-0 w-[3px] rounded-full bg-[#FF9605]"
-                              />
-                            ) : null}
                             <span
                               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A]"
                               style={{ color: meta.color }}
@@ -548,18 +546,18 @@ export default function NotificationsBell() {
                             </span>
                             <span className="min-w-0 flex-1">
                               <span
-                                className={`block text-[15px] font-black leading-5 ${
+                                className={`block text-sm leading-5 ${
                                   row.is_read
-                                    ? "text-[#D5E0E3]"
-                                    : "text-[#F2F6F7]"
+                                    ? "font-semibold text-[var(--fs-text-muted)]"
+                                    : "font-bold text-[var(--fs-text)]"
                                 }`}
                               >
                                 {row.title}
                               </span>
-                              <span className="mt-0.5 block text-[13px] font-bold leading-5 text-[#9BAEB3]">
+                              <span className="mt-0.5 block text-[13px] leading-5 text-[var(--fs-text-muted)]">
                                 {row.body}
                               </span>
-                              <span className="mt-1 block text-[11px] font-bold text-[#9BAEB3]/80">
+                              <span className="mt-1 block text-[11px] text-[var(--fs-text-muted)] opacity-85">
                                 {relativeTime(row.created_at)}
                               </span>
                             </span>
@@ -577,7 +575,7 @@ export default function NotificationsBell() {
                 )}
               </div>
 
-              <p className="mt-3 shrink-0 text-center text-[11px] font-bold text-[#9BAEB3]/80">
+              <p className="mt-3 shrink-0 text-center text-[11px] text-[var(--fs-text-muted)]">
                 التنبيهات الفورية بتوصلك حتى وانت قافل الموقع، لو مفعّلها
                 من الجرس الصغير فوق.
               </p>

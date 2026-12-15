@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { getDb, getSessionUser } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { FsLegalCrossNav } from "@/components/FsPolishC";
 
 type ReportCategory =
   | "no_show"
@@ -293,14 +294,14 @@ export default function SafetyPage() {
       className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
+        <Link
+          href="/"
+          className="tap mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--fs-brand-text)]"
+        >
+          <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+          ارجع للرئيسية
+        </Link>
         <header className="fs-hero fs-rise mb-4">
-          <Link
-            href="/"
-            className="tap mb-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#FFB03A]"
-          >
-            <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
-            الرئيسية
-          </Link>
           <p className="fs-eyebrow">فير شير</p>
           <h1 className="fs-page-title mt-1.5">الأمان والمساعدة</h1>
           <p className="fs-page-sub mt-1.5 max-w-[300px]">
@@ -316,7 +317,7 @@ export default function SafetyPage() {
           </div>
         )}
 
-        <section className="fs-rise fs-rise-1 mb-4">
+        <section className="fs-rise fs-rise-1 mb-4 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[rgba(248,113,113,0.14)] text-[#F87171]">
               <Siren className="h-5 w-5" strokeWidth={2.2} />
@@ -357,6 +358,18 @@ export default function SafetyPage() {
               بطاقات الدفع.
             </p>
           </div>
+
+          {!preview && ready && !reporterId && (
+            <div className="mb-4 rounded-2xl bg-[var(--fs-c-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-c-amber-text)]">
+              لازم تسجّل دخول عشان نربط البلاغ برحلتك ونتابع معاك.{" "}
+              <Link
+                href="/auth?mode=signin&redirect=/safety"
+                className="font-bold text-[var(--fs-brand-text)] underline"
+              >
+                تسجيل الدخول
+              </Link>
+            </div>
+          )}
 
           <div className="space-y-4">
             <div>
@@ -443,15 +456,6 @@ export default function SafetyPage() {
             </div>
           </div>
 
-          {!preview && ready && !reporterId && (
-            <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-[#D97706]">
-              محتاج تسجّل دخول عشان تبعت بلاغ.{" "}
-              <Link href="/auth" className="font-bold underline">
-                تسجيل الدخول
-              </Link>
-            </div>
-          )}
-
           {!preview && needsOnboarding && (
             <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-[#D97706]">
               كمّل بيانات حسابك عشان نقدر نربط البلاغ بحسابك.{" "}
@@ -484,9 +488,13 @@ export default function SafetyPage() {
             disabled={
               !ready || submitting || (!preview && reporterId === null)
             }
-            className="mt-4 min-h-[48px] w-full rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600"
+            className="tap fs-c-btn-primary mt-4"
           >
-            {submitting ? "بنبعت البلاغ..." : "ابعت البلاغ للمراجعة"}
+            {submitting
+              ? "بنبعت البلاغ..."
+              : !preview && ready && !reporterId
+                ? "سجّل دخول لإرسال البلاغ"
+                : "ابعت البلاغ للمراجعة"}
           </button>
         </form>
 
@@ -502,6 +510,8 @@ export default function SafetyPage() {
             ولو في خطر فوري، استخدم أرقام الطوارئ فوق قبل أي حاجة.
           </p>
         </section>
+
+        <FsLegalCrossNav current="safety" />
       </div>
     </main>
   );
