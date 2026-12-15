@@ -133,11 +133,13 @@ export interface Settlement {
   created_at?: string;
 }
 
-// Platform commission (Taha, 2026-12-09): the app earns a percentage of
-// what the driver receives. Recorded on every settlement; because payments
-// are manual (cash / InstaPay between students), the fee is settled with
-// the driver outside the app for now.
-export const PLATFORM_FEE_RATE = 0.1;
+// NO commission (Taha, 2026-12-15: «ما فيش نسبة، هي اشتراك في أول
+// الشهر بس»): FareShare earns only from the driver's monthly
+// subscription. The driver keeps 100% of the fare and collects it in
+// cash from riders on drop-off. Rate stays 0 so settlement records
+// written from here on carry platform_fee_egp = 0 and net = gross;
+// historical rows keep their recorded values untouched.
+export const PLATFORM_FEE_RATE = 0;
 
 export function platformFeeFor(gross: number): number {
   // Integer piasters first: gross*0.1*100 misrounds e.g. 10.05 -> 1.00 not 1.01.

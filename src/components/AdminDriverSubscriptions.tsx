@@ -35,7 +35,7 @@ export default function AdminDriverSubscriptions() {
     const { data, error: loadError } = await db
       .from("driver_subscriptions")
       .select("*")
-      .in("status", ["proof_submitted", "awaiting_payment", "active"])
+      .in("status", ["proof_submitted", "awaiting_payment", "active", "cancel_requested"])
       .order("created_at", { ascending: true })
       .limit(100);
     if (loadError) {
@@ -123,6 +123,28 @@ export default function AdminDriverSubscriptions() {
 
   const pending = rows.filter((r) => r.status === "proof_submitted");
   const active = rows.filter((r) => r.status === "active");
+  const cancellations = rows.filter((r) => r.status === "cancel_requested");
+
+  async function markRefundSent(row: SubscriptionRow) {
+    const db = getDb();
+    if (!db) return;
+    setBusyId(row.id);
+    setError(null);
+    setFeedback(null);
+    const { data, error: updateError } = await db
+      .from("driver_subscriptions")
+      .update({ status: "cancelled" })
+      .eq("id", row.id)
+      .select("id, status");
+    setBusyId(null);
+    const updated = ((data ?? []) as Array<{ status: string }>)[0];
+    if (updateError || !updated || updated.status !== "cancelled") {
+      setError("مقدرناش نسجّل إن الفلوس اتبعتت. حدّث الصفحة وجرّب تاني.");
+      return;
+    }
+    setFeedback(`اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`);
+    void load();
+  }
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -131,8 +153,8 @@ export default function AdminDriverSubscriptions() {
           اشتراكات السائقين
         </h2>
         <p className="mt-2 text-[#9BAEB3]">
-          إثباتات دفع الاشتراك (٢٠٠ جنيه إنستاباي) اللي مستنية تأكيدك.
-          التأكيد بيفعّل السائق لمدة الاشتراك.
+          إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
+          تأكيدك. التأكيد بيفعّل السائق لآخر الشهر الحالي.
         </p>
       </div>
 
@@ -146,6 +168,37 @@ export default function AdminDriverSubscriptions() {
           {feedback}
         </p>
       ) : null}
+
+      {cancellations.map((row) => (
+        <article
+          key={row.id}
+          className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4"
+        >
+          <div>
+            <h3 className="font-extrabold text-amber-900">
+              {row.driverName} لغى الاشتراك
+            </h3>
+            <p className="mt-1 text-sm leading-7 text-amber-900">
+              ابعت له {Number(row.refund_amount_egp ?? 0)} جنيه على
+              إنستاباي{" "}
+              <span dir="ltr" className="font-black">
+                {row.refund_instapay}
+              </span>{" "}
+              — ده باقي الشهر ({Number(row.refund_days_remaining ?? 0)}{" "}
+              يوم). بعد ما تبعت، دوس الزرار عشان الاشتراك يتقفل والسائق
+              يشوف التأكيد.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busyId === row.id}
+            onClick={() => void markRefundSent(row)}
+            className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+          >
+            {busyId === row.id ? "بنسجّل..." : "بعتّ الفلوس، اقفل الاشتراك"}
+          </button>
+        </article>
+      ))}
 
       {pending.length === 0 ? (
         <p className="rounded-xl bg-[#232F33] p-4 text-sm text-[#9BAEB3]">
