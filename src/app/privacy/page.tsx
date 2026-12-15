@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 
 import Link from "next/link";
 import Footer from "@/components/Footer";
+import { FsLegalCrossNav } from "@/components/FsPolishC";
 import { ArrowRight } from "lucide-react";
 
 const sections = [
@@ -78,11 +79,12 @@ export default function PrivacyPage() {
                 <span className="fs-legal-num">{index + 1}</span>
                 {title}
               </h2>
-              <p className="mt-2.5 text-sm leading-8 text-[#9BAEB3]">{s.body}</p>
+              <p className="mt-2.5 text-sm leading-[1.75] text-[var(--fs-text-muted)]">{s.body}</p>
             </section>
           );
         })}
       </div>
+      <FsLegalCrossNav current="privacy" />
       <Footer />
     </main>
   );

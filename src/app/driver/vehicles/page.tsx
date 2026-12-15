@@ -24,6 +24,7 @@ import {
   verificationObjectKey,
 } from "@/lib/upload";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
+import { FsGuestGate } from "@/components/FsPolishC";
 import {
   Car,
   Check,
@@ -31,6 +32,8 @@ import {
   FileCheck2,
   Lock,
   ShieldCheck,
+  BadgeCheck,
+  IdCard,
   Snowflake,
   Upload,
   Users,
@@ -99,7 +102,7 @@ const inputClassName = "fs-input placeholder:text-gray-400";
 const primaryButtonClassName =
   "flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClassName =
-  "flex min-h-[48px] items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--fs-border)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 
 // Taha (2026-12-10): «مفيش عربياتي هي عربية واحده» — one car per driver,
 // enforced by a unique index + guard trigger (migration 20261210124500).
@@ -262,9 +265,9 @@ function DriverJourney({
         <h2 className="text-base font-extrabold text-[#F2F6F7]">
           {driverStatus === "verified"
             ? "حسابك موثّق كسائق"
-            : `خطوة ${Math.min(doneCount + 1, 4)} من ٤ لتفعيل حسابك`}
+            : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
         </h2>
-        <span className="fs-pill fs-pill-wait">{doneCount}/٤ خلصت</span>
+        <span className="fs-pill fs-pill-wait">{"٠١٢٣٤"[doneCount]}/٤ خلصت</span>
       </div>
       <div className="fs-seg-track mt-3" aria-hidden="true">
         {steps.map((step, index) => (
@@ -968,20 +971,31 @@ export default function DriverVehiclesPage() {
             <div className="fs-skel h-28" />
           </div>
         ) : !userId ? (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
-              محتاجين تسجيل الدخول
-            </h2>
-            <p className="mt-2 text-[#9BAEB3]">
-              سجّل دخولك الأول عشان تقدر تضيف عربيتك وتتابع مستحقاتك من الركّاب.
-            </p>
-            <Link
-              href="/auth?mode=signin&redirect=/driver/vehicles"
-              className="mt-4 block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
-            >
-              تسجيل الدخول
-            </Link>
-          </section>
+          <FsGuestGate
+            icon={Car}
+            title="سجّل دخول عشان تضيف عربيتك"
+            sub="وثّق عربيتك ورخصتك مرة واحدة، وبعدها نزّل رحلاتك وقت ما تكون طالع من الجامعة وخد أجرتك كاش من الركاب."
+            ctaLabel="تسجيل الدخول أو إنشاء حساب"
+            ctaHref="/auth?mode=signin&redirect=/driver/vehicles"
+            previewTitle="إيه اللي محتاجه عشان تبدأ؟"
+            rows={[
+              {
+                icon: IdCard,
+                title: "حساب طالب موثّق",
+                sub: "التسجيل بإيميل جامعة هليوبوليس، عشان نتأكد إنك طالب معانا.",
+              },
+              {
+                icon: BadgeCheck,
+                title: "رخصة القيادة ورخصة العربية",
+                sub: "بترفع صورهم هنا، والإدارة بتراجعهم يدويًا قبل التفعيل.",
+              },
+              {
+                icon: Wallet,
+                title: "الأجرة كلها ليك، من غير نسبة",
+                sub: "اشتراك ثابت ٢٠٠ جنيه في الشهر بس، وأجرة رحلاتك كاش في جيبك.",
+              },
+            ]}
+          />
         ) : (
           <>
             <DriverJourney
@@ -1014,7 +1028,7 @@ export default function DriverVehiclesPage() {
                   {showVehicleForm
                     ? "قفل"
                     : vehicle
-                      ? "عدّل بيانات العربية"
+                      ? "تعديل البيانات"
                       : "+ ضيف عربيتك"}
                 </button>
               </div>
@@ -1251,7 +1265,7 @@ export default function DriverVehiclesPage() {
                     صوّر المستندين بكاميرا الموبايل عشان نراجع حسابك.
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-[#8B5CF6]">
+                <span className={`fs-c-pill shrink-0 ${driverStatus === "verified" ? "fs-c-pill-teal" : driverStatus === "rejected" ? "fs-c-pill-danger" : "fs-c-pill-amber"}`}>
                   {driverStatusLabel(driverStatus)}
                 </span>
               </div>

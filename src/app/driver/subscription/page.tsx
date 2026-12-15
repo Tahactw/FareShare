@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Car, MapPin, RotateCcw, Wallet } from "lucide-react";
+import { BadgeCheck, Banknote, CalendarX2, Car, MapPin, RotateCcw, Wallet } from "lucide-react";
+import { FsGuestGate } from "@/components/FsPolishC";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId } from "@/lib/backend";
@@ -69,10 +70,10 @@ export default function DriverSubscriptionPage() {
   return (
     <main dir="rtl" lang="ar" className="text-[15px] leading-relaxed text-[#F2F6F7]">
       <div className="mx-auto flex w-full max-w-[430px] flex-col gap-4 px-4 pb-24 pt-5">
-        <header className="fs-rise">
+        <header className="fs-hero fs-rise">
           <span className="fs-eyebrow">فير شير للسائقين</span>
-          <h1 className="mt-3 text-[24px] font-bold leading-[1.35]">الاشتراك</h1>
-          <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[#9BAEB3]">
+          <h1 className="mt-3 text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">اشتراك السائق</h1>
+          <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
             اشتراكك الشهري وحالته، وتقدر تلغي في أي وقت ويرجع لك باقي
             الشهر على إنستاباي.
           </p>
@@ -84,18 +85,13 @@ export default function DriverSubscriptionPage() {
             <div className="fs-skel h-28" />
           </div>
         ) : !userId ? (
-          <section className="fs-premium-card p-5">
-            <h2 className="text-[17px] font-semibold">محتاجين تسجيل الدخول</h2>
-            <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
-              سجّل دخولك عشان تشوف اشتراكك كسائق وحالته.
-            </p>
-            <Link
-              href="/auth?mode=signin&redirect=/driver/subscription"
-              className="tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
-            >
-              تسجيل الدخول
-            </Link>
-          </section>
+          <FsGuestGate
+            icon={Wallet}
+            title="سجّل دخول لإدارة اشتراكك"
+            sub="اشتراك شهري ثابت بـ٢٠٠ جنيه، وأجرة رحلاتك كلها في جيبك كاش من الركاب — من غير أي نسبة."
+            ctaLabel="تسجيل الدخول للمتابعة"
+            ctaHref="/auth?mode=signin&redirect=/driver/subscription"
+          />
         ) : statusLoadFailed ? (
           <section className="fs-premium-card p-5">
             <h2 className="text-[17px] font-semibold">
@@ -141,7 +137,7 @@ export default function DriverSubscriptionPage() {
               </p>
             </div>
             <p className="shrink-0 text-start leading-none">
-              <span className="text-[30px] font-bold">٢٠٠</span>{" "}
+              <span className="text-[32px] font-bold leading-none text-[var(--fs-brand-text)]">٢٠٠</span>{" "}
               <span className="text-[13px] font-medium text-[#9BAEB3]">
                 جنيه / شهر
               </span>
@@ -185,18 +181,30 @@ export default function DriverSubscriptionPage() {
             <RotateCcw className="h-5 w-5 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             الإلغاء والاسترداد
           </h2>
-          <ul className="mt-3 space-y-2.5 text-sm leading-6 text-[#9BAEB3]">
-            <li>تقدر تلغي اشتراكك في أي وقت من الصفحة دي، من غير أسئلة.</li>
-            <li className="flex items-start gap-2">
-              <Wallet className="mt-1 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <ul className="mt-3 space-y-3 text-sm leading-6 text-[#9BAEB3]">
+            <li className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+                <CalendarX2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span>تقدر تلغي اشتراكك في أي وقت من الصفحة دي، من غير أسئلة.</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+                <Wallet className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </span>
               <span>
                 بيرجع لك باقي الشهر على إنستاباي، على قد الأيام الباقية
                 بالظبط.
               </span>
             </li>
-            <li>
-              بعد ما الإلغاء يتأكد مش هتقدر تنزّل رحلات جديدة، وأي رحلة
-              شغالة أو جروب مفتوح هيكمّل عادي لآخره.
+            <li className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+                <Banknote className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span>
+                بعد ما الإلغاء يتأكد مش هتقدر تنزّل رحلات جديدة، وأي رحلة
+                شغالة أو جروب مفتوح هيكمّل عادي لآخره.
+              </span>
             </li>
           </ul>
         </section>

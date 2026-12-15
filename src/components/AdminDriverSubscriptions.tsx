@@ -195,10 +195,12 @@ export default function AdminDriverSubscriptions() {
             <span className="fs-pill fs-pill-wait ms-2">{pending.length} مستني</span>
           ) : null}
         </h2>
-        <p className="mt-2 text-[#9BAEB3]">
-          إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
-          تأكيدك. التأكيد بيفعّل السائق لآخر الشهر الحالي.
-        </p>
+        {pending.length > 0 || cancellations.length > 0 ? (
+          <p className="mt-2 text-[#9BAEB3]">
+            إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
+            تأكيدك. التأكيد بيفعّل السائق لآخر الشهر الحالي.
+          </p>
+        ) : null}
         </div>
       </div>
 
@@ -245,9 +247,9 @@ export default function AdminDriverSubscriptions() {
       ))}
 
       {pending.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-2xl bg-[#232F33] p-4 text-sm font-bold text-[#9BAEB3]">
+        <p className="fs-c-empty-inline">
           <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
-          مفيش إثباتات دفع مستنية دلوقتي.
+          مفيش إثباتات دفع مستنية المراجعة.
           {active.length > 0
             ? ` فيه ${active.length} اشتراك مفعّل حاليًا.`
             : ""}

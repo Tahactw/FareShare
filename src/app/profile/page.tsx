@@ -1,6 +1,7 @@
 "use client";
 
-import { BadgeCheck, Car, ChevronLeft, GraduationCap, Lock, LogOut, ShieldAlert, User } from "lucide-react";
+import { BadgeCheck, Car, ChevronLeft, GraduationCap, Lock, LogOut, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
+import { FsGuestGate } from "@/components/FsPolishC";
 
 
 import { useEffect, useRef, useState } from "react";
@@ -910,22 +911,36 @@ function classifyUnblockZeroRows(args: {
         className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <User className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
-            <h1 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h1>
-            {editError ? (
-              <p className="mb-4 font-bold text-[#F87171]">{editError}</p>
-            ) : null}
-            <p className="mb-4 text-[#9BAEB3]">
-              محتاجين نعرف حسابك عشان نعرض بياناتك وتوثيقك.
+          {editError ? (
+            <p role="alert" className="mb-4 rounded-2xl bg-red-50 p-4 font-bold text-[#F87171]">
+              {editError}
             </p>
-            <Link
-              href="/auth?mode=signin&redirect=/profile"
-              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
-            >
-              تسجيل الدخول
-            </Link>
-          </section>
+          ) : null}
+          <FsGuestGate
+            icon={User}
+            title="حسابك في فير شير"
+            sub="سجّل دخول عشان توثّق كارنيه الجامعة، تتابع رحلاتك، وتتحكم في بياناتك."
+            ctaLabel="تسجيل الدخول"
+            ctaHref="/auth?mode=signin&redirect=/profile"
+            previewTitle="ليه توثّق حسابك؟"
+            rows={[
+              {
+                icon: GraduationCap,
+                title: "مجتمع جامعي موثّق",
+                sub: "كل الركاب والسوّاقين طلبة هليوبوليس ومتوثقين قبل ما ينزّلوا رحلات.",
+              },
+              {
+                icon: ShieldCheck,
+                title: "أمان وخصوصية كاملة",
+                sub: "رقم موبايلك مش بيظهر لأي مستخدم تاني — التنسيق من شات الرحلة بس.",
+              },
+              {
+                icon: SlidersHorizontal,
+                title: "تحكم كامل في بياناتك",
+                sub: "تعدّل بياناتك في أي وقت، وتقدر تطلب حذف حسابك وبياناتك نهائيًا.",
+              },
+            ]}
+          />
         </div>
       </main>
     );
@@ -1292,7 +1307,7 @@ function classifyUnblockZeroRows(args: {
               />
               <label
                 htmlFor="student-id-photo"
-                className="tap flex min-h-[48px] w-full cursor-pointer items-center justify-center rounded-xl border border-dashed border-[#3B82F6] bg-white p-4 text-sm font-bold text-[#FFB03A] transition active:scale-[0.98]"
+                className="tap fs-c-upload flex min-h-[52px] w-full cursor-pointer items-center justify-center p-4 text-sm font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
               >
                 <span className="break-all">
                   {selectedFile
@@ -1316,7 +1331,7 @@ function classifyUnblockZeroRows(args: {
               <button
                 type="submit"
                 disabled={uploading || !selectedFile}
-                className="mt-4 min-h-[48px] w-full rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                className="tap fs-c-btn-primary mt-4"
               >
                 {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
               </button>
@@ -1374,7 +1389,7 @@ function classifyUnblockZeroRows(args: {
             </p>
           </section>
         ) : (
-          <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <section className="mb-4 rounded-2xl border border-[rgba(255,150,5,0.35)] bg-white p-4 shadow-sm">
             <h2 className="mb-2 text-lg font-extrabold">عندك عربية؟</h2>
             <p className="mb-4 text-[#9BAEB3]">
               سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
@@ -1432,7 +1447,12 @@ function classifyUnblockZeroRows(args: {
           </div>
 
           <div className="mt-4 border-t border-gray-100 pt-4">
-            <h3 className="mb-1 font-extrabold">المستخدمون المحظورون</h3>
+            <h3 className="mb-1 flex items-center gap-2 font-extrabold">
+              المستخدمون المحظورون
+              <span className="fs-c-pill fs-c-pill-mute">
+                {blockedUsers.length.toLocaleString("ar-EG")}
+              </span>
+            </h3>
             <p className="mb-3 text-xs leading-5 text-[#9BAEB3]">
               المحظور مش هيظهر لك في المطابقات الجاية. تقدر تحظر حد من صفحة
               لوبي الرحلة.
@@ -1446,7 +1466,10 @@ function classifyUnblockZeroRows(args: {
               </p>
             )}
             {blockedUsers.length === 0 ? (
-              <p className="text-sm text-[#9BAEB3]">مفيش حد محظور.</p>
+              <p className="fs-c-empty-inline">
+                <UserX className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                مفيش أي مستخدمين محظورين في قائمتك.
+              </p>
             ) : (
               <ul className="space-y-2">
                 {blockedUsers.map((row) => (
@@ -1491,7 +1514,7 @@ function classifyUnblockZeroRows(args: {
         <button
           type="button"
           onClick={logout}
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-white px-4 py-3 font-extrabold text-[#F87171] transition active:scale-[0.98]"
+          className="tap flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--fs-c-danger-bg)] bg-transparent px-4 py-3 text-sm font-bold text-[var(--fs-danger)] transition active:scale-[0.98]"
         >
           <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.2} />
           تسجيل الخروج

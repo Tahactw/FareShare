@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser } from "@/lib/backend";
 import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
+import { FsGuestGate } from "@/components/FsPolishC";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
@@ -137,6 +138,11 @@ export default function AdminVerificationsPage() {
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
+  // Gemini GROUP C: inline rejection drawer (quick reason chips +
+  // free text) instead of window.prompt — reason still required and
+  // still shown to the user, just faster and consistent for admins.
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   // Sequence guard (vehicles/earnings loadSeqRef pattern): a load started
   // for the previous admin must not commit its queue after a cross-tab
@@ -285,6 +291,8 @@ export default function AdminVerificationsPage() {
     setLoadError("");
     setActionError("");
     setNotice("");
+    setRejectingId(null);
+    setRejectReason("");
     void load();
   });
 
@@ -292,19 +300,23 @@ export default function AdminVerificationsPage() {
     void load();
   }, [load]);
 
-  async function review(item: QueueItem, decision: Decision) {
+  async function review(
+    item: QueueItem,
+    decision: Decision,
+    reasonOverride?: string,
+  ) {
     let rejectionReason: string | null = null;
 
     if (decision === "rejected") {
-      const input = window.prompt("اكتب سبب الرفض — هيظهر للمستخدم");
-      if (input === null) return;
-      rejectionReason = input.trim();
+      rejectionReason = (reasonOverride ?? "").trim();
       if (!rejectionReason) {
-        setActionError("لازم تكتب سبب واضح للرفض.");
+        setActionError("لازم تكتب سبب واضح للرفض — هيظهر للمستخدم.");
         setNotice("");
         return;
       }
     }
+    setRejectingId(null);
+    setRejectReason("");
 
     setBusyId(item.id);
     setActionError("");
@@ -666,16 +678,7 @@ export default function AdminVerificationsPage() {
         )}
 
         {phase === "denied" && (
-          <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
-              <ShieldAlert className="h-7 w-7" strokeWidth={2.2} />
-            </span>
-            <h2 className="text-xl font-extrabold text-[#F2F6F7]">
-              الصفحة دي للأدمن بس
-            </h2>
-            <p className="mt-2 text-[#9BAEB3]">
-              سجّل الدخول بحساب أدمن عشان تقدر تشوف الطلبات وتراجعها.
-            </p>
+          <div className="space-y-3">
             {notice && (
               <p
                 role="status"
@@ -684,22 +687,22 @@ export default function AdminVerificationsPage() {
                 {notice}
               </p>
             )}
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => void load()}
-                className="min-h-[48px] w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98]"
-              >
-                حاول تاني
-              </button>
-              <Link
-                href="/auth?mode=signin&redirect=/admin/verifications"
-                className="block min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
-              >
-                تسجيل الدخول
-              </Link>
-            </div>
-          </section>
+            <FsGuestGate
+              icon={ShieldAlert}
+              title="منطقة خاصة بالإدارة"
+              sub="لازم تسجّل دخول بحساب أدمن مصرح ليه عشان تراجع طلبات توثيق الطلبة والسوّاقين وإثباتات الاشتراك."
+              ctaLabel="تسجيل الدخول كأدمن"
+              ctaHref="/auth?mode=signin&redirect=/admin/verifications"
+              secondary={{ label: "الرجوع للرئيسية", href: "/" }}
+            />
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="tap fs-c-btn-outline w-full"
+            >
+              حاول تاني
+            </button>
+          </div>
         )}
 
         {phase === "error" && (
@@ -768,10 +771,10 @@ export default function AdminVerificationsPage() {
                   <BadgeCheck className="h-8 w-8" strokeWidth={2.2} />
                 </span>
                 <h2 className="mt-4 text-xl font-extrabold text-[#F2F6F7]">
-                  مفيش طلبات مستنية
+                  كله تمام! مفيش طلبات مستنية
                 </h2>
                 <p className="mt-2 text-[#9BAEB3]">
-                  كل مستندات الطلبة والسواقين اتراجعت. أول ما يوصل طلب
+                  كل مستندات الطلبة والسوّاقين اتراجعت. أول ما يوصل طلب
                   جديد هيظهر هنا.
                 </p>
               </section>
@@ -915,7 +918,7 @@ export default function AdminVerificationsPage() {
                           type="button"
                           disabled={busyId !== null}
                           onClick={() => void review(item, "approved")}
-                          className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-[#059669] py-3 font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          className="tap flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#0D9468] py-3 text-sm font-bold text-white transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           <Check className="h-5 w-5" strokeWidth={2.6} />
                           {isBusy ? "بنحفظ…" : "موافقة"}
@@ -923,13 +926,67 @@ export default function AdminVerificationsPage() {
                         <button
                           type="button"
                           disabled={busyId !== null}
-                          onClick={() => void review(item, "rejected")}
-                          className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-red-200 bg-red-50 py-3 font-extrabold text-[#F87171] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          aria-expanded={rejectingId === item.id}
+                          onClick={() => {
+                            setRejectingId(
+                              rejectingId === item.id ? null : item.id,
+                            );
+                            setRejectReason("");
+                          }}
+                          className="tap flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[var(--fs-c-danger-bg)] py-3 text-sm font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           <X className="h-5 w-5" strokeWidth={2.6} />
                           رفض
                         </button>
                       </div>
+
+                      {rejectingId === item.id ? (
+                        <div className="rounded-xl bg-[var(--fs-surface-alt)] p-3">
+                          <p className="text-[13px] font-bold text-[var(--fs-text)]">
+                            سبب الرفض — هيظهر للمستخدم
+                          </p>
+                          <div className="mt-2.5 flex flex-wrap gap-2">
+                            {[
+                              "الصورة مش واضحة",
+                              "المستند منتهي الصلاحية",
+                              "البيانات مش مطابقة للحساب",
+                            ].map((chip) => (
+                              <button
+                                key={chip}
+                                type="button"
+                                onClick={() => setRejectReason(chip)}
+                                className={`tap rounded-full border px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] ${
+                                  rejectReason === chip
+                                    ? "border-[var(--fs-danger)] bg-[var(--fs-c-danger-bg)] text-[var(--fs-danger)]"
+                                    : "border-[var(--fs-border)] text-[var(--fs-text)]"
+                                }`}
+                              >
+                                {chip}
+                              </button>
+                            ))}
+                          </div>
+                          <input
+                            type="text"
+                            value={rejectReason}
+                            onChange={(event) =>
+                              setRejectReason(event.target.value)
+                            }
+                            placeholder="أو اكتب سبب الرفض للطالب..."
+                            aria-label="سبب الرفض"
+                            className="mt-3 h-[42px] w-full rounded-[10px] border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 text-[13px] text-[var(--fs-text)] outline-none focus:border-[var(--fs-danger)]"
+                          />
+                          <button
+                            type="button"
+                            disabled={busyId !== null || !rejectReason.trim()}
+                            onClick={() =>
+                              void review(item, "rejected", rejectReason)
+                            }
+                            className="tap mt-3 flex h-[42px] w-full items-center justify-center rounded-[10px] bg-[#DC2626] text-sm font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            تأكيد الرفض
+                          </button>
+                        </div>
+                      ) : null}
                     </article>
                   );
                 })}
