@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser } from "@/lib/backend";
+import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 
@@ -636,6 +637,8 @@ export default function AdminVerificationsPage() {
             راجع مستندات الطلبة والسواقين قبل تفعيل حساباتهم.
           </p>
         </header>
+
+        {phase === "ready" && <AdminDriverSubscriptions />}
 
         {phase === "loading" && (
           <section

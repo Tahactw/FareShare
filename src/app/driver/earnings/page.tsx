@@ -147,7 +147,7 @@ function SettlementStatusBadge({ status }: { status: string }) {
       ? { label: "مستلم", className: "bg-green-50 text-[#16A34A]" }
       : status === "payer_sent"
         ? {
-            label: "الفلوس اتبعتت",
+            label: "الراكب قال دفع",
             className: "bg-blue-50 text-[#FFB03A]",
           }
         : status === "pending"
@@ -654,7 +654,7 @@ export default function DriverEarningsPage() {
               محتاجين تسجيل الدخول
             </h2>
             <p className="mt-2 text-[#9BAEB3]">
-              سجّل دخولك عشان تشوف التحويلات والمستحقات بتاعتك.
+              سجّل دخولك عشان تشوف مستحقاتك الكاش من الركاب.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/driver/earnings"
@@ -721,10 +721,10 @@ export default function DriverEarningsPage() {
             <section className="flex flex-col gap-4">
               <div>
                 <h2 className="text-xl font-extrabold text-[#F2F6F7]">
-                  تفاصيل التحويلات
+                  تفاصيل المستحقات
                 </h2>
                 <p className="mt-2 text-[#9BAEB3]">
-                  لو الراكب علّم إنه حوّل، اتأكد من حسابك وبعدين دوس «استلمت».
+                  الأجرة بتتحصّل كاش من الراكب مباشرة. لو الراكب علّم إنه دفع، اتأكد إن الفلوس في إيدك وبعدين دوس «استلمت».
                 </p>
               </div>
 
@@ -734,7 +734,7 @@ export default function DriverEarningsPage() {
                     {error ? "مقدرناش نحمّل مستحقاتك" : "لسه مفيش مستحقات"}
                   </p>
                   <p className="mt-2 text-[#9BAEB3]">
-                    أول ما تكمّل مشاوير، التحويلات هتظهر هنا.
+                    أول ما تكمّل مشاوير، مستحقاتك هتظهر هنا مفصّلة.
                   </p>
                 </div>
               ) : (
@@ -745,7 +745,7 @@ export default function DriverEarningsPage() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-sm text-[#9BAEB3]">القيمة</p>
+                        <p className="text-sm text-[#9BAEB3]">صافي مستحقاتك</p>
                         <p className="mt-2 text-2xl font-extrabold text-[#F2F6F7]">
                           {formatMoney(settlement.amount)}
                         </p>
@@ -767,6 +767,24 @@ export default function DriverEarningsPage() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#9BAEB3]">إجمالي من الراكب</span>
+                        <span className="font-bold text-[#F2F6F7]">
+                          {formatMoney(settlement.amount + settlement.fee)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#9BAEB3]">رسوم المنصة (١٠٪)</span>
+                        <span className="font-bold text-[#F2F6F7]">
+                          {formatMoney(settlement.fee)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
+                        <span className="text-[#9BAEB3]">صافي ليك</span>
+                        <span className="font-bold text-[#FFB03A]">
+                          {formatMoney(settlement.amount)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-4">
                         <span className="text-[#9BAEB3]">التاريخ</span>
                         <span className="text-sm text-[#F2F6F7]">
                           {formatDate(settlement.createdAt)}
@@ -777,8 +795,8 @@ export default function DriverEarningsPage() {
                     {settlement.status === "payer_sent" ? (
                       <>
                         <p className="rounded-xl bg-blue-50 p-4 text-sm text-[#FFB03A]">
-                          الراكب قال إنه حوّل. متأكدش الاستلام إلا بعد ما الفلوس
-                          توصلك فعلاً.
+                          الراكب قال إنه دفع كاش. متأكدش الاستلام إلا بعد ما الفلوس
+                          تبقى في إيدك فعلاً.
                         </p>
                         <button
                           type="button"

@@ -1,0 +1,209 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { getDb } from "@/lib/backend";
+import { getVerificationDownloadUrl } from "@/lib/upload";
+import type { DriverSubscription } from "@/lib/driver-subscription";
+
+type SubscriptionRow = DriverSubscription & { driverName: string };
+
+const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+/**
+ * Admin queue for driver subscription payments (Taha, 2026-12-15):
+ * proof submitted -> view screenshot -> confirm receipt (activates for
+ * the period) or reject with a reason the driver sees. Rendered inside
+ * the admin verifications page; RLS keeps rows + proof files
+ * admin/owner-only.
+ */
+export default function AdminDriverSubscriptions() {
+  const [rows, setRows] = useState<SubscriptionRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const db = getDb();
+    if (!db) {
+      setLoading(false);
+      return;
+    }
+    const { data, error: loadError } = await db
+      .from("driver_subscriptions")
+      .select("*")
+      .in("status", ["proof_submitted", "awaiting_payment", "active"])
+      .order("created_at", { ascending: true })
+      .limit(100);
+    if (loadError) {
+      setError("مقدرناش نحمّل طلبات الاشتراك.");
+      setLoading(false);
+      return;
+    }
+    const subs = (data ?? []) as DriverSubscription[];
+    const names = new Map<string, string>();
+    if (subs.length > 0) {
+      const { data: profiles } = await db
+        .from("user_profiles")
+        .select("user_id, full_name")
+        .in(
+          "user_id",
+          subs.map((s) => s.user_id),
+        );
+      for (const p of (profiles ?? []) as Array<{
+        user_id: string;
+        full_name: string | null;
+      }>) {
+        names.set(p.user_id, p.full_name ?? "سائق");
+      }
+    }
+    setRows(
+      subs.map((s) => ({ ...s, driverName: names.get(s.user_id) ?? "سائق" })),
+    );
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function viewProof(row: SubscriptionRow) {
+    if (!row.proof_s3_key) return;
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
+    try {
+      const url = await getVerificationDownloadUrl(row.proof_s3_key);
+      if (win) win.location.assign(url);
+      else setError("المتصفح منع فتح نافذة جديدة. اسمح بالنوافذ المنبثقة وجرّب تاني.");
+    } catch {
+      if (win) win.close();
+      setError("مقدرناش نفتح صورة التحويل.");
+    }
+  }
+
+  async function review(row: SubscriptionRow, approve: boolean) {
+    const db = getDb();
+    if (!db) return;
+    let reason: string | null = null;
+    if (!approve) {
+      reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق");
+      if (reason === null) return;
+      reason = reason.trim() || "إثبات الدفع مش واضح. ارفع صورة أوضح.";
+    }
+    setBusyId(row.id);
+    setError(null);
+    setFeedback(null);
+    const { data, error: updateError } = await db
+      .from("driver_subscriptions")
+      .update(
+        approve
+          ? { status: "active" }
+          : { status: "rejected", rejection_reason: reason },
+      )
+      .eq("id", row.id)
+      .select("id, status, expires_at");
+    setBusyId(null);
+    const updated = ((data ?? []) as Array<{ status: string }>)[0];
+    if (updateError || !updated) {
+      setError("مقدرناش نسجّل القرار. حدّث الصفحة وجرّب تاني.");
+      return;
+    }
+    setFeedback(
+      approve
+        ? `اتفعّل اشتراك ${row.driverName}.`
+        : `اترفض إثبات دفع ${row.driverName} واتسجّل السبب.`,
+    );
+    void load();
+  }
+
+  if (loading) return null;
+
+  const pending = rows.filter((r) => r.status === "proof_submitted");
+  const active = rows.filter((r) => r.status === "active");
+
+  return (
+    <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+      <div>
+        <h2 className="text-xl font-extrabold text-[#F2F6F7]">
+          اشتراكات السائقين
+        </h2>
+        <p className="mt-2 text-[#9BAEB3]">
+          إثباتات دفع الاشتراك (٢٠٠ جنيه إنستاباي) اللي مستنية تأكيدك.
+          التأكيد بيفعّل السائق لمدة الاشتراك.
+        </p>
+      </div>
+
+      {error ? (
+        <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold text-[#F87171]">
+          {error}
+        </p>
+      ) : null}
+      {feedback ? (
+        <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold text-[#16A34A]">
+          {feedback}
+        </p>
+      ) : null}
+
+      {pending.length === 0 ? (
+        <p className="rounded-xl bg-[#232F33] p-4 text-sm text-[#9BAEB3]">
+          مفيش إثباتات دفع مستنية دلوقتي.
+          {active.length > 0
+            ? ` فيه ${active.length} اشتراك مفعّل حاليًا.`
+            : ""}
+        </p>
+      ) : (
+        pending.map((row) => (
+          <article
+            key={row.id}
+            className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-[#232F33] p-4"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-extrabold text-[#F2F6F7]">
+                  {row.driverName}
+                </h3>
+                <p className="mt-1 text-sm text-[#9BAEB3]">
+                  {row.amount_egp} جنيه
+                  {row.submitted_at
+                    ? ` · اتبعت ${dateFormatter.format(new Date(row.submitted_at))}`
+                    : ""}
+                </p>
+              </div>
+              <span className="shrink-0 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-[#D97706]">
+                قيد المراجعة
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void viewProof(row)}
+                className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
+              >
+                شوف صورة التحويل
+              </button>
+              <button
+                type="button"
+                disabled={busyId === row.id}
+                onClick={() => void review(row, true)}
+                className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50"
+              >
+                {busyId === row.id ? "بنسجّل..." : "أكّد الاستلام وفعّل"}
+              </button>
+              <button
+                type="button"
+                disabled={busyId === row.id}
+                onClick={() => void review(row, false)}
+                className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-red-200 px-4 py-3 font-bold text-[#F87171] transition active:scale-[0.98] disabled:opacity-50"
+              >
+                ارفض
+              </button>
+            </div>
+          </article>
+        ))
+      )}
+    </section>
+  );
+}

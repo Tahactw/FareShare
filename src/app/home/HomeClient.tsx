@@ -601,6 +601,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       )}
 
+      {!browse && role === "rider" ? (
+        <Link
+          href="/driver/vehicles"
+          className="tap fs-pop-in block rounded-[16px] border border-[rgba(255,150,5,0.35)] bg-[rgba(255,150,5,0.08)] p-5"
+        >
+          <p className="text-lg font-black text-[#F2F6F7]">
+            عندك عربية؟ اكسب من الكراسي الفاضية
+          </p>
+          <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
+            سجّل كسائق: ارفع رخصة القيادة ورخصة العربية، وبعد موافقة
+            الإدارة واشتراك الترم هتنزّل رحلاتك وقت ما تكون طالع من
+            الجامعة وتحصّل الأجرة كاش من زمايلك.
+          </p>
+          <span className="mt-3 inline-block rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]">
+            سجّل كسائق
+          </span>
+        </Link>
+      ) : null}
       {!browse && role === "driver_pending" ? (
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
