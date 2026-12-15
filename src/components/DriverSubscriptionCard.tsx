@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useCallback, useEffect, useState } from "react";
 import { getDb } from "@/lib/backend";
-import { uploadVerificationFile } from "@/lib/upload";
+import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import {
   DRIVER_SUBSCRIPTION,
   daysRemainingInMonth,
@@ -84,9 +84,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     setUploading(true);
     setError(null);
     setFeedback(null);
-    const objectKey = `verifications/${userId}/subscription_proof-${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 10)}.jpg`;
+    const objectKey = verificationObjectKey(userId, "subscription_proof", file);
     try {
       const db = getDb();
       if (!db) throw new Error("Database unavailable");

@@ -18,6 +18,7 @@ import {
 import {
   deleteVerificationFile,
   uploadVerificationFile,
+  verificationObjectKey,
 } from "@/lib/upload";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
@@ -473,7 +474,7 @@ export default function OnboardingPage() {
       // Student ID upload right here in onboarding (Taha, 2026-12-10):
       // upload first, then profile + verification submission, so the
       // account lands in the admin review queue immediately.
-      const objectKey = `verifications/${userId}/student_id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.jpg`;
+      const objectKey = verificationObjectKey(userId, "student_id", idFile);
       await uploadVerificationFile(idFile, objectKey);
 
       const { error: insertError } = await db.from("user_profiles").insert({

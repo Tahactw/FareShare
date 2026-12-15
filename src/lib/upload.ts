@@ -13,6 +13,28 @@ function statusOf(error: unknown): number {
   return Number.isFinite(code) && code > 0 ? code : 500;
 }
 
+// The key extension must match the real file: uploads accept PDF/PNG/HEIC
+// too, and a PDF stored under a ".jpg" key confuses the admin viewer and
+// any later download. Unknown types fall back to jpg (camera default).
+const EXTENSION_BY_TYPE: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/heic": "heic",
+  "image/heif": "heif",
+  "application/pdf": "pdf",
+};
+
+export function verificationObjectKey(
+  userId: string,
+  kind: string,
+  file: File,
+): string {
+  const ext = EXTENSION_BY_TYPE[file.type] ?? "jpg";
+  return `verifications/${userId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+}
+
 export async function uploadVerificationFile(file: File, key: string): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error("upload_url_failed:401");
@@ -49,7 +71,7 @@ export async function deleteAvatarFile(key: string): Promise<void> {
 }
 
 export async function uploadAvatar(file: File, userId: string): Promise<string> {
-  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const ext = EXTENSION_BY_TYPE[file.type] ?? "jpg";
   const key = `avatars/${userId}/avatar-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
   await uploadVerificationFile(file, key);
   return key;
