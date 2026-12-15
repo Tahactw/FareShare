@@ -11,6 +11,7 @@
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDb } from '@/lib/backend';
+import { ChevronDown, ChevronUp, MapPin } from 'lucide-react';
 import {
   fetchRoute,
   formatAge,
@@ -546,33 +547,33 @@ export default function TripLiveTracking({
   return (
     <section
       aria-label="تتبع الرحلة المباشر"
-      className="mt-3 shrink-0 overflow-hidden rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-lg shadow-black/20"
+      className="mt-3 shrink-0 overflow-hidden rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-card)]"
     >
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        className="tap flex w-full items-center gap-3 px-4 py-3 text-start"
+        className="tap flex min-h-[52px] w-full items-center justify-between gap-2 px-4 py-2.5 text-start"
       >
-        <span
-          aria-hidden="true"
-          className={`relative h-3 w-3 shrink-0 rounded-full ring-4 ring-[rgba(255,150,5,0.18)] ${
-            live && !stale
-              ? 'animate-pulse bg-[#FF9605]'
-              : live
-                ? 'bg-[#9BAEB3]'
-                : 'bg-[#4C6971]'
-          }`}
-        />
+        <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
+          {live && !stale ? (
+            <span className="absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75 motion-safe:animate-ping" />
+          ) : null}
+          <span
+            className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+              live && !stale ? 'bg-red-500' : live ? 'bg-[#9BAEB3]' : 'bg-[#4C6971]'
+            }`}
+          />
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-black">
+          <span className="block truncate text-[14px] font-bold">
             {live
-              ? `🔴 مباشر • ${statusLabel}`
+              ? `مباشر • ${statusLabel}`
               : isDriver
                 ? 'شارك موقعك مع الركاب'
                 : 'السواق لسه مبدأش مشاركة الموقع'}
           </span>
-          <span className="block truncate text-xs font-bold text-[#9BAEB3]">
+          <span className="block truncate text-[11.5px] font-semibold text-[var(--fs-text-muted)]">
             {live
               ? stale
                 ? `آخر موقع ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق`
@@ -581,12 +582,17 @@ export default function TripLiveTracking({
           </span>
         </span>
         {etaPill ? (
-          <span className="shrink-0 rounded-full bg-[#FF9605] px-3 py-1.5 text-[12px] font-black text-[#171717] shadow-md shadow-[#FF9605]/30">
+          <span dir="ltr" className="shrink-0 rounded-lg bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--fs-brand-text)] tabular-nums">
             {etaPill}
           </span>
         ) : null}
-        <span className="shrink-0 text-xs font-black text-[#FFB03A]">
+        <span className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-2 text-[12px] font-semibold text-[var(--fs-text-muted)]">
           {expanded ? 'اقفل الخريطة' : 'افتح الخريطة'}
+          {expanded ? (
+            <ChevronUp className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          )}
         </span>
       </button>
 
@@ -597,11 +603,11 @@ export default function TripLiveTracking({
               <div
                 ref={mapHostRef}
                 dir="ltr"
-                className="h-[260px] w-full"
+                className="h-[240px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
                 aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${destinationLabel}`}
               />
               {etaPill ? (
-                <span className="absolute start-3 top-3 z-[500] rounded-full bg-[#FF9605] px-3.5 py-2 text-[13px] font-black text-[#171717] shadow-xl">
+                <span dir="ltr" className="absolute start-3 top-3 z-[500] rounded-full border border-[var(--fs-border)] px-3 py-1.5 text-[12px] font-bold text-[var(--fs-text)] shadow-sm backdrop-blur-md tabular-nums [background:color-mix(in_srgb,var(--fs-surface)_92%,transparent)]">
                   {etaPill}
                 </span>
               ) : null}
@@ -609,10 +615,10 @@ export default function TripLiveTracking({
                 type="button"
                 onClick={() => setFollow((value) => !value)}
                 aria-pressed={follow}
-                className={`tap absolute bottom-3 end-3 z-[500] rounded-full px-3 py-1.5 text-xs font-black shadow-lg ${
+                className={`tap absolute bottom-3 end-3 z-[500] min-h-[44px] rounded-xl border px-3.5 text-[12px] font-bold shadow-md backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface)_92%,transparent)] ${
                   follow
-                    ? 'bg-[#FF9605] text-[#171717]'
-                    : 'bg-[var(--fs-surface)] text-[#F2F6F7]'
+                    ? 'border-[#FF9605] text-[var(--fs-brand-text)]'
+                    : 'border-[var(--fs-border)] text-[var(--fs-text)]'
                 }`}
               >
                 {follow ? 'بيتابع العربية' : 'تابع العربية'}
@@ -620,7 +626,7 @@ export default function TripLiveTracking({
             </div>
           ) : (
             <div className="px-5 py-6 text-center">
-              <p className="text-[28px] leading-none" aria-hidden="true">🗺️</p>
+              <MapPin className="mx-auto h-7 w-7 text-[var(--fs-text-subtle)]" aria-hidden="true" />
               <p className="mx-auto mt-3 max-w-[320px] text-sm font-bold leading-7 text-[#9BAEB3]">
                 {isDriver
                   ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلهم — زي أوبر بالظبط.'
@@ -636,23 +642,23 @@ export default function TripLiveTracking({
           <div className="flex items-center gap-3 px-4 py-3">
             <div
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FF9605] text-base font-black text-[#171717]"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FF9605] text-[15px] font-bold text-[#171717]"
             >
               {creatorName.trim().charAt(0) || 'س'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-black">
+              <p className="truncate text-[14.5px] font-bold">
                 {creatorName || 'السواق'}{' '}
-                <span className="fs-trust-chip fs-trust-chip-verified ms-1 align-middle">
+                <span className="fs-trust-chip fs-trust-chip-verified ms-1 !rounded-md !px-2 !py-0.5 !text-[11px] align-middle">
                   ✓ سواق موثّق
                 </span>
               </p>
-              <p className="truncate text-xs font-bold text-[#9BAEB3]">
+              <p className="truncate text-[12px] font-semibold text-[var(--fs-text-muted)]">
                 {vehicleLabel ?? `رايح ${destinationLabel}`}
               </p>
             </div>
             {etaPill ? (
-              <span className="shrink-0 text-xs font-black text-[#FFB03A]">{etaPill}</span>
+              <span dir="ltr" className="shrink-0 text-[12.5px] font-bold text-[var(--fs-brand-text)] tabular-nums">{etaPill}</span>
             ) : null}
           </div>
 
@@ -668,7 +674,7 @@ export default function TripLiveTracking({
                 <button
                   type="button"
                   onClick={() => setConsentShown(true)}
-                  className="tap w-full rounded-2xl bg-[#FF9605] px-4 py-3.5 text-[15px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                  className="tap w-full min-h-[52px] rounded-xl bg-[#FF9605] px-4 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99]"
                 >
                   ابدأ مشاركة الموقع
                 </button>
@@ -685,14 +691,14 @@ export default function TripLiveTracking({
                     <button
                       type="button"
                       onClick={startSharing}
-                      className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-2.5 font-black text-[#171717]"
+                      className="tap flex-1 min-h-[46px] rounded-xl bg-[#FF9605] px-4 text-[14px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.98]"
                     >
                       موافق، ابدأ المشاركة
                     </button>
                     <button
                       type="button"
                       onClick={() => setConsentShown(false)}
-                      className="tap rounded-2xl border border-[var(--fs-border)] px-4 py-2.5 font-black text-[#9BAEB3]"
+                      className="tap min-h-[46px] rounded-xl border border-[var(--fs-border)] px-4 text-[14px] font-bold text-[var(--fs-text-muted)]"
                     >
                       إلغاء
                     </button>
@@ -710,7 +716,7 @@ export default function TripLiveTracking({
                       <button
                         type="button"
                         onClick={advanceState}
-                        className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3.5 text-[15px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
+                        className="tap flex-1 min-h-[52px] rounded-xl bg-[#FF9605] px-4 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99]"
                       >
                         {NEXT_STATE[stateRef.current]?.label}
                       </button>
@@ -718,7 +724,7 @@ export default function TripLiveTracking({
                     <button
                       type="button"
                       onClick={() => void stopSharing(true)}
-                      className="tap flex-1 rounded-2xl border border-[rgba(248,113,113,0.5)] bg-[rgba(248,113,113,0.1)] px-4 py-3 font-black text-[#FCA5A5]"
+                      className="tap flex-1 min-h-[52px] rounded-xl border border-[rgba(248,113,113,0.5)] bg-[rgba(248,113,113,0.1)] px-4 text-[14px] font-bold text-[#FCA5A5]"
                     >
                       إيقاف المشاركة
                     </button>
