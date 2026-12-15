@@ -1,0 +1,115 @@
+/* Onboarding PRO sheet polish (Taha 2026-12-15: professional, Gemini
+   art-directed, iterated). Scoped to onboarding only; tokens follow
+   the app theme (PR #164). */
+
+.fs-ob-sheet {
+  background: linear-gradient(180deg, var(--fs-surface) 0%, var(--fs-bg) 130%);
+  box-shadow:
+    0 -16px 44px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+html[data-theme="light"] .fs-ob-sheet {
+  background: linear-gradient(180deg, #ffffff 0%, #faf8f5 130%);
+  box-shadow:
+    0 -12px 36px rgba(15, 23, 34, 0.12),
+    0 -2px 8px rgba(15, 23, 34, 0.04),
+    inset 0 1px 0 #ffffff;
+}
+
+.fs-ob-cta {
+  background: linear-gradient(180deg, #ffac33 0%, #ff9605 55%, #e88200 100%);
+  box-shadow:
+    0 10px 24px -6px rgba(240, 98, 29, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.fs-ob-cta:active {
+  filter: brightness(0.97);
+}
+
+.fs-ob-tile {
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+html[data-theme="light"] .fs-ob-tile {
+  box-shadow:
+    0 2px 6px rgba(15, 23, 34, 0.05),
+    inset 0 1px 0 #ffffff;
+}
+.fs-ob-tile[aria-checked="true"] {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 150, 5, 0.2) 0%,
+    rgba(52, 211, 153, 0.1) 100%
+  );
+  box-shadow:
+    0 8px 20px -6px rgba(255, 150, 5, 0.45),
+    inset 0 0 0 1px rgba(255, 150, 5, 0.35);
+}
+.fs-ob-tile-icon {
+  box-shadow: 0 4px 12px rgba(255, 150, 5, 0.22);
+}
+
+/* Ticket strip / receipt with punch-hole notches */
+.fs-ob-ticket {
+  position: relative;
+  overflow: visible;
+}
+.fs-ob-ticket::before,
+.fs-ob-ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fs-surface);
+  border: 1px dashed var(--fs-border);
+  transform: translateY(-50%);
+  z-index: 1;
+}
+.fs-ob-ticket::before {
+  inset-inline-start: -8px;
+}
+.fs-ob-ticket::after {
+  inset-inline-end: -8px;
+}
+
+.fs-ob-slide {
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+.fs-ob-slide-thumb {
+  background: linear-gradient(180deg, #ffac33 0%, #ff9605 100%);
+  box-shadow:
+    0 6px 16px -2px rgba(240, 98, 29, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.fs-ob-pass {
+  box-shadow:
+    0 16px 36px -10px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.fs-ob-pass-head {
+  background: linear-gradient(135deg, #ffac33 0%, #ff9605 60%, #f08300 100%);
+}
+
+.fs-ob-pill {
+  background: color-mix(in srgb, var(--fs-surface) 82%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-ob-tile {
+    transition: none;
+  }
+}

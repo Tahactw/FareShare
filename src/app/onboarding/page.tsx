@@ -32,6 +32,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import OnboardingJourney from "@/components/OnboardingJourney";
+import "./onboarding.css";
 import { releasePushSubscription } from "@/lib/push";
 import {
   getAuth,
@@ -791,7 +792,7 @@ export default function OnboardingPage() {
   const firstName = fullName.trim().split(/\s+/)[0] ?? "";
 
   const journey = (phase: "form" | "instant" | "pending", progress: number) => (
-    <div className="relative h-[228px] shrink-0 overflow-hidden">
+    <div className="relative h-[292px] shrink-0 overflow-hidden">
       <OnboardingJourney
         progress={progress}
         scrub={phase === "form" ? scrub : null}
@@ -808,7 +809,7 @@ export default function OnboardingPage() {
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col">
         {journey(instant ? "instant" : "pending", instant ? 1 : 0.88)}
-        <section className="relative z-10 -mt-5 flex-1 rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-8 pt-4 shadow-[var(--fs-shadow-elevated)]">
+        <section className="relative z-10 -mt-5 flex-1 fs-ob-sheet rounded-t-[28px] border-t border-[var(--fs-border)] px-5 pb-8 pt-4">
           <span className="mx-auto mb-5 block h-1 w-9 rounded-full bg-[var(--fs-border)]" aria-hidden="true" />
           <div className="relative mx-auto w-fit">
             <div
@@ -845,8 +846,8 @@ export default function OnboardingPage() {
                 : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل، أول ما الإدارة تراجع البطاقة وتوافق هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
           </p>
           {/* Personal commuter pass: the screenshot-worthy artifact. */}
-          <div className="fs-ob-rise mx-auto mt-7 max-w-[340px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] text-start shadow-[var(--fs-shadow-card)]">
-            <div className="flex items-center gap-3 bg-[var(--fs-brand)] px-4 py-3 text-[var(--fs-ink)]">
+          <div className="fs-ob-rise fs-ob-pass mx-auto mt-7 max-w-[340px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] text-start">
+            <div className="fs-ob-pass-head flex items-center gap-3 px-4 py-3 text-[var(--fs-ink)]">
               <CarFront className="h-7 w-7" strokeWidth={2.3} aria-hidden="true" />
               <div>
                 <p className="text-sm font-black leading-5">تصريح مشوار هليوبوليس</p>
@@ -912,7 +913,7 @@ export default function OnboardingPage() {
           </button>
           <Link
             href="/home"
-            className="tap mt-7 flex w-full items-center justify-center gap-2 rounded-[18px] bg-[var(--fs-brand)] px-5 py-4 text-base font-black text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)]"
+            className="tap mt-7 flex w-full items-center justify-center gap-2 fs-ob-cta rounded-[18px] px-5 py-4 text-base font-black text-[var(--fs-ink)]"
           >
             {doneInstant ? "يلا بينا على المشاوير" : "فهمت، هستنى التفعيل"}
             <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
@@ -940,7 +941,7 @@ export default function OnboardingPage() {
             onClick={() => {
               void checkAuth();
             }}
-            className="tap mt-5 flex w-full items-center justify-center rounded-[18px] bg-[var(--fs-brand)] px-5 py-3.5 font-black text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)]"
+            className="tap mt-5 flex w-full items-center justify-center fs-ob-cta rounded-[18px] px-5 py-3.5 font-black text-[var(--fs-ink)]"
           >
             جرّب التحقق تاني
           </button>
@@ -956,7 +957,7 @@ export default function OnboardingPage() {
         aria-label="بنتحقق من حسابك"
       >
         {journey("form", 0.1)}
-        <div className="relative z-10 -mt-5 flex-1 rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pt-7">
+        <div className="relative z-10 -mt-5 flex-1 fs-ob-sheet rounded-t-[28px] border-t border-[var(--fs-border)] px-5 pt-7">
           <div className="animate-pulse space-y-4" aria-hidden="true">
             <div className="h-8 w-2/3 rounded-xl bg-[var(--fs-surface-alt)]" />
             <div className="h-4 w-1/2 rounded bg-[var(--fs-surface-alt)]" />
@@ -994,12 +995,12 @@ export default function OnboardingPage() {
               type="button"
               onClick={goBack}
               aria-label="ارجع للخطوة اللي قبلها"
-              className="tap flex h-11 w-11 items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] shadow-[var(--fs-shadow-card)]"
+              className="tap flex h-11 w-11 items-center justify-center fs-ob-pill rounded-full border border-[var(--fs-border)] text-[var(--fs-text)]"
             >
               <ChevronRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
             </button>
           ) : (
-            <span className="flex items-center gap-1.5 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-black text-[var(--fs-text)] shadow-[var(--fs-shadow-card)]">
+            <span className="flex items-center gap-1.5 fs-ob-pill rounded-full border border-[var(--fs-border)] px-3 py-1.5 text-xs font-black text-[var(--fs-text)]">
               <GraduationCap
                 className="h-4 w-4 text-[var(--fs-brand-text)]"
                 strokeWidth={2.4}
@@ -1008,13 +1009,13 @@ export default function OnboardingPage() {
               طلبة هليوبوليس
             </span>
           )}
-          <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-black text-[var(--fs-text-muted)] shadow-[var(--fs-shadow-card)]">
+          <span className="fs-ob-pill rounded-full border border-[var(--fs-border)] px-3 py-1.5 text-xs font-black text-[var(--fs-text-muted)]">
             خطوة {arNum(step + 1)} من {arNum(totalSteps)}
           </span>
         </div>
       </div>
 
-      <section className="relative z-10 -mt-5 flex flex-1 flex-col rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-8 pt-3 shadow-[var(--fs-shadow-elevated)]">
+      <section className="relative z-10 -mt-6 flex flex-1 flex-col rounded-t-[28px] border-t border-[var(--fs-border)] fs-ob-sheet px-5 pb-8 pt-3">
         <span className="mx-auto mb-4 block h-1 w-9 rounded-full bg-[var(--fs-border)]" aria-hidden="true" />
         {/* segmented progress */}
         <div className="mb-6 flex gap-1.5" aria-hidden="true">
@@ -1120,11 +1121,11 @@ export default function OnboardingPage() {
                           if (error) setError(null);
                         }}
                         style={{ animationDelay: `${i * 55}ms` }}
-                        className={`fs-ob-rise tap relative flex items-center gap-3 rounded-[20px] border-2 px-4 py-4 text-start transition ${
+                        className={`fs-ob-rise fs-ob-tile tap relative flex items-center gap-3 rounded-[20px] border-2 px-4 py-4 text-start ${
                           item === "زراعة" ? "col-span-2" : ""
                         } ${
                           selected
-                            ? "fs-ob-tile-pop border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] shadow-[0_8px_20px_-6px_rgba(255,150,5,0.45)]"
+                            ? "fs-ob-tile-pop border-[var(--fs-brand)]"
                             : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                         }`}
                       >
@@ -1170,9 +1171,9 @@ export default function OnboardingPage() {
                             setGender(option.value);
                             if (error) setError(null);
                           }}
-                          className={`tap relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-[22px] border-2 px-3 py-4 transition ${
+                          className={`fs-ob-tile tap relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-[22px] border-2 px-3 py-4 ${
                             selected
-                              ? "fs-ob-tile-pop border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] shadow-[0_8px_20px_-6px_rgba(255,150,5,0.45)]"
+                              ? "fs-ob-tile-pop border-[var(--fs-brand)]"
                               : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                           }`}
                         >
@@ -1304,7 +1305,7 @@ export default function OnboardingPage() {
           {/* Live trip ticket: compact strip while answering, full
               receipt on the final step. Tap any piece to edit it. */}
           {step < lastStep ? (
-            <div className="mt-7 flex flex-wrap items-center gap-1.5 rounded-full border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-3 py-2">
+            <div className="fs-ob-ticket mt-7 flex flex-wrap items-center gap-1.5 rounded-[18px] border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-4 py-2.5">
               <Ticket
                 className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]"
                 strokeWidth={2.4}
@@ -1342,7 +1343,7 @@ export default function OnboardingPage() {
                 ))}
             </div>
           ) : (
-          <div className="fs-ob-rise mt-7 rounded-[22px] border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] p-4">
+          <div className="fs-ob-rise fs-ob-ticket mt-7 rounded-[22px] border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] p-4">
             <p className="mb-3 flex items-center gap-2 text-sm font-black text-[var(--fs-text)]">
               <Ticket
                 className="h-5 w-5 text-[var(--fs-brand-text)]"
@@ -1458,7 +1459,7 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={goNext}
-                className={`tap flex w-full items-center justify-center gap-2 rounded-[18px] bg-[var(--fs-brand)] px-5 py-4 text-base font-black text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)] transition ${
+                className={`tap flex w-full items-center justify-center gap-2 fs-ob-cta rounded-[18px] px-5 py-4 text-base font-black text-[var(--fs-ink)] transition ${
                   validateStep(step) ? "opacity-55" : "opacity-100"
                 }`}
               >
@@ -1489,7 +1490,7 @@ export default function OnboardingPage() {
                   onPointerMove={onSlidePointerMove}
                   onPointerUp={onSlidePointerUp}
                   onPointerCancel={onSlidePointerUp}
-                  className="relative h-16 touch-none select-none overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
+                  className="fs-ob-slide relative h-16 touch-none select-none overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
                 >
                   <span
                     className="absolute inset-y-0 right-0 bg-[var(--fs-orange-soft)]"
@@ -1514,7 +1515,7 @@ export default function OnboardingPage() {
                     )}
                   </span>
                   <span
-                    className={`absolute top-1/2 flex h-[52px] w-[52px] -translate-y-1/2 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)] ${
+                    className={`absolute top-1/2 flex h-[52px] w-[52px] -translate-y-1/2 items-center justify-center rounded-full fs-ob-slide-thumb text-[var(--fs-ink)] ${
                       slidePct === 0 && !saving ? "fs-ob-nudge" : ""
                     }`}
                     style={{
