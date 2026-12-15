@@ -1,9 +1,37 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  BriefcaseBusiness,
+  Camera,
+  CarFront,
+  Check,
+  ChevronRight,
+  Cog,
+  GraduationCap,
+  HeartPulse,
+  House,
+  IdCard,
+  Pill,
+  Mars,
+  ShieldCheck,
+  Sprout,
+  Share2,
+  Ticket,
+  Venus,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
+import OnboardingJourney from "@/components/OnboardingJourney";
 import { releasePushSubscription } from "@/lib/push";
 import {
   getAuth,
@@ -36,8 +64,16 @@ const PREVIEW_CAMPUS = {
   is_active: true,
 } as Campus;
 
+const FACULTY_ICONS: Record<(typeof FACULTIES)[number], LucideIcon> = {
+  "هندسة": Cog,
+  "صيدلة": Pill,
+  "علاج": HeartPulse,
+  "بزنس": BriefcaseBusiness,
+  "زراعة": Sprout,
+};
+
 const inputClass =
-  "tap w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-slate-950 placeholder:text-slate-400 focus:border-sky-500";
+  "tap w-full rounded-[18px] border-2 border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-5 py-4 text-base font-bold text-[var(--fs-text)] placeholder:font-semibold placeholder:text-[var(--fs-text-subtle)] outline-none transition focus:border-[var(--fs-brand)] focus:shadow-[var(--fs-shadow-focus)]";
 
 type AuthSessionUser = {
   id?: string;
@@ -103,6 +139,20 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
   const [duplicateProfile, setDuplicateProfile] = useState(false);
   const [googleInstant, setGoogleInstant] = useState(false);
+  // Step flow (Taha 2026-12-15 onboarding redesign): one question at a
+  // time, car drives the canvas route as answers land. Google = 3 steps
+  // (name/faculty/gender), email = 4 (+ student ID).
+  const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<"fwd" | "back">("fwd");
+  const [scrub, setScrub] = useState<number | null>(null);
+  const [slidePct, setSlidePct] = useState(0);
+  const [idPreview, setIdPreview] = useState<string | null>(null);
+  const [scanKey, setScanKey] = useState(0);
+  const [passShared, setPassShared] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const slideTrackRef = useRef<HTMLDivElement | null>(null);
+  const slideDragRef = useRef<{ pointerId: number } | null>(null);
+  const firstStepRenderRef = useRef(true);
   const authRunRef = useRef(0);
   const campusRunRef = useRef(0);
 
@@ -326,6 +376,112 @@ export default function OnboardingPage() {
     }
   }
 
+  const totalSteps = googleInstant ? 3 : 4;
+  const lastStep = totalSteps - 1;
+  // Where the car sits on the route for each step (canvas projection).
+  const stepProgress = googleInstant
+    ? [0.1, 0.4, 0.68][Math.min(step, 2)]
+    : [0.1, 0.36, 0.58, 0.8][Math.min(step, 3)];
+  const finishProgress = googleInstant ? 1 : 0.88;
+
+  function validateStep(index: number): string | null {
+    if (index === 0 && fullName.trim().length < 3) {
+      return "اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.";
+    }
+    if (index === 1 && !faculty) return "اختار كليتك عشان نكمّل.";
+    if (index === 2 && !gender) return "اختار النوع عشان نكمّل.";
+    if (index === 3 && !idFile) {
+      return "ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.";
+    }
+    return null;
+  }
+
+  function goNext() {
+    const problem = validateStep(step);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setError(null);
+    setDirection("fwd");
+    setStep((s) => Math.min(s + 1, lastStep));
+  }
+
+  function goBack() {
+    setError(null);
+    setDirection("back");
+    setSlidePct(0);
+    setScrub(null);
+    setStep((s) => Math.max(s - 1, 0));
+  }
+
+  // Focus the new step heading for keyboard/screen-reader users (not on
+  // first render, so we never steal focus on page load).
+  useEffect(() => {
+    if (firstStepRenderRef.current) {
+      firstStepRenderRef.current = false;
+      return;
+    }
+    const id = window.setTimeout(() => headingRef.current?.focus(), 190);
+    return () => window.clearTimeout(id);
+  }, [step]);
+
+  // ID preview object URL (revoked on change/unmount).
+  useEffect(() => {
+    if (!idFile) {
+      setIdPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(idFile);
+    setIdPreview(url);
+    setScanKey((k) => k + 1);
+    return () => URL.revokeObjectURL(url);
+  }, [idFile]);
+
+  function slideTo(clientX: number) {
+    const track = slideTrackRef.current;
+    if (!track) return 0;
+    const rect = track.getBoundingClientRect();
+    const thumb = 52;
+    // RTL: the car starts at the right and drives left toward home.
+    const pct = Math.min(
+      1,
+      Math.max(0, (rect.right - thumb / 2 - clientX) / (rect.width - thumb)),
+    );
+    setSlidePct(pct);
+    setScrub(stepProgress + (finishProgress - stepProgress) * pct);
+    return pct;
+  }
+
+  function onSlidePointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (saving) return;
+    slideDragRef.current = { pointerId: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    slideTo(event.clientX);
+  }
+
+  function onSlidePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (slideDragRef.current?.pointerId !== event.pointerId) return;
+    slideTo(event.clientX);
+  }
+
+  function onSlidePointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    if (slideDragRef.current?.pointerId !== event.pointerId) return;
+    slideDragRef.current = null;
+    const pct = slideTo(event.clientX);
+    if (pct >= 0.92) {
+      setSlidePct(1);
+      setScrub(finishProgress);
+      // Submit through the form so every existing guard still runs.
+      event.currentTarget
+        .closest("form")
+        ?.requestSubmit();
+    } else {
+      setSlidePct(0);
+      setScrub(null);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -334,21 +490,25 @@ export default function OnboardingPage() {
     const cleanName = fullName.trim();
 
     if (cleanName.length < 3) {
+      setStep(0);
       setError("اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.");
       return;
     }
 
     if (!faculty) {
-      setError("اختار كليتك من القايمة.");
+      setStep(1);
+      setError("اختار كليتك عشان نكمّل.");
       return;
     }
 
     if (!gender) {
+      setStep(2);
       setError("اختار النوع عشان نكمّل.");
       return;
     }
 
     if (!googleInstant && !idFile) {
+      setStep(3);
       setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
       return;
     }
@@ -466,6 +626,9 @@ export default function OnboardingPage() {
         // Reveal the field (and drop the now-false Google banner) so the
         // user can actually upload.
         setGoogleInstant(false);
+        setStep(3);
+        setSlidePct(0);
+        setScrub(null);
         setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
         setSaving(false);
         return;
@@ -624,28 +787,135 @@ export default function OnboardingPage() {
     }
   }
 
-  if (done) {
-    const firstName = fullName.trim().split(/\s+/)[0];
+  const arNum = (n: number) => n.toLocaleString("ar-EG");
+  const firstName = fullName.trim().split(/\s+/)[0] ?? "";
 
+  const journey = (phase: "form" | "instant" | "pending", progress: number) => (
+    <div className="relative h-[228px] shrink-0 overflow-hidden">
+      <OnboardingJourney
+        progress={progress}
+        scrub={phase === "form" ? scrub : null}
+        firstName={firstName}
+        faculty={faculty}
+        gender={gender === "male" || gender === "female" ? gender : null}
+        phase={phase}
+      />
+    </div>
+  );
+
+  if (done) {
+    const instant = doneInstant && !previewMode;
     return (
-      <main className="flex min-h-[70svh] items-center px-5 py-8">
-        <section className="w-full rounded-[2rem] border border-emerald-100 bg-white p-7 text-center shadow-sm">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <CheckCircle2 className="h-11 w-11" strokeWidth={2.2} aria-hidden="true" />
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col">
+        {journey(instant ? "instant" : "pending", instant ? 1 : 0.88)}
+        <section className="relative z-10 -mt-5 flex-1 rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-8 pt-4 shadow-[var(--fs-shadow-elevated)]">
+          <span className="mx-auto mb-5 block h-1 w-9 rounded-full bg-[var(--fs-border)]" aria-hidden="true" />
+          <div className="relative mx-auto w-fit">
+            <div
+              className={`flex h-20 w-20 items-center justify-center rounded-full ${
+                instant
+                  ? "bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]"
+                  : "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
+              }`}
+            >
+              {instant ? (
+                <House className="h-10 w-10" strokeWidth={2.2} aria-hidden="true" />
+              ) : (
+                <IdCard className="h-10 w-10" strokeWidth={2.2} aria-hidden="true" />
+              )}
+            </div>
+            <span
+              className={`fs-ob-stamp absolute -left-9 top-1 rounded-lg border-2 px-2 py-0.5 text-xs font-black ${
+                instant
+                  ? "border-[var(--fs-teal)] text-[var(--fs-accent-text)]"
+                  : "border-[var(--fs-warning)] text-[var(--fs-warning)]"
+              }`}
+            >
+              {instant ? "جاهز للانطلاق" : "قيد المراجعة"}
+            </span>
           </div>
-          <h1 className="mt-5 text-3xl font-black">تمام يا {firstName}!</h1>
-          <p className="mt-3 text-sm leading-7 text-slate-600">
+          <h1 className="mt-5 text-center text-[28px] font-black leading-tight text-[var(--fs-text)]">
+            {instant ? `وصلنا يا ${firstName}!` : `تمام يا ${firstName}`}
+          </h1>
+          <p className="mx-auto mt-3 max-w-[330px] text-center text-sm font-semibold leading-7 text-[var(--fs-text-muted)]">
             {previewMode
               ? "دي كانت محاكاة في وضع المعاينة، فمفيش بيانات اتحفظت على السيرفر. تقدر تكمّل وتجرب باقي التطبيق."
               : doneInstant
-                ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google — من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات وتنضم لمجموعات زمايلك دلوقتي."
-                : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل — أول ما الإدارة تراجع البطاقة وتوافق، هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
+                ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات وتنضم لمجموعات زمايلك دلوقتي."
+                : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل، أول ما الإدارة تراجع البطاقة وتوافق هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
           </p>
+          {/* Personal commuter pass: the screenshot-worthy artifact. */}
+          <div className="fs-ob-rise mx-auto mt-7 max-w-[340px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-input-bg)] text-start shadow-[var(--fs-shadow-card)]">
+            <div className="flex items-center gap-3 bg-[var(--fs-brand)] px-4 py-3 text-[var(--fs-ink)]">
+              <CarFront className="h-7 w-7" strokeWidth={2.3} aria-hidden="true" />
+              <div>
+                <p className="text-sm font-black leading-5">تصريح مشوار هليوبوليس</p>
+                <p className="text-xs font-bold opacity-80">الجامعة ← البيت</p>
+              </div>
+              <span className="ms-auto rounded-full bg-[var(--fs-ink)] px-2.5 py-1 text-[11px] font-black text-[var(--fs-brand)]">
+                {faculty || "طالب"}
+              </span>
+            </div>
+            <div className="space-y-1.5 px-4 py-3.5 text-sm font-bold text-[var(--fs-text)]">
+              <p className="flex justify-between">
+                <span className="text-[var(--fs-text-muted)]">الاسم</span>
+                <span className="font-black">{fullName.trim()}</span>
+              </p>
+              <p className="flex justify-between">
+                <span className="text-[var(--fs-text-muted)]">الكلية</span>
+                <span className="font-black">{faculty}</span>
+              </p>
+              <p className="flex justify-between">
+                <span className="text-[var(--fs-text-muted)]">الحالة</span>
+                <span className="font-black">
+                  {instant ? "جاهز للانطلاق" : "قيد المراجعة"}
+                </span>
+              </p>
+            </div>
+            <div
+              className="flex h-9 items-stretch justify-center gap-[3px] border-t border-dashed border-[var(--fs-border)] px-6 py-2"
+              aria-hidden="true"
+            >
+              {Array.from({ length: 34 }, (_, i) => {
+                const seed = `${fullName}${faculty}${i}`;
+                let hash = 0;
+                for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
+                return (
+                  <span
+                    key={i}
+                    className="rounded-sm bg-[var(--fs-text)]"
+                    style={{ width: `${2 + (hash % 4)}px`, opacity: 0.85 }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              const text = `أنا ${firstName} من كلية ${faculty}، جهزت تصريح مشواري على FareShare. مين راجع من الجامعة النهاردة؟`;
+              try {
+                if (navigator.share) {
+                  await navigator.share({ title: "FareShare", text, url: "https://fare-share.me" });
+                } else {
+                  await navigator.clipboard.writeText(text);
+                }
+                setPassShared(true);
+              } catch {
+                // User dismissed the share sheet; nothing to report.
+              }
+            }}
+            className="tap mx-auto mt-4 flex items-center justify-center gap-2 px-4 py-2 text-sm font-black text-[var(--fs-brand-text)]"
+          >
+            <Share2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            {passShared ? "اتنسخ، ابعته لزمايلك" : "شير التصريح مع زمايلك"}
+          </button>
           <Link
             href="/home"
-            className="tap mt-6 flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-3.5 font-extrabold text-[#171717]"
+            className="tap mt-7 flex w-full items-center justify-center gap-2 rounded-[18px] bg-[var(--fs-brand)] px-5 py-4 text-base font-black text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)]"
           >
             {doneInstant ? "يلا بينا على المشاوير" : "فهمت، هستنى التفعيل"}
+            <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
           </Link>
         </section>
       </main>
@@ -655,20 +925,22 @@ export default function OnboardingPage() {
   if (authCheckError) {
     return (
       <main
-        className="mx-auto w-full max-w-[430px] px-4 py-8"
+        className="mx-auto w-full max-w-[430px] px-5 py-10"
         aria-label="مشكلة في التحقق من حسابك"
       >
         <div
           role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-700"
+          className="rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] p-6 shadow-[var(--fs-shadow-card)]"
         >
-          <p className="text-sm leading-7">{authCheckError}</p>
+          <p className="text-sm font-semibold leading-7 text-[var(--fs-text)]">
+            {authCheckError}
+          </p>
           <button
             type="button"
             onClick={() => {
               void checkAuth();
             }}
-            className="tap mt-4 flex w-full items-center justify-center rounded-2xl bg-sky-500 px-5 py-3 font-extrabold text-white"
+            className="tap mt-5 flex w-full items-center justify-center rounded-[18px] bg-[var(--fs-brand)] px-5 py-3.5 font-black text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)]"
           >
             جرّب التحقق تاني
           </button>
@@ -678,197 +950,603 @@ export default function OnboardingPage() {
   }
 
   if (authChecking) {
-  return (
-    <main className="mx-auto w-full max-w-[430px] px-4 py-8" aria-label="بنتحقق من حسابك">
-      <div className="animate-pulse space-y-4">
-        <div className="h-8 w-2/3 rounded-xl bg-slate-200" />
-        <div className="h-4 w-1/2 rounded bg-slate-100" />
-        <div className="h-12 rounded-xl bg-slate-100" />
-        <div className="h-12 rounded-xl bg-slate-100" />
-        <div className="h-12 rounded-xl bg-slate-100" />
-      </div>
-    </main>
-  );
+    return (
+      <main
+        className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col"
+        aria-label="بنتحقق من حسابك"
+      >
+        {journey("form", 0.1)}
+        <div className="relative z-10 -mt-5 flex-1 rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pt-7">
+          <div className="animate-pulse space-y-4" aria-hidden="true">
+            <div className="h-8 w-2/3 rounded-xl bg-[var(--fs-surface-alt)]" />
+            <div className="h-4 w-1/2 rounded bg-[var(--fs-surface-alt)]" />
+            <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />
+            <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />
+          </div>
+          <p className="mt-6 text-center text-sm font-bold text-[var(--fs-text-muted)]">
+            ثواني، بنتأكد من حسابك…
+          </p>
+        </div>
+      </main>
+    );
   }
 
+  const stepHeadlines = [
+    "يلا نبدأ مشوارك",
+    "بتدرس في كلية إيه؟",
+    "أنت ولد ولا بنت؟",
+    "صوّر كارنيه الجامعة",
+  ];
+  const stepSubs = [
+    "اسمك إيه؟ ده اللي هيظهر لزمايلك وقت المشوار.",
+    "عشان نوصّلك بزمايل كليتك ومواعيدهم قريبة منك.",
+    "بنستخدمه عشان تقدر تختار تركب مع مين براحتك.",
+    "خطوة أمان سريعة نتأكد بيها إنك طالب في هليوبوليس. الصورة بتتراجع ومش بتظهر للطلبة.",
+  ];
+
   return (
-    <main className="px-5 pb-8 pt-7">
-      <div className="mb-6">
-        <span className="text-sm font-bold text-sky-700">آخر خطوة وبس</span>
-        <h1 className="mt-2 text-3xl font-black">عرّفنا على نفسك</h1>
-        <p className="mt-2 text-sm leading-7 text-slate-600">
-          المعلومات دي بتساعد طلبة الجامعة يتفقوا على المشوار بسهولة وثقة.
-        </p>
-      </div>
-
-      {previewMode ? (
-        <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
-          <strong>وضع المعاينة:</strong> الباك إند مش متوصل، فهنكمّل الفورم
-          ونحاكي نجاح الحفظ من غير ما نبعت أي بيانات.
-        </div>
-      ) : null}
-
-      {googleInstant && (
-        <div className="mb-5 rounded-2xl border border-[#2F3F44] bg-[#1A2326] p-4">
-          <p className="font-bold text-[#F2F6F7]">دخلت بإيميل الجامعة من Google ✅</p>
-          <p className="mt-1 text-sm leading-6 text-[#9BAEB3]">
-            كده اتأكدنا إنك من الجامعة، فمش محتاج صورة بطاقة ولا انتظار
-            مراجعة — حسابك هيتفعّل على طول. فاضل بس كليتك ونوعك.
-          </p>
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label htmlFor="fullName" className="mb-2 block text-sm font-bold">
-            الاسم بالكامل
-          </label>
-          <input
-            id="fullName"
-            name="fullName"
-            type="text"
-            required
-            autoComplete="name"
-            value={fullName}
-            maxLength={200}
-            onChange={(event) => setFullName(event.target.value)}
-            placeholder="زي: مريم أحمد محمد"
-            className={inputClass}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="faculty" className="mb-2 block text-sm font-bold">
-            الكلية
-          </label>
-          <select
-            id="faculty"
-            name="faculty"
-            required
-            value={faculty}
-            onChange={(event) => setFaculty(event.target.value)}
-            className={inputClass}
-          >
-            <option value="" disabled>
-              اختار كليتك
-            </option>
-            {FACULTIES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <fieldset>
-          <legend className="mb-2 text-sm font-bold">النوع</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {GENDERS.map((option) => (
-              <label
-                key={option.value}
-                className={`tap flex cursor-pointer items-center justify-center gap-2 rounded-2xl border px-2 text-center text-xs font-bold transition ${
-                  gender === option.value
-                    ? "border-sky-500 bg-sky-50 text-sky-800"
-                    : "border-slate-300 bg-white text-slate-600"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="gender"
-                  value={option.value}
-                  checked={gender === option.value}
-                  onChange={() => setGender(option.value)}
-                  className="h-4 w-4 accent-sky-500"
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            اختيارك بيساعدنا نطبّق تفضيلات الركوب زي رحلات ستات بس أو رجالة بس.
-          </p>
-        </fieldset>
-
-        {!googleInstant && (
-        <div>
-          <label htmlFor="student-id" className="mb-2 block text-sm font-bold">
-            صورة بطاقة الجامعة (الـ ID)
-          </label>
-          <label
-            htmlFor="student-id"
-            className="tap flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 py-4 text-sm font-bold text-slate-600"
-          >
-            {idFile ? `✓ ${idFile.name}` : "📷 صوّر أو اختار صورة الـ ID"}
-          </label>
-          <input
-            id="student-id"
-            name="student-id"
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0] ?? null;
-              if (file && file.size > 10 * 1024 * 1024) {
-                event.target.value = "";
-                setIdFile(null);
-                setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
-                return;
-              }
-              if (file) setError(null);
-              setIdFile(file);
-            }}
-          />
-          <p className="mt-2 text-xs leading-5 text-slate-500">
-            هنستخدمها بس عشان نتأكد إنك طالب في الجامعة. ولو سجلت بـGoogle
-            بإيميل الجامعة مش هتحتاجها أصلًا.
-          </p>
-        </div>
-        )}
-
-        {campusError ? (
-          <div
-            role="alert"
-            className="rounded-2xl bg-red-50 p-4 text-sm leading-6 text-red-700"
-          >
-            <p>{campusError}</p>
+    <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col">
+      <div className="relative">
+        {journey("form", stepProgress)}
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-4">
+          {step > 0 ? (
             <button
               type="button"
-              disabled={campusLoading}
-              onClick={() => {
-                void loadCampus();
-              }}
-              className="tap mt-3 rounded-xl bg-red-100 px-4 py-2 font-bold text-red-800 disabled:opacity-60"
+              onClick={goBack}
+              aria-label="ارجع للخطوة اللي قبلها"
+              className="tap flex h-11 w-11 items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] shadow-[var(--fs-shadow-card)]"
             >
-              جرّب تاني
+              <ChevronRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
             </button>
+          ) : (
+            <span className="flex items-center gap-1.5 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-black text-[var(--fs-text)] shadow-[var(--fs-shadow-card)]">
+              <GraduationCap
+                className="h-4 w-4 text-[var(--fs-brand-text)]"
+                strokeWidth={2.4}
+                aria-hidden="true"
+              />
+              طلبة هليوبوليس
+            </span>
+          )}
+          <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-black text-[var(--fs-text-muted)] shadow-[var(--fs-shadow-card)]">
+            خطوة {arNum(step + 1)} من {arNum(totalSteps)}
+          </span>
+        </div>
+      </div>
+
+      <section className="relative z-10 -mt-5 flex flex-1 flex-col rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-8 pt-3 shadow-[var(--fs-shadow-elevated)]">
+        <span className="mx-auto mb-4 block h-1 w-9 rounded-full bg-[var(--fs-border)]" aria-hidden="true" />
+        {/* segmented progress */}
+        <div className="mb-6 flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: totalSteps }, (_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 flex-1 overflow-hidden rounded-full ${
+                i < step
+                  ? "bg-[var(--fs-teal)]"
+                  : i === step
+                    ? "bg-[var(--fs-brand)]"
+                    : "bg-[var(--fs-surface-alt)]"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div aria-live="polite" className="sr-only">
+          خطوة {arNum(step + 1)} من {arNum(totalSteps)}: {stepHeadlines[step]}
+        </div>
+
+        {previewMode ? (
+          <div className="mb-5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-orange-soft)] p-4 text-sm font-semibold leading-7 text-[var(--fs-text)]">
+            <strong>وضع المعاينة:</strong> الباك إند مش متوصل، فهنكمّل الفورم
+            ونحاكي نجاح الحفظ من غير ما نبعت أي بيانات.
           </div>
         ) : null}
 
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"
+        <form onSubmit={handleSubmit} noValidate className="flex flex-1 flex-col">
+          <div
+            key={step}
+            className={direction === "fwd" ? "fs-ob-in-fwd" : "fs-ob-in-back"}
           >
-            {error}
-          </p>
-        ) : null}
-        {duplicateProfile ? (
-          <Link
-            href="/home"
-            className="mt-3 block text-center text-sm font-bold text-sky-600"
-          >
-            كمّل للرئيسية
-          </Link>
-        ) : null}
+            <h1
+              ref={headingRef}
+              tabIndex={-1}
+              className="text-[27px] font-black leading-[1.3] text-[var(--fs-text)] outline-none"
+            >
+              {stepHeadlines[step]}
+            </h1>
+            <p className="mt-2 text-sm font-semibold leading-7 text-[var(--fs-text-muted)]">
+              {stepSubs[step]}
+            </p>
 
-        <button
-          type="submit"
-          disabled={saving || campusLoading || campus === null}
-          className="tap flex w-full items-center justify-center rounded-2xl bg-sky-500 px-5 py-3.5 font-extrabold text-white shadow-sm transition hover:bg-sky-600 disabled:opacity-60"
-        >
-          {saving ? "ثواني بنحفظ..." : "احفظ وكمّل"}
-        </button>
-      </form>
+            {step === 0 && googleInstant ? (
+              <p className="fs-ob-rise mt-4 flex items-start gap-2 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-text)]">
+                <ShieldCheck
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-accent-text)]"
+                  strokeWidth={2.4}
+                  aria-hidden="true"
+                />
+                دخلت بإيميل الجامعة من Google، فحسابك هيتفعّل على طول من غير
+                كارنيه ولا انتظار مراجعة.
+              </p>
+            ) : null}
+
+            <div className="mt-6">
+              {step === 0 ? (
+                <div>
+                  <label htmlFor="fullName" className="sr-only">
+                    الاسم بالكامل
+                  </label>
+                  <input
+                    id="fullName"
+                    name="fullName"
+                    type="text"
+                    required
+                    autoComplete="name"
+                    value={fullName}
+                    maxLength={200}
+                    onChange={(event) => {
+                      setFullName(event.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="زي: مريم أحمد محمد"
+                    className={inputClass}
+                  />
+                  <p className="mt-3 min-h-5 text-sm font-bold text-[var(--fs-accent-text)]">
+                    {firstName.length >= 2
+                      ? `أهلاً يا ${firstName}، عربيتك جاهزة قدام الجامعة`
+                      : ""}
+                  </p>
+                </div>
+              ) : null}
+
+              {step === 1 ? (
+                <div
+                  role="radiogroup"
+                  aria-label="الكلية"
+                  className="grid grid-cols-2 gap-2.5"
+                >
+                  {FACULTIES.map((item, i) => {
+                    const Icon = FACULTY_ICONS[item];
+                    const selected = faculty === item;
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setFaculty(item);
+                          if (error) setError(null);
+                        }}
+                        style={{ animationDelay: `${i * 55}ms` }}
+                        className={`fs-ob-rise tap relative flex items-center gap-3 rounded-[20px] border-2 px-4 py-4 text-start transition ${
+                          item === "زراعة" ? "col-span-2" : ""
+                        } ${
+                          selected
+                            ? "fs-ob-tile-pop border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] shadow-[0_8px_20px_-6px_rgba(255,150,5,0.45)]"
+                            : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                            selected
+                              ? "bg-[var(--fs-brand)] text-[var(--fs-ink)]"
+                              : "bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]"
+                          }`}
+                        >
+                          <Icon className="h-6 w-6" strokeWidth={2.3} aria-hidden="true" />
+                        </span>
+                        <span className="text-base font-black text-[var(--fs-text)]">
+                          {item}
+                        </span>
+                        {selected ? (
+                          <span className="absolute left-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)]">
+                            <Check className="h-3.5 w-3.5" strokeWidth={3.2} aria-hidden="true" />
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {step === 2 ? (
+                <div>
+                  <div
+                    role="radiogroup"
+                    aria-label="النوع"
+                    className="grid grid-cols-2 gap-3"
+                  >
+                    {GENDERS.map((option) => {
+                      const selected = gender === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            setGender(option.value);
+                            if (error) setError(null);
+                          }}
+                          className={`tap relative flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-[22px] border-2 px-3 py-4 transition ${
+                            selected
+                              ? "fs-ob-tile-pop border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] shadow-[0_8px_20px_-6px_rgba(255,150,5,0.45)]"
+                              : "border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
+                          }`}
+                        >
+                          <span
+                            className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                              selected
+                                ? "bg-[var(--fs-brand)] text-[var(--fs-ink)]"
+                                : "bg-[var(--fs-surface-alt)] text-[var(--fs-text-muted)]"
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {option.value === "female" ? (
+                              <Venus className="h-7 w-7" strokeWidth={2.4} />
+                            ) : (
+                              <Mars className="h-7 w-7" strokeWidth={2.4} />
+                            )}
+                          </span>
+                          <span className="text-base font-black text-[var(--fs-text)]">
+                            {option.value === "female" ? "بنت" : "ولد"}
+                          </span>
+                          <span className="text-xs font-bold text-[var(--fs-text-muted)]">
+                            {option.value === "female"
+                              ? "تقدري تختاري مشاوير بنات بس"
+                              : "متاح ليك كل المشاوير"}
+                          </span>
+                          {selected ? (
+                            <span className="absolute left-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)]">
+                              <Check className="h-3.5 w-3.5" strokeWidth={3.2} aria-hidden="true" />
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {gender === "female" ? (
+                    <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-text)]">
+                      <ShieldCheck
+                        className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]"
+                        strokeWidth={2.4}
+                        aria-hidden="true"
+                      />
+                      أمانك أولوية، فلتر البنات بس بضغطة واحدة قبل كل مشوار
+                    </p>
+                  ) : gender === "male" ? (
+                    <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-2xl bg-[var(--fs-orange-soft)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-text)]">
+                      <CarFront
+                        className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]"
+                        strokeWidth={2.4}
+                        aria-hidden="true"
+                      />
+                      تمام، كده نقدر نرتب لك المشاوير المناسبة
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {step === 3 ? (
+                <div>
+                  <label htmlFor="student-id" className="sr-only">
+                    صورة بطاقة الجامعة (الـ ID)
+                  </label>
+                  <label
+                    htmlFor="student-id"
+                    className={`tap relative block cursor-pointer overflow-hidden rounded-[22px] border-2 border-dashed transition ${
+                      idFile
+                        ? "border-[var(--fs-teal)]"
+                        : "border-[var(--fs-brand)] bg-[var(--fs-orange-soft)]"
+                    }`}
+                  >
+                    {idPreview ? (
+                      <span className="relative block">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={idPreview}
+                          alt="معاينة صورة كارنيه الجامعة اللي اخترتها"
+                          className="h-44 w-full object-cover"
+                        />
+                        <span
+                          key={scanKey}
+                          className="fs-ob-scan pointer-events-none absolute inset-x-3 h-1 rounded-full bg-[var(--fs-teal)] shadow-[0_0_18px_var(--fs-teal)]"
+                          aria-hidden="true"
+                        />
+                        <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-black text-[var(--fs-accent-text)] shadow-[var(--fs-shadow-card)]">
+                          <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+                          الكارنيه جاهز، دوس عشان تغيّر الصورة
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)]">
+                          <Camera className="h-7 w-7" strokeWidth={2.3} aria-hidden="true" />
+                        </span>
+                        <span className="text-base font-black text-[var(--fs-text)]">
+                          صوّر أو اختار صورة الكارنيه
+                        </span>
+                        <span className="text-xs font-bold text-[var(--fs-text-muted)]">
+                          اتأكد إن الاسم والكلية واضحين في الصورة
+                        </span>
+                      </span>
+                    )}
+                  </label>
+                  <input
+                    id="student-id"
+                    name="student-id"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      if (file && file.size > 10 * 1024 * 1024) {
+                        event.target.value = "";
+                        setIdFile(null);
+                        setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
+                        return;
+                      }
+                      if (file) setError(null);
+                      setIdFile(file);
+                    }}
+                  />
+                  <p className="mt-3 text-xs font-semibold leading-5 text-[var(--fs-text-muted)]">
+                    هنستخدمها بس عشان نتأكد إنك طالب في الجامعة. ولو سجلت
+                    بـGoogle بإيميل الجامعة مش هتحتاجها أصلًا.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Live trip ticket: compact strip while answering, full
+              receipt on the final step. Tap any piece to edit it. */}
+          {step < lastStep ? (
+            <div className="mt-7 flex flex-wrap items-center gap-1.5 rounded-full border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] px-3 py-2">
+              <Ticket
+                className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]"
+                strokeWidth={2.4}
+                aria-hidden="true"
+              />
+              <span className="text-xs font-black text-[var(--fs-text-muted)]">
+                الجامعة ← البيت
+              </span>
+              {[
+                { value: firstName, target: 0 },
+                { value: faculty, target: 1 },
+                {
+                  value:
+                    gender === "female"
+                      ? "بنت"
+                      : gender === "male"
+                        ? "ولد"
+                        : "",
+                  target: 2,
+                },
+              ]
+                .filter((chip) => chip.value)
+                .map((chip) => (
+                  <button
+                    key={chip.target}
+                    type="button"
+                    onClick={() => {
+                      setDirection(chip.target < step ? "back" : "fwd");
+                      setStep(chip.target);
+                    }}
+                    className="fs-ob-rise rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-xs font-black text-[var(--fs-text)]"
+                  >
+                    {chip.value}
+                  </button>
+                ))}
+            </div>
+          ) : (
+          <div className="fs-ob-rise mt-7 rounded-[22px] border border-dashed border-[var(--fs-border)] bg-[var(--fs-input-bg)] p-4">
+            <p className="mb-3 flex items-center gap-2 text-sm font-black text-[var(--fs-text)]">
+              <Ticket
+                className="h-5 w-5 text-[var(--fs-brand-text)]"
+                strokeWidth={2.4}
+                aria-hidden="true"
+              />
+              تذكرة مشوارك
+              <span className="ms-auto text-xs font-bold text-[var(--fs-text-muted)]">
+                الجامعة ← البيت
+              </span>
+            </p>
+            <div className="space-y-1.5">
+              {[
+                { label: "الاسم", value: fullName.trim(), target: 0 },
+                { label: "الكلية", value: faculty, target: 1 },
+                {
+                  label: "النوع",
+                  value:
+                    gender === "female"
+                      ? "بنت"
+                      : gender === "male"
+                        ? "ولد"
+                        : "",
+                  target: 2,
+                },
+                ...(googleInstant
+                  ? []
+                  : [
+                      {
+                        label: "الكارنيه",
+                        value: idFile ? "جاهز للمراجعة" : "",
+                        target: 3,
+                      },
+                    ]),
+              ].map((row) => (
+                <button
+                  key={row.label}
+                  type="button"
+                  onClick={() => {
+                    setDirection(row.target < step ? "back" : "fwd");
+                    setStep(row.target);
+                  }}
+                  className="tap flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-start transition hover:bg-[var(--fs-surface-alt)]"
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                      row.value
+                        ? "bg-[var(--fs-teal)] text-white"
+                        : "border-2 border-dashed border-[var(--fs-border)]"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {row.value ? (
+                      <Check className="h-3 w-3" strokeWidth={3.4} />
+                    ) : null}
+                  </span>
+                  <span className="text-sm font-bold text-[var(--fs-text-muted)]">
+                    {row.label}
+                  </span>
+                  <span
+                    className={`ms-auto text-sm font-black ${
+                      row.value
+                        ? "text-[var(--fs-text)]"
+                        : "text-[var(--fs-text-subtle)]"
+                    }`}
+                  >
+                    {row.value || "لسه"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          )}
+
+          {campusError ? (
+            <div
+              role="alert"
+              className="mt-5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4 text-sm font-semibold leading-6 text-[var(--fs-text)]"
+            >
+              {campusError}
+              <button
+                type="button"
+                disabled={campusLoading}
+                onClick={() => {
+                  void loadCampus();
+                }}
+                className="tap mt-3 block rounded-xl bg-[var(--fs-brand)] px-4 py-2 font-black text-[var(--fs-ink)] disabled:opacity-60"
+              >
+                جرّب تاني
+              </button>
+            </div>
+          ) : null}
+
+          {error ? (
+            <p
+              role="alert"
+              className="fs-ob-rise mt-5 rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-surface-alt)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]"
+            >
+              {error}
+            </p>
+          ) : null}
+          {duplicateProfile ? (
+            <Link
+              href="/home"
+              className="tap mt-3 flex items-center justify-center text-sm font-black text-[var(--fs-brand-text)]"
+            >
+              كمّل للرئيسية
+            </Link>
+          ) : null}
+
+          <div className="mt-auto pt-7">
+            {step < lastStep ? (
+              <button
+                type="button"
+                onClick={goNext}
+                className={`tap flex w-full items-center justify-center gap-2 rounded-[18px] bg-[var(--fs-brand)] px-5 py-4 text-base font-black text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)] transition ${
+                  validateStep(step) ? "opacity-55" : "opacity-100"
+                }`}
+              >
+                كمّل
+                <ArrowLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+              </button>
+            ) : (
+              <div>
+                <div
+                  ref={slideTrackRef}
+                  role="slider"
+                  aria-label={
+                    googleInstant
+                      ? "اسحب العربية للبيت"
+                      : "اسحب العربية لبوابة المراجعة"
+                  }
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(slidePct * 100)}
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      event.currentTarget.closest("form")?.requestSubmit();
+                    }
+                  }}
+                  onPointerDown={onSlidePointerDown}
+                  onPointerMove={onSlidePointerMove}
+                  onPointerUp={onSlidePointerUp}
+                  onPointerCancel={onSlidePointerUp}
+                  className="relative h-16 touch-none select-none overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-input-bg)]"
+                >
+                  <span
+                    className="absolute inset-y-0 right-0 bg-[var(--fs-orange-soft)]"
+                    style={{ width: `${slidePct * 100}%` }}
+                    aria-hidden="true"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center px-16 text-center text-sm font-black text-[var(--fs-text-muted)]">
+                    {saving
+                      ? "ثواني، بنحفظ بياناتك…"
+                      : googleInstant
+                        ? "اسحب العربية للبيت"
+                        : "اسحب العربية لبوابة المراجعة"}
+                  </span>
+                  <span
+                    className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]"
+                    aria-hidden="true"
+                  >
+                    {googleInstant ? (
+                      <House className="h-5 w-5" strokeWidth={2.4} />
+                    ) : (
+                      <IdCard className="h-5 w-5" strokeWidth={2.4} />
+                    )}
+                  </span>
+                  <span
+                    className={`absolute top-1/2 flex h-[52px] w-[52px] -translate-y-1/2 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)] shadow-[var(--fs-shadow-btn)] ${
+                      slidePct === 0 && !saving ? "fs-ob-nudge" : ""
+                    }`}
+                    style={{
+                      right: `calc(4px + ${slidePct} * (100% - 60px))`,
+                    }}
+                    aria-hidden="true"
+                  >
+                    <CarFront className="h-7 w-7" strokeWidth={2.3} />
+                  </span>
+                  {saving ? (
+                    <span
+                      className="fs-ob-shimmer pointer-events-none absolute inset-y-0 w-1/3 bg-[var(--fs-orange-soft)]"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </div>
+                <button
+                  type="submit"
+                  disabled={saving || campusLoading || campus === null}
+                  className="tap mx-auto mt-2 flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-black text-[var(--fs-brand-text)] underline-offset-4 hover:underline disabled:opacity-60"
+                >
+                  {saving
+                    ? "ثواني بنحفظ..."
+                    : googleInstant
+                      ? "أو أكّد بضغطة واحدة"
+                      : "أو ابعت الكارنيه بضغطة واحدة"}
+                </button>
+              </div>
+            )}
+          </div>
+        </form>
+      </section>
     </main>
   );
 }
