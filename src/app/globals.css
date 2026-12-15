@@ -1322,6 +1322,7 @@ html[data-theme="light"] {
 .fs-c-upload-rejected { border-color: var(--fs-danger); }
 @media (prefers-reduced-motion: reduce) {
   .fs-c-btn-primary:active, .fs-c-btn-outline:active, .fs-c-legal-nav a:active { transform: none; }
+}
 /* ——— Group A polish (2026-12-15, Gemini 3.1 Pro round-1 spec, scoped
    fs-a-* so other surfaces keep their current treatment) ——— */
 .fs-a-card {
