@@ -8,6 +8,7 @@ import { getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
+import { Plus } from 'lucide-react';
 import type {
   MeetupPoint,
   Trip,
@@ -206,7 +207,7 @@ function createMockLobby(id: string): MockLobby {
 
 function PreviewNotice() {
   return (
-    <div className="mb-6 rounded-2xl border border-[rgba(255,176,58,0.4)] bg-[rgba(255,176,58,0.1)] px-4 py-3 text-sm leading-6 text-[#FFD9A0]">
+    <div className="mb-3 shrink-0 rounded-lg border-s-2 border-[rgba(255,150,5,0.7)] bg-[rgba(255,150,5,0.06)] px-3 py-2 text-xs leading-[1.5] text-[var(--fs-text)]">
       <span className="font-bold">إنت في وضع المعاينة.</span>{' '}
       مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي رسالة أو تغيير
       هتعمله هيفضل هنا بس ومش هيتحفظ على السيرفر.
@@ -1187,11 +1188,11 @@ setLeaveError(
                 </div>
               </div>
               <div className="fs-skeleton h-40 w-full" />
-              <p className="pt-1 text-center font-black text-[#9BAEB3]">بنجهّز الرحلة…</p>
+              <p className="pt-1 text-center font-bold text-[#9BAEB3]">بنجهّز الرحلة…</p>
             </div>
           ) : (
             <div className="py-16 text-center">
-              <h1 className="text-xl font-black">الرحلة مش ظاهرة قدامنا</h1>
+              <h1 className="text-xl font-bold">الرحلة مش ظاهرة قدامنا</h1>
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#9BAEB3]">
                 {error ?? 'ممكن الرحلة تكون اتلغت أو اللينك مش صح.'}
               </p>
@@ -1199,7 +1200,7 @@ setLeaveError(
                 <button
                   type="button"
                   onClick={() => void fetchLobby(true)}
-                  className="tap mt-6 rounded-full bg-[#FF9605] px-6 py-2.5 font-black text-[#171717]"
+                  className="tap mt-6 rounded-full bg-[#FF9605] px-6 py-2.5 font-bold text-[#171717]"
                 >
                   حاول تاني
                 </button>
@@ -1312,13 +1313,9 @@ setLeaveError(
   // (seats_reserved=1, never decremented from seats_available) must not
   // eat one — subtracting member slots undercounted by one.
   const emptySlots = availableSeats;
+  // Gemini polish: host = brand orange + ring; riders = calm teal-soft.
   const avatarColors = [
-    'bg-[#FF9605] text-[#171717]',
-    'bg-[#34D399] text-[#0B2E22]',
-    'bg-[#FFB03A] text-[#171717]',
-    'bg-[#4C6971] text-[#F2F6F7]',
-    'bg-[#F87171] text-[#3A0D0D]',
-    'bg-[#A78BFA] text-[#241145]',
+    'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)] border border-[rgba(52,211,153,0.3)]',
   ];
 
   return (
@@ -1333,46 +1330,52 @@ setLeaveError(
             one clean card — title row, member slots with names, actions. */}
         <section
           aria-label="معلومات الرحلة"
-          className="shrink-0 overflow-hidden rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-lg shadow-black/20"
+          className="shrink-0 overflow-hidden rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-card)]"
         >
-          <div className="flex items-center gap-3 px-4 pb-3 pt-3.5">
+          <div className="flex items-start gap-3 px-4 pb-3 pt-3.5">
             <Link
               href="/home?browse=1"
-              className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-base font-black text-[#FFB03A]"
+              className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-base font-bold text-[var(--fs-text)]"
               aria-label="رجوع للسونار"
             >
               →
             </Link>
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-[20px] font-black leading-7">
+              <h1 className="text-[18px] font-bold leading-[1.3]">
                 رايحين {destination}
               </h1>
-              <p className="truncate text-[12.5px] font-bold text-[#9BAEB3]">
+              <p className="mt-1 text-xs font-semibold text-[var(--fs-text-muted)]">
                 {asText(tripRow.trip_mode) === 'driver_carpool'
-                  ? 'رحلة سائق موثّق • '
-                  : '👥 جروب طلبة • '}
+                  ? 'رحلة سائق موثّق'
+                  : 'جروب طلبة'}
+              </p>
+              <p className="min-w-0 truncate text-xs font-medium text-[var(--fs-text)]">
                 {meetup?.name ? `التجمع عند ${meetup.name}` : 'نقطة التجمع هتتأكد في الشات'}
               </p>
             </div>
             <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${
+              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
                 emptySlots > 0
-                  ? 'bg-[rgba(52,211,153,0.15)] text-[#34D399]'
-                  : 'bg-[rgba(255,150,5,0.15)] text-[#FFB03A]'
+                  ? 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
+                  : 'bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
               }`}
             >
               {emptySlots > 0
                 ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'}`
-                : 'اكتمل ✅'}
+                : 'اكتمل'}
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 border-t border-[var(--fs-border)] px-3 py-3.5">
+          <div className="grid grid-cols-4 gap-2 border-t border-[var(--fs-border)] px-3 py-3.5">
             {memberSlots.map((slot, index) => (
               <div key={slot.key} className="flex min-w-0 flex-col items-center gap-1">
                 <div className="relative">
                   <div
-                    className={`flex h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full text-base font-black ring-2 ring-[var(--fs-border)] ${avatarColors[index % avatarColors.length]}`}
+                    className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-[16px] font-bold ${
+                      slot.isHost && !slot.extra
+                        ? 'bg-[#FF9605] text-[#171717] ring-2 ring-[rgba(255,150,5,0.3)] ring-offset-2 ring-offset-[var(--fs-surface)]'
+                        : avatarColors[index % avatarColors.length]
+                    }`}
                     aria-hidden="true"
                   >
                     {slot.extra ? (
@@ -1384,24 +1387,31 @@ setLeaveError(
                       slot.name.trim().charAt(0) || '؟'
                     )}
                   </div>
-                  {slot.isHost ? (
-                    <span className="absolute -top-1.5 start-1/2 -translate-x-1/2 text-[13px] leading-none" aria-label="أدمن الجروب">👑</span>
-                  ) : null}
                 </div>
-                <span className="w-full truncate text-center text-[11px] font-bold text-[#F2F6F7]">
+                <span className="mt-1.5 w-full truncate text-center text-[11.5px] font-semibold text-[var(--fs-text)]">
                   {slot.extra ? 'معاه حد' : slot.name.split(' ')[0]}
+                </span>
+                <span
+                  className={`h-[14px] truncate text-center text-[10px] font-semibold leading-[14px] ${
+                    slot.isHost && !slot.extra
+                      ? 'text-[var(--fs-brand-text)]'
+                      : 'text-[var(--fs-text-subtle)]'
+                  }`}
+                >
+                  {slot.isHost && !slot.extra ? 'أدمن الجروب' : 'راكب'}
                 </span>
               </div>
             ))}
             {Array.from({ length: emptySlots }).map((_, index) => (
               <div key={`empty-${index}`} className="flex min-w-0 flex-col items-center gap-1">
                 <div
-                  className="flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-sm font-black text-[#9BAEB3]"
+                  className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[var(--fs-text-subtle)]"
                   aria-hidden="true"
                 >
-                  ؟
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="text-[11px] font-bold text-[#9BAEB3]">مكان فاضي</span>
+                <span className="mt-1.5 text-[11.5px] font-semibold text-[var(--fs-text-subtle)]">متاح</span>
+                <span aria-hidden="true" className="h-[14px] text-[10px] leading-[14px]" />
               </div>
             ))}
           </div>
@@ -1477,7 +1487,7 @@ setLeaveError(
                 <button
                   type="button"
                   onClick={() => void openMeetupPicker()}
-                  className="tap rounded-full border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.1)] px-3.5 py-1.5 text-[13px] font-black text-[#FFB03A]"
+                  className="tap rounded-full border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.1)] px-3.5 py-1.5 text-[13px] font-bold text-[#FFB03A]"
                 >
                   📍 غيّر نقطة التجمع
                 </button>
@@ -1541,7 +1551,7 @@ setLeaveError(
               type="button"
               onClick={() => void handleJoinTrip()}
               disabled={joining}
-              className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99] disabled:opacity-60"
+              className="tap w-full min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99] disabled:opacity-60"
             >
               {joining ? 'بنضمّك…' : 'انضم للرحلة'}
             </button>
@@ -1562,7 +1572,7 @@ setLeaveError(
                   setLeaveArmed(true);
                 }
               }}
-              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-black text-[#F87171] disabled:opacity-60"
+              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-bold text-[#F87171] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنخرجك…'
@@ -1590,7 +1600,7 @@ setLeaveError(
                   setLeaveArmed(true);
                 }
               }}
-              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-black text-[#F87171] disabled:opacity-60"
+              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-bold text-[#F87171] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنلغي حجزك…'
@@ -1610,7 +1620,7 @@ setLeaveError(
         <section aria-label="شات الرحلة" className="mt-3 flex min-h-0 flex-1 flex-col">
           <div
             ref={chatScrollRef}
-            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 py-4 shadow-lg shadow-black/10"
+            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 py-4 shadow-[var(--fs-shadow-card)]"
             aria-live="polite"
           >
             {visibleMessages.length === 0 ? (
@@ -1630,7 +1640,7 @@ setLeaveError(
                 if (messageType === 'system') {
                   return (
                     <div key={messageId} className="flex justify-center">
-                      <p className="max-w-[90%] rounded-full bg-[var(--fs-surface-alt)] px-3 py-1.5 text-center text-[11px] leading-5 text-[#9BAEB3]">
+                      <p className="max-w-[90%] rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-center text-[11px] font-medium leading-5 text-[var(--fs-text-muted)]">
                         {body}
                       </p>
                     </div>
@@ -1654,25 +1664,25 @@ setLeaveError(
                     key={messageId}
                     className={`flex items-start gap-2.5 ${isMine ? 'flex-row-reverse' : ''}`}
                   >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-xs font-black text-[#FFB03A]">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[12px] font-bold text-[var(--fs-text)]">
                       {senderName.trim().charAt(0) || '؟'}
                     </div>
                     <div className="min-w-0 max-w-[82%]">
                       <div
                         className={`mb-1 flex flex-wrap items-baseline gap-x-2 ${isMine ? 'flex-row-reverse' : ''}`}
                       >
-                        <span className="text-xs font-bold">{senderName.split(' ')[0]}</span>
-                        <span className="text-[10px] text-[#9BAEB3]">
+                        <span className="text-[11.5px] font-bold">{senderName.split(' ')[0]}</span>
+                        <span dir="ltr" className="text-[10.5px] text-[var(--fs-text-subtle)] tabular-nums">
                           {formatTime(row.created_at)}
                         </span>
                       </div>
                       <div
-                        className={`rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${
+                        className={`rounded-2xl px-3.5 py-2.5 text-[14px] leading-[1.45] ${
                           isMine
-                            ? 'rounded-tl-md bg-[#FF9605] font-bold text-[#171717]'
+                            ? 'rounded-te-sm bg-[#0F766E] text-white'
                             : isQuickStatus
-                              ? 'rounded-tr-md border border-[rgba(52,211,153,0.35)] bg-[rgba(52,211,153,0.1)] font-semibold text-[#6EE7B7]'
-                              : 'rounded-tr-md bg-[var(--fs-surface-alt)]'
+                              ? 'rounded-ts-sm border border-[rgba(52,211,153,0.35)] bg-[var(--fs-teal-soft)] font-semibold text-[var(--fs-accent-text)]'
+                              : 'rounded-ts-sm bg-[var(--fs-surface-alt)] text-[var(--fs-text)]'
                         }`}
                       >
                         {body}
@@ -1708,7 +1718,7 @@ setLeaveError(
                 </p>
               )}
               <form
-                className="mt-3 flex items-center gap-2 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] p-1.5 shadow-lg shadow-black/20 focus-within:border-[#FF9605]"
+                className="mt-3 flex items-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-2.5 shadow-[var(--fs-shadow-card)]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -1721,12 +1731,12 @@ setLeaveError(
                   disabled={sending}
                   placeholder="اكتب رسالة للمجموعة…"
                   aria-label="رسالتك للمجموعة"
-                  className="min-w-0 flex-1 bg-transparent px-3.5 py-2 text-[15px] outline-none placeholder:text-[#7E939A] disabled:opacity-60"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[#FF9605] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
-                  className="tap shrink-0 rounded-full bg-[#FF9605] px-5 py-2.5 font-black text-[#171717] shadow-md shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-50"
+                  className="tap min-h-[44px] shrink-0 rounded-full bg-[#FF9605] px-4 text-[13.5px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-95 disabled:opacity-50"
                 >
                   {sending ? '…' : 'ابعت'}
                 </button>
