@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getDb } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
-import type { DriverSubscription } from "@/lib/driver-subscription";
+import {
+  isFutureCoverage,
+  subscriptionIsActive,
+  type DriverSubscription,
+} from "@/lib/driver-subscription";
 import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
 
 type SubscriptionRow = DriverSubscription & { driverName: string };
@@ -13,6 +17,19 @@ const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
   dateStyle: "medium",
   timeStyle: "short",
 });
+const monthFormatter = new Intl.DateTimeFormat("ar-EG", {
+  month: "long",
+  year: "numeric",
+  timeZone: "Africa/Cairo",
+});
+
+/** Arabic month label for a row's coverage month (plain date, no TZ shift). */
+function coverageMonthLabel(row: DriverSubscription): string {
+  if (!row.coverage_month) return "الشهر الحالي";
+  const [year, month] = row.coverage_month.split("-").map(Number);
+  if (!year || !month) return "الشهر الحالي";
+  return monthFormatter.format(new Date(Date.UTC(year, month - 1, 15)));
+}
 
 /**
  * Admin queue for driver subscription payments (Taha, 2026-12-15):
@@ -148,7 +165,9 @@ export default function AdminDriverSubscriptions() {
     }
     setFeedback(
       approve
-        ? `اتفعّل اشتراك ${row.driverName}.`
+        ? isFutureCoverage(row)
+          ? `اتأكد تجديد ${row.driverName} لشهر ${coverageMonthLabel(row)} — هيشتغل من أول الشهر.`
+          : `اتفعّل اشتراك ${row.driverName}.`
         : `اترفض إثبات دفع ${row.driverName} واتسجّل السبب.`,
     );
     void load();
@@ -157,7 +176,9 @@ export default function AdminDriverSubscriptions() {
   if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
 
   const pending = rows.filter((r) => r.status === "proof_submitted");
-  const active = rows.filter((r) => r.status === "active");
+  // Confirmed early renewals are future-dated active rows; the count
+  // admin cares about is drivers who can publish right now.
+  const active = rows.filter((r) => subscriptionIsActive(r));
   const cancellations = rows.filter((r) => r.status === "cancel_requested");
 
   async function markRefundSent(row: SubscriptionRow) {
@@ -198,7 +219,8 @@ export default function AdminDriverSubscriptions() {
         {pending.length > 0 || cancellations.length > 0 ? (
           <p className="mt-2 text-[#9BAEB3]">
             إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
-            تأكيدك. التأكيد بيفعّل السائق لآخر الشهر الحالي.
+            تأكيدك. التأكيد بيفعّل السائق لآخر شهر الاشتراك المكتوب على
+            كل طلب — التجديد المبكر بيشتغل من أول الشهر الجاي لوحده.
           </p>
         ) : null}
         </div>
@@ -224,17 +246,40 @@ export default function AdminDriverSubscriptions() {
             <h3 className="font-extrabold text-amber-900">
               {row.driverName} لغى الاشتراك
             </h3>
-            <p className="mt-1 text-sm leading-7 text-amber-900">
-              ابعت له {Number(row.refund_amount_egp ?? 0)} جنيه على
-              إنستاباي{" "}
-              <span dir="ltr" className="font-black">
-                {row.refund_instapay}
-              </span>{" "}
-              — ده باقي الشهر ({Number(row.refund_days_remaining ?? 0)}{" "}
-              يوم). بعد ما تبعت، دوس الزرار عشان الاشتراك يتقفل والسائق
-              يشوف التأكيد.
-            </p>
+            {Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key ? (
+              <p className="mt-1 text-sm leading-7 text-amber-900">
+                ده إثبات تجديد شهر {coverageMonthLabel(row)} اتقفل مع
+                إلغاء الاشتراك قبل ما يتأكد. شوف صورة التحويل: لو الـ٢٠٠
+                جنيه وصلت فعلًا، رجّعها له على إنستاباي{" "}
+                <span dir="ltr" className="font-black">
+                  {row.refund_instapay}
+                </span>
+                ، وبعدين اقفل الاسترداد من هنا.
+              </p>
+            ) : (
+              <p className="mt-1 text-sm leading-7 text-amber-900">
+                ابعت له {Number(row.refund_amount_egp ?? 0)} جنيه على
+                إنستاباي{" "}
+                <span dir="ltr" className="font-black">
+                  {row.refund_instapay}
+                </span>{" "}
+                — ده باقي شهر {coverageMonthLabel(row)} (
+                {Number(row.refund_days_remaining ?? 0)} يوم). بعد ما
+                تبعت، دوس الزرار عشان الاشتراك يتقفل والسائق يشوف
+                التأكيد.
+              </p>
+            )}
           </div>
+          {row.proof_s3_key ? (
+            <button
+              type="button"
+              onClick={() => void viewProof(row)}
+              className="tap flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-4 py-3 font-extrabold text-amber-900 transition active:scale-[0.98]"
+            >
+              <Eye className="h-4 w-4" strokeWidth={2.4} />
+              شوف صورة التحويل
+            </button>
+          ) : null}
           <button
             type="button"
             disabled={busyId === row.id}
@@ -266,14 +311,17 @@ export default function AdminDriverSubscriptions() {
                   {row.driverName}
                 </h3>
                 <p className="mt-1 text-sm text-[#9BAEB3]">
-                  {row.amount_egp} جنيه
+                  {isFutureCoverage(row)
+                    ? `تجديد شهر ${coverageMonthLabel(row)}`
+                    : `اشتراك شهر ${coverageMonthLabel(row)}`}{" "}
+                  · {row.amount_egp} جنيه
                   {row.submitted_at
                     ? ` · اتبعت ${dateFormatter.format(new Date(row.submitted_at))}`
                     : ""}
                 </p>
               </div>
               <span className="fs-pill fs-pill-wait shrink-0">
-                قيد المراجعة
+                {isFutureCoverage(row) ? "تجديد مبكر" : "قيد المراجعة"}
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
