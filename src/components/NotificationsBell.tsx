@@ -148,6 +148,10 @@ export default function NotificationsBell() {
   const rowsRef = useRef<InboxRow[] | null>(null);
   const reboundForUserRef = useRef<string | null>(null);
   const loadSeqRef = useRef(0);
+  // Bumped whenever the inbox identity resets, so an async handler
+  // started by the previous account can tell it is stale after an
+  // await and must not write state (or navigate) for the new account.
+  const identityEpochRef = useRef(0);
 
   const signedIn = role !== "guest" && role !== "loading";
 
@@ -193,7 +197,7 @@ export default function NotificationsBell() {
       setUnread(list.filter((r) => !r.is_read).length);
       setLoadFailed(false);
     } catch {
-      failInitialLoad();
+      if (seq === loadSeqRef.current) failInitialLoad();
     }
   }, []);
 
@@ -310,6 +314,7 @@ export default function NotificationsBell() {
     if (!inboxResetNeeded(signedIn, profileUserId, userIdRef.current))
       return;
     loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
     rowsRef.current = null;
     userIdRef.current = null;
     setRows(null);
@@ -340,9 +345,13 @@ export default function NotificationsBell() {
   if (role === "guest" && !sessionHint) return null;
 
   const markAllRead = async () => {
-    const { getDb } = await loadBackend();
-    const db = getDb();
+    const epoch = identityEpochRef.current;
     const uid = userIdRef.current;
+    const stale = () =>
+      epoch !== identityEpochRef.current || uid !== userIdRef.current;
+    const { getDb } = await loadBackend();
+    if (stale()) return;
+    const db = getDb();
     if (!db || !uid || unread === 0) return;
     const prevRows = rowsRef.current;
     const prevUnread = unread;
@@ -353,7 +362,10 @@ export default function NotificationsBell() {
       .update({ is_read: true })
       .eq("user_id", uid)
       .eq("is_read", false);
-    if (error) {
+    // A cross-tab account switch during the update cleared the inbox;
+    // rolling back here would graft the previous account's rows/unread
+    // onto the new account's bell.
+    if (error && !stale()) {
       rowsRef.current = prevRows;
       setRows(prevRows);
       setUnread(prevUnread);
@@ -361,9 +373,16 @@ export default function NotificationsBell() {
   };
 
   const openRow = async (row: InboxRow) => {
+    const epoch = identityEpochRef.current;
+    const uid = userIdRef.current;
     const { getDb } = await loadBackend().catch(() => ({
       getDb: () => null,
     }));
+    // Identity changed while loading: this row belongs to the previous
+    // account — do not touch the new account's unread or navigate it
+    // to the previous account's destination.
+    if (epoch !== identityEpochRef.current || uid !== userIdRef.current)
+      return;
     const db = getDb();
     if (!row.is_read) {
       setRows(
