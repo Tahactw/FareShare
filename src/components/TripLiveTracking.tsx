@@ -82,6 +82,9 @@ export default function TripLiveTracking({
   const animRef = useRef<number | null>(null);
   const displayedRef = useRef<LatLng | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  // Mirror of `sharing` for unmount/pagehide cleanup, which cannot
+  // read fresh state. Set in startSharing, cleared in stopSharing.
+  const sharingRef = useRef(false);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const lastSentRef = useRef<{ at: number; point: LatLng } | null>(null);
   const stateRef = useRef<TrackingState>('en_route');
@@ -398,6 +401,7 @@ export default function TripLiveTracking({
         // Wake lock already released by the browser.
       }
       wakeLockRef.current = null;
+      sharingRef.current = false;
       setSharing(false);
       if (deleteRow && !isPreview) {
         const db = getDb();
@@ -408,15 +412,48 @@ export default function TripLiveTracking({
     [applyRow, isPreview, tripId],
   );
 
-  // Never leave a watch running after unmount.
+  // Leaving the lobby ends sharing (the watch dies with the
+  // component), so the consent promise — «أول ما تقفل المشاركة
+  // موقعك بيتمسح» — must hold here too, not only on the explicit
+  // stop button: delete the row and release the wake lock on
+  // unmount and on real pagehide (tab/app close). The updated_at
+  // cutoff is the race guard: a remount + restart upserts a row
+  // stamped after the cutoff, so this delete can never wipe a
+  // newer sharing session. pagehide with persisted=true is a
+  // bfcache freeze (back navigation may restore this exact
+  // component still sharing), so it must not delete. The delete
+  // is best-effort on unload — the 15-minute stale-hide in the
+  // SELECT policy remains the backstop if the request is dropped.
   useEffect(() => {
+    const deleteOwnRow = () => {
+      if (!sharingRef.current || isPreview) return;
+      sharingRef.current = false;
+      const db = getDb();
+      if (!db) return;
+      void db
+        .from('trip_live_positions')
+        .delete()
+        .eq('trip_id', tripId)
+        .eq('user_id', currentUserId)
+        .lte('updated_at', new Date().toISOString())
+        .then(() => undefined);
+    };
+    const onPageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) deleteOwnRow();
+    };
+    window.addEventListener('pagehide', onPageHide);
     return () => {
+      window.removeEventListener('pagehide', onPageHide);
       if (watchIdRef.current !== null) {
         navigator.geolocation?.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
       }
       if (animRef.current) window.cancelAnimationFrame(animRef.current);
+      void wakeLockRef.current?.release().catch(() => undefined);
+      wakeLockRef.current = null;
+      deleteOwnRow();
     };
-  }, []);
+  }, [currentUserId, isPreview, tripId]);
 
   const startSharing = useCallback(() => {
     setError(null);
@@ -425,6 +462,7 @@ export default function TripLiveTracking({
       return;
     }
     stateRef.current = 'en_route';
+    sharingRef.current = true;
     setSharing(true);
     setExpanded(true);
     // Keep the screen awake while sharing where supported (PWA honesty:
