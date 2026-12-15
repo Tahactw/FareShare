@@ -11,6 +11,7 @@ import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, u
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 
 type ProfileRow = {
   id: string;
@@ -1378,6 +1379,15 @@ function classifyUnblockZeroRows(args: {
             </Link>
           </section>
         )}
+
+        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="mb-1 text-lg font-extrabold">المظهر</h2>
+          <p className="mb-3 text-xs leading-5 text-[#9BAEB3]">
+            اختار ثيم التطبيق: نهاري أبيض أو ليلي غامق. اختيارك هيتحفظ على
+            جهازك.
+          </p>
+          <ThemeSegmentedControl />
+        </section>
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="mb-2 text-lg font-extrabold">الخصوصية والحساب</h2>

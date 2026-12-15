@@ -43,15 +43,15 @@ type InboxRow = {
 };
 
 const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
-  join: { Icon: UserPlus, color: "#FFB03A" },
-  full: { Icon: PartyPopper, color: "#FF9605" },
-  chat: { Icon: MessageCircle, color: "#F2F6F7" },
-  activated: { Icon: ShieldCheck, color: "#34D399" },
-  rejected: { Icon: BellOff, color: "#F87171" },
-  admin_transfer: { Icon: Crown, color: "#FF9605" },
-  left: { Icon: LogOut, color: "#9BAEB3" },
-  trip_cancelled: { Icon: XCircle, color: "#F87171" },
-  new_student: { Icon: UserPlus, color: "#FFB03A" },
+  join: { Icon: UserPlus, color: "var(--fs-brand-text)" },
+  full: { Icon: PartyPopper, color: "var(--fs-brand-text)" },
+  chat: { Icon: MessageCircle, color: "var(--fs-text)" },
+  activated: { Icon: ShieldCheck, color: "var(--fs-success)" },
+  rejected: { Icon: BellOff, color: "var(--fs-danger)" },
+  admin_transfer: { Icon: Crown, color: "var(--fs-brand-text)" },
+  left: { Icon: LogOut, color: "var(--fs-text-muted)" },
+  trip_cancelled: { Icon: XCircle, color: "var(--fs-danger)" },
+  new_student: { Icon: UserPlus, color: "var(--fs-brand-text)" },
 };
 
 function relativeTime(iso: string): string {
@@ -516,7 +516,7 @@ export default function NotificationsBell() {
                     {rows.map((row) => {
                       const meta = TYPE_ICON[row.type] ?? {
                         Icon: Bell,
-                        color: "#FFB03A",
+                        color: "var(--fs-brand-text)",
                       };
                       return (
                         <li key={row.id}>
