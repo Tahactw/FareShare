@@ -96,6 +96,10 @@ export default function AdminDriverSubscriptions() {
     setBusyId(row.id);
     setError(null);
     setFeedback(null);
+    // Status guard: this card may be stale (another admin/tab already
+    // decided). Without it, rejecting from a stale «قيد المراجعة» card
+    // would deactivate a subscription that was already approved and
+    // paid for — the DB guard permits admin rejection from any state.
     const { data, error: updateError } = await db
       .from("driver_subscriptions")
       .update(
@@ -104,11 +108,19 @@ export default function AdminDriverSubscriptions() {
           : { status: "rejected", rejection_reason: reason },
       )
       .eq("id", row.id)
+      .eq("status", "proof_submitted")
       .select("id, status, expires_at");
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
-    if (updateError || !updated) {
+    if (updateError) {
       setError("مقدرناش نسجّل القرار. حدّث الصفحة وجرّب تاني.");
+      return;
+    }
+    if (!updated || updated.status !== (approve ? "active" : "rejected")) {
+      setError(
+        "الطلب ده حالته اتغيّرت من ساعة ما فتحت الصفحة — ممكن يكون اتراجع قبل كده. حدّثنا القائمة، راجع الحالة الحالية قبل أي قرار.",
+      );
+      void load();
       return;
     }
     setFeedback(
@@ -135,6 +147,7 @@ export default function AdminDriverSubscriptions() {
       .from("driver_subscriptions")
       .update({ status: "cancelled" })
       .eq("id", row.id)
+      .eq("status", "cancel_requested")
       .select("id, status");
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];

@@ -15,6 +15,7 @@ import { getDb, getLiveSessionUserId } from "@/lib/backend";
 export default function DriverSubscriptionPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [driverStatus, setDriverStatus] = useState<string | null>(null);
+  const [statusLoadFailed, setStatusLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -25,15 +26,21 @@ export default function DriverSubscriptionPage() {
       setUserId(id);
       const db = getDb();
       if (id && db) {
-        const { data } = await db
+        const { data, error } = await db
           .from("user_profiles")
           .select("driver_status")
           .eq("user_id", id)
           .maybeSingle();
         if (!cancelled) {
-          setDriverStatus(
-            (data as { driver_status?: string } | null)?.driver_status ?? "",
-          );
+          // A failed read is not «not verified»: showing the signup gate
+          // to an already-verified driver hides their subscription.
+          if (error) {
+            setStatusLoadFailed(true);
+          } else {
+            setDriverStatus(
+              (data as { driver_status?: string } | null)?.driver_status ?? "",
+            );
+          }
         }
       }
       if (!cancelled) setLoading(false);
@@ -75,6 +82,16 @@ export default function DriverSubscriptionPage() {
             >
               تسجيل الدخول
             </Link>
+          </section>
+        ) : statusLoadFailed ? (
+          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
+            <h2 className="text-lg font-extrabold text-[#F2F6F7]">
+              مقدرناش نحمّل حالة توثيقك
+            </h2>
+            <p className="mt-2 leading-7 text-[#9BAEB3]">
+              اتأكد من النت وحدّث الصفحة — اشتراكك وحالته زي ما هم، دي
+              مشكلة تحميل بس.
+            </p>
           </section>
         ) : driverStatus === "verified" ? (
           <DriverSubscriptionCard userId={userId} />
