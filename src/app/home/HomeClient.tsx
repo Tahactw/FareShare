@@ -275,11 +275,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     }
   }, [cardError]);
   const [cardAvatarUrls, setCardAvatarUrls] = useState<Record<string, string>>({});
+  // Handler epoch (2026-12-15): bumped on identity change so an
+  // in-flight joinFromCard from the previous account cannot navigate
+  // the new account into the old trip's lobby, graft its error onto
+  // the new account's card, clear its joining spinner, or reopen the
+  // old card via the already-reserved branch.
+  const identityEpochRef = useRef(0);
 
   // Cross-tab sign-out / account switch: the previous user's active
   // group card and any open sonar info card (member names/avatars,
   // join action) must not stay on screen under the new session.
   useAuthIdentityInvalidation(() => {
+    identityEpochRef.current += 1;
     activeGroupSeqRef.current += 1;
     driverSubscriptionSeqRef.current += 1;
     setDriverSubscriptionActive(null);
@@ -355,18 +362,26 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     if (!cardTrip || cardJoining) return;
     const db = getDb();
     if (!db) return;
+    // Capture identity epoch + trip at entry; dispatch is synchronous
+    // from here, so the RPC runs as the clicking account — the epoch
+    // only gates post-await UI effects after a cross-tab switch.
+    const epoch = identityEpochRef.current;
+    const trip = cardTrip;
+    const stale = () => epoch !== identityEpochRef.current;
     setCardJoining(true);
     setCardError(null);
     try {
       const { error } = await db.rpc("reserve_trip_seat", {
-        p_trip_id: cardTrip.id,
+        p_trip_id: trip.id,
         p_seats: 1,
         p_intent_id: null,
-        p_dropoff_label: cardTrip.destination_label ?? null,
+        p_dropoff_label: trip.destination_label ?? null,
       });
       if (error) throw error;
-      router.push(`/trips/${cardTrip.id}/lobby`);
+      if (stale()) return;
+      router.push(`/trips/${trip.id}/lobby`);
     } catch (e) {
+      if (stale()) return;
       const message =
         e instanceof Error
           ? e.message
@@ -375,7 +390,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             : String(e ?? "");
       if (/already reserved/i.test(message)) {
         // openTripCard clears cardError at its start, so re-sync FIRST, then set the message; the reloaded members flip the card to the 'إنت في المجموعة — ادخل الشات' link.
-        void openTripCard(cardTrip);
+        void openTripCard(trip);
         setCardError("إنت في المجموعة أصلًا — ادخل الشات.");
         setCardJoining(false);
         return;
@@ -390,7 +405,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               : /own trip/i.test(message)
                 ? "دي رحلتك إنت — ادخل الشات على طول."
                 : /gender policy/i.test(message)
-                  ? cardTrip.gender_policy === "female_only"
+                  ? trip.gender_policy === "female_only"
                     ? "المجموعة دي للبنات بس."
                     : "المجموعة دي للولاد بس."
                   : /blocked user/i.test(message)
