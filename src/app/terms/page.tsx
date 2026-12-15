@@ -33,33 +33,65 @@ const sections = [
     body: "السائق مسؤول عن سلامة سيارته وسريان رخصته والتزامه بقواعد المرور. الراكب مسؤول عن الحضور في نقطة التجمع في الميعاد المتفق عليه؛ التغيّب المتكرر بدون إشعار يعرض الحساب للتقييد أو الإيقاف.",
   },
   {
-    title: "٦. الاستخدام المحظور وإيقاف الحسابات",
+    title: "٦. التتبع المباشر في رحلات السائق",
+    body: "في رحلات السائقين، السائق يقدر يبدأ مشاركة موقع العربية مباشرة أثناء الرحلة، وبيشوفها أعضاء الرحلة بس على الخريطة مع الوقت المتوقع للوصول. المشاركة اختيارية وبيوقفها السائق في أي وقت، ومفيش تاريخ مواقع بيتحفظ ولا لينك عام للتتبع. رحلات تقاسم الطلبة من غير سائق مفيهاش تتبع.",
+  },
+  {
+    title: "٧. الاستخدام المحظور وإيقاف الحسابات",
     body: "يُحظر استخدام المنصة لأي غرض غير مشاركة مشاوير الجامعة، أو مضايقة أي مستخدم، أو نشر بيانات غير صحيحة. إدارة المنصة لها حق تقييد أو إيقاف أي حساب يخالف هذه الشروط، ومراجعة البلاغات المقدمة من صفحة الأمان.",
   },
 ] as const;
 
+const tldr = ["للطلبة بس: التسجيل بإيميل جامعة هليوبوليس، وتوثيق السائق والعربية بمراجعة يدوية.",
+              "الأجرة كلها للسائق كاش — المنصة ما بتاخدش أي نسبة من رحلاتك.",
+              "دخل المنصة الوحيد اشتراك السائق: ٢٠٠ جنيه شهريًا، والإلغاء في أي وقت وبيرجع باقي الشهر."] as const;
+
 export default function TermsPage() {
   return (
-    <main className="px-5 py-8 md:px-8">
+    <main dir="rtl" lang="ar" className="mx-auto w-full max-w-[430px] px-4 pb-10 pt-6 md:max-w-[640px]">
       <Link
         href="/"
-        className="mb-5 inline-flex items-center gap-1.5 text-sm font-bold text-[#FFB03A]"
+        className="tap mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#FFB03A]"
       >
-        <ArrowRight className="h-4 w-4" />
+        <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
         ارجع للرئيسية
       </Link>
-      <h1 className="text-2xl font-bold">شروط الاستخدام</h1>
-      <p className="mt-1 text-sm text-slate-500">آخر تحديث: ١٥ ديسمبر ٢٠٢٦</p>
-      <div className="mt-6 space-y-6">
-        {sections.map((s) => (
-          <section key={s.title}>
-            <h2 className="text-lg font-bold">{s.title}</h2>
-            <p className="mt-1.5 text-[15px] leading-8 text-slate-700">{s.body}</p>
-          </section>
-        ))}
+      <header className="fs-hero fs-rise">
+        <p className="fs-eyebrow">فير شير · جامعة هليوبوليس</p>
+        <h1 className="fs-page-title mt-1.5">شروط الاستخدام</h1>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <span className="fs-pill fs-pill-mute">آخر تحديث: ١٥ ديسمبر ٢٠٢٦</span>
+          <span className="fs-pill fs-pill-mute">قراءة في دقيقتين</span>
+        </div>
+      </header>
+
+      <section aria-label="ملخص سريع" className="fs-tldr fs-rise fs-rise-1 mt-4">
+        <h2 className="text-base font-extrabold">الملخص السريع ليك</h2>
+        <ul className="mt-2.5 space-y-2">
+          {tldr.map((line) => (
+            <li key={line} className="flex gap-2 text-sm font-bold leading-7">
+              <span aria-hidden="true" className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="mt-4 space-y-3">
+        {sections.map((s, index) => {
+          const title = s.title.replace(/^[٠-٩0-9]+[.．]\s*/, "");
+          return (
+            <section key={s.title} className="fs-legal-card">
+              <h2 className="flex items-center gap-2.5 text-base font-extrabold">
+                <span className="fs-legal-num">{index + 1}</span>
+                {title}
+              </h2>
+              <p className="mt-2.5 text-sm leading-8 text-[#9BAEB3]">{s.body}</p>
+            </section>
+          );
+        })}
       </div>
       <Footer />
-
     </main>
   );
 }

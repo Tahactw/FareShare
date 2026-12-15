@@ -1,6 +1,6 @@
 "use client";
 
-import { User } from "lucide-react";
+import { BadgeCheck, Car, ChevronLeft, GraduationCap, Lock, LogOut, ShieldAlert, User } from "lucide-react";
 
 
 import { useEffect, useRef, useState } from "react";
@@ -58,27 +58,27 @@ function studentStatusMeta(status?: string | null): StatusMeta {
     case "verified":
       return {
         label: "طالب موثّق",
-        className: `${chipBase} bg-green-50 text-[#16A34A]`,
+        className: "fs-pill fs-pill-ok",
       };
     case "pending_review":
       return {
         label: "التوثيق قيد المراجعة",
-        className: `${chipBase} bg-amber-50 text-[#D97706]`,
+        className: "fs-pill fs-pill-wait",
       };
     case "rejected":
       return {
         label: "التوثيق مرفوض",
-        className: `${chipBase} bg-red-50 text-[#F87171]`,
+        className: "fs-pill fs-pill-bad",
       };
     case "expired":
       return {
         label: "التوثيق منتهي",
-        className: `${chipBase} bg-red-50 text-[#F87171]`,
+        className: "fs-pill fs-pill-bad",
       };
     default:
       return {
         label: "طالب غير موثّق",
-        className: `${chipBase} bg-gray-100 text-[#9BAEB3]`,
+        className: "fs-pill fs-pill-mute",
       };
   }
 }
@@ -89,23 +89,23 @@ function driverStatusMeta(status?: string | null): StatusMeta {
     case "approved":
       return {
         label: "سوّاق موثّق",
-        className: `${chipBase} bg-green-50 text-[#16A34A]`,
+        className: "fs-pill fs-pill-ok",
       };
     case "pending_review":
     case "pending":
       return {
         label: "بيانات السوّاق قيد المراجعة",
-        className: `${chipBase} bg-amber-50 text-[#D97706]`,
+        className: "fs-pill fs-pill-wait",
       };
     case "rejected":
       return {
         label: "توثيق السوّاق مرفوض",
-        className: `${chipBase} bg-red-50 text-[#F87171]`,
+        className: "fs-pill fs-pill-bad",
       };
     case "inactive":
       return {
         label: "حساب السوّاق غير نشط",
-        className: `${chipBase} bg-gray-100 text-[#9BAEB3]`,
+        className: "fs-pill fs-pill-mute",
       };
     default:
       return {
@@ -120,22 +120,22 @@ function submissionStatusMeta(status: string): StatusMeta {
     case "approved":
       return {
         label: "مقبول",
-        className: `${chipBase} bg-green-50 text-[#16A34A]`,
+        className: "fs-pill fs-pill-ok",
       };
     case "rejected":
       return {
         label: "مرفوض",
-        className: `${chipBase} bg-red-50 text-[#F87171]`,
+        className: "fs-pill fs-pill-bad",
       };
     case "expired":
       return {
         label: "منتهي",
-        className: `${chipBase} bg-red-50 text-[#F87171]`,
+        className: "fs-pill fs-pill-bad",
       };
     default:
       return {
         label: "قيد المراجعة",
-        className: `${chipBase} bg-amber-50 text-[#D97706]`,
+        className: "fs-pill fs-pill-wait",
       };
   }
 }
@@ -893,9 +893,10 @@ function classifyUnblockZeroRows(args: {
       >
         <div className="mx-auto max-w-[430px] px-4 py-6">
           <h1 className="mb-4 text-2xl font-extrabold">بروفايلك</h1>
-          <div className="animate-pulse space-y-4">
-            <div className="h-40 rounded-2xl bg-white" />
-            <div className="h-56 rounded-2xl bg-white" />
+          <div aria-busy="true" aria-label="بنحمّل حسابك" className="space-y-4">
+            <div className="fs-skel h-44" />
+            <div className="fs-skel h-36" />
+            <div className="fs-skel h-52" />
           </div>
         </div>
       </main>
@@ -1044,11 +1045,12 @@ function classifyUnblockZeroRows(args: {
       className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
-        <header className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold text-[#FFB03A]">FareShare</p>
-            <h1 className="text-2xl font-extrabold">بروفايلك</h1>
-          </div>
+        <header className="fs-hero fs-rise mb-4">
+          <p className="fs-eyebrow">FareShare</p>
+          <h1 className="fs-page-title mt-1.5">حسابك</h1>
+          <p className="fs-page-sub mt-1.5 max-w-[300px]">
+            بياناتك وتوثيقك وإعداداتك، كلها في حتة واحدة.
+          </p>
         </header>
 
         {preview && (
@@ -1058,14 +1060,14 @@ function classifyUnblockZeroRows(args: {
           </div>
         )}
 
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+        <section className="fs-rise fs-rise-1 mb-4 rounded-[22px] border border-gray-100 bg-white p-5 shadow-sm">
           <div className="mb-4 flex items-center gap-4">
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={avatarBusy}
               aria-label={avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
-              className="tap relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-2xl font-extrabold text-[#FFB03A] disabled:opacity-60"
+              className="tap relative flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[26px] bg-[var(--fs-orange-soft)] text-3xl font-extrabold text-[#FFB03A] ring-2 ring-[rgba(255,150,5,0.45)] disabled:opacity-60"
             >
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1093,9 +1095,21 @@ function classifyUnblockZeroRows(args: {
                   </span>
                 )}
               </div>
-              <p className="text-[#9BAEB3]">
-                {profile.faculty ?? "الكلية مش مضافة"}
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-[#9BAEB3]">
+                <GraduationCap className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+                {profile.faculty
+                  ? `${profile.faculty} · جامعة هليوبوليس`
+                  : "الكلية مش مضافة"}
               </p>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                <span className={studentStatus.className}>
+                  {profile.student_status === "verified" ? (
+                    <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  ) : null}
+                  {studentStatus.label}
+                </span>
+                <span className={driverStatus.className}>{driverStatus.label}</span>
+              </div>
               {avatarError ? (
                 <p role="alert" className="mt-1 text-sm text-[#F87171]">{avatarError}</p>
               ) : null}
@@ -1116,14 +1130,6 @@ function classifyUnblockZeroRows(args: {
               </dd>
             </div>
           </dl>
-        </section>
-
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-4 text-lg font-extrabold">حالة الحساب</h2>
-          <div className="flex flex-wrap gap-2">
-            <span className={studentStatus.className}>{studentStatus.label}</span>
-            <span className={driverStatus.className}>{driverStatus.label}</span>
-          </div>
         </section>
 
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -1155,7 +1161,7 @@ function classifyUnblockZeroRows(args: {
                   id="edit-faculty"
                   value={editFaculty}
                   onChange={(event) => setEditFaculty(event.target.value)}
-                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3"
+                  className="fs-input"
                 >
                   <option value="" disabled>
                     اختار الكلية
@@ -1182,7 +1188,7 @@ function classifyUnblockZeroRows(args: {
                   placeholder="01xxxxxxxxx"
                   value={editPhone}
                   onChange={(event) => setEditPhone(event.target.value)}
-                  className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-right"
+                  className="fs-input text-right"
                 />
                 <p className="mt-1 text-xs text-[#9BAEB3]">
                   رقمك مش بيظهر لأي حد في التطبيق.
@@ -1351,7 +1357,10 @@ function classifyUnblockZeroRows(args: {
               href="/driver/vehicles"
               className="block min-h-[48px] rounded-xl border border-[#3B82F6] px-4 py-3 text-center font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
-              إدارة العربية
+              <span className="flex items-center justify-center gap-2">
+                <Car className="h-5 w-5" strokeWidth={2.2} />
+                إدارة العربية والاشتراك
+              </span>
             </Link>
           </section>
         ) : profile.driver_status === "pending_review" ? (
@@ -1392,23 +1401,33 @@ function classifyUnblockZeroRows(args: {
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="mb-2 text-lg font-extrabold">الخصوصية والحساب</h2>
           <div className="space-y-2">
-            <Link
-              href="/safety?type=data_request"
-              className="tap block rounded-xl bg-[#232F33] px-4 py-3 font-bold text-slate-700"
-            >
-              طلب حذف أو تصدير بياناتي
+            <Link href="/safety" className="fs-row-link tap">
+              <span className="fs-icon-tile !h-10 !w-10">
+                <ShieldAlert className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+              <span className="flex-1">الأمان والمساعدة</span>
+              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
             </Link>
-            <Link
-              href="/terms"
-              className="tap block rounded-xl bg-[#232F33] px-4 py-3 font-bold text-slate-700"
-            >
-              الشروط والأحكام
+            <Link href="/safety?type=data_request" className="fs-row-link tap">
+              <span className="fs-icon-tile !h-10 !w-10">
+                <Lock className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+              <span className="flex-1">طلب حذف أو تصدير بياناتي</span>
+              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
             </Link>
-            <Link
-              href="/privacy"
-              className="tap block rounded-xl bg-[#232F33] px-4 py-3 font-bold text-slate-700"
-            >
-              سياسة الخصوصية
+            <Link href="/terms" className="fs-row-link tap">
+              <span className="fs-icon-tile !h-10 !w-10">
+                <BadgeCheck className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+              <span className="flex-1">الشروط والأحكام</span>
+              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
+            </Link>
+            <Link href="/privacy" className="fs-row-link tap">
+              <span className="fs-icon-tile !h-10 !w-10">
+                <Lock className="h-5 w-5" strokeWidth={2.2} />
+              </span>
+              <span className="flex-1">سياسة الخصوصية</span>
+              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
             </Link>
           </div>
 
@@ -1472,8 +1491,9 @@ function classifyUnblockZeroRows(args: {
         <button
           type="button"
           onClick={logout}
-          className="min-h-[48px] w-full rounded-xl border border-red-200 bg-white px-4 py-3 font-bold text-[#F87171] transition active:scale-[0.98]"
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-white px-4 py-3 font-extrabold text-[#F87171] transition active:scale-[0.98]"
         >
+          <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.2} />
           تسجيل الخروج
         </button>
       </div>

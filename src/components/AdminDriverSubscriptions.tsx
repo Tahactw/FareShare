@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getDb } from "@/lib/backend";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import type { DriverSubscription } from "@/lib/driver-subscription";
+import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
 
 type SubscriptionRow = DriverSubscription & { driverName: string };
 
@@ -131,7 +132,7 @@ export default function AdminDriverSubscriptions() {
     void load();
   }
 
-  if (loading) return null;
+  if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
 
   const pending = rows.filter((r) => r.status === "proof_submitted");
   const active = rows.filter((r) => r.status === "active");
@@ -161,14 +162,22 @@ export default function AdminDriverSubscriptions() {
 
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div>
+      <div className="flex items-start gap-3">
+        <span className="fs-icon-tile">
+          <Wallet className="h-5 w-5" strokeWidth={2.2} />
+        </span>
+        <div>
         <h2 className="text-xl font-extrabold text-[#F2F6F7]">
           اشتراكات السائقين
+          {pending.length > 0 ? (
+            <span className="fs-pill fs-pill-wait ms-2">{pending.length} مستني</span>
+          ) : null}
         </h2>
         <p className="mt-2 text-[#9BAEB3]">
           إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
           تأكيدك. التأكيد بيفعّل السائق لآخر الشهر الحالي.
         </p>
+        </div>
       </div>
 
       {error ? (
@@ -214,7 +223,8 @@ export default function AdminDriverSubscriptions() {
       ))}
 
       {pending.length === 0 ? (
-        <p className="rounded-xl bg-[#232F33] p-4 text-sm text-[#9BAEB3]">
+        <p className="flex items-center gap-2 rounded-2xl bg-[#232F33] p-4 text-sm font-bold text-[#9BAEB3]">
+          <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
           مفيش إثباتات دفع مستنية دلوقتي.
           {active.length > 0
             ? ` فيه ${active.length} اشتراك مفعّل حاليًا.`
@@ -238,7 +248,7 @@ export default function AdminDriverSubscriptions() {
                     : ""}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-[#D97706]">
+              <span className="fs-pill fs-pill-wait shrink-0">
                 قيد المراجعة
               </span>
             </div>
@@ -246,24 +256,27 @@ export default function AdminDriverSubscriptions() {
               <button
                 type="button"
                 onClick={() => void viewProof(row)}
-                className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
+                className="tap flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-gray-100 bg-white px-4 py-3 font-extrabold text-[#FFB03A] shadow-sm transition active:scale-[0.98]"
               >
+                <Eye className="h-4 w-4" strokeWidth={2.4} />
                 شوف صورة التحويل
               </button>
               <button
                 type="button"
                 disabled={busyId === row.id}
                 onClick={() => void review(row, true)}
-                className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50"
+                className="tap flex min-h-[48px] flex-[1.4] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-3 font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:opacity-50"
               >
+                <Check className="h-5 w-5" strokeWidth={2.6} />
                 {busyId === row.id ? "بنسجّل..." : "أكّد الاستلام وفعّل"}
               </button>
               <button
                 type="button"
                 disabled={busyId === row.id}
                 onClick={() => void review(row, false)}
-                className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-red-200 px-4 py-3 font-bold text-[#F87171] transition active:scale-[0.98] disabled:opacity-50"
+                className="tap flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-extrabold text-[#F87171] transition active:scale-[0.97] disabled:opacity-50"
               >
+                <X className="h-5 w-5" strokeWidth={2.6} />
                 ارفض
               </button>
             </div>

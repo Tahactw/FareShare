@@ -1,6 +1,6 @@
 "use client";
 
-import { Siren } from "lucide-react";
+import { ArrowRight, PhoneCall, ShieldCheck, Siren } from "lucide-react";
 
 
 import { useEffect, useState } from "react";
@@ -249,17 +249,19 @@ export default function SafetyPage() {
       className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
-        <header className="mb-4">
+        <header className="fs-hero fs-rise mb-4">
           <Link
             href="/"
-            className="mb-2 inline-block text-sm font-bold text-[#FFB03A]"
+            className="tap mb-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#FFB03A]"
           >
-            → الرئيسية
+            <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+            الرئيسية
           </Link>
-          <h1 className="text-2xl font-extrabold">الأمان والمساعدة</h1>
-          <p className="text-[#9BAEB3]">
-            لو في خطر دلوقتي، كلم الطوارئ فورًا. للمشاكل المتعلقة برحلة، ابعتلنا
-            بلاغ بالتفاصيل.
+          <p className="fs-eyebrow">فير شير</p>
+          <h1 className="fs-page-title mt-1.5">الأمان والمساعدة</h1>
+          <p className="fs-page-sub mt-1.5 max-w-[300px]">
+            لو في خطر دلوقتي، كلم الطوارئ فورًا. للمشاكل المتعلقة برحلة،
+            ابعتلنا بلاغ بالتفاصيل وإحنا بنراجعه بنفسنا.
           </p>
         </header>
 
@@ -270,9 +272,11 @@ export default function SafetyPage() {
           </div>
         )}
 
-        <section className="mb-4 rounded-2xl border border-red-100 bg-white p-4 shadow-sm">
-          <div className="mb-4 flex items-center gap-2">
-            <Siren className="h-7 w-7 text-[#F87171]" strokeWidth={2} />
+        <section className="fs-rise fs-rise-1 mb-4">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[rgba(248,113,113,0.14)] text-[#F87171]">
+              <Siren className="h-5 w-5" strokeWidth={2.2} />
+            </span>
             <div>
               <h2 className="text-lg font-extrabold">خطر دلوقتي؟</h2>
               <p className="text-sm text-[#9BAEB3]">
@@ -280,25 +284,20 @@ export default function SafetyPage() {
               </p>
             </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <a
-              href="tel:122"
-              className="min-h-[48px] rounded-xl bg-[#B91C1C] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
-            >
-              شرطة
-              <span dir="ltr" className="mt-1 block text-xl">
-                122
+          <div className="grid grid-cols-2 gap-3">
+            <a href="tel:122" className="fs-emergency tap transition active:scale-[0.97]">
+              <span className="flex items-center justify-between">
+                <PhoneCall className="h-5 w-5" strokeWidth={2.2} />
+                <span dir="ltr" className="text-[28px] font-extrabold leading-none">122</span>
               </span>
+              <span className="text-sm font-extrabold">النجدة · الشرطة</span>
             </a>
-            <a
-              href="tel:123"
-              className="min-h-[48px] rounded-xl bg-[#B91C1C] px-4 py-3 text-center font-bold text-white transition active:scale-[0.98]"
-            >
-              إسعاف
-              <span dir="ltr" className="mt-1 block text-xl">
-                123
+            <a href="tel:123" className="fs-emergency tap transition active:scale-[0.97]">
+              <span className="flex items-center justify-between">
+                <PhoneCall className="h-5 w-5" strokeWidth={2.2} />
+                <span dir="ltr" className="text-[28px] font-extrabold leading-none">123</span>
               </span>
+              <span className="text-sm font-extrabold">الإسعاف</span>
             </a>
           </div>
         </section>
@@ -343,7 +342,7 @@ export default function SafetyPage() {
                     setSeverity("high");
                   }
                 }}
-                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#F2F6F7] outline-none focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100"
+                className="fs-input"
               >
                 {categoryOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -366,7 +365,7 @@ export default function SafetyPage() {
                   setSeverityTouched(true);
                   setSeverity(event.target.value as ReportSeverity);
                 }}
-                className="min-h-[48px] w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-[#F2F6F7] outline-none focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100"
+                className="fs-input"
               >
                 {severityOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -392,7 +391,7 @@ export default function SafetyPage() {
                 rows={6}
                 maxLength={2000}
                 placeholder="مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
-                className="w-full resize-y rounded-xl border border-gray-200 bg-white p-4 text-[#F2F6F7] outline-none placeholder:text-gray-400 focus:border-[#FFB03A] focus:ring-2 focus:ring-blue-100"
+                className="fs-input resize-y placeholder:text-gray-400"
               />
               <p className="mt-2 text-left text-xs text-[#9BAEB3]" dir="ltr">
                 {description.length}/2000
@@ -447,8 +446,11 @@ export default function SafetyPage() {
           </button>
         </form>
 
-        <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 font-extrabold">إزاي بنتعامل مع البلاغات؟</h2>
+        <section className="rounded-[22px] border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="mb-2 flex items-center gap-2 font-extrabold">
+            <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
+            إزاي بنتعامل مع البلاغات؟
+          </h2>
           <p className="text-[#9BAEB3]">
             كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، بنقيّد
             حساب المخالف أو بنوقفه خالص، حسب خطورة اللي عمله. وكمان تكرار

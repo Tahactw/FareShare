@@ -193,8 +193,9 @@ export default function BottomNav() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 72, opacity: 0 }}
               transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[24px] border-t border-[var(--fs-border)] bg-[#1A2326] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4"
+              className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[var(--fs-shadow-elevated)]"
             >
+              <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-[var(--fs-border)]" />
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-base font-black text-[#F2F6F7]">
                   القائمة الرئيسية
@@ -216,7 +217,7 @@ export default function BottomNav() {
                     onClick={() => setMenuOpen(false)}
                     className="tap flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-[var(--fs-surface-alt)]"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-alt)] text-[#FFB03A]">
+                    <span className="fs-icon-tile !h-10 !w-10">
                       <Icon className="h-5 w-5" strokeWidth={2} />
                     </span>
                     <span className="text-[15px] font-bold text-[#F2F6F7]">
