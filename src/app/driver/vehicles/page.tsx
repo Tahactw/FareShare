@@ -21,6 +21,9 @@ import {
 } from "@/lib/backend";
 import {
   deleteVerificationFile,
+  DOCUMENT_ACCEPT,
+  DOCUMENT_MIME_TYPES,
+  isAllowedUploadFile,
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
@@ -909,6 +912,14 @@ export default function DriverVehiclesPage() {
       releaseLock();
       return;
     }
+    if (!isAllowedUploadFile(file, DOCUMENT_MIME_TYPES)) {
+      setError(
+        "نوع الملف ده مش مدعوم. ارفع صورة JPG أو PNG أو WebP أو HEIC، أو ملف PDF.",
+      );
+      input.value = "";
+      releaseLock();
+      return;
+    }
 
     setUploadingType(submissionType);
     setError(null);
@@ -1544,7 +1555,7 @@ export default function DriverVehiclesPage() {
                     <input
                       id={`driver-doc-${document.type}`}
                       type="file"
-                      accept="image/*,.pdf"
+                      accept={DOCUMENT_ACCEPT}
                       capture="environment"
                       disabled={uploadingType !== null || savingVehicle || pendingLocked}
                       onChange={(event) =>

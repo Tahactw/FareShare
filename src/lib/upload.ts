@@ -20,11 +20,80 @@ const EXTENSION_BY_TYPE: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
-  "image/gif": "gif",
   "image/heic": "heic",
+  "image/heic-sequence": "heic",
   "image/heif": "heif",
+  "image/heif-sequence": "heif",
   "application/pdf": "pdf",
 };
+
+// The bucket allowlist (supabase/02_storage.sql). Inputs used to accept
+// image/* with no client type check (avatar excepted), so a GIF/BMP/SVG/
+// AVIF picked for a driver document, subscription proof, or student ID
+// passed the picker, was rejected by the bucket, and surfaced only as a
+// generic "try again" — the user retried the same file forever. Validate
+// against the same list before uploading, with a message naming the
+// formats that work.
+export const DOCUMENT_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "application/pdf",
+] as const;
+export const DOCUMENT_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf";
+export const ID_IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+] as const;
+export const ID_IMAGE_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
+export const AVATAR_ACCEPT = "image/jpeg,image/png,image/webp";
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+  pdf: "application/pdf",
+  gif: "image/gif",
+  bmp: "image/bmp",
+  svg: "image/svg+xml",
+  avif: "image/avif",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+};
+
+// Some pickers report sequence variants for HEIC/HEIF bursts; the bucket
+// only allows the base types, so normalize before checking/sending.
+function normalizedMimeType(file: File): string {
+  const type = file.type.toLowerCase();
+  if (type === "image/heic-sequence") return "image/heic";
+  if (type === "image/heif-sequence") return "image/heif";
+  return type;
+}
+
+export function isAllowedUploadFile(
+  file: File,
+  allowed: readonly string[],
+): boolean {
+  const type = normalizedMimeType(file);
+  if (type) return allowed.includes(type);
+  // Empty type (some Android pickers): fall back to the extension when it
+  // is a known one; an unknown/missing extension keeps the historical
+  // pass-through (contentType falls back to image/jpeg) rather than
+  // falsely rejecting a camera file.
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const byExtension = MIME_BY_EXTENSION[ext];
+  return byExtension ? allowed.includes(byExtension) : true;
+}
 
 export function verificationObjectKey(
   userId: string,
@@ -53,7 +122,7 @@ export async function uploadVerificationFile(file: File, key: string): Promise<v
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error(`upload_url_failed:${nullClientStatus()}`);
   const { error } = await supabase.storage.from(BUCKET).upload(key, file, {
-    contentType: file.type || "image/jpeg",
+    contentType: normalizedMimeType(file) || "image/jpeg",
     upsert: false,
   });
   if (error) throw new Error(`upload_url_failed:${statusOf(error)}`);

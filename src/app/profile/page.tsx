@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
+import { AVATAR_ACCEPT, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -640,6 +640,15 @@ export default function ProfilePage() {
       setSelectedFile(null);
       event.target.value = "";
       setUploadError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
+      return;
+    }
+
+    if (file && !isAllowedUploadFile(file, DOCUMENT_MIME_TYPES)) {
+      setSelectedFile(null);
+      event.target.value = "";
+      setUploadError(
+        "نوع الملف ده مش مدعوم. ارفع صورة JPG أو PNG أو WebP أو HEIC، أو ملف PDF.",
+      );
       return;
     }
 
@@ -1314,7 +1323,7 @@ function classifyUnblockZeroRows(args: {
             <input
               ref={avatarInputRef}
               type="file"
-              accept="image/*"
+              accept={AVATAR_ACCEPT}
               className="hidden"
               onChange={handleAvatarChange}
             />
@@ -1572,7 +1581,7 @@ function classifyUnblockZeroRows(args: {
                 ref={fileInputRef}
                 id="student-id-photo"
                 type="file"
-                accept="image/*,.pdf"
+                accept={DOCUMENT_ACCEPT}
                 capture="environment"
                 onChange={handleFileChange}
                 disabled={anyBusy}
