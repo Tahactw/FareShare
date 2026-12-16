@@ -949,9 +949,14 @@ export default function ProfilePage() {
       // If the network call fails we still clear local state; the next
       // session check will show the truth instead of a fake sign-out.
     }
-    window.localStorage.removeItem("fareshare_user_id");
-    window.localStorage.removeItem("fareshare_campus_id");
-    window.localStorage.removeItem("fareshare_user_email");
+    try {
+      window.localStorage.removeItem("fareshare_user_id");
+      window.localStorage.removeItem("fareshare_campus_id");
+      window.localStorage.removeItem("fareshare_user_email");
+    } catch {
+      // Best-effort hint cleanup: blocked storage must not stop the
+      // hard navigation below after the session is already terminated.
+    }
     window.location.assign(
       pushReleaseConfirmed ? "/auth" : "/auth?error=push_release_failed",
     );
