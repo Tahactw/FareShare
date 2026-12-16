@@ -24,6 +24,14 @@ import {
 } from "@/lib/driver-subscription";
 
 const dateFormatter = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" });
+// Subscription starts_at is the first instant of a Cairo month
+// (22:00 UTC on the previous month's last day); formatting it in a
+// non-Cairo device timezone would show the previous month's last day.
+// refund_sent_at is a real event timestamp and stays on dateFormatter.
+const cairoDateFormatter = new Intl.DateTimeFormat("ar-EG", {
+  dateStyle: "medium",
+  timeZone: "Africa/Cairo",
+});
 const monthFormatter = new Intl.DateTimeFormat("ar-EG", {
   month: "long",
   year: "numeric",
@@ -43,6 +51,12 @@ function formatDate(value: string | null): string {
   if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : dateFormatter.format(date);
+}
+
+function formatCairoDate(value: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : cairoDateFormatter.format(date);
 }
 
 function formatDayMonth(value: string | null, endOfCoverage = false): string {
@@ -792,7 +806,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         <>
           <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-success-text)]">
             اشتراك شهر {coverageMonthLabel(future)} مدفوع ومتأكد ✅ هيبدأ
-            يوم {formatDate(future.starts_at)} وهيشتغل لوحده من أول الشهر.
+            يوم {formatCairoDate(future.starts_at)} وهيشتغل لوحده من أول الشهر.
           </p>
           {pending && !isFutureCoverage(pending) ? (
             <>

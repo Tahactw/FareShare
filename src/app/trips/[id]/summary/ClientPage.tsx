@@ -107,13 +107,19 @@ function money(value: unknown): string {
   return `${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(toNumber(value))} ج.م`;
 }
 
-function dateTime(value: string | null | undefined): string {
+function dateTime(
+  value: string | null | undefined,
+  // Campus departure is a Cairo wall-clock time; settlement marks are
+  // personal event timestamps and stay device-local.
+  cairoWallClock = false,
+): string {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
   return new Intl.DateTimeFormat("ar-EG", {
     dateStyle: "medium",
     timeStyle: "short",
+    ...(cairoWallClock ? { timeZone: "Africa/Cairo" } : {}),
   }).format(date);
 }
 
@@ -1390,7 +1396,7 @@ export default function TripSummaryPage() {
             </div>
             <div className="text-left">
               <p className="text-xs text-slate-500">معاد الخروج</p>
-              <p className="mt-1 text-sm font-bold">{dateTime(trip.departure_window_start)}</p>
+              <p className="mt-1 text-sm font-bold">{dateTime(trip.departure_window_start, true)}</p>
             </div>
           </div>
 
