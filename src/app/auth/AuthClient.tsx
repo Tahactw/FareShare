@@ -291,14 +291,6 @@ export default function AuthClient({
           <p className="fs-field-hint mt-2.5 text-center">
             تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع كارنيه
           </p>
-          {mode === "signup" && (
-            <>
-              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
-                <span className="fs-trust-chip fs-trust-chip-verified">تفعيل فوري بإيميل الجامعة</span>
-                <span className="fs-trust-chip">رقمك مش بيظهر لحد</span>
-              </div>
-            </>
-          )}
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
             <span className="text-xs font-medium text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
@@ -351,7 +343,7 @@ export default function AuthClient({
             </p>
           )}
         </div>)}
-        <div className={(recovery || mode === "signup") ? "grid grid-cols-2 gap-2.5" : undefined}>
+        <div className={(recovery || mode === "signup") ? "grid grid-cols-1 gap-3" : undefined}>
         <div>
           <label htmlFor="auth-password" className={labelCls}>
             كلمة السر
@@ -436,10 +428,12 @@ export default function AuthClient({
         <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
           شروط الاستخدام
         </Link>{" "}
-        و
+        <span className="whitespace-nowrap">
+          و
           <Link href="/privacy" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
             سياسة الخصوصية
           </Link>
+        </span>
           .
         </p>
       )}

@@ -1101,7 +1101,7 @@ function classifyUnblockZeroRows(args: {
             sub="سجّل دخول بإيميل الجامعة عشان تفعّل حسابك، تتابع رحلاتك، وتتحكم في بياناتك."
             ctaLabel="تسجيل الدخول"
             ctaHref="/auth?mode=signin&redirect=/profile"
-            previewTitle="ليه توثّق حسابك؟"
+            previewTitle="ليه تدخل بحساب الجامعة؟"
             rows={[
               {
                 icon: GraduationCap,
