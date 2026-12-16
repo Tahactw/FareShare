@@ -98,7 +98,8 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [refundInstapay, setRefundInstapay] = useState("");
   const [cancelling, setCancelling] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  const copyTimerRef = useRef<number | null>(null);
   const loadSeqRef = useRef(0);
   // Bumped on every identity change so an in-flight proof upload or
   // cancel from the previous account cannot graft its result (sub row,
@@ -237,7 +238,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     setCancelOpen(false);
     setRefundInstapay("");
     setCancelling(false);
-    setCopied(false);
+    setCopyState("idle");
     setLoading(true);
     void load();
   }, [load]);
@@ -466,6 +467,54 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 ? "الشهر خلص"
                 : "لسه ما اتفعّلش";
 
+
+  // Copy the InstaPay destination. navigator.clipboard is absent in
+  // in-app webviews / non-secure contexts (the old optional-chain tap
+  // silently did nothing on the only revenue flow) and writeText can
+  // reject on permission — fall back to execCommand, then to selecting
+  // the number with an honest manual-copy label. Never silent.
+  const copyDestination = async (button: HTMLButtonElement) => {
+    if (!destination) return;
+    const show = (state: "copied" | "manual") => {
+      setCopyState(state);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 3000);
+    };
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("no-clipboard");
+      await navigator.clipboard.writeText(destination);
+      show("copied");
+      return;
+    } catch {
+      // fall through to the legacy path
+    }
+    try {
+      const area = document.createElement("textarea");
+      area.value = destination;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      if (ok) {
+        show("copied");
+        return;
+      }
+    } catch {
+      // fall through to manual selection
+    }
+    const span = button.closest("[data-copy-box]")?.querySelector("span");
+    const selection = window.getSelection();
+    if (span && selection) {
+      const range = document.createRange();
+      range.selectNodeContents(span);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    show("manual");
+  };
+
   const paySection = (
     heading: string,
     target: DriverSubscription | null,
@@ -478,29 +527,23 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             ١ · {heading} ٢٠٠ جنيه إنستاباي على
             الرقم ده
           </p>
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
-            <span dir="ltr" className="fs-copy-num font-mono text-lg font-extrabold text-[#F2F6F7]">
+          <div data-copy-box className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
+            <span dir="ltr" className="fs-copy-num select-all font-mono text-lg font-extrabold text-[#F2F6F7]">
               {destination}
             </span>
             <button
               type="button"
-              onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(destination)
-                  .then(() => {
-                    setCopied(true);
-                    window.setTimeout(() => setCopied(false), 2000);
-                  })
-                  .catch(() => setCopied(false));
+              onClick={(event) => {
+                void copyDestination(event.currentTarget);
               }}
               className="tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2 text-sm font-extrabold text-white transition active:scale-[0.97]"
             >
-              {copied ? (
+              {copyState === "copied" ? (
                 <Check className="h-4 w-4 text-[#34D399]" strokeWidth={2.6} />
               ) : (
                 <Copy className="h-4 w-4" strokeWidth={2.4} />
               )}
-              {copied ? "اتنسخ!" : "انسخ الرقم"}
+              {copyState === "copied" ? "اتنسخ!" : copyState === "manual" ? "انسخه يدويًا" : "انسخ الرقم"}
             </button>
           </div>
           <p className="mt-3 text-[#9BAEB3]">
