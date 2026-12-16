@@ -17,6 +17,7 @@ import {
   coveringSubscription,
   daysRemainingInMonth,
   futureActiveSubscription,
+  isCurrentCoverage,
   isFutureCoverage,
   refundEstimate,
   renewalWindowOpen,
@@ -480,6 +481,17 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         !pending &&
         !(future && future.coverage_month === row.coverage_month),
     ) ?? null;
+  // Only a rejected row for exactly this month is retryable as this
+  // month's payment. A rejected next-month renewal can survive a
+  // cancel+refund of the current month (the cascade closes confirmed
+  // and pending future rows, not rejected ones); targeting it here
+  // would allocate the rejoin payment to next month (DB pins
+  // coverage_month on update) and leave this month unpaid. Same for
+  // a stale past-month rejection. Those open a fresh cycle instead;
+  // once this month is active, the renewal branch above resurfaces
+  // the rejected next-month row with its month label.
+  const currentRejected =
+    rejected && isCurrentCoverage(rejected) ? rejected : null;
   const latest = rows[0] ?? null;
   const destination = DRIVER_SUBSCRIPTION.instapayDestination;
   const estimate = current ? refundEstimate(current) : null;
@@ -888,7 +900,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 "alreadyPaid",
               )}
             </>
-          ) : rejected && !isFutureCoverage(rejected) ? (
+          ) : rejected && isCurrentCoverage(rejected) ? (
             <>
               <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                 إثبات دفع الشهر الحالي ما اتقبلش
@@ -920,9 +932,16 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               التحويل هنا.
             </p>
           ) : null}
-          {rejected && rejected.rejection_reason ? (
+          {currentRejected && currentRejected.rejection_reason ? (
             <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
-              سبب الرفض: {rejected.rejection_reason}
+              سبب الرفض: {currentRejected.rejection_reason}
+            </p>
+          ) : rejected && isFutureCoverage(rejected) ? (
+            <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+              تجديد شهر {coverageMonthLabel(rejected)} اترفض
+              {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
+              ادفع اشتراك الشهر ده الأول، وبعد ما يتفعّل هتقدر ترجع تجدّد
+              للشهر الجاي من هنا.
             </p>
           ) : null}
           {pending ? (
@@ -941,9 +960,11 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           ) : (
             paySection(
               "حوّل اشتراك الشهر",
-              rejected,
-              rejected ? "ارفع صورة تحويل جديدة" : "ارفع صورة تحويل إنستاباي",
-              rejected ? "rejected" : "pay",
+              currentRejected,
+              currentRejected
+                ? "ارفع صورة تحويل جديدة"
+                : "ارفع صورة تحويل إنستاباي",
+              currentRejected ? "rejected" : "pay",
             )
           )}
         </>

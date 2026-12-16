@@ -115,6 +115,19 @@ export function isFutureCoverage(
   return sub.coverage_month.slice(0, 7) > cairoMonthKey(new Date());
 }
 
+/**
+ * True only when the row pays for exactly the current Cairo month.
+ * A rejected row is retryable as "this month" only then: the DB pins
+ * coverage_month on update, so retrying a future- or past-month row
+ * would allocate the new payment to that other month.
+ */
+export function isCurrentCoverage(
+  sub: DriverSubscription | null | undefined,
+): boolean {
+  if (!sub?.coverage_month) return false;
+  return sub.coverage_month.slice(0, 7) === cairoMonthKey(new Date());
+}
+
 /** Renewal proof may be submitted in the last 10 days of the month. */
 export function renewalWindowOpen(
   sub: DriverSubscription | null | undefined,
