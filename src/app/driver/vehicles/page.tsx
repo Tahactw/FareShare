@@ -24,6 +24,7 @@ import {
   DOCUMENT_ACCEPT,
   DOCUMENT_MIME_TYPES,
   isAllowedUploadFile,
+  resolvedUploadMimeType,
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
@@ -939,7 +940,7 @@ export default function DriverVehiclesPage() {
         s3_object_key: objectKey,
         extracted_metadata: {
           original_file_name: file.name,
-          mime_type: file.type,
+          mime_type: resolvedUploadMimeType(file) || "image/jpeg",
           size_bytes: file.size,
         },
         status: "pending",
