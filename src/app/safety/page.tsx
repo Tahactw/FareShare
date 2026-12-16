@@ -62,6 +62,13 @@ export default function SafetyPage() {
   // its success/error state into the new account's freshly cleared form.
   const epochRef = useRef(0);
   const loadSeqRef = useRef(0);
+  // Synchronous submit lock: `submitting` state does not disable the
+  // button until re-render, so a fast double-tap / double Enter used to
+  // re-enter submitReport and insert duplicate safety_reports rows,
+  // burning the reporter's 5/24h rate limit. The symbol token lets
+  // identity invalidation drop the old account's lock without the old
+  // handler releasing the new account's lock in its finally.
+  const submitLockRef = useRef<symbol | null>(null);
 
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
@@ -131,6 +138,7 @@ export default function SafetyPage() {
   useAuthIdentityInvalidation(() => {
     epochRef.current += 1;
     loadSeqRef.current += 1;
+    submitLockRef.current = null;
     setReporterId(null);
     setReady(false);
     setCategory("no_show");
@@ -148,6 +156,9 @@ export default function SafetyPage() {
 
   async function submitReport(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Locked (a submit is already in flight): ignore silently before
+    // clearing the shared error/success slots below.
+    if (submitLockRef.current) return;
     setFormError(null);
     setSuccessMessage(null);
     setPreviewReport(null);
@@ -165,6 +176,12 @@ export default function SafetyPage() {
       return;
     }
 
+    // Validation above is synchronous, so acquiring here (after the
+    // early returns, before the first await) cannot race a second
+    // submit event, and validation failures never hold the lock.
+    if (submitLockRef.current) return;
+    const lockToken = Symbol();
+    submitLockRef.current = lockToken;
     setSubmitting(true);
     // If the identity changes while the insert is in flight, the
     // invalidation callback has already cleared the form for the new
@@ -284,7 +301,9 @@ export default function SafetyPage() {
         setFormError("معرفناش نسجّل البلاغ دلوقتي. جرّب تاني بعد شوية.");
       }
     } finally {
-      if (!stale()) setSubmitting(false);
+      const ownsLock = submitLockRef.current === lockToken;
+      if (ownsLock) submitLockRef.current = null;
+      if (!stale() && ownsLock) setSubmitting(false);
     }
   }
 
