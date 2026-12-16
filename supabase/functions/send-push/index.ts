@@ -39,17 +39,31 @@ Deno.serve(async (req: Request) => {
     return new Response("unauthorized", { status: 401 });
   }
 
-  let payload: PushRequest;
+  let rawPayload: unknown;
   try {
-    payload = await req.json();
+    rawPayload = await req.json();
   } catch {
     return new Response("bad json", { status: 400 });
   }
+  // Valid JSON is not necessarily a request object: null/array/string
+  // payloads used to throw on .user_ids (500) instead of a clean 400.
+  if (
+    typeof rawPayload !== "object" ||
+    rawPayload === null ||
+    Array.isArray(rawPayload)
+  ) {
+    return new Response("bad json", { status: 400 });
+  }
+  const payload = rawPayload as PushRequest;
 
   const userIds = Array.isArray(payload.user_ids)
     ? payload.user_ids.filter((id) => typeof id === "string" && id)
     : [];
-  if (!userIds.length || !payload.title) {
+  if (
+    !userIds.length ||
+    typeof payload.title !== "string" ||
+    !payload.title
+  ) {
     return Response.json({ sent: 0, skipped: true });
   }
 
@@ -62,11 +76,20 @@ Deno.serve(async (req: Request) => {
   }
   if (!subs?.length) return Response.json({ sent: 0 });
 
+  // Non-string body/url/tag (object/number from a malformed trigger
+  // payload) fall back to the same defaults as missing fields, so the
+  // service worker never receives e.g. an object title/body.
   const message = JSON.stringify({
     title: payload.title,
-    body: payload.body ?? "",
-    url: payload.url ?? "/home/",
-    tag: payload.tag ?? "fareshare",
+    body: typeof payload.body === "string" ? payload.body : "",
+    url:
+      typeof payload.url === "string" && payload.url
+        ? payload.url
+        : "/home/",
+    tag:
+      typeof payload.tag === "string" && payload.tag
+        ? payload.tag
+        : "fareshare",
   });
 
   let sent = 0;
