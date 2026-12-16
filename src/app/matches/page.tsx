@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshCw, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -1749,9 +1749,10 @@ function classifyMatchesLoadError(args: {
               type="button"
               onClick={() => void loadMatches()}
               disabled={loading}
-              className="tap min-h-[44px] shrink-0 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 text-[13px] font-semibold text-[var(--fs-text)] transition active:scale-[0.98] disabled:opacity-50"
+              aria-label="تحديث"
+              className="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] transition active:scale-[0.98] disabled:opacity-50"
             >
-              تحديث
+              <RefreshCw className={`h-[18px] w-[18px] ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={2.2} aria-hidden="true" />
             </button>
           )}
         </div>

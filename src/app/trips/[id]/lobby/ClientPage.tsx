@@ -1748,8 +1748,8 @@ setLeaveError(
             flow — the old fixed composer floated over the tracking map
             and covered the «بيتابع العربية» button + quick replies.
             Messages, quick replies, input and leave all live here. */}
-        <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-3">
-          <div className="mb-1.5 flex items-center justify-between gap-3">
+        <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-2.5">
+          <div className="mb-1 flex items-center justify-between gap-3">
             <h2 className="text-[15px] font-bold">شات الجروب</h2>
             {visibleMessages.length > 2 ? (
               <button
@@ -1762,7 +1762,7 @@ setLeaveError(
               </button>
             ) : null}
           </div>
-          <div className="space-y-2 px-0.5" aria-live="polite">
+          <div className="space-y-1.5 px-0.5" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
@@ -1807,15 +1807,15 @@ setLeaveError(
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[11px] font-bold text-[var(--fs-text)]">
                       {senderName.trim().charAt(0) || '؟'}
                     </div>
-                    <div className="flex min-w-0 max-w-[82%] flex-col items-start">
-                      <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
+                    <div className="flex min-w-0 max-w-[82%] flex-col items-start text-right">
+                      <div className="mb-0.5 flex w-full flex-wrap items-baseline justify-start gap-x-2 text-right">
                         <span className="text-[12px] font-bold">{senderName.split(' ')[0]}</span>
                         <span dir="ltr" className="text-[12px] text-[var(--fs-text-subtle)] tabular-nums">
                           {formatTime(row.created_at)}
                         </span>
                       </div>
                       <div
-                        className={`w-fit max-w-full rounded-2xl px-3.5 py-1.5 text-right text-[14px] leading-[1.45] ${
+                        className={`w-fit max-w-full self-start rounded-2xl px-3.5 py-1.5 text-right text-[14px] leading-[1.45] ${
                           isMine
                             ? 'rounded-te-sm bg-[#047857] text-white'
                             : isQuickStatus
@@ -1849,13 +1849,13 @@ setLeaveError(
           )}
 
           {canChat ? (
-            <div className="mt-2">
+            <div className="mt-1.5">
               {chatError && (
                 <p role="alert" className="mb-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
                   {chatError}
                 </p>
               )}
-              <div className="mb-2 flex flex-nowrap gap-2 overflow-x-auto pb-1" aria-label="ردود سريعة">
+              <div className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة">
                 {['أنا عند البوابة', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
                     <button
@@ -1865,7 +1865,7 @@ setLeaveError(
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
-                      className="tap min-h-[34px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
+                      className="tap min-h-[32px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
                     >
                       {quickReply}
                     </button>

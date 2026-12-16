@@ -799,7 +799,7 @@ export default function TripLiveTracking({
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        className="tap flex min-h-[48px] w-full items-center justify-between gap-3 px-3.5 py-2 text-start transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] motion-reduce:transition-none"
+        className="tap flex min-h-[44px] w-full items-center justify-between gap-2.5 px-3.5 py-1.5 text-start transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
           {live && !stale ? (
@@ -812,25 +812,25 @@ export default function TripLiveTracking({
           />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-bold leading-5">
+          <span className="block whitespace-nowrap text-[13.5px] font-bold leading-5">
             {isDriver
               ? sharing
                 ? live
-                  ? 'مباشر • موقعك ظاهر لأعضاء الرحلة بس'
+                  ? 'بث مباشر شغّال • أعضاء رحلتك شايفين مكانك'
                   : 'بنحدد موقعك…'
                 : 'مشاركة الموقع المباشر مقفولة'
               : live && !stale
-                ? `مباشر • ${statusLabel}`
+                ? `بيتابع العربية • ${statusLabel}`
                 : live
                   ? 'آخر موقع معروف للسواق'
                   : 'لسه السواق مبدأش مشاركة الموقع'}
           </span>
           {/* No truncate: the privacy line must read in full (Gemini
               Hydrogen 2026-12-16 P0 — it was clipped with …). */}
-          <span className="block text-[11.5px] font-semibold leading-4 text-[var(--fs-text-muted)]">
+          <span className="block whitespace-nowrap text-[11px] font-semibold leading-4 text-[var(--fs-text-muted)]">
             {isDriver
               ? sharing
-                ? 'التتبع شغّال طول ما التطبيق مفتوح في المقدمة، ومفيش أي سجل مواقع بيتحفظ.'
+                ? 'التطبيق مفتوح في المقدمة • مفيش سجل مواقع بيتحفظ.'
                 : 'لما تتحرك ناحية بوابة الجامعة، شغّل المشاركة عشان الركاب يشوفوك على الخريطة. المشاركة شغالة طول ما التطبيق مفتوح قدامك بس.'
               : live
                 ? stale
@@ -844,14 +844,14 @@ export default function TripLiveTracking({
             {etaPill}
           </span>
         ) : null}
-        <span className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 py-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
+        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-1 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[12px] font-bold text-[var(--fs-brand-text)]">
           {!expanded && live ? (
             <span
               className="h-1.5 w-1.5 rounded-full bg-[var(--fs-success)] motion-safe:animate-ping"
               aria-hidden="true"
             />
           ) : null}
-          <span>{expanded ? 'اقفل الخريطة' : 'افتح الخريطة'}</span>
+          <span className="sr-only">{expanded ? 'اقفل الخريطة' : 'افتح الخريطة'}</span>
           <ChevronDown
             className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${expanded ? 'rotate-180' : ''}`}
             aria-hidden="true"
@@ -877,7 +877,7 @@ export default function TripLiveTracking({
               setConsentShown(true);
               setExpanded(true);
             }}
-            className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+            className="tap flex h-11 w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
           >
             ابدأ مشاركة الموقع
           </button>
@@ -891,7 +891,7 @@ export default function TripLiveTracking({
           invalidateSize()s on reopen. */}
       <div className={expanded ? 'border-t border-[var(--fs-border-subtle)]' : 'hidden'}>
           {live ? (
-            <div className="relative h-[118px] overflow-hidden bg-[var(--fs-surface-2)]">
+            <div className="relative h-[96px] overflow-hidden bg-[var(--fs-surface-2)]">
               {/* Street-grid fallback (Gemini strong round 5): when tiles
                   fail or are still loading the map must read as a map,
                   not a solid black rectangle. Tiles paint over it. */}
@@ -899,14 +899,14 @@ export default function TripLiveTracking({
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full"
                 preserveAspectRatio="none"
-                viewBox="0 0 400 118"
+                viewBox="0 0 400 96"
               >
                 <defs>
                   <pattern id="fs-street-grid" width="34" height="34" patternUnits="userSpaceOnUse">
                     <path d="M34 0H0V34" fill="none" stroke="var(--fs-border-strong)" strokeWidth="1" opacity="0.55" />
                   </pattern>
                 </defs>
-                <rect width="400" height="118" fill="url(#fs-street-grid)" />
+                <rect width="400" height="96" fill="url(#fs-street-grid)" />
                 <path d="M-10 118 C 90 96, 180 74, 410 22" fill="none" stroke="var(--fs-border-strong)" strokeWidth="7" opacity="0.5" />
                 <path d="M60 158 C 110 92, 210 60, 330 -12" fill="none" stroke="var(--fs-border-strong)" strokeWidth="5" opacity="0.4" />
                 <path d="M-10 44 C 120 58, 260 96, 410 128" fill="none" stroke="var(--fs-border-strong)" strokeWidth="4" opacity="0.35" />
@@ -915,7 +915,7 @@ export default function TripLiveTracking({
                 ref={mapHostRef}
                 dir="ltr"
                 style={{ backgroundColor: 'transparent' }}
-                className="relative z-[1] h-[118px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
+                className="relative z-[1] h-[96px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
                 aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${destinationLabel}`}
               />
               {etaPill ? (
@@ -927,13 +927,13 @@ export default function TripLiveTracking({
                 type="button"
                 onClick={() => setFollow((value) => !value)}
                 aria-pressed={follow}
-                className={`tap absolute bottom-3 end-3 z-[500] min-h-[44px] rounded-xl border px-3.5 text-[12px] font-bold shadow-[var(--fs-shadow-card)] backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)] ${
+                className={`tap absolute bottom-2 end-2 z-[500] min-h-[40px] rounded-xl border px-3 text-[12px] font-bold shadow-[var(--fs-shadow-card)] backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)] ${
                   follow
                     ? 'border-[var(--fs-brand)] text-[var(--fs-brand-text)]'
                     : 'border-[var(--fs-border-subtle)] text-[var(--fs-text)]'
                 }`}
               >
-                {follow ? 'بيتابع العربية' : 'تابع العربية'}
+                {isDriver ? 'بث مباشر' : follow ? 'بيتابع العربية' : 'تابع العربية'}
               </button>
             </div>
           ) : (
@@ -951,7 +951,7 @@ export default function TripLiveTracking({
           )}
 
           {/* Driver/car card pinned under the map (Uber pattern). */}
-          <div className="flex items-center gap-2.5 px-3.5 py-1.5">
+          <div className="flex items-center gap-2.5 px-3.5 py-1">
             <div
               aria-hidden="true"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[image:var(--fs-brand-grad)] text-[13px] font-bold text-[var(--fs-on-brand)]"
@@ -981,12 +981,12 @@ export default function TripLiveTracking({
           ) : null}
 
           {isDriver ? (
-            <div className="space-y-3 px-4 pb-4">
+            <div className="space-y-2 px-3.5 pb-3">
               {!sharing && !consentShown ? (
                 <button
                   type="button"
                   onClick={() => setConsentShown(true)}
-                  className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+                  className="tap flex h-11 w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
                 >
                   ابدأ مشاركة الموقع
                 </button>
@@ -1003,14 +1003,14 @@ export default function TripLiveTracking({
                     <button
                       type="button"
                       onClick={startSharing}
-                      className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+                      className="tap flex h-11 flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
                     >
                       موافق، ابدأ المشاركة
                     </button>
                     <button
                       type="button"
                       onClick={() => setConsentShown(false)}
-                      className="tap flex h-[52px] items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-5 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
+                      className="tap flex h-11 items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-5 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
                     >
                       إلغاء
                     </button>
@@ -1019,16 +1019,12 @@ export default function TripLiveTracking({
               ) : null}
               {sharing ? (
                 <>
-                  <p className="text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
-                    خلي التطبيق مفتوح قدامك أثناء الرحلة عشان موقعك يفضل يتبعت
-                    للركاب.
-                  </p>
                   <div className="flex gap-3">
                     {NEXT_STATE[driverState] ? (
                       <button
                         type="button"
                         onClick={advanceState}
-                        className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+                        className="tap flex h-11 flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
                       >
                         {NEXT_STATE[driverState]?.label}
                       </button>
@@ -1036,7 +1032,7 @@ export default function TripLiveTracking({
                     <button
                       type="button"
                       onClick={() => void stopSharing(true)}
-                      className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
+                      className="tap flex h-11 flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
                     >
                       إيقاف مشاركة الموقع
                     </button>

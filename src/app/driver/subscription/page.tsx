@@ -136,10 +136,10 @@ export default function DriverSubscriptionPage() {
 
   return (
     <main dir="rtl" lang="ar" className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]">
-      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-3 px-4 pb-28 pt-4">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-2.5 px-4 pb-28 pt-2">
         <header className="fs-rise px-1">
           <span className="fs-eyebrow">فير شير للسائقين</span>
-          <h1 className="mt-1.5 text-[24px] font-bold leading-[1.3] text-[var(--fs-text)]">
+          <h1 className="mt-1 text-[22px] font-bold leading-[1.25] text-[var(--fs-text)]">
             غطّي بنزينك من مشاوير الجامعة
           </h1>
           <p className="mt-1 max-w-[330px] text-sm leading-5 text-[var(--fs-text-muted)]">
@@ -172,7 +172,7 @@ export default function DriverSubscriptionPage() {
                 <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
               </h2>
               <p className="flex shrink-0 items-baseline gap-1.5">
-                <span className="text-[32px] font-bold leading-[0.85] tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
+                <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
                 <span className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / شهر</span>
               </p>
             </div>
