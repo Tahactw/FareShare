@@ -135,7 +135,16 @@ export default function TripLiveTracking({
   // Mirror of `sharing` for unmount/pagehide cleanup, which cannot
   // read fresh state. Set in startSharing, cleared in stopSharing.
   const sharingRef = useRef(false);
-  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  type WakeLockSentinelLike = {
+    release: () => Promise<void>;
+    released?: boolean;
+    addEventListener?: (type: 'release', listener: () => void) => void;
+  };
+  const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
+  // Generation of the wake-lock request currently on the wire, so a
+  // visibility flap cannot stack duplicate requests for one session —
+  // while a request from a NEW session is never blocked by a stale one.
+  const wakeLockRequestRef = useRef<number | null>(null);
   // Sharing-session generation (Gemini 2026-12-15): bumped on every
   // start AND stop so async work from a previous session (in-flight
   // upsert, wake-lock request, arrived auto-stop timer, watch
@@ -158,6 +167,70 @@ export default function TripLiveTracking({
   const routeInFlightRef = useRef(false);
   const followRef = useRef(true);
   followRef.current = follow;
+
+  // Screen wake lock for the sharing session. The UA auto-releases a
+  // screen wake lock when the document hides (app/tab switch, power
+  // button) and never re-acquires it, so requesting once at start left
+  // a returning driver sharing with a screen free to sleep — GPS watch
+  // delivery then stalls and riders watch a stale position. Re-request
+  // on visibility return (effect below); the sentinel release event
+  // clears the ref so a dead lock is never mistaken for a held one.
+  const requestWakeLock = useCallback((generation: number) => {
+    const current = wakeLockRef.current;
+    if (current && current.released !== true) return;
+    if (wakeLockRequestRef.current === generation) return;
+    const wakeLock = (
+      navigator as Navigator & {
+        wakeLock?: {
+          request: (type: 'screen') => Promise<WakeLockSentinelLike>;
+        };
+      }
+    ).wakeLock;
+    if (!wakeLock) return;
+    wakeLockRequestRef.current = generation;
+    wakeLock
+      .request('screen')
+      .then((lock) => {
+        if (wakeLockRequestRef.current === generation) {
+          wakeLockRequestRef.current = null;
+        }
+        // Stopped, restarted, or hidden again before the request
+        // resolved: assigning now would leave the screen awake with
+        // a lock nobody releases (or one the UA is about to drop).
+        if (
+          generation !== generationRef.current ||
+          !sharingRef.current ||
+          document.visibilityState !== 'visible'
+        ) {
+          void lock.release().catch(() => undefined);
+          return;
+        }
+        lock.addEventListener?.('release', () => {
+          if (wakeLockRef.current === lock) wakeLockRef.current = null;
+        });
+        const previous = wakeLockRef.current;
+        wakeLockRef.current = lock;
+        void previous?.release().catch(() => undefined);
+      })
+      .catch(() => {
+        if (wakeLockRequestRef.current === generation) {
+          wakeLockRequestRef.current = null;
+        }
+      });
+  }, []);
+
+  // Re-acquire the wake lock when the driver returns to the tab/app
+  // mid-share (see requestWakeLock: hiding auto-releases it).
+  useEffect(() => {
+    if (isPreview) return;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!sharingRef.current) return;
+      requestWakeLock(generationRef.current);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [isPreview, requestWakeLock]);
   // Auto-expand latch (Gemini 2026-12-15): the map opens by itself
   // ONLY on the first live position of a sharing session. Position
   // updates (Realtime + 8s poll) must never reopen a map the user
@@ -690,26 +763,7 @@ export default function TripLiveTracking({
     // applyRow's latch opens it once on that first position.
     // Keep the screen awake while sharing where supported (PWA honesty:
     // background tracking is not promised anywhere in the copy).
-    const wakeLock = (
-      navigator as Navigator & {
-        wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
-      }
-    ).wakeLock;
-    wakeLock
-      ?.request('screen')
-      .then((lock) => {
-        // Stopped (or restarted) before the request resolved:
-        // assigning now would leave the screen awake with a lock
-        // nobody releases.
-        if (generation !== generationRef.current || !sharingRef.current) {
-          void lock.release().catch(() => undefined);
-          return;
-        }
-        const previous = wakeLockRef.current;
-        wakeLockRef.current = lock;
-        void previous?.release().catch(() => undefined);
-      })
-      .catch(() => undefined);
+    requestWakeLock(generation);
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (geoPosition) => {
@@ -740,7 +794,7 @@ export default function TripLiveTracking({
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
     );
-  }, [isPreview, stopSharing, upsertPosition]);
+  }, [isPreview, requestWakeLock, stopSharing, upsertPosition]);
 
   const advanceState = useCallback(() => {
     const next = NEXT_STATE[stateRef.current];
