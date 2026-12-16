@@ -456,6 +456,27 @@ export default function SafetyPage() {
           </div>
         </section>
 
+        <section className="mb-4 rounded-[20px] border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold">
+            <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
+            إزاي بنحافظ على أمانك؟
+          </h2>
+          <ul className="space-y-2.5 text-sm leading-6 text-[#9BAEB3]">
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span><strong className="text-[#F2F6F7]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل @hu.edu.eg أو كارنيه متراجع.</span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span><strong className="text-[#F2F6F7]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية قبل السماح بأي رحلة.</span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span><strong className="text-[#F2F6F7]">خصوصية كاملة:</strong> رقم موبايلك ومستنداتك مش بيظهروا لحد، والتتبع المباشر لأعضاء الرحلة بس.</span>
+            </li>
+          </ul>
+        </section>
+
         <form
           onSubmit={submitReport}
           className="mb-4 rounded-t-3xl rounded-b-2xl border border-gray-100 bg-white p-4 shadow-sm"
@@ -470,12 +491,12 @@ export default function SafetyPage() {
 
           {!preview && ready && !reporterId && (
             <div className="mb-4 rounded-2xl bg-[var(--fs-c-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-c-amber-text)]">
-              لازم تسجّل دخول عشان نربط البلاغ برحلتك ونتابع معاك.{" "}
+              <p>لازم تسجّل دخول عشان نربط البلاغ برحلتك ونتابع معاك.</p>
               <Link
                 href="/auth?mode=signin&redirect=/safety"
-                className="font-bold text-[var(--fs-brand-text)] underline"
+                className="tap mt-2.5 inline-flex min-h-[40px] items-center rounded-[10px] bg-[#FF9605] px-3.5 text-[13px] font-extrabold text-[#171717] transition active:scale-[0.98]"
               >
-                تسجيل الدخول
+                سجّل دخول دلوقتي
               </Link>
             </div>
           )}
@@ -486,7 +507,13 @@ export default function SafetyPage() {
                 <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#FFB03A]">
                   {tripSummary
                     ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
-                    : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}
+                    : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}{" "}
+                  <Link
+                    href={`/trips/${encodeURIComponent(tripId)}/lobby`}
+                    className="font-extrabold text-[var(--fs-brand-text)] underline"
+                  >
+                    رجوع للوبي الرحلة
+                  </Link>
                 </p>
               ) : null}
               <label htmlFor="report-category" className="mb-2 block font-bold">
@@ -615,7 +642,7 @@ export default function SafetyPage() {
           <p className="text-[#9BAEB3]">
             كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، بنقيّد
             حساب المخالف أو بنوقفه خالص، حسب خطورة اللي عمله. وكمان تكرار
-            عدم الحضور للرحلات من غير إلغاء مسبق بيأثر على حسابك وتقييمك.
+            عدم الحضور للرحلات من غير ما تغادر الجروب قبلها بيأثر على حسابك.
             ولو في خطر فوري، استخدم أرقام الطوارئ فوق قبل أي حاجة.
           </p>
         </section>
