@@ -5,6 +5,7 @@ import { getDb, isBackendConfigured } from "@/lib/backend";
 import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
+import { normalizeDigits } from "@/lib/normalize-digits";
 import {
   DRIVER_SUBSCRIPTION,
   coveringSubscription,
@@ -328,7 +329,10 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   }
 
   async function handleCancel(target: DriverSubscription) {
-    const destination = refundInstapay.trim();
+    // Normalize Arabic-Indic digits before storing: the admin copies
+    // this destination into InstaPay, which needs ASCII digits. An
+    // InstaPay handle (letters/@) passes through untouched.
+    const destination = normalizeDigits(refundInstapay.trim());
     if (destination.length < 5) {
       setError("اكتب رقم أو حساب إنستاباي اللي نرجّع لك عليه باقي الشهر.");
       return;
