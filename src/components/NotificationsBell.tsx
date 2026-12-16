@@ -187,12 +187,23 @@ export default function NotificationsBell() {
         setUnread(0);
       }
       userIdRef.current = user.id;
-      const { data, error } = await db
-        .from("notifications")
-        .select("id,type,title,body,url,is_read,created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(50);
+      const [rowsResult, countResult] = await Promise.all([
+        db
+          .from("notifications")
+          .select("id,type,title,body,url,is_read,created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        // Exact unread total: counting only the 50 newest loaded rows
+        // undercounts the panel/aria label when unread rows sit
+        // outside that slice.
+        db
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id)
+          .eq("is_read", false),
+      ]);
+      const { data, error } = rowsResult;
       if (seq !== loadSeqRef.current || userIdRef.current !== user.id) return;
       if (error || !data) {
         failInitialLoad();
@@ -201,7 +212,13 @@ export default function NotificationsBell() {
       const list = data as InboxRow[];
       rowsRef.current = list;
       setRows(list);
-      setUnread(list.filter((r) => !r.is_read).length);
+      // A failed count falls back to the loaded slice — never fail
+      // the inbox over the badge number.
+      setUnread(
+        countResult.error || countResult.count === null
+          ? list.filter((r) => !r.is_read).length
+          : countResult.count,
+      );
       setLoadFailed(false);
     } catch {
       if (seq === loadSeqRef.current) failInitialLoad();
