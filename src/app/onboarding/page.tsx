@@ -169,8 +169,13 @@ export default function OnboardingPage() {
   // double ID upload, duplicate profile insert, loser grafting its
   // duplicate error and clearing saving mid-flight.
   const submitLockRef = useRef<symbol | null>(null);
+  // Latest form state for the silent tab-return re-check below: its
+  // listeners and commit-time guards must read current values, not the
+  // render that registered them.
+  const formStateRef = useRef({ saving: false, done: false, previewMode: false, authChecking: false });
+  formStateRef.current = { saving, done, previewMode, authChecking };
 
-  const checkAuth = useCallback(async () => {
+  const checkAuth = useCallback(async (silent = false) => {
     if (!isBackendConfigured()) {
       return;
     }
@@ -182,8 +187,16 @@ export default function OnboardingPage() {
     const timeoutMarker = Symbol("getSession timeout");
     let sessionTimeout: number | undefined;
 
-    setAuthCheckError(null);
-    setAuthChecking(true);
+    // Silent (tab-return) runs never flash the checking skeleton or
+    // unmount the in-progress form.
+    if (!silent) {
+      setAuthCheckError(null);
+      setAuthChecking(true);
+    }
+    // A silent run that started before a submit must not redirect past
+    // the saving/done screens when it resolves.
+    const silentBlocked = () =>
+      silent && (formStateRef.current.saving || formStateRef.current.done);
 
     let accountUser: AuthSessionUser | null = null;
 
@@ -201,12 +214,18 @@ export default function OnboardingPage() {
       if (caughtError === timeoutMarker) {
         // A hung getSession leaves auth state unknown; it is not a signed-out
         // session. Do not redirect, sign out, or clear stored hints here.
-        if (isCurrent()) {
+        if (isCurrent() && !silent) {
           setAuthCheckError(
             "التحقق من حسابك خد وقت أطول من المعتاد. اتأكد من النت وجرّب تاني.",
           );
           setAuthChecking(false);
         }
+        return;
+      }
+      // A thrown getSession is a transient failure, not proof of
+      // sign-out: a silent run keeps the form and lets the next tab
+      // return retry instead of redirecting to /auth.
+      if (silent) {
         return;
       }
       accountUser = null;
@@ -223,6 +242,9 @@ export default function OnboardingPage() {
     // Session-strict: only a live session decides; a stale stored id must
     // never skip the /auth redirect (same pattern as PRs #31-#40).
     if (!accountUser) {
+      if (silentBlocked()) {
+        return;
+      }
       router.replace("/auth?mode=signin&redirect=/onboarding");
       return;
     }
@@ -230,6 +252,9 @@ export default function OnboardingPage() {
     // Defense in depth behind the OAuth callback: onboarding can never
     // create a profile for a non-university session.
     if (!isUniversityEmail(accountUser.email)) {
+      if (silentBlocked()) {
+        return;
+      }
       await releasePushSubscription();
       await getAuth()?.signOut();
       try {
@@ -260,6 +285,9 @@ export default function OnboardingPage() {
           }
 
           if (!profileError && existingProfile) {
+            if (silentBlocked()) {
+              return;
+            }
             router.replace("/home");
             return;
           }
@@ -291,6 +319,44 @@ export default function OnboardingPage() {
 
     return () => {
       authRunRef.current += 1;
+    };
+  }, [checkAuth]);
+
+  // Mid-form session refresh (2026-12-16): checkAuth ran only on mount
+  // (and identity invalidation), so a session expiring — or a profile
+  // completed on another device — while the form stays open was only
+  // discovered at submit. Silent re-check on tab return, mirroring the
+  // done-screen refresh below: checkAuth never writes faculty/gender/
+  // idFile/step and fullName prefill is empty-only, so in-progress
+  // input cannot be clobbered; silent mode skips the checking
+  // skeleton, keeps the form on transient failure, and commit-time
+  // guards stop a late resolve from redirecting past saving/done.
+  // Campus is deliberately not reloaded (it nulls + flashes).
+  useEffect(() => {
+    let lastRunAt = 0;
+    const onReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      const {
+        saving: isSaving,
+        done: isDone,
+        previewMode: isPreview,
+        authChecking: isChecking,
+      } = formStateRef.current;
+      // Never supersede the mount check: a silent timeout/transient
+      // return does not clear authChecking, so the skeleton would stick.
+      if (isSaving || isDone || isPreview || isChecking) return;
+      const now = Date.now();
+      if (now - lastRunAt < 2_000) return;
+      lastRunAt = now;
+      void checkAuth(true);
+    };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    return () => {
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("pageshow", onReturn);
     };
   }, [checkAuth]);
 
