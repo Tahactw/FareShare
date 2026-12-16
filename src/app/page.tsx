@@ -8,7 +8,6 @@ import {
   UserCheck,
   MapPin,
   MessagesSquare,
-  GraduationCap,
   AtSign,
   BadgeCheck,
   Wallet,
@@ -16,7 +15,6 @@ import {
 import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
 import FaqList from "@/components/FaqList";
-import { InstallCard } from "@/components/InstallApp";
 
 const steps = [
   {
@@ -127,19 +125,13 @@ export default function LandingPage() {
         }}
       />
       <section className="fs-hero-glow relative">
-        <span className="fs-eyebrow">
-          <GraduationCap className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-          لطلبة جامعة هليوبوليس بس
-        </span>
         <h1 className="fs-a-title mt-3 max-w-xl">
           مروّح فين
           <br />
           من الجامعة النهاردة؟
         </h1>
         <p className="fs-a-subtitle mt-2.5 max-w-lg">
-          اتجمّع مع طلبة رايحين نفس منطقتك، اتكلموا واختاروا نقطة التجمع
-          واتحركوا مع بعض — أو اركب مع سائق موثّق من الجامعة بسعر الكرسي
-          اللي شايفه، من غير أي زيادة.
+          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار، أو اركب مع طالب سائق موثّق بسعر واضح وكاش لما توصل.
         </p>
         <div className="fs-route-line mt-4" aria-hidden="true">
           <span className="fs-route-dot" />
@@ -171,9 +163,6 @@ export default function LandingPage() {
               الجروب ٤ أماكن بالكتير
             </p>
           </div>
-        </div>
-      <div className="mt-4">
-          <InstallCard variant="landing" />
         </div>
       </section>
 

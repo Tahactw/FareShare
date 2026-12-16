@@ -106,7 +106,7 @@ export default function LandingCtas() {
           <path className="fs-ink-path-dark" fillRule="evenodd" d={frame} />
         </svg>
         <span className="fs-ink-content">
-          <span>ابدأ الآن</span>
+          <span>ابدأ بحساب الجامعة</span>
           <svg className="fs-ink-arrow" viewBox="0 0 28 28" fill="none" aria-hidden="true">
             <path
               fill="#171717"
@@ -117,10 +117,10 @@ export default function LandingCtas() {
       </Link>
       <Link
         href="/auth?mode=signin"
-        className="tap fs-a-ghost-cta"
+        className="tap flex h-12 w-full items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 font-semibold text-[var(--fs-text)] transition active:scale-[0.98]"
         onClick={vibrate}
       >
-        تسجيل الدخول
+        عندي حساب بالفعل — تسجيل الدخول
       </Link>
     </div>
   );

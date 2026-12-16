@@ -874,7 +874,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </Link>
             ) : null}
           </div>
-        <div className="mt-4">
+        <div className="mt-auto pt-4">
                 <InstallCard variant="home" />
           </div>
         </section>
@@ -883,16 +883,16 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse && (role === "rider" || role === "guest") ? (
         <Link
           href="/driver/vehicles"
-          className="tap fs-pop-in fs-a-card block p-4"
+          className="tap fs-pop-in fs-a-card block p-3.5"
         >
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
               <span className="block text-[11.5px] font-bold leading-4 text-[var(--fs-brand-text)]">للسائقين • ٠٪ عمولة</span>
               <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[#F2F6F7]">
-                عندك عربية؟ اكسب من الكراسي الفاضية
+                عندك عربية؟ غطّي بنزينك
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
-                الأجرة ليك كاش ١٠٠٪ باشتراك ٢٠٠ ج/شهر
+                ١٠٠٪ من الأجرة ليك كاش • اشتراك ٢٠٠ ج/شهر بدون عمولة
               </span>
             </span>
             <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">

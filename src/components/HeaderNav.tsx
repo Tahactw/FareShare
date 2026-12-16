@@ -91,3 +91,23 @@ export default function HeaderNav() {
     </nav>
   );
 }
+
+/**
+ * Signed-in avatar chip (Gemini Hydrogen round 1): 36px initial-letter
+ * circle beside the theme toggle, opening the account page. Guests
+ * and unresolved sessions render nothing.
+ */
+export function HeaderAvatar() {
+  const { role, profile, sessionHint } = useUserRole();
+  if (role === "loading" || role === "guest" || sessionHint && !profile) return null;
+  const initial = profile?.full_name?.trim().charAt(0) || "؟";
+  return (
+    <Link
+      href="/profile"
+      aria-label="حسابي"
+      className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] text-[15px] font-bold text-[#FF9605] transition active:scale-[0.97]"
+    >
+      {initial}
+    </Link>
+  );
+}

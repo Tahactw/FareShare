@@ -1189,6 +1189,34 @@ export default function DriverVehiclesPage() {
               driverStatus={driverStatus}
               subscriptionActive={subscriptionActive}
             />
+            {/* Gemini Hydrogen round 1: verified car + inactive
+                subscription -> activation card right under the
+                checklist, not buried under the car/doc cards. */}
+            {driverStatus === "verified" &&
+            !isPreview &&
+            subscriptionActive === false ? (
+              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="fs-icon-tile">
+                    <Wallet className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-extrabold text-[#F2F6F7]">
+                      فعّل اشتراكك عشان تنزّل رحلاتك
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-6 text-[#9BAEB3]">
+                      ٢٠٠ جنيه في الشهر بس — والأجرة كلها ليك كاش، من غير نسبة.
+                    </span>
+                  </span>
+                </div>
+                <Link
+                  href="/driver/subscription"
+                  className="tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+                >
+                  فعّل الاشتراك بـ ٢٠٠ جنيه
+                </Link>
+              </section>
+            ) : null}
             <section className="fs-rise fs-rise-2 flex flex-col gap-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -1508,6 +1536,19 @@ export default function DriverVehiclesPage() {
                     />
                     <label
                       htmlFor={`driver-doc-${document.type}`}
+                      onClick={(event) => {
+                        // Gemini Hydrogen round 1: an approved document
+                        // must not be replaced by an accidental tap —
+                        // confirm before the file picker opens.
+                        if (
+                          latest?.status === "approved" &&
+                          !window.confirm(
+                            "المستند ده مقبول بالفعل. لو رفعت واحد جديد هيروح للمراجعة من الأول. متأكد إنك عايز تحدّثه؟",
+                          )
+                        ) {
+                          event.preventDefault();
+                        }
+                      }}
                       className={`tap flex w-full ${
                         latest?.status === "approved"
                           ? "min-h-[52px] flex-row items-center justify-between gap-3 rounded-xl border border-[rgba(52,211,153,0.35)] bg-[var(--fs-teal-soft)] px-4 py-2.5 text-sm font-bold text-[var(--fs-accent-text)]"
@@ -1579,7 +1620,7 @@ export default function DriverVehiclesPage() {
               </p>
             </section>
 
-            {driverStatus === "verified" && !isPreview ? (
+            {driverStatus === "verified" && !isPreview && subscriptionActive !== false ? (
               <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
                 <div className="flex items-center gap-3">
                   <span className="fs-icon-tile">
