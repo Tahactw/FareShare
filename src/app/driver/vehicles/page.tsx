@@ -14,6 +14,7 @@ import {
 import {
   getDb,
   getSessionUser,
+  isBackendConfigured,
   type UserProfile,
   type Vehicle,
   type VerificationSubmission,
@@ -430,6 +431,16 @@ export default function DriverVehiclesPage() {
     if (silent && (!db || !liveUserId)) return;
 
     if (!db) {
+      if (isBackendConfigured()) {
+        // Backend configured but init failed: never seed the mock
+        // vehicle/submissions or a fake pending_review status —
+        // show the same load-failure state as a failed fetch.
+        setIsPreview(false);
+        setVehicleLoadFailed(true);
+        setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
+        setLoading(false);
+        return;
+      }
       setIsPreview(true);
       setVehicle(MOCK_VEHICLE);
       setSubmissions(MOCK_SUBMISSIONS);
