@@ -129,6 +129,96 @@ export default function SafetyPage() {
     void load();
   }, [load]);
 
+  // Silent session refresh on return to the tab: reporterId and the
+  // linked-trip summary were read once on mount, so a session that
+  // expires (or a trip that stops being readable) while the page stays
+  // open left the form enabled for a dead identity and the stale trip
+  // summary on screen until submit failed generically. Re-check only
+  // the session + trip summary on focus / visibility return — never
+  // the typed report, category, or severity, and never while a submit
+  // is in flight or the first load has not finished.
+  const readyRef = useRef(false);
+  useEffect(() => {
+    readyRef.current = ready;
+  }, [ready]);
+  const reporterIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    reporterIdRef.current = reporterId;
+  }, [reporterId]);
+
+  useEffect(() => {
+    // focus + visibilitychange both fire on a tab return; coalesce the
+    // burst into one refresh.
+    let lastRefreshAt = 0;
+    const refreshOnReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!readyRef.current || submitLockRef.current) return;
+      const now = Date.now();
+      if (now - lastRefreshAt < 1000) return;
+      lastRefreshAt = now;
+      const db = getDb();
+      if (db === null) return;
+      const seq = ++loadSeqRef.current;
+      // A submit that starts while this refresh is in flight must not
+      // have reporterId/tripSummary mutated under it — re-check the
+      // lock at commit time, not only at entry.
+      const canCommit = () =>
+        seq === loadSeqRef.current && !submitLockRef.current;
+      void (async () => {
+        const linkedTrip = new URLSearchParams(window.location.search).get(
+          "trip_id",
+        );
+        if (linkedTrip) {
+          try {
+            const { data, error } = await db
+              .from("trips")
+              .select("destination_label,departure_window_start")
+              .eq("id", linkedTrip)
+              .single();
+            if (!canCommit()) return;
+            if (!error && data) {
+              setTripSummary(data);
+            } else if (error) {
+              // Clear only when the trip is definitively gone/unreadable
+              // (no row under RLS, or access denied); a transient
+              // network/5xx failure keeps the summary on screen.
+              const code = (error as { code?: string }).code;
+              if (
+                code === "PGRST116" ||
+                code === "42501" ||
+                code === "PGRST301"
+              ) {
+                setTripSummary(null);
+              }
+            }
+          } catch {
+            // Transient exception: keep the existing summary.
+          }
+        }
+        if (!canCommit()) return;
+        // getSessionUser() never throws and returns null on BOTH an
+        // expired session and a transient failure, so confirm once
+        // before clearing a known reporter on a background refresh —
+        // a single blip must not disable a live user's form.
+        let sessionUser = await getSessionUser();
+        if (!canCommit()) return;
+        if (!sessionUser?.id && reporterIdRef.current !== null) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          if (!canCommit()) return;
+          sessionUser = await getSessionUser();
+          if (!canCommit()) return;
+        }
+        setReporterId(sessionUser?.id ?? null);
+      })();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, []);
+
   // Cross-tab sign-out / account switch: the typed report (potentially
   // sensitive harassment/safety details), the linked trip's summary and
   // the enabled form under the previous reporterId must not stay on
