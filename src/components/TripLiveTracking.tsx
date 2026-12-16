@@ -109,6 +109,15 @@ export default function TripLiveTracking({
   // closed; the latch resets when sharing stops so a NEW session
   // auto-opens once again.
   const hadLivePosRef = useRef(false);
+  // Apply sequence: bumped by every applyRow (Realtime event, local
+  // stop, preview tick, a fetch that lands). A poll fetch captures it
+  // at start and discards its result if it changed in flight — the
+  // intervening apply already carried newer state, and a slow poll
+  // that read the row before the driver stopped must never resurrect
+  // the position after the Realtime DELETE cleared it (Gemini
+  // 2026-12-16: sequence counter over a client-clock tombstone, which
+  // clock skew could turn into a block on the next sharing session).
+  const applySeqRef = useRef(0);
 
   const live = position !== null;
   const ageMs = position ? now - new Date(position.updated_at).getTime() : 0;
@@ -151,6 +160,7 @@ export default function TripLiveTracking({
   }, [isPreview, vehicleId, tripId]);
 
   const applyRow = useCallback((row: LivePosition | null) => {
+    applySeqRef.current += 1;
     setPosition(row);
     if (row) {
       stateRef.current = row.state;
@@ -175,14 +185,29 @@ export default function TripLiveTracking({
     const db = getDb();
     if (!db || !tripId) return;
     let cancelled = false;
+    let fetchInFlight = false;
 
     const fetchOnce = async () => {
-      const { data } = await db
-        .from('trip_live_positions')
-        .select('*')
-        .eq('trip_id', tripId)
-        .maybeSingle();
-      if (!cancelled) applyRow((data as LivePosition | null) ?? null);
+      // Polls never overlap: on a slow network the 8s interval would
+      // otherwise stack reads whose responses can land out of order.
+      if (fetchInFlight) return;
+      fetchInFlight = true;
+      const startSeq = applySeqRef.current;
+      try {
+        const { data } = await db
+          .from('trip_live_positions')
+          .select('*')
+          .eq('trip_id', tripId)
+          .maybeSingle();
+        // A Realtime event (or the driver's local stop) applied newer
+        // state while this read was in flight: discard the stale
+        // snapshot instead of overwriting it — the next poll re-reads
+        // fresh state if anything was missed.
+        if (cancelled || startSeq !== applySeqRef.current) return;
+        applyRow((data as LivePosition | null) ?? null);
+      } finally {
+        fetchInFlight = false;
+      }
     };
     void fetchOnce();
 
