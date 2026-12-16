@@ -551,6 +551,40 @@ export default function OnboardingPage() {
     };
   }, [loadCampus]);
 
+  // Campus-load recovery on tab return (2026-12-16): if the mount-time
+  // campus fetch failed (offline / transient), the error + manual retry
+  // only render on the last step and submit stays disabled
+  // (campus === null) — a user who fixes their connection and returns
+  // to the tab still had to find and tap retry. Auto-retry on
+  // focus/visibility/pageshow return, but ONLY while campusError is
+  // set: campus is already null then, so loadCampus's null + loading
+  // flash cannot clobber a loaded campus or any form input (it writes
+  // no faculty/gender/idFile/step/fullName). Never while saving, on
+  // the done screen, or in preview; burst-coalesced like the silent
+  // checkAuth return above. A failed retry re-sets campusError, so
+  // the next tab return retries again; no interval, no retry loop.
+  useEffect(() => {
+    if (!campusError || campusLoading || saving || done || previewMode) {
+      return;
+    }
+    let lastRunAt = 0;
+    const onReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastRunAt < 2_000) return;
+      lastRunAt = now;
+      void loadCampus();
+    };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    return () => {
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+    };
+  }, [campusError, campusLoading, saving, done, previewMode, loadCampus]);
+
   // PR #56 oracle pattern for the duplicate branch below (same shape as
   // classifySubmissionInsertConflict in profile/vehicles, PR #80): the
   // duplicate matcher fires on ANY WRITE_CONFLICT, but the insert can also
