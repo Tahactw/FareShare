@@ -25,6 +25,13 @@ export type PushState =
   | "denied";
 
 const CLAIM_TIMEOUT_MS = 6000;
+// Browser-side push lookups/subscribe/unsubscribe can hang indefinitely
+// (stalled SW registration, push service unreachable). Release already
+// budgets its lookup; current/enable/disable must too, or the bell's
+// rebind loop and the menu toggle stay busy/loading forever with no
+// retry. Permission prompting is deliberately NOT timed out: the user
+// may take as long as they need to answer it.
+const PUSH_BROWSER_TIMEOUT_MS = 10000;
 const PUSH_RELEASE_TOMBSTONE_KEY = "fareshare_push_released";
 const PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS = 10000;
 
@@ -438,8 +445,13 @@ export async function currentPushState(): Promise<PushState> {
 
   let sub: PushSubscription | null;
   try {
-    const reg = await registration();
-    sub = await reg.pushManager.getSubscription();
+    sub = await withTimeout(
+      (async () => {
+        const reg = await registration();
+        return reg.pushManager.getSubscription();
+      })(),
+      PUSH_BROWSER_TIMEOUT_MS,
+    );
   } catch {
     return publishPushState("unsupported");
   }
@@ -469,18 +481,27 @@ export async function enablePush(): Promise<PushState> {
     return publishPushState(permission === "denied" ? "denied" : "default");
   }
 
-  const reg = await registration();
-  await navigator.serviceWorker.ready;
+  // A timeout throws to the toggle caller, which recovers via
+  // currentPushState(); a subscribe that lands late is then found and
+  // claimed there instead of leaving the toggle busy forever.
+  const reg = await withTimeout(registration(), PUSH_BROWSER_TIMEOUT_MS);
+  await withTimeout(navigator.serviceWorker.ready, PUSH_BROWSER_TIMEOUT_MS);
 
-  let sub = await reg.pushManager.getSubscription();
+  let sub = await withTimeout(
+    reg.pushManager.getSubscription(),
+    PUSH_BROWSER_TIMEOUT_MS,
+  );
   let createdSubscription = false;
   if (!sub) {
-    sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(
-        VAPID_PUBLIC_KEY,
-      ) as BufferSource,
-    });
+    sub = await withTimeout(
+      reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(
+          VAPID_PUBLIC_KEY,
+        ) as BufferSource,
+      }),
+      PUSH_BROWSER_TIMEOUT_MS,
+    );
     createdSubscription = true;
   }
 
@@ -523,13 +544,23 @@ export async function disablePush(): Promise<PushState> {
 }
 
 async function disablePushLocked(): Promise<PushState> {
-  const reg = await registration();
-  const sub = await reg.pushManager.getSubscription();
+  const sub = await withTimeout(
+    (async () => {
+      const reg = await registration();
+      return reg.pushManager.getSubscription();
+    })(),
+    PUSH_BROWSER_TIMEOUT_MS,
+  );
   if (!sub) return publishPushState(noSubscriptionState());
 
   // Revoke first. If this fails, leave the server row untouched and throw:
   // the toggle must not claim that push was disabled while it is still live.
-  const unsubscribed = await sub.unsubscribe();
+  // A timeout also throws; the caller re-reads state, so an unsubscribe
+  // that lands late is reflected instead of wedging the op chain.
+  const unsubscribed = await withTimeout(
+    sub.unsubscribe(),
+    PUSH_BROWSER_TIMEOUT_MS,
+  );
   if (!unsubscribed) throw new Error("push_unsubscribe_failed");
 
   // The endpoint is now dead, so row-cleanup failure cannot keep delivering
