@@ -6,7 +6,12 @@ import { MapPin, MapPinOff } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
+import {
+  getDb,
+  getLiveSessionUserId,
+  isBackendConfigured,
+  TRIP_PUBLIC_COLUMNS,
+} from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
@@ -177,7 +182,11 @@ export default function MeetupPage() {
   const params = useParams<{ id: string }>();
   const tripId = resolveTripId(params.id);
   const [db] = useState(() => getDb());
-  const isPreview = db === null;
+  // Preview seed is only for a genuinely unconfigured backend. A
+  // configured backend whose client failed to initialise also makes
+  // getDb() null, but seeding there would show a fake meetup point,
+  // roster and boarding PIN (2468) as if they were this trip's.
+  const isPreview = db === null && !isBackendConfigured();
 
   const [trip, setTrip] = useState<MeetupTrip | null>(null);
   const [meetupPoint, setMeetupPoint] = useState<MeetupPoint | null>(null);
@@ -313,6 +322,17 @@ export default function MeetupPage() {
       if (silent && !db) return;
 
       if (!db) {
+        if (isBackendConfigured()) {
+          // Configured-but-failed backend: show the load error, never
+          // the preview meetup. Silent refresh already returned above.
+          if (!silent) {
+            setLoadError(
+              "مش قادرين نحمّل تفاصيل نقطة المقابلة دلوقتي. جرّب تاني.",
+            );
+            setLoading(false);
+          }
+          return;
+        }
         const now = new Date().toISOString();
 
         setTrip({
