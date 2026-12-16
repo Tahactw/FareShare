@@ -164,41 +164,23 @@ export default function LandingPage() {
               جامعة هليوبوليس
             </span>
           </div>
-          <div className="mt-4 flex items-center gap-2" aria-hidden="true">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#FF9605]" />
-            <span className="text-[12.5px] font-semibold text-[var(--fs-text)]">الجامعة</span>
-            <span className="h-[2px] flex-1 rounded bg-[#FF9605]" />
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#FF9605] bg-[rgba(255,150,5,0.14)] text-[#FF9605]">
-              <Car className="h-4 w-4" strokeWidth={2.2} />
-            </span>
-            <span className="h-[2px] flex-1 rounded bg-[#22C55E]" />
-            <span className="text-[12.5px] font-semibold text-[var(--fs-text)]">البيت</span>
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#22C55E]" />
-          </div>
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full border border-[#FF9605] bg-[rgba(255,150,5,0.14)] text-[#FF9605]">
-                <BadgeCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+          {/* Gemini round 3: no duplicated route line inside the card;
+              four separated seats, no overlap. */}
+          <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+            <div className="flex flex-col items-center gap-1.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#FF9605] bg-[rgba(255,150,5,0.15)] text-[#FF9605]">
+                <ShieldCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
               </span>
-              <span>
-                <span className="block text-[13.5px] font-bold leading-5 text-[var(--fs-text)]">
-                  سائق موثّق
-                </span>
-                <span className="block text-[12px] leading-4 text-[var(--fs-text-muted)]">
-                  و٣ أماكن لطلبة هليوبوليس
-                </span>
-              </span>
+              <span className="text-[11px] font-bold text-[var(--fs-text)]">سائق موثّق</span>
             </div>
-            <div className="flex -space-x-2" aria-hidden="true">
-              {[0, 1, 2].map((seat) => (
-                <span
-                  key={seat}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-dashed border-[#22C55E] bg-[rgba(34,197,94,0.14)] text-[#22C55E]"
-                >
-                  <Users className="h-4 w-4" strokeWidth={2} />
+            {[0, 1, 2].map((seat) => (
+              <div key={seat} className="flex flex-col items-center gap-1.5">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-[rgba(34,197,94,0.6)] bg-[rgba(34,197,94,0.10)] text-[#22C55E]">
+                  <Users className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                 </span>
-              ))}
-            </div>
+                <span className="text-[11px] text-[var(--fs-text-muted)]">مكان طالب</span>
+              </div>
+            ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <span className="rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-1 text-[11.5px] font-bold text-[#FF9605]">
