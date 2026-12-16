@@ -512,6 +512,12 @@ export default function OnboardingPage() {
     if (!db) {
       if (isCurrent()) {
         setPreviewMode(true);
+        // Preview defaults to the Google path (Gemini 2026-12-16):
+        // 3 steps name/faculty/gender, no ID step. Real email
+        // sessions still get 4 steps via checkAuth.
+        if (!isBackendConfigured()) {
+          setGoogleInstant(true);
+        }
         setCampus(PREVIEW_CAMPUS);
         setCampusLoading(false);
       }

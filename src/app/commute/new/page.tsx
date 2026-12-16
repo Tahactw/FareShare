@@ -1523,7 +1523,7 @@ export default function NewCommutePage() {
                       }}
                       className="fs-choice-chip tap !min-h-[44px] !rounded-xl !px-4 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
                     >
-                      {numFmt.format(quick)} ج
+                      <span style={{ fontFamily: 'system-ui, sans-serif' }}>{numFmt.format(quick)}</span> ج
                     </button>
                   ))}
                 </div>
@@ -1667,7 +1667,7 @@ export default function NewCommutePage() {
                     onClick={() => setMaxWaitMinutes(minutes)}
                     className="fs-choice-chip tap !min-h-[44px] !rounded-xl !px-1 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
                   >
-                    {numFmt.format(minutes)} د
+                    <span style={{ fontFamily: 'system-ui, sans-serif' }}>{numFmt.format(minutes)}</span> د
                   </button>
                 ))}
               </div>
