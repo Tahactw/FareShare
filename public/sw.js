@@ -216,18 +216,38 @@ self.addEventListener("notificationclick", (event) => {
   }
   event.waitUntil(
     (async () => {
-      const windows = await self.clients.matchAll({
-        type: "window",
-        includeUncontrolled: true,
-      });
+      let windows = [];
+      try {
+        windows = await self.clients.matchAll({
+          type: "window",
+          includeUncontrolled: true,
+        });
+      } catch {
+        // No client list: fall through to openWindow below.
+      }
       for (const client of windows) {
-        if (new URL(client.url).origin === self.location.origin) {
+        if (new URL(client.url).origin !== self.location.origin) continue;
+        try {
+          // focus() can reject (discarded client / activation limits)
+          // and navigate() rejects on a client this worker does not
+          // control — matchAll above deliberately includes uncontrolled
+          // clients. Either rejection used to kill the whole handler
+          // after the notification had already closed, so the tap did
+          // nothing. Try the next client, then openWindow.
           await client.focus();
           if ("navigate" in client) await client.navigate(target);
           return;
+        } catch {
+          // Partial success (focused but not navigated) still falls
+          // through so the target opens instead of stranding the user
+          // on the stale page.
         }
       }
-      await self.clients.openWindow(target);
+      try {
+        await self.clients.openWindow(target);
+      } catch {
+        // Window creation refused; nothing else the worker can do.
+      }
     })(),
   );
 });
