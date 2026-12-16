@@ -141,15 +141,29 @@ export default function SafetyPage() {
   useEffect(() => {
     readyRef.current = ready;
   }, [ready]);
+  const reporterIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    reporterIdRef.current = reporterId;
+  }, [reporterId]);
 
   useEffect(() => {
+    // focus + visibilitychange both fire on a tab return; coalesce the
+    // burst into one refresh.
+    let lastRefreshAt = 0;
     const refreshOnReturn = () => {
       if (document.visibilityState !== "visible") return;
       if (!readyRef.current || submitLockRef.current) return;
+      const now = Date.now();
+      if (now - lastRefreshAt < 1000) return;
+      lastRefreshAt = now;
       const db = getDb();
       if (db === null) return;
       const seq = ++loadSeqRef.current;
-      const stale = () => seq !== loadSeqRef.current;
+      // A submit that starts while this refresh is in flight must not
+      // have reporterId/tripSummary mutated under it — re-check the
+      // lock at commit time, not only at entry.
+      const canCommit = () =>
+        seq === loadSeqRef.current && !submitLockRef.current;
       void (async () => {
         const linkedTrip = new URLSearchParams(window.location.search).get(
           "trip_id",
@@ -161,20 +175,40 @@ export default function SafetyPage() {
               .select("destination_label,departure_window_start")
               .eq("id", linkedTrip)
               .single();
-            // A trip the live session can no longer read must not keep
-            // showing the previous summary.
-            if (!stale()) setTripSummary(!error && data ? data : null);
+            if (!canCommit()) return;
+            if (!error && data) {
+              setTripSummary(data);
+            } else if (error) {
+              // Clear only when the trip is definitively gone/unreadable
+              // (no row under RLS, or access denied); a transient
+              // network/5xx failure keeps the summary on screen.
+              const code = (error as { code?: string }).code;
+              if (
+                code === "PGRST116" ||
+                code === "42501" ||
+                code === "PGRST301"
+              ) {
+                setTripSummary(null);
+              }
+            }
           } catch {
-            if (!stale()) setTripSummary(null);
+            // Transient exception: keep the existing summary.
           }
         }
-        try {
-          const sessionUser = await getSessionUser();
-          if (!stale()) setReporterId(sessionUser?.id ?? null);
-        } catch {
-          // Keep the last known reporter on a transient failure; the
-          // submit path still surfaces a session error if it is dead.
+        if (!canCommit()) return;
+        // getSessionUser() never throws and returns null on BOTH an
+        // expired session and a transient failure, so confirm once
+        // before clearing a known reporter on a background refresh —
+        // a single blip must not disable a live user's form.
+        let sessionUser = await getSessionUser();
+        if (!canCommit()) return;
+        if (!sessionUser?.id && reporterIdRef.current !== null) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          if (!canCommit()) return;
+          sessionUser = await getSessionUser();
+          if (!canCommit()) return;
         }
+        setReporterId(sessionUser?.id ?? null);
       })();
     };
     window.addEventListener("focus", refreshOnReturn);
