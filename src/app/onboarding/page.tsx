@@ -45,6 +45,7 @@ import {
   ID_IMAGE_ACCEPT,
   ID_IMAGE_MIME_TYPES,
   isAllowedUploadFile,
+  resolvedUploadMimeType,
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
@@ -888,7 +889,7 @@ export default function OnboardingPage() {
           s3_object_key: objectKey,
           extracted_metadata: {
             original_file_name: idFile.name,
-            mime_type: idFile.type || "image/jpeg",
+            mime_type: resolvedUploadMimeType(idFile) || "image/jpeg",
             size_bytes: idFile.size,
           },
           status: "pending",

@@ -80,19 +80,33 @@ function normalizedMimeType(file: File): string {
   return type;
 }
 
+// The one MIME resolution every upload surface must share. Validation
+// already fell back to the filename extension for empty file.type
+// (some Android pickers), but the storage key, the sent contentType,
+// and the stored metadata each re-derived from the raw file.type — so
+// an empty-type "scan.pdf" passed validation, then uploaded PDF bytes
+// under a .jpg key as image/jpeg and reached the admin as a broken
+// document; an "image/heic-sequence" likewise got a .jpg key despite
+// its normalized heic contentType. Resolve once here: normalized
+// file.type when present, else the known extension's type, else ""
+// (truly unknown — callers keep the historical image/jpeg fallback
+// for camera files rather than falsely rejecting them).
+export function resolvedUploadMimeType(file: File): string {
+  const type = normalizedMimeType(file);
+  if (type) return type;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[ext] ?? "";
+}
+
 export function isAllowedUploadFile(
   file: File,
   allowed: readonly string[],
 ): boolean {
-  const type = normalizedMimeType(file);
-  if (type) return allowed.includes(type);
-  // Empty type (some Android pickers): fall back to the extension when it
-  // is a known one; an unknown/missing extension keeps the historical
+  const type = resolvedUploadMimeType(file);
+  // Unknown/missing extension with empty type keeps the historical
   // pass-through (contentType falls back to image/jpeg) rather than
   // falsely rejecting a camera file.
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const byExtension = MIME_BY_EXTENSION[ext];
-  return byExtension ? allowed.includes(byExtension) : true;
+  return type ? allowed.includes(type) : true;
 }
 
 export function verificationObjectKey(
@@ -100,7 +114,7 @@ export function verificationObjectKey(
   kind: string,
   file: File,
 ): string {
-  const ext = EXTENSION_BY_TYPE[file.type] ?? "jpg";
+  const ext = EXTENSION_BY_TYPE[resolvedUploadMimeType(file)] ?? "jpg";
   return `verifications/${userId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
 }
 
@@ -122,7 +136,7 @@ export async function uploadVerificationFile(file: File, key: string): Promise<v
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error(`upload_url_failed:${nullClientStatus()}`);
   const { error } = await supabase.storage.from(BUCKET).upload(key, file, {
-    contentType: normalizedMimeType(file) || "image/jpeg",
+    contentType: resolvedUploadMimeType(file) || "image/jpeg",
     upsert: false,
   });
   if (error) throw new Error(`upload_url_failed:${statusOf(error)}`);
@@ -163,7 +177,7 @@ export async function deleteAvatarFile(key: string): Promise<void> {
 }
 
 export async function uploadAvatar(file: File, userId: string): Promise<string> {
-  const ext = EXTENSION_BY_TYPE[file.type] ?? "jpg";
+  const ext = EXTENSION_BY_TYPE[resolvedUploadMimeType(file)] ?? "jpg";
   const key = `avatars/${userId}/avatar-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
   await uploadVerificationFile(file, key);
   return key;

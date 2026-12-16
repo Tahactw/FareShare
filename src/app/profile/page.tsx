@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
+import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, resolvedUploadMimeType, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -772,7 +772,7 @@ export default function ProfilePage() {
             s3_object_key: objectKey,
             extracted_metadata: {
               original_file_name: selectedFile.name,
-              mime_type: selectedFile.type || "image/jpeg",
+              mime_type: resolvedUploadMimeType(selectedFile) || "image/jpeg",
               size_bytes: selectedFile.size,
             },
             status: "pending",
