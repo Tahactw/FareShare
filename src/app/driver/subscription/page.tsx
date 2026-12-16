@@ -21,6 +21,7 @@ export default function DriverSubscriptionPage() {
   const [statusLoadFailed, setStatusLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const loadSeqRef = useRef(0);
+  const refreshInFlightRef = useRef(false);
 
   const load = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
@@ -64,21 +65,24 @@ export default function DriverSubscriptionPage() {
   // subscription card, until a manual reload (the card itself
   // already refreshes its subscription rows). Mirror profile:
   // silent refresh on focus/visibility return in any state, plus a
-  // 10s visible-tab poll only while verification is outstanding or
-  // the status read failed. load() never sets loading=true and is
-  // seq-guarded, so this never flashes the skeleton.
+  // 10s visible-tab poll only while verification is actually pending
+  // (pending_review) or the status read failed — not_driver/rejected
+  // are terminal here and must not poll forever; focus return still
+  // catches a registration/approval done in another tab. load()
+  // never sets loading=true and is seq-guarded, so this never
+  // flashes the skeleton.
   const awaitingVerification =
     !loading &&
     userId !== null &&
-    (statusLoadFailed || driverStatus !== "verified");
+    (statusLoadFailed || driverStatus === "pending_review");
   useEffect(() => {
     if (loading || userId === null) return;
-    let refreshInFlight = false;
     const refreshSilently = () => {
-      if (refreshInFlight || document.visibilityState !== "visible") return;
-      refreshInFlight = true;
+      if (refreshInFlightRef.current || document.visibilityState !== "visible")
+        return;
+      refreshInFlightRef.current = true;
       void load(true).finally(() => {
-        refreshInFlight = false;
+        refreshInFlightRef.current = false;
       });
     };
     const intervalId = awaitingVerification
