@@ -21,8 +21,9 @@ export default function DriverSubscriptionPage() {
   const [statusLoadFailed, setStatusLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const loadSeqRef = useRef(0);
+  const refreshInFlightRef = useRef(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     const id = await getLiveSessionUserId();
@@ -39,8 +40,12 @@ export default function DriverSubscriptionPage() {
         // A failed read is not «not verified»: showing the signup gate
         // to an already-verified driver hides their subscription.
         if (error) {
-          setStatusLoadFailed(true);
+          // A silent refresh hiccup must not flip a driver who is
+          // already on screen (verified card / explainer) to the
+          // error card; the next poll/focus retries.
+          if (!silent) setStatusLoadFailed(true);
         } else {
+          setStatusLoadFailed(false);
           setDriverStatus(
             (data as { driver_status?: string } | null)?.driver_status ?? "",
           );
@@ -53,6 +58,47 @@ export default function DriverSubscriptionPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // The driver_status gate must not stay stale while this page is
+  // open: a pending driver approved by admin stayed on the
+  // pre-verification explainer, and a revoked driver kept the
+  // subscription card, until a manual reload (the card itself
+  // already refreshes its subscription rows). Mirror profile:
+  // silent refresh on focus/visibility return in any state, plus a
+  // 10s visible-tab poll only while verification is actually pending
+  // (pending_review) or the status read failed — not_driver/rejected
+  // are terminal here and must not poll forever; focus return still
+  // catches a registration/approval done in another tab. load()
+  // never sets loading=true and is seq-guarded, so this never
+  // flashes the skeleton.
+  const awaitingVerification =
+    !loading &&
+    userId !== null &&
+    (statusLoadFailed || driverStatus === "pending_review");
+  useEffect(() => {
+    if (loading || userId === null) return;
+    const refreshSilently = () => {
+      if (refreshInFlightRef.current || document.visibilityState !== "visible")
+        return;
+      refreshInFlightRef.current = true;
+      void load(true).finally(() => {
+        refreshInFlightRef.current = false;
+      });
+    };
+    const intervalId = awaitingVerification
+      ? window.setInterval(refreshSilently, 10_000)
+      : undefined;
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [awaitingVerification, load, loading, userId]);
 
   // Cross-tab sign-out / account switch: clear the previous driver's
   // identity + status immediately (their subscription card, refund
