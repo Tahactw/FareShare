@@ -6,7 +6,7 @@ import { ArrowRight, PhoneCall, ShieldCheck, Siren } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { getDb, getSessionUser } from "@/lib/backend";
+import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { FsLegalCrossNav } from "@/components/FsPolishC";
 
@@ -75,7 +75,12 @@ export default function SafetyPage() {
     const stale = () => seq !== loadSeqRef.current;
     const db = getDb();
 
-    setPreview(db === null);
+    // Preview only when no backend is configured at all. A configured
+    // backend whose client failed to initialize (getDb() null) is an
+    // outage, not preview: seeding a fake reporter then would silently
+    // discard a real safety report behind a preview success message
+    // (same gate as #323-#328).
+    setPreview(db === null && !isBackendConfigured());
     const params = new URLSearchParams(window.location.search);
     // Round 13: /profile links here with ?type=data_request — preselect it.
     const typeParam = params.get("type");
@@ -110,6 +115,18 @@ export default function SafetyPage() {
     // error. An expired session leaves reporterId null, which disables the
     // form and shows the existing sign-in banner.
     if (db === null) {
+      if (isBackendConfigured()) {
+        // Configured-but-init-failed: never seed the preview reporter.
+        // Leave reporterId null (form stays disabled with the sign-in
+        // banner) and surface the outage so the report is retried,
+        // not swallowed as a preview report.
+        if (!stale())
+          setFormError(
+            "مفيش اتصال بالسيرفر دلوقتي، فمش هنقدر نستلم بلاغك. جرّب تاني كمان شوية، ولو في خطر دلوقتي كلم الطوارئ ١٢٢.",
+          );
+        setReady(true);
+        return;
+      }
       setReporterId("preview-user");
       setReady(true);
       return;
@@ -300,6 +317,13 @@ export default function SafetyPage() {
         setSuccessMessage(
           "بلاغك وصل. فريق المراجعة هيبص عليه، ولو محتاجين تفاصيل هنتواصل معاك.",
         );
+      } else if (!preview) {
+        // Backend dropped between load and submit (db null / no
+        // reporter): never fall through to the preview success path
+        // and silently discard a real report.
+        setFormError(
+          "مفيش اتصال بالسيرفر دلوقتي، فبلاغك ما اتبعتش. جرّب تاني كمان شوية، ولو في خطر دلوقتي كلم الطوارئ ١٢٢.",
+        );
       } else {
         const categoryLabel =
           categoryOptions.find((option) => option.value === category)?.label ??
@@ -311,7 +335,11 @@ export default function SafetyPage() {
         );
       }
 
-      if (!stale())
+      // Clear only when the report actually landed (real insert or
+      // true preview). On the connection-error path above the typed
+      // report must survive so the retry the message asks for is
+      // one tap, not a retype.
+      if (!stale() && (preview || (db && reporterId)))
         setDescription((cur) => (cur.trim() === cleanDescription ? "" : cur));
     } catch (caughtError) {
       if (stale()) return;
