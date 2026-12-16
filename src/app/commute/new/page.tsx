@@ -722,7 +722,7 @@ export default function NewCommutePage() {
 
         activeUserId = sessionUserId;
         setUserId(sessionUserId);
-        window.localStorage.setItem('fareshare_user_id', sessionUserId);
+        storeHint('fareshare_user_id', sessionUserId);
       }
 
       const activeIntent =
