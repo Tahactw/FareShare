@@ -104,34 +104,93 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     if (actionLockRef.current === token) actionLockRef.current = null;
   };
 
-  const load = useCallback(async () => {
-    const seq = ++loadSeqRef.current;
-    const stale = () => seq !== loadSeqRef.current;
-    const db = getDb();
-    if (!db) {
-      if (!stale()) setLoading(false);
-      return;
-    }
-    // Latest few rows: current month + next month's renewal can
-    // coexist, so a single latest row would misread the state.
-    const { data, error: loadError } = await db
-      .from("driver_subscriptions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(4);
-    if (stale()) return;
-    // A failed read must never render as «لسه ما اتفعّلش» with the pay
-    // prompt: an already-active (or proof-pending) driver could pay a
-    // second time. Unknown state gets an honest error + retry instead.
-    if (loadError) {
-      setLoadFailed(true);
-    } else {
-      setLoadFailed(false);
-      setRows((data ?? []) as DriverSubscription[]);
-    }
-    setLoading(false);
-  }, [userId]);
+  // Mirror for the silent-refresh commit guard below: a background
+  // refresh that started before the cancel form opened must not swap
+  // rows underneath the driver's typed refund InstaPay.
+  const cancelOpenRef = useRef(false);
+  useEffect(() => {
+    cancelOpenRef.current = cancelOpen;
+  }, [cancelOpen]);
+
+  const load = useCallback(
+    async (silent = false) => {
+      const seq = ++loadSeqRef.current;
+      const stale = () => seq !== loadSeqRef.current;
+      const db = getDb();
+      if (!db) {
+        if (!stale()) setLoading(false);
+        return;
+      }
+      // Latest few rows: current month + next month's renewal can
+      // coexist, so a single latest row would misread the state.
+      const { data, error: loadError } = await db
+        .from("driver_subscriptions")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(4);
+      if (stale()) return;
+      // Silent (background) refresh: never commit over an in-flight
+      // proof-upload/cancel action or an open cancel form, and never
+      // replace a good card with the error screen on a transient
+      // poll failure — the next tick retries.
+      if (silent && (actionLockRef.current !== null || cancelOpenRef.current)) {
+        return;
+      }
+      // A failed read must never render as «لسه ما اتفعّلش» with the pay
+      // prompt: an already-active (or proof-pending) driver could pay a
+      // second time. Unknown state gets an honest error + retry instead.
+      if (loadError) {
+        if (!silent) setLoadFailed(true);
+      } else {
+        setLoadFailed(false);
+        setRows((data ?? []) as DriverSubscription[]);
+      }
+      setLoading(false);
+    },
+    [userId],
+  );
+
+  // Admin-driven transitions (proof confirm/reject, refund sent after
+  // cancel_requested) must appear without a manual reload: a driver
+  // who just uploaded his proof and stays on this page otherwise
+  // stares at «قيد المراجعة» forever although the copy promises
+  // «هنبلغك أول ما يتأكد». Mirror the summary page: visible-tab poll
+  // while a row waits on admin + silent refresh on focus/visibility
+  // return (catches out-of-band changes in any state).
+  const awaitingAdmin = rows.some(
+    (row) => row.status === "proof_submitted" || row.status === "cancel_requested",
+  );
+  useEffect(() => {
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        document.visibilityState !== "visible" ||
+        actionLockRef.current !== null ||
+        cancelOpenRef.current
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void load(true).finally(() => {
+        refreshInFlight = false;
+      });
+    };
+    const intervalId = awaitingAdmin
+      ? window.setInterval(refreshSilently, 10_000)
+      : undefined;
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [awaitingAdmin, load]);
 
   useEffect(() => {
     // Identity changed (cross-tab account switch re-renders this card
