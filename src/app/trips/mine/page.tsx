@@ -3,7 +3,7 @@
 import { Car, Route } from "lucide-react";
 
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -154,142 +154,185 @@ export default function MyTripsPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  // Identity epoch + load sequence (meetup #281 / vehicles #271
+  // pattern): a silent refresh started before a cross-tab account
+  // switch (or a foreground retry) must never commit the previous
+  // identity's trips/isDriver over the new load.
+  const identityEpochRef = useRef(0);
+  const loadSeqRef = useRef(0);
+  // Silent refresh must not start during a foreground load: it bumps
+  // the load sequence, which would discard that load and strand the
+  // loading skeleton (silent loads never clear it).
+  const loadingRef = useRef(true);
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+  const userIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    userIdRef.current = userId;
+  }, [userId]);
+
   // Cross-tab sign-out / account switch: clear the previous account's
   // trips immediately, then reload under the live identity.
   useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
+    identityEpochRef.current += 1;
     setTrips([]);
     setUserId(null);
     setIsDriver(false);
+    setPreview(false);
     setNeedsAuth(false);
     setLoadError(null);
     setLoading(true);
     setReloadKey((key) => key + 1);
   });
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadTrips() {
+  const loadTrips = useCallback(async (silent = false) => {
+    const seq = ++loadSeqRef.current;
+    const epoch = identityEpochRef.current;
+    const stale = () => seq !== loadSeqRef.current;
+    // Silent (background) refresh: never flash the skeleton, clear
+    // filters, or replace good data with an error/auth state on a
+    // transient poll failure — the next tick retries.
+    const silentBlocked = () =>
+      silent && epoch !== identityEpochRef.current;
+    if (silent && loadingRef.current) return;
+    if (!silent) {
       setLoading(true);
       setLoadError(null);
       setNeedsAuth(false);
+    }
 
-      const db = getDb();
-      // Round 17: session-strict id — expired sessions show the sign-in screen,
-      // never a stale stored id; cleared localStorage still resolves via the session.
-      const storedUserId = await getLiveSessionUserId();
+    const db = getDb();
+    // Round 17: session-strict id — expired sessions show the sign-in screen,
+    // never a stale stored id; cleared localStorage still resolves via the session.
+    const storedUserId = await getLiveSessionUserId();
+    if (stale() || silentBlocked()) return;
 
-      if (!db) {
-        if (!active) return;
-        const previewUserId = storedUserId ?? "preview-user";
-        setPreview(true);
-        setUserId(previewUserId);
-        setTrips(createPreviewTrips(previewUserId));
-        setLoading(false);
-        return;
-      }
+    if (!db) {
+      if (silent) return;
+      const previewUserId = storedUserId ?? "preview-user";
+      setPreview(true);
+      setUserId(previewUserId);
+      setTrips(createPreviewTrips(previewUserId));
+      setLoading(false);
+      return;
+    }
 
-      if (!storedUserId) {
-        if (!active) return;
-        setPreview(false);
-        setNeedsAuth(true);
-        setTrips([]);
-        setLoading(false);
-        return;
-      }
+    if (!storedUserId) {
+      // A silent tick must not yank a loaded list into the sign-in
+      // screen on a transient session read; identity invalidation
+      // owns real sign-out.
+      if (silent) return;
+      setPreview(false);
+      setNeedsAuth(true);
+      setTrips([]);
+      setLoading(false);
+      return;
+    }
 
-      if (!active) return;
+    if (silent) {
+      // Session identity drifted without an invalidation event:
+      // never commit another account's list silently.
+      if (userIdRef.current !== storedUserId) return;
+    } else {
       setPreview(false);
       setUserId(storedUserId);
+    }
 
-      try {
-        const profileResponse = await db
-          .from("user_profiles")
-          .select("driver_status")
-          .eq("user_id", storedUserId)
-          .maybeSingle();
-        if (active && !profileResponse.error) {
-          const ds = (
-            profileResponse.data as { driver_status?: string | null } | null
-          )?.driver_status;
-          setIsDriver(ds === "verified");
-        }
-      } catch {
-        // Tabs are an enhancement; the list itself must still load.
+    try {
+      const profileResponse = await db
+        .from("user_profiles")
+        .select("driver_status")
+        .eq("user_id", storedUserId)
+        .maybeSingle();
+      if (!stale() && !silentBlocked() && !profileResponse.error) {
+        const ds = (
+          profileResponse.data as { driver_status?: string | null } | null
+        )?.driver_status;
+        setIsDriver(ds === "verified");
       }
+    } catch {
+      // Tabs are an enhancement; the list itself must still load.
+    }
 
-      try {
-        const participationResponse = await db
-          .from("trip_participants")
-          .select("trip_id")
-          .eq("user_id", storedUserId)
-          // Round 20: a trip the rider left (status 'cancelled') is no
-          // longer theirs — it used to stay listed as a joined trip.
-          .neq("status", "cancelled")
-          // Cap history at the latest 200 joins: the one-active-trip rule
-          // means an upcoming joined trip can never be buried under 200
-          // later joins (joining another trip requires leaving/completing
-          // it first), so only old past history truncates.
-          .order("created_at", { ascending: false })
-          .limit(200);
+    try {
+      const participationResponse = await db
+        .from("trip_participants")
+        .select("trip_id")
+        .eq("user_id", storedUserId)
+        // Round 20: a trip the rider left (status 'cancelled') is no
+        // longer theirs — it used to stay listed as a joined trip.
+        .neq("status", "cancelled")
+        // Cap history at the latest 200 joins: the one-active-trip rule
+        // means an upcoming joined trip can never be buried under 200
+        // later joins (joining another trip requires leaving/completing
+        // it first), so only old past history truncates.
+        .order("created_at", { ascending: false })
+        .limit(200);
 
-        if (participationResponse.error) throw participationResponse.error;
+      if (participationResponse.error) throw participationResponse.error;
 
-        const participationRows = (participationResponse.data ??
-          []) as unknown as Array<{ trip_id?: string | null }>;
+      const participationRows = (participationResponse.data ??
+        []) as unknown as Array<{ trip_id?: string | null }>;
 
-        const participantTripIds = Array.from(
-          new Set(
-            participationRows
-              .map((row) => row.trip_id)
-              .filter(
-                (tripId): tripId is string =>
-                  typeof tripId === "string" && tripId.length > 0,
-              ),
-          ),
-        );
+      const participantTripIds = Array.from(
+        new Set(
+          participationRows
+            .map((row) => row.trip_id)
+            .filter(
+              (tripId): tripId is string =>
+                typeof tripId === "string" && tripId.length > 0,
+            ),
+        ),
+      );
 
-        let joinedTrips: TripRow[] = [];
+      let joinedTrips: TripRow[] = [];
 
-        if (participantTripIds.length > 0) {
-          const joinedResponse = await db
-            .from("trips")
-            .select(TRIP_PUBLIC_COLUMNS)
-            .in("id", participantTripIds)
-            // Future departures sort first in desc order, so the cap can
-            // only drop the oldest past trips, never an upcoming one.
-            .order("departure_window_start", { ascending: false })
-            .limit(200);
-
-          if (joinedResponse.error) throw joinedResponse.error;
-
-          joinedTrips = (joinedResponse.data ?? []) as unknown as TripRow[];
-        }
-
-        const createdResponse = await db
+      if (participantTripIds.length > 0) {
+        const joinedResponse = await db
           .from("trips")
           .select(TRIP_PUBLIC_COLUMNS)
-          .eq("creator_id", storedUserId)
+          .in("id", participantTripIds)
+          // Future departures sort first in desc order, so the cap can
+          // only drop the oldest past trips, never an upcoming one.
           .order("departure_window_start", { ascending: false })
           .limit(200);
 
-        if (createdResponse.error) throw createdResponse.error;
+        if (joinedResponse.error) throw joinedResponse.error;
 
-        const createdTrips = (createdResponse.data ??
-          []) as unknown as TripRow[];
+        joinedTrips = (joinedResponse.data ?? []) as unknown as TripRow[];
+      }
 
-        const tripsById = new Map<string, TripRow>();
+      const createdResponse = await db
+        .from("trips")
+        .select(TRIP_PUBLIC_COLUMNS)
+        .eq("creator_id", storedUserId)
+        .order("departure_window_start", { ascending: false })
+        .limit(200);
 
-        for (const trip of [...joinedTrips, ...createdTrips]) {
-          if (trip.id) tripsById.set(trip.id, trip);
-        }
+      if (createdResponse.error) throw createdResponse.error;
 
-        const mergedTrips = Array.from(tripsById.values()).sort(
-          (first, second) => sortValue(second) - sortValue(first),
-        );
+      const createdTrips = (createdResponse.data ??
+        []) as unknown as TripRow[];
 
-        if (active) {
-          setTrips(mergedTrips);
+      const tripsById = new Map<string, TripRow>();
+
+      for (const trip of [...joinedTrips, ...createdTrips]) {
+        if (trip.id) tripsById.set(trip.id, trip);
+      }
+
+      const mergedTrips = Array.from(tripsById.values()).sort(
+        (first, second) => sortValue(second) - sortValue(first),
+      );
+
+      if (!stale() && !silentBlocked()) {
+        setTrips(mergedTrips);
+        if (silent) {
+          // Full silent recovery: clear only a stale load error.
+          // Never auto-switch timeFilter/roleFilter under the user.
+          setLoadError(null);
+        } else {
           const now = Date.now();
           const hasUpcoming = mergedTrips.some((trip) => {
             const windowEnded =
@@ -306,22 +349,65 @@ export default function MyTripsPage() {
             setTimeFilter("past");
           }
         }
-      } catch {
-        if (active) {
-          setLoadError("حصلت مشكلة وإحنا بنجيب رحلاتك. جرّب تاني.");
-          setTrips([]);
-        }
-      } finally {
-        if (active) setLoading(false);
       }
+    } catch {
+      if (!stale() && !silent) {
+        setLoadError("حصلت مشكلة وإحنا بنجيب رحلاتك. جرّب تاني.");
+        setTrips([]);
+      }
+    } finally {
+      if (!stale() && !silent) setLoading(false);
     }
+  }, []);
 
+  useEffect(() => {
     void loadTrips();
+  }, [loadTrips, reloadKey]);
 
-    return () => {
-      active = false;
+  // Trip status/seats change from other devices (driver starts,
+  // trip completes/cancels, a trip is joined/created/left elsewhere,
+  // driver verification lands): without a refresh this list freezes
+  // at mount-time state. Mirror meetup #281: visible-tab poll while
+  // any trip is non-terminal (or the list is still empty, so a trip
+  // created elsewhere appears), plus silent refresh on
+  // focus/visibility return. Preview/needsAuth never poll — identity
+  // invalidation owns sign-in changes. Keyed on primitives so a poll
+  // commit (fresh trips array) does not reset the interval.
+  const hasLiveTrip = trips.some(
+    (trip) => trip.status !== "completed" && trip.status !== "cancelled",
+  );
+  const listEmpty = trips.length === 0;
+  useEffect(() => {
+    if (preview || needsAuth || loading) return;
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        loadingRef.current ||
+        document.visibilityState !== "visible"
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void loadTrips(true).finally(() => {
+        refreshInFlight = false;
+      });
     };
-  }, [reloadKey]);
+    const intervalId =
+      hasLiveTrip || listEmpty
+        ? window.setInterval(refreshSilently, 15_000)
+        : undefined;
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [preview, needsAuth, loading, hasLiveTrip, listEmpty, loadTrips]);
 
   const visibleTrips = trips.filter((trip) => {
     // Round 19: a trip stuck in matching/locked whose departure window
