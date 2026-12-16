@@ -276,10 +276,19 @@ export default function TripLiveTracking({
       .subscribe();
 
     // Polling safety net if Realtime drops (RLS still gates every read).
-    const poll = window.setInterval(() => void fetchOnce(), 8_000);
+    // Visible-tab only, mirroring every other poller in the app: a
+    // hidden tab must not keep reading the live position every 8s, and
+    // returning to the tab refreshes immediately instead of waiting
+    // out the interval with a stale position/age label.
+    const pollOnce = () => {
+      if (document.visibilityState === 'visible') void fetchOnce();
+    };
+    const poll = window.setInterval(pollOnce, 8_000);
+    document.addEventListener('visibilitychange', pollOnce);
     return () => {
       cancelled = true;
       window.clearInterval(poll);
+      document.removeEventListener('visibilitychange', pollOnce);
       void db.removeChannel(channel);
     };
   }, [applyRow, isPreview, tripId]);
