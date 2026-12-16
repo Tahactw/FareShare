@@ -9,7 +9,12 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
-import { normalizeDigits, parseSeatPrice } from '@/lib/normalize-digits';
+import {
+  normalizeDigits,
+  parseSeatPrice,
+  previewFareTotal,
+  SEAT_PRICE_MAX_EGP,
+} from '@/lib/normalize-digits';
 import {
   coveringSubscription,
   subscriptionIsActive,
@@ -1277,7 +1282,7 @@ function classifyMatchesLoadError(args: {
       releaseActionLock(lockToken);
       return;
     }
-    if (price > 5000) {
+    if (price > SEAT_PRICE_MAX_EGP) {
       setOfferError('سعر المقعد لازم يكون ٥٠٠٠ جنيه أو أقل.');
       releaseActionLock(lockToken);
       return;
@@ -1685,9 +1690,20 @@ function classifyMatchesLoadError(args: {
               <span className="block text-[12px] font-bold text-[#9BAEB3]">كاش كله ليك — من غير نسبة</span>
             </span>
             <span className="shrink-0 text-[24px] font-bold leading-none text-[#34D399]">
-              {Number.isFinite(Number(normalizeDigits(offerSeats))) && parseSeatPrice(offerPrice) !== null
-                ? `${formatArabicNumber(Number(normalizeDigits(offerSeats)) * (parseSeatPrice(offerPrice) as number))} ج`
-                : '— ج'}
+              {(() => {
+                // Same acceptance as submit (seats 1..car cap, price
+                // >0 and <=5000): cleared/over-cap seats or an
+                // out-of-range price must not preview a total the
+                // publish button then rejects.
+                const total = previewFareTotal(
+                  offerSeats,
+                  offerPrice,
+                  offerVehicle?.max_passenger_seats,
+                );
+                return total !== null
+                  ? `${formatArabicNumber(total)} ج`
+                  : '— ج';
+              })()}
             </span>
           </div>
 

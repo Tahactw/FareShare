@@ -29,3 +29,43 @@ export function parseSeatPrice(value: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
   return Number(normalized);
 }
+
+// Seat-price range both driver publish paths enforce at submit
+// (commute/new + matches offer); the preview helper below shares it
+// so the two can never drift apart.
+export const SEAT_PRICE_MAX_EGP = 5000;
+
+/**
+ * Fare-preview total («لو الكراسي اتملت، هتاخد X كاش») for the driver
+ * publish forms, or null when submit would reject the same inputs.
+ * The previews used to check only Number.isFinite(seats) /
+ * parseSeatPrice(price) !== null, so cleared seats previewed «٠ ج»
+ * (Number("") is 0), 99 seats or a 99999 EGP price previewed a huge
+ * total, and negative/fractional seats previewed impossible totals —
+ * all values submit then rejects. `seats` is the raw matches input
+ * or the commute/new stepper number; `maxSeats` is the verified
+ * car's passenger cap (null/undefined when unknown — no total).
+ */
+export function previewFareTotal(
+  seats: string | number,
+  priceValue: string,
+  maxSeats: number | null | undefined,
+): number | null {
+  const seatCount =
+    typeof seats === "number" ? seats : Number(normalizeDigits(seats));
+  if (
+    typeof maxSeats !== "number" ||
+    !Number.isInteger(maxSeats) ||
+    maxSeats < 1 ||
+    !Number.isInteger(seatCount) ||
+    seatCount < 1 ||
+    seatCount > maxSeats
+  ) {
+    return null;
+  }
+  const price = parseSeatPrice(priceValue);
+  if (price === null || price <= 0 || price > SEAT_PRICE_MAX_EGP) {
+    return null;
+  }
+  return seatCount * price;
+}

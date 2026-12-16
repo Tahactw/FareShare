@@ -6,7 +6,12 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
-import { normalizeDigits, parseSeatPrice } from '@/lib/normalize-digits';
+import {
+  normalizeDigits,
+  parseSeatPrice,
+  previewFareTotal,
+  SEAT_PRICE_MAX_EGP,
+} from '@/lib/normalize-digits';
 import {
   coveringSubscription,
   subscriptionIsActive,
@@ -930,7 +935,7 @@ export default function NewCommutePage() {
         setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
         return;
       }
-      if (price > 5000) {
+      if (price > SEAT_PRICE_MAX_EGP) {
         setPriceError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
         setError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
         return;
@@ -1566,9 +1571,21 @@ export default function NewCommutePage() {
                       offerPrice.trim() === '' ? 'text-[14px]' : 'text-[20px]'
                     }`}
                   >
-                    {parseSeatPrice(offerPrice) !== null
-                      ? `${moneyFmt.format(offerSeats * (parseSeatPrice(offerPrice) as number))} جنيه كاش`
-                      : 'اختار سعر الكرسي'}
+                    {(() => {
+                      // Same acceptance as submit (price >0 and
+                      // <=5000, seats within the car cap): a 0 or
+                      // 99999 price must not preview a total the
+                      // publish button then rejects. Before the car
+                      // loads the stepper cap is the 6-seat form max.
+                      const total = previewFareTotal(
+                        offerSeats,
+                        offerPrice,
+                        driverVehicle?.max_passenger_seats ?? 6,
+                      );
+                      return total !== null
+                        ? `${moneyFmt.format(total)} جنيه كاش`
+                        : 'اختار سعر الكرسي';
+                    })()}
                   </span>
                 </div>
               </div>
