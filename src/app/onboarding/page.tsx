@@ -161,7 +161,10 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<"fwd" | "back">("fwd");
   const [idPreview, setIdPreview] = useState<string | null>(null);
-  const [passShared, setPassShared] = useState(false);
+  const [passShared, setPassShared] = useState<"idle" | "copied" | "shared">(
+    "idle",
+  );
+  const [passShareError, setPassShareError] = useState(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const firstStepRenderRef = useRef(true);
   const authRunRef = useRef(0);
@@ -426,7 +429,8 @@ export default function OnboardingPage() {
     setSaving(false);
     setStep(0);
     setDirection("fwd");
-    setPassShared(false);
+    setPassShared("idle");
+    setPassShareError(false);
     void checkAuth();
   });
 
@@ -1091,22 +1095,78 @@ export default function OnboardingPage() {
             type="button"
             onClick={async () => {
               const text = `أنا ${firstName} من كلية ${faculty}، جهزت تصريح مشواري على FareShare. مين راجع من الجامعة النهاردة؟`;
-              try {
-                if (navigator.share) {
-                  await navigator.share({ title: "FareShare", text, url: "https://fare-share.me" });
-                } else {
-                  await navigator.clipboard.writeText(text);
+              const url = "https://fare-share.me";
+              setPassShareError(false);
+              if (navigator.share) {
+                try {
+                  await navigator.share({ title: "FareShare", text, url });
+                  setPassShared("shared");
+                  return;
+                } catch (shareError) {
+                  // Dismissing the share sheet is not a failure; stay
+                  // silent. Any other share failure falls through to
+                  // copying so the invite still gets out.
+                  if (
+                    shareError instanceof DOMException &&
+                    shareError.name === "AbortError"
+                  ) {
+                    return;
+                  }
                 }
-                setPassShared(true);
-              } catch {
-                // User dismissed the share sheet; nothing to report.
               }
+              // navigator.clipboard is absent in in-app webviews /
+              // non-secure contexts and writeText can reject on
+              // permission — the old bare call threw into a silent
+              // catch and the tap did nothing. Same fallback chain as
+              // the InstaPay copy button; the copied text keeps the
+              // link the share payload would have carried.
+              const copyText = `${text}\n${url}`;
+              try {
+                if (!navigator.clipboard?.writeText)
+                  throw new Error("no-clipboard");
+                await navigator.clipboard.writeText(copyText);
+                setPassShared("copied");
+                return;
+              } catch {
+                // fall through to the legacy path
+              }
+              try {
+                const area = document.createElement("textarea");
+                area.value = copyText;
+                area.readOnly = true;
+                area.style.position = "fixed";
+                area.style.opacity = "0";
+                document.body.appendChild(area);
+                area.focus({ preventScroll: true });
+                area.select();
+                const ok = document.execCommand("copy");
+                area.remove();
+                if (ok) {
+                  setPassShared("copied");
+                  return;
+                }
+              } catch {
+                // fall through to the honest error below
+              }
+              setPassShareError(true);
             }}
             className="tap mx-auto mt-3 flex items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
           >
             <Share2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-            {passShared ? "اتنسخ، ابعته لزمايلك" : "شير التصريح مع زمايلك"}
+            {passShared === "copied"
+              ? "اتنسخ، ابعته لزمايلك"
+              : passShared === "shared"
+                ? "تمت المشاركة — شير تاني"
+                : "شير التصريح مع زمايلك"}
           </button>
+          {passShareError ? (
+            <p
+              role="alert"
+              className="mx-auto mt-1 text-center text-[12.5px] font-semibold text-[var(--fs-danger)]"
+            >
+              مقدرناش نشارك أو ننسخ النص، جرّب تاني
+            </p>
+          ) : null}
           <Link
             href={rejected ? "/profile" : "/home"}
             className={`${ctaActive} mt-auto`}
