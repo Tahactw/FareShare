@@ -332,6 +332,10 @@ export default function AuthClient({
               autoComplete="name"
               className={inputCls}
               placeholder="مثال: أحمد محمد علي"
+              // DB caps user_profiles.full_name at 200 chars and this
+              // name prefills onboarding from auth metadata; cap it
+              // here so signup cannot plant a name onboarding rejects.
+              maxLength={200}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -382,11 +386,17 @@ export default function AuthClient({
                 : "current-password"
             }
             dir="auto"
-            placeholder="٨ حروف على الأقل"
+            placeholder={
+              recovery || mode === "signup" ? "٨ حروف على الأقل" : "كلمة السر"
+            }
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            minLength={8}
+            // minLength only when SETTING a password: on signin the
+            // native constraint blocks submit before the server can
+            // check the credential, locking out any account whose
+            // password predates / sits under the 8-char UI rule.
+            minLength={recovery || mode === "signup" ? 8 : undefined}
           />
           {!recovery && (
             <button

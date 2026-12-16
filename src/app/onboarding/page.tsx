@@ -637,6 +637,13 @@ export default function OnboardingPage() {
     if (index === 0 && fullName.trim().length < 3) {
       return "اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.";
     }
+    // Prefill from auth metadata can exceed the input's maxLength
+    // (it never truncates a programmatic value); DB caps full_name
+    // at 200 code points, so name the problem instead of a generic
+    // insert failure. Code points, not UTF-16 units (char_length).
+    if (index === 0 && [...fullName.trim()].length > 200) {
+      return "الاسم طويل أوي — اكتبه في ٢٠٠ حرف أو أقل.";
+    }
     if (index === 1 && !faculty) return "اختار كليتك عشان نكمّل.";
     if (index === 2 && !gender) return "اختار النوع عشان نكمّل.";
     if (index === 3 && !idFile) {
@@ -703,6 +710,12 @@ export default function OnboardingPage() {
     if (cleanName.length < 3) {
       setStep(0);
       setError("اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.");
+      return;
+    }
+
+    if ([...cleanName].length > 200) {
+      setStep(0);
+      setError("الاسم طويل أوي — اكتبه في ٢٠٠ حرف أو أقل.");
       return;
     }
 
