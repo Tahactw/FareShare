@@ -6,7 +6,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
-import { normalizeDigits } from '@/lib/normalize-digits';
+import { normalizeDigits, parseSeatPrice } from '@/lib/normalize-digits';
 import {
   coveringSubscription,
   subscriptionIsActive,
@@ -919,8 +919,13 @@ export default function NewCommutePage() {
       // + price here, insert the driver_carpool trip, land in its lobby.
       // The DB guard re-checks verified vehicle + active subscription
       // (verified_vehicle_required / driver_subscription_required).
-      const price = Number(normalizeDigits(offerPrice));
-      if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
+      const price = parseSeatPrice(offerPrice);
+      if (price === null) {
+        setPriceError('اكتب سعر الكرسي بالجنيه، وبحد أقصى رقمين بعد العلامة العشرية — ده اللي كل راكب هيدفعه كاش.');
+        setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
+        return;
+      }
+      if (price <= 0) {
         setPriceError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
         setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
         return;
@@ -1561,8 +1566,8 @@ export default function NewCommutePage() {
                       offerPrice.trim() === '' ? 'text-[14px]' : 'text-[20px]'
                     }`}
                   >
-                    {Number.isFinite(Number(normalizeDigits(offerPrice))) && offerPrice.trim() !== ''
-                      ? `${moneyFmt.format(offerSeats * Number(normalizeDigits(offerPrice)))} جنيه كاش`
+                    {parseSeatPrice(offerPrice) !== null
+                      ? `${moneyFmt.format(offerSeats * (parseSeatPrice(offerPrice) as number))} جنيه كاش`
                       : 'اختار سعر الكرسي'}
                   </span>
                 </div>

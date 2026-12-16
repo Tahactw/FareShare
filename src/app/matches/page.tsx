@@ -9,7 +9,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
-import { normalizeDigits } from '@/lib/normalize-digits';
+import { normalizeDigits, parseSeatPrice } from '@/lib/normalize-digits';
 import {
   coveringSubscription,
   subscriptionIsActive,
@@ -1266,8 +1266,13 @@ function classifyMatchesLoadError(args: {
       return;
     }
 
-    const price = Number(normalizeDigits(offerPrice));
-    if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
+    const price = parseSeatPrice(offerPrice);
+    if (price === null) {
+      setOfferError('اكتب سعر الكرسي بالجنيه، وبحد أقصى رقمين بعد العلامة العشرية.');
+      releaseActionLock(lockToken);
+      return;
+    }
+    if (price <= 0) {
       setOfferError('اكتب سعر كرسي أكبر من صفر بالجنيه.');
       releaseActionLock(lockToken);
       return;
@@ -1680,8 +1685,8 @@ function classifyMatchesLoadError(args: {
               <span className="block text-[12px] font-bold text-[#9BAEB3]">كاش كله ليك — من غير نسبة</span>
             </span>
             <span className="shrink-0 text-[24px] font-bold leading-none text-[#34D399]">
-              {Number.isFinite(Number(normalizeDigits(offerSeats))) && Number.isFinite(Number(normalizeDigits(offerPrice))) && offerPrice.trim() !== ''
-                ? `${formatArabicNumber(Number(normalizeDigits(offerSeats)) * Number(normalizeDigits(offerPrice)))} ج`
+              {Number.isFinite(Number(normalizeDigits(offerSeats))) && parseSeatPrice(offerPrice) !== null
+                ? `${formatArabicNumber(Number(normalizeDigits(offerSeats)) * (parseSeatPrice(offerPrice) as number))} ج`
                 : '— ج'}
             </span>
           </div>
