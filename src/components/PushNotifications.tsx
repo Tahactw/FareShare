@@ -164,6 +164,13 @@ export function PushManager() {
 // results publish here so every mounted toggle stays honest.
 const PUSH_STATE_EVENT = "fareshare:push-state";
 
+// Module-level toggle lock: every usePushState instance (bell pill,
+// menu item) has its own busy state, so same-tick double-taps and
+// pill-then-menu taps ran enable/disable concurrently, with the
+// direction decided by a possibly stale state. Symbol token so a
+// stale holder's finally cannot release a newer holder's lock.
+let pushToggleLock: symbol | null = null;
+
 export function usePushState() {
   const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
@@ -206,8 +213,11 @@ export function usePushState() {
       return;
     }
 
-    setBusy(true);
+    if (pushToggleLock) return;
+    const token = Symbol("pushToggle");
+    pushToggleLock = token;
     try {
+      setBusy(true);
       const { currentPushState, disablePush, enablePush } = await loadPush();
       try {
         // rebind-failed deliberately goes through enablePush: permission and
@@ -222,6 +232,7 @@ export function usePushState() {
     } catch {
       // Push chunk unavailable: leave the toggle state as-is.
     } finally {
+      if (pushToggleLock === token) pushToggleLock = null;
       setBusy(false);
     }
   }, [busy, state]);
