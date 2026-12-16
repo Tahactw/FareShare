@@ -212,7 +212,7 @@ export default function DriverSubscriptionPage() {
             <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: تلغي في أي وقت ويترجع لك باقي الشهر على
+                ضمان الاسترداد: تلغي في أي وقت، ويرجع لك باقي الشهر على
                 إنستاباي بحسبة الأيام الباقية من الشهر.
               </span>
             </p>

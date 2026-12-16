@@ -595,9 +595,10 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               {copyState === "copied" ? "اتنسخ!" : copyState === "manual" ? "انسخه يدويًا" : "انسخ الرقم"}
             </button>
           </div>
-          <p className="mt-2.5 text-[var(--fs-text-muted)]">
-            ٢ · ارفع صورة التحويل تحت، والتفعيل بعد تأكيد الإدارة.
+          <p className="mt-3 border-t border-[var(--fs-border-subtle)] pt-2.5 text-[15px] font-bold">
+            ٢ · ارفع صورة التحويل
           </p>
+          <p className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">التفعيل بعد تأكيد الإدارة.</p>
         </div>
       ) : (
         <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
@@ -717,8 +718,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             <p className="mt-2 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: إلغاء أي وقت + استرداد باقي الشهر إنستاباي
-                بحسبة الأيام الباقية.
+                ضمان الاسترداد: تلغي في أي وقت، ويرجع لك باقي الشهر على إنستاباي بحسبة الأيام الباقية.
               </span>
             </p>
           </div>
