@@ -37,7 +37,12 @@ export default function ErrorPage({
     } catch {
       last = 0;
     }
-    if (Date.now() - last > 30_000) {
+    // A future/corrupt stored timestamp (clock corrected backwards
+    // mid-session) makes the age negative or NaN, never > 30s, which
+    // would suppress the one auto-reload for the whole session. Only a
+    // real reload inside the last 30s spends it (mirror push.ts).
+    const age = Date.now() - last;
+    if (!Number.isFinite(last) || age < 0 || age > 30_000) {
       try {
         window.sessionStorage.setItem(key, String(Date.now()));
       } catch {

@@ -238,9 +238,14 @@ export async function requestInstall() {
 function cardSuppressed() {
   try {
     const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
-    if (count >= MAX_DISMISSALS) return true;
+    if (Number.isFinite(count) && count >= MAX_DISMISSALS) return true;
     const at = Number(localStorage.getItem(DISMISS_KEY) ?? 0);
-    return at > 0 && Date.now() - at < COOLDOWN_MS;
+    // A future/corrupt timestamp (clock set ahead at dismissal, then
+    // corrected) makes the age negative, which is < COOLDOWN_MS — the
+    // card would stay suppressed until that future date + 14 days.
+    // Mirror push.ts: only a real past dismissal inside the window counts.
+    const age = Date.now() - at;
+    return Number.isFinite(at) && age >= 0 && age < COOLDOWN_MS;
   } catch {
     return false;
   }
@@ -249,7 +254,11 @@ function cardSuppressed() {
 function rememberDismissal() {
   setState({ cardDismissed: true });
   try {
-    const count = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
+    const parsed = Number(localStorage.getItem(DISMISS_COUNT_KEY) ?? 0);
+    // A corrupt count parses to NaN and NaN + 1 stays NaN forever, so
+    // the MAX_DISMISSALS cap would never trigger. Restart from zero.
+    const count =
+      Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 0;
     localStorage.setItem(DISMISS_COUNT_KEY, String(count + 1));
     localStorage.setItem(DISMISS_KEY, String(Date.now()));
   } catch {
