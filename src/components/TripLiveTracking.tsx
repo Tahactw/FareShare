@@ -43,6 +43,32 @@ const NEXT_STATE: Partial<Record<TrackingState, { state: TrackingState; label: s
   started: { state: 'arrived', label: 'وصلنا بالسلامة' },
 };
 
+const TRACKING_STATES: ReadonlySet<string> = new Set([
+  'en_route',
+  'at_meetup',
+  'started',
+  'arrived',
+]);
+
+// Rows arrive from the initial fetch and Realtime as unchecked payloads
+// cast `as LivePosition`. A malformed row (string/NaN/out-of-range
+// coordinates, unknown state, unparseable updated_at) would poison the
+// Leaflet target, the status label/stateRef, and the stale-age math, so
+// validate before applying; a bad row is ignored rather than clearing a
+// good position.
+function isValidLivePosition(row: LivePosition): boolean {
+  return (
+    Number.isFinite(row.lat) &&
+    row.lat >= -90 &&
+    row.lat <= 90 &&
+    Number.isFinite(row.lng) &&
+    row.lng >= -180 &&
+    row.lng <= 180 &&
+    TRACKING_STATES.has(row.state) &&
+    Number.isFinite(new Date(row.updated_at).getTime())
+  );
+}
+
 function carIconHtml(heading: number | null): string {
   const rotation = heading !== null && Number.isFinite(heading) ? heading : 0;
   return `<div style="width:38px;height:38px;border-radius:9999px;background:#FF9605;border:2px solid #F2F6F7;box-shadow:0 0 0 8px rgba(255,150,5,.22),0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;transform:rotate(${rotation}deg)">
@@ -179,6 +205,7 @@ export default function TripLiveTracking({
   }, [isPreview, vehicleId, tripId]);
 
   const applyRow = useCallback((row: LivePosition | null) => {
+    if (row && !isValidLivePosition(row)) return;
     applySeqRef.current += 1;
     setPosition(row);
     if (row) {
