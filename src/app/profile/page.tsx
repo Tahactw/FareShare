@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Car, ChevronLeft, GraduationCap, Lock, LogOut, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
+import { BadgeCheck, Camera, Car, ChevronLeft, GraduationCap, Lock, LogOut, Mail, Pencil, Phone, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
 import { FsGuestGate } from "@/components/FsPolishC";
 
 
@@ -55,9 +55,6 @@ type StatusMeta = {
   label: string;
   className: string;
 };
-
-const chipBase =
-  "inline-flex items-center rounded-full px-3 py-1 text-xs font-bold";
 
 function studentStatusMeta(status?: string | null): StatusMeta {
   switch (status) {
@@ -116,7 +113,7 @@ function driverStatusMeta(status?: string | null): StatusMeta {
     default:
       return {
         label: "مش مسجّل كسوّاق",
-        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
+        className: "fs-pill fs-pill-mute",
       };
   }
 }
@@ -1102,14 +1099,14 @@ function classifyUnblockZeroRows(args: {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+        className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
-        <div className="mx-auto max-w-[430px] px-4 py-6">
-          <h1 className="mb-4 text-2xl font-extrabold">بروفايلك</h1>
+        <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
+          <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
           <div aria-busy="true" aria-label="بنحمّل حسابك" className="space-y-4">
-            <div className="fs-skel h-44" />
-            <div className="fs-skel h-36" />
-            <div className="fs-skel h-52" />
+            <div className="fs-skel h-44 rounded-[20px]" />
+            <div className="fs-skel h-32 rounded-[20px]" />
+            <div className="fs-skel h-64 rounded-[20px]" />
           </div>
         </div>
       </main>
@@ -1120,11 +1117,11 @@ function classifyUnblockZeroRows(args: {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+        className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
-        <div className="mx-auto max-w-[430px] px-4 py-6">
+        <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
           {editError ? (
-            <p role="alert" className="mb-4 rounded-2xl bg-red-50 p-4 font-bold text-[#F87171]">
+            <p role="alert" className="mb-4 rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-surface-1,var(--fs-surface))] p-4 font-semibold text-[var(--fs-danger)]">
               {editError}
             </p>
           ) : null}
@@ -1162,12 +1159,12 @@ function classifyUnblockZeroRows(args: {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+        className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
-        <div className="mx-auto max-w-[430px] px-4 py-6">
-          <section className="rounded-2xl border border-red-100 bg-white p-4 text-center shadow-sm">
+        <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
+          <section className="rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-6 text-center shadow-[var(--fs-shadow-card)]">
             <h1 className="mb-2 text-xl font-extrabold">مش قادرين نعرض البروفايل</h1>
-            <p className="mb-4 text-[#9BAEB3]">
+            <p className="mb-5 text-[var(--fs-text-muted)]">
               {loadError ?? "مفيش بيانات متاحة دلوقتي."}
             </p>
             <button
@@ -1183,7 +1180,7 @@ function classifyUnblockZeroRows(args: {
                 setLoading(true);
                 setProfileReloadKey((key) => key + 1);
               }}
-              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               جرّب تاني
             </button>
@@ -1298,44 +1295,47 @@ function classifyUnblockZeroRows(args: {
     profile.student_status === "unverified" ||
     profile.student_status === "rejected";
 
+  const cardCls =
+    "mb-4 rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-5 shadow-[var(--fs-shadow-card)]";
+  const rowCls =
+    "tap flex min-h-[56px] w-full items-center gap-3 px-1 py-2 text-start text-[15px] font-semibold text-[var(--fs-text)] transition active:scale-[0.99] disabled:opacity-60";
+  const rowIconCls =
+    "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] text-[var(--fs-text-muted)]";
+
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+      className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto max-w-[430px] px-4 py-6">
-        <header className="fs-hero fs-rise mb-4">
-          <p className="fs-eyebrow">FareShare</p>
-          <h1 className="fs-page-title mt-1.5">حسابك</h1>
-          <p className="fs-page-sub mt-1.5 max-w-[300px]">
-            بياناتك وتوثيقك وإعداداتك، كلها في حتة واحدة.
-          </p>
-        </header>
+      <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
+        <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
 
-        {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
-            <strong>وضع المعاينة:</strong> البيانات دي تجريبية، وأي توثيق من هنا
-            مش بيترفع أو بيتسجل بشكل حقيقي.
-          </div>
-        )}
-
-        <section className="fs-rise fs-rise-1 mb-4 rounded-[22px] border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-4">
+        {/* Identity */}
+        <section className={`fs-rise ${cardCls}`}>
+          <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={anyBusy}
               aria-label={avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
-              className="tap relative flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[26px] bg-[var(--fs-orange-soft)] text-3xl font-extrabold text-[#FFB03A] ring-2 ring-[rgba(255,150,5,0.45)] disabled:opacity-60"
+              className="tap relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-visible rounded-2xl bg-[var(--fs-orange-soft)] text-[28px] font-bold text-[var(--fs-brand-text)] disabled:opacity-60"
             >
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt="" decoding="async" className="h-full w-full object-cover" />
-              ) : (
-                displayName.trim().charAt(0) || "ف"
-              )}
-              <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-[10px] font-bold text-white">
-                {avatarBusy ? "..." : avatarUrl ? "غيّر الصورة" : "حط صورة"}
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarUrl} alt="" decoding="async" className="h-full w-full object-cover" />
+                ) : (
+                  displayName.trim().charAt(0) || "ف"
+                )}
+              </span>
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-1.5 -left-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--fs-surface-1,var(--fs-surface))] bg-[var(--fs-brand)] text-[var(--fs-on-brand)]"
+              >
+                <Camera className="h-3.5 w-3.5" strokeWidth={2.4} />
+              </span>
+              <span className="sr-only">
+                {avatarBusy ? "بنرفع الصورة" : avatarUrl ? "غيّر الصورة" : "حط صورة"}
               </span>
             </button>
             <input
@@ -1347,15 +1347,11 @@ function classifyUnblockZeroRows(args: {
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-extrabold">{displayName}</h2>
-                {isAdmin && (
-                  <span className={`${chipBase} bg-violet-50 text-[#8B5CF6]`}>
-                    أدمن
-                  </span>
-                )}
+                <h2 className="truncate text-[19px] font-bold leading-[1.4]">{displayName}</h2>
+                {isAdmin && <span className="fs-pill fs-pill-mute">أدمن</span>}
               </div>
-              <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-[#9BAEB3]">
-                <GraduationCap className="h-4 w-4 shrink-0" strokeWidth={2.2} />
+              <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--fs-text-muted)]">
+                <GraduationCap className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
                 {profile.faculty
                   ? `${profile.faculty} · جامعة هليوبوليس`
                   : "الكلية مش مضافة"}
@@ -1363,42 +1359,64 @@ function classifyUnblockZeroRows(args: {
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <span className={studentStatus.className}>
                   {profile.student_status === "verified" ? (
-                    <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
+                    <BadgeCheck className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
                   ) : null}
                   {studentStatus.label}
                 </span>
                 <span className={driverStatus.className}>{driverStatus.label}</span>
               </div>
-              {avatarError ? (
-                <p role="alert" className="mt-1 text-sm text-[#F87171]">{avatarError}</p>
-              ) : null}
             </div>
           </div>
+          {avatarError ? (
+            <p role="alert" className="mt-3 text-sm font-medium text-[var(--fs-danger)]">
+              {avatarError}
+            </p>
+          ) : null}
 
-          <dl className="space-y-4">
-            <div>
-              <dt className="text-sm text-[#9BAEB3]">الإيميل</dt>
-              <dd dir="ltr" title={profile.university_email ?? sessionEmail ?? profile.email ?? undefined} className="break-all text-left font-medium leading-6">
-                {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
-              </dd>
+          <dl className="mt-5 divide-y divide-[var(--fs-border-subtle,var(--fs-border))] border-t border-[var(--fs-border-subtle,var(--fs-border))]">
+            <div className="flex items-center gap-3 py-3.5">
+              <span className={rowIconCls}>
+                <Mail className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <dt className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">الإيميل الجامعي</dt>
+                <dd
+                  dir="ltr"
+                  title={profile.university_email ?? sessionEmail ?? profile.email ?? undefined}
+                  className="truncate text-left text-[14px] font-semibold leading-6"
+                >
+                  {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
+                </dd>
+              </div>
             </div>
-            <div>
-              <dt className="text-sm text-[#9BAEB3]">رقم الموبايل (خاص، محدش بيشوفه غيرك)</dt>
-              <dd dir="ltr" className="text-right font-medium">
-                {profile.phone_e164 ?? "مش مضاف"}
-              </dd>
+            <div className="flex items-center gap-3 py-3.5">
+              <span className={rowIconCls}>
+                <Phone className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <dt className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">
+                  رقم الموبايل (اختياري وخاص، محدش بيشوفه غيرك)
+                </dt>
+                <dd dir="ltr" className="text-right text-[14px] font-semibold leading-6">
+                  {profile.phone_e164 ?? "مش مضاف"}
+                </dd>
+              </div>
             </div>
           </dl>
         </section>
 
+        {/* Your car + subscription (one car, subscription-only, no commission) */}
         {profile.driver_status === "verified" ? (
-          <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-3.5 shadow-sm">
-            <h2 className="mb-1 text-lg font-extrabold">عربيتك واشتراكك</h2>
-            <p className="mb-3 text-sm leading-6 text-[#9BAEB3]">
+          <section className={cardCls}>
+            <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+              <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
+              عربيتك والاشتراك
+            </h2>
+            <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               {driverSubscriptionActive === true
                 ? "اشتراكك الشهري شغال — راجع عربيتك وانشر رحلاتك وقت ما تكون طالع من الجامعة."
                 : driverSubscriptionActive === false
-                  ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش."
+                  ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش — من غير أي عمولة."
                   : "راجع عربيتك وحالة اشتراكك من هنا."}
             </p>
             <Link
@@ -1407,163 +1425,222 @@ function classifyUnblockZeroRows(args: {
                   ? "/driver/subscription"
                   : "/driver/vehicles"
               }
-              className={`tap block min-h-[44px] rounded-xl px-4 py-2.5 text-center font-bold transition active:scale-[0.98] ${
+              className={`tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition active:scale-[0.985] ${
                 driverSubscriptionActive === false
-                  ? "bg-[#FF9605] text-[#171717]"
-                  : "border border-[var(--fs-border)] text-[#FFB03A]"
+                  ? "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
+                  : "border border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] text-[var(--fs-text)]"
               }`}
             >
-              <span className="flex items-center justify-center gap-2">
-                <Car className="h-5 w-5" strokeWidth={2.2} />
-                {driverSubscriptionActive === false
-                  ? "فعّل الاشتراك"
-                  : "إدارة العربية والاشتراك"}
-              </span>
+              <Car className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+              {driverSubscriptionActive === false
+                ? "فعّل الاشتراك"
+                : "إدارة العربية والاشتراك"}
             </Link>
           </section>
         ) : profile.driver_status === "pending_review" ? (
-          <section className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-extrabold text-amber-900">
-              طلب التسجيل كسائق قيد المراجعة
+          <section className={cardCls}>
+            <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+              <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
+              عربيتك والاشتراك
             </h2>
-            <p className="text-[#9BAEB3]">
-              استلمنا بيانات عربيتك ورخصتك. أول ما المراجعة تخلص هتتفتح لك
-              أدوات السائق هنا.
+            <p className="text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
+              طلب التسجيل كسائق قيد المراجعة — استلمنا بيانات عربيتك ورخصتك.
+              أول ما المراجعة تخلص هتتفتح لك أدوات السائق هنا.
             </p>
           </section>
         ) : (
-          <section className="mb-4 rounded-2xl border border-[rgba(255,150,5,0.35)] bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-lg font-extrabold">عندك عربية؟</h2>
-            <p className="mb-4 text-[#9BAEB3]">
+          <section className={cardCls}>
+            <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+              <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
+              عندك عربية؟
+            </h2>
+            <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
-              مع طلبة زيك.
+              مع طلبة زيك. الاشتراك ٢٠٠ جنيه/شهر بس، والأجرة كلها ليك كاش من
+              غير عمولة.
             </p>
             <Link
               href="/driver/vehicles"
-              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               سجّل كسائق
             </Link>
           </section>
         )}
 
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold">تعديل البيانات</h2>
-            {!editing ? (
-              <button
-                type="button"
-                onClick={openEditor}
-                className="tap rounded-xl bg-blue-50 px-4 py-2 text-sm font-bold text-[#FFB03A]"
-              >
-                تعديل
-              </button>
-            ) : null}
-          </div>
-          {!editing ? (
-            <p className="text-[#9BAEB3]">
-              حدّث كليتك ورقم موبايلك من هنا. الإيميل الجامعي والاسم مش
-              بيتعدّلوا عشان التوثيق، وصورة البروفايل بتتغيّر بالضغط عليها
-              فوق.
-            </p>
-          ) : (
-            <form onSubmit={saveProfileEdits} className="space-y-3">
-              <div>
-                <label htmlFor="edit-faculty" className="mb-1 block text-sm font-bold">
-                  الكلية
-                </label>
-                <select
-                  id="edit-faculty"
-                  value={editFaculty}
-                  onChange={(event) => setEditFaculty(event.target.value)}
-                  className="fs-input"
-                >
-                  <option value="" disabled>
-                    اختار الكلية
-                  </option>
-                  {editFaculty &&
-                  !["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].includes(editFaculty) ? (
-                    <option value={editFaculty}>{editFaculty}</option>
-                  ) : null}
-                  {["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].map((faculty) => (
-                    <option key={faculty} value={faculty}>
-                      {faculty === "علاج" ? "علاج طبيعي" : faculty}
+        {/* Grouped settings: edit / safety / delete / legal / logout */}
+        <section className={cardCls} aria-label="إعدادات الحساب">
+          <div className="divide-y divide-[var(--fs-border-subtle,var(--fs-border))]">
+            <button
+              type="button"
+              onClick={() => (editing ? setEditing(false) : openEditor())}
+              aria-expanded={editing}
+              className={rowCls}
+            >
+              <span className={rowIconCls}>
+                <Pencil className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <span className="flex-1">تعديل البيانات</span>
+              <ChevronLeft
+                className={`h-4 w-4 text-[var(--fs-text-subtle)] transition ${editing ? "-rotate-90" : ""}`}
+                strokeWidth={2.4}
+                aria-hidden="true"
+              />
+            </button>
+
+            {editing ? (
+              <form onSubmit={saveProfileEdits} className="space-y-3 py-4">
+                <div>
+                  <label htmlFor="edit-faculty" className="mb-1.5 block text-[13.5px] font-semibold">
+                    الكلية
+                  </label>
+                  <select
+                    id="edit-faculty"
+                    value={editFaculty}
+                    onChange={(event) => setEditFaculty(event.target.value)}
+                    className="fs-input"
+                  >
+                    <option value="" disabled>
+                      اختار الكلية
                     </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="edit-phone" className="mb-1 block text-sm font-bold">
-                  رقم الموبايل (اختياري وخاص)
-                </label>
-                <input
-                  id="edit-phone"
-                  type="tel"
-                  dir="ltr"
-                  placeholder="01xxxxxxxxx"
-                  value={editPhone}
-                  onChange={(event) => setEditPhone(event.target.value)}
-                  className="fs-input text-right"
-                />
-                <p className="mt-1 text-xs text-[#9BAEB3]">
-                  رقمك مش بيظهر لأي حد في التطبيق.
+                    {editFaculty &&
+                    !["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].includes(editFaculty) ? (
+                      <option value={editFaculty}>{editFaculty}</option>
+                    ) : null}
+                    {["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].map((faculty) => (
+                      <option key={faculty} value={faculty}>
+                        {faculty === "علاج" ? "علاج طبيعي" : faculty}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="edit-phone" className="mb-1.5 block text-[13.5px] font-semibold">
+                    رقم الموبايل (اختياري وخاص)
+                  </label>
+                  <input
+                    id="edit-phone"
+                    type="tel"
+                    dir="ltr"
+                    placeholder="01xxxxxxxxx"
+                    value={editPhone}
+                    onChange={(event) => setEditPhone(event.target.value)}
+                    className="fs-input text-right"
+                  />
+                  <p className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
+                    رقمك مش بيظهر لأي حد في التطبيق.
+                  </p>
+                </div>
+                <p className="text-[12.5px] leading-[1.6] text-[var(--fs-text-muted)]">
+                  الإيميل الجامعي والاسم مش بيتعدّلوا عشان التوثيق، وصورة
+                  البروفايل بتتغيّر بالضغط عليها فوق.
                 </p>
-              </div>
-              {editError ? (
-                <p role="alert" className="text-[#F87171]">
-                  {editError}
-                </p>
-              ) : null}
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={anyBusy}
-                  className="tap min-h-[48px] flex-1 rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] disabled:opacity-60"
-                >
-                  {savingEdit ? "بنحفظ..." : "حفظ التعديلات"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setEditing(false)}
-                  className="tap min-h-[48px] rounded-xl border border-gray-200 bg-white px-4 py-3 font-bold text-slate-600"
-                >
-                  إلغاء
-                </button>
-              </div>
-            </form>
-          )}
-          {editSuccess ? (
+                {editError ? (
+                  <p role="alert" className="text-sm font-medium text-[var(--fs-danger)]">
+                    {editError}
+                  </p>
+                ) : null}
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={anyBusy}
+                    className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
+                  >
+                    {savingEdit ? "بنحفظ..." : "حفظ التعديلات"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditing(false)}
+                    className="tap flex h-[52px] items-center justify-center rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-5 font-semibold text-[var(--fs-text)] transition active:scale-[0.985]"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            {isAdmin ? (
+              <Link href="/admin/verifications" className={rowCls}>
+                <span className={rowIconCls}>
+                  <BadgeCheck className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+                </span>
+                <span className="flex-1">مراجعة التوثيقات (أدمن)</span>
+                <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+              </Link>
+            ) : null}
+            <Link href="/safety" className={rowCls}>
+              <span className={rowIconCls}>
+                <ShieldAlert className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <span className="flex-1">الأمان والمساعدة</span>
+              <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+            </Link>
+            <Link href="/safety?type=data_request" className={rowCls}>
+              <span className={rowIconCls}>
+                <Lock className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <span className="flex-1">طلب حذف أو تصدير بياناتي</span>
+              <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+            </Link>
+            <Link href="/terms" className={rowCls}>
+              <span className={rowIconCls}>
+                <BadgeCheck className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <span className="flex-1">الشروط والأحكام</span>
+              <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+            </Link>
+            <Link href="/privacy" className={rowCls}>
+              <span className={rowIconCls}>
+                <Lock className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <span className="flex-1">سياسة الخصوصية</span>
+              <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={logout}
+              disabled={anyBusy}
+              className={`${rowCls} text-[var(--fs-danger)]`}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(248,113,113,0.12)] text-[var(--fs-danger)]">
+                <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.1} aria-hidden="true" />
+              </span>
+              <span className="flex-1">{loggingOut ? "بنخرجك…" : "تسجيل الخروج"}</span>
+            </button>
+          </div>
+          {editSuccess && !editing ? (
             <p
               aria-live="polite"
-              className="mt-3 rounded-2xl bg-green-50 p-3 text-[#16A34A]"
+              className="mt-3 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-sm font-medium text-[var(--fs-accent-text)]"
             >
               {editSuccess}
             </p>
           ) : null}
         </section>
 
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 text-lg font-extrabold">توثيق الطالب</h2>
+        {/* Student verification */}
+        <section className={cardCls}>
+          <h2 className="mb-3 text-[17px] font-bold">توثيق الطالب</h2>
 
           {profile.student_status === "verified" ? (
-            <div className="rounded-2xl bg-green-50 p-4 text-[#16A34A]">
+            <div className="rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-[14px] font-medium text-[var(--fs-accent-text)]">
               بطاقتك الجامعية اتوثّقت. تمام، مش محتاج تعمل حاجة تانية.
             </div>
           ) : profile.student_status === "pending_review" ? (
-            <div className="rounded-2xl bg-amber-50 p-4 text-[#D97706]">
+            <div className="rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]">
               طلبك قيد المراجعة. هنحدّث الحالة هنا بعد ما يتراجع.
             </div>
           ) : (
-            <p className="mb-4 text-[#9BAEB3]">
+            <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               صوّر بطاقة الجامعة بشكل واضح، وبحيث الاسم والصورة والبيانات يكونوا
               ظاهرين.
             </p>
           )}
 
           {latestSubmission && profile.student_status !== "verified" && (
-            <div className="mt-4 rounded-2xl bg-[#232F33] p-4">
+            <div className="mt-4 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold">آخر طلب توثيق</span>
+                <span className="font-semibold">آخر طلب توثيق</span>
                 <span
                   className={
                     submissionStatusMeta(latestSubmission.status).className
@@ -1573,7 +1650,7 @@ function classifyUnblockZeroRows(args: {
                 </span>
               </div>
               {latestSubmission.rejection_reason && (
-                <p className="mt-2 text-[#F87171]">
+                <p className="mt-2 text-sm text-[var(--fs-danger)]">
                   سبب الرفض: {latestSubmission.rejection_reason}
                 </p>
               )}
@@ -1581,13 +1658,10 @@ function classifyUnblockZeroRows(args: {
           )}
 
           {showStudentUpload && (
-            <form
-              onSubmit={handleStudentVerification}
-              className="mt-4 rounded-t-3xl rounded-b-2xl border border-gray-100 bg-[#232F33] p-4"
-            >
+            <form onSubmit={handleStudentVerification} className="mt-4">
               <label
                 htmlFor="student-id-photo"
-                className="mb-2 block font-bold"
+                className="mb-2 block text-[13.5px] font-semibold"
               >
                 صورة بطاقة الجامعة
               </label>
@@ -1607,7 +1681,7 @@ function classifyUnblockZeroRows(args: {
               />
               <label
                 htmlFor="student-id-photo"
-                className="tap fs-c-upload flex min-h-[52px] w-full cursor-pointer items-center justify-center p-4 text-sm font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
+                className="tap flex min-h-[56px] w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4 text-center text-sm font-bold text-[var(--fs-brand-text)] transition active:scale-[0.99]"
               >
                 <span className="break-all">
                   {selectedFile
@@ -1616,14 +1690,14 @@ function classifyUnblockZeroRows(args: {
                 </span>
               </label>
 
-              <p className="mt-2 text-sm text-[#9BAEB3]">
+              <p className="mt-2.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
                 ارفع صورة واضحة لكارنيه جامعة هليوبوليس. الصورة بتترفع بشكل
                 خاص ومش بتظهر لأي طالب تاني، وبتتراجع من الإدارة خلال ٢٤ ساعة
                 عشان تفعيل الحجز والمطابقة.
               </p>
 
               {uploadError && (
-                <p role="alert" className="mt-4 text-[#F87171]">
+                <p role="alert" className="mt-3 text-sm font-medium text-[var(--fs-danger)]">
                   {uploadError}
                 </p>
               )}
@@ -1636,7 +1710,7 @@ function classifyUnblockZeroRows(args: {
                 {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
               </button>
               {!selectedFile && !uploading && (
-                <p className="mt-2 text-sm text-[#9BAEB3]">
+                <p className="mt-2 text-[13px] text-[var(--fs-text-muted)]">
                   اختار صورة الكارنيه الأول عشان يتفعّل زر الإرسال.
                 </p>
               )}
@@ -1646,15 +1720,15 @@ function classifyUnblockZeroRows(args: {
           {uploadSuccess && (
             <p
               aria-live="polite"
-              className="mt-4 rounded-2xl bg-green-50 p-4 text-[#16A34A]"
+              className="mt-4 rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-sm font-medium text-[var(--fs-accent-text)]"
             >
               {uploadSuccess}
             </p>
           )}
 
           {preview && generatedObjectKey && (
-            <div className="mt-4 rounded-2xl bg-gray-50 p-4 text-xs text-[#9BAEB3]">
-              <p className="mb-2 font-bold">مفتاح الملف التجريبي:</p>
+            <div className="mt-4 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4 text-xs text-[var(--fs-text-muted)]">
+              <p className="mb-2 font-semibold">مفتاح الملف التجريبي:</p>
               <p dir="ltr" className="break-all text-left">
                 {generatedObjectKey}
               </p>
@@ -1662,131 +1736,80 @@ function classifyUnblockZeroRows(args: {
           )}
         </section>
 
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-1 text-lg font-extrabold">المظهر</h2>
-          <p className="mb-3 text-xs leading-5 text-[#9BAEB3]">
+        {/* Appearance */}
+        <section className={cardCls}>
+          <h2 className="mb-1 text-[17px] font-bold">المظهر</h2>
+          <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
             اختار ثيم التطبيق: نهاري أبيض أو ليلي غامق. اختيارك هيتحفظ على
             جهازك.
           </p>
           <ThemeSegmentedControl />
         </section>
 
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-2 text-lg font-extrabold">الخصوصية والحساب</h2>
-          <div className="space-y-2">
-            {isAdmin ? (
-              <Link href="/admin/verifications" className="fs-row-link tap">
-                <span className="fs-icon-tile !h-10 !w-10">
-                  <BadgeCheck className="h-5 w-5" strokeWidth={2.2} />
-                </span>
-                <span className="flex-1">مراجعة التوثيقات (أدمن)</span>
-                <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
-              </Link>
-            ) : null}
-            <Link href="/safety" className="fs-row-link tap">
-              <span className="fs-icon-tile !h-10 !w-10">
-                <ShieldAlert className="h-5 w-5" strokeWidth={2.2} />
-              </span>
-              <span className="flex-1">الأمان والمساعدة</span>
-              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
-            </Link>
-            <Link href="/safety?type=data_request" className="fs-row-link tap">
-              <span className="fs-icon-tile !h-10 !w-10">
-                <Lock className="h-5 w-5" strokeWidth={2.2} />
-              </span>
-              <span className="flex-1">طلب حذف أو تصدير بياناتي</span>
-              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
-            </Link>
-            <Link href="/terms" className="fs-row-link tap">
-              <span className="fs-icon-tile !h-10 !w-10">
-                <BadgeCheck className="h-5 w-5" strokeWidth={2.2} />
-              </span>
-              <span className="flex-1">الشروط والأحكام</span>
-              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
-            </Link>
-            <Link href="/privacy" className="fs-row-link tap">
-              <span className="fs-icon-tile !h-10 !w-10">
-                <Lock className="h-5 w-5" strokeWidth={2.2} />
-              </span>
-              <span className="flex-1">سياسة الخصوصية</span>
-              <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
-            </Link>
-          </div>
-
-          <div className="mt-4 border-t border-gray-100 pt-4">
-            <h3 className="mb-1 flex items-center gap-2 font-extrabold">
-              المستخدمون المحظورون
-              <span className="fs-c-pill fs-c-pill-mute">
-                {blockedUsers.length.toLocaleString("ar-EG")}
-              </span>
-            </h3>
-            <p className="mb-3 text-xs leading-5 text-[#9BAEB3]">
-              المحظور مش هيظهر لك في المطابقات الجاية. تقدر تحظر حد من صفحة
-              لوبي الرحلة.
+        {/* Blocked users */}
+        <section className={cardCls}>
+          <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+            المستخدمون المحظورون
+            <span className="fs-pill fs-pill-mute">
+              {blockedUsers.length.toLocaleString("ar-EG")}
+            </span>
+          </h2>
+          <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
+            المحظور مش هيظهر لك في المطابقات الجاية. تقدر تحظر حد من صفحة
+            لوبي الرحلة.
+          </p>
+          {blockListError && (
+            <p
+              role="alert"
+              className="mb-3 rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-4 py-3 text-sm font-semibold text-[var(--fs-danger)]"
+            >
+              {blockListError}
             </p>
-            {blockListError && (
-              <p
-                role="alert"
-                className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
-              >
-                {blockListError}
-              </p>
-            )}
-            {blockedUsers.length === 0 ? (
-              <p className="fs-c-empty-inline">
-                <UserX className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-                مفيش أي مستخدمين محظورين في قائمتك.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {blockedUsers.map((row) => (
-                  <li
-                    key={row.blocked_id}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#232F33] px-4 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-bold text-slate-800">
-                        {row.full_name ?? "مستخدم محظور"}
+          )}
+          {blockedUsers.length === 0 ? (
+            <p className="flex items-center gap-2.5 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-4 py-3.5 text-[13.5px] font-medium text-[var(--fs-text-muted)]">
+              <UserX className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
+              مفيش أي مستخدمين محظورين في قائمتك.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {blockedUsers.map((row) => (
+                <li
+                  key={row.blocked_id}
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">
+                      {row.full_name ?? "مستخدم محظور"}
+                    </p>
+                    {row.created_at && (
+                      <p className="text-xs text-[var(--fs-text-muted)]">
+                        {new Date(row.created_at).toLocaleDateString(
+                          "ar-EG",
+                          {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          },
+                        )}
                       </p>
-                      {row.created_at && (
-                        <p className="text-xs text-[#9BAEB3]">
-                          {new Date(row.created_at).toLocaleDateString(
-                            "ar-EG",
-                            {
-                              day: "numeric",
-                              month: "long",
-                              year: "numeric",
-                            },
-                          )}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={anyBusy}
-                      onClick={() => void handleUnblock(row.blocked_id)}
-                      className="shrink-0 rounded-full border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-700 transition disabled:opacity-60"
-                    >
-                      {unblockPendingId === row.blocked_id
-                        ? "لحظة…"
-                        : "إلغاء الحظر"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={anyBusy}
+                    onClick={() => void handleUnblock(row.blocked_id)}
+                    className="tap shrink-0 rounded-full border border-[var(--fs-danger)] px-3.5 py-1.5 text-xs font-bold text-[var(--fs-danger)] transition disabled:opacity-60"
+                  >
+                    {unblockPendingId === row.blocked_id
+                      ? "لحظة…"
+                      : "إلغاء الحظر"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
-
-        <button
-          type="button"
-          onClick={logout}
-          disabled={anyBusy}
-          className="tap flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[14px] border border-[var(--fs-c-danger-bg)] bg-transparent px-4 py-3 text-sm font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
-        >
-          <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.2} />
-          تسجيل الخروج
-        </button>
       </div>
     </main>
   );

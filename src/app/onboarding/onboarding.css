@@ -1,87 +1,14 @@
-/* Onboarding sheet — quiet premium system (quality round 2, 2026-12-15).
-   Body 400/500, headings 700, orange only on the primary action and
-   active states. Scoped to onboarding; uses existing --fs-* tokens. */
-
-.fs-ob-sheet {
-  background: #161F22;
-  border-top-color: #2A383D;
-  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.28);
-}
-html[data-theme="light"] .fs-ob-sheet {
-  background: #ffffff;
-  border-top-color: #E2DDD5;
-  box-shadow: 0 -10px 28px rgba(15, 23, 34, 0.08);
-}
-.fs-ob-cta-zone { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-.fs-ob-dropzone { background: #1E292D; border-color: #3B4E54; }
-html[data-theme="light"] .fs-ob-dropzone { background: #FAF8F4; border-color: #CBC3B6; }
-.fs-ob-ticket { background: #1D272B; border-color: #2F3F44; }
-html[data-theme="light"] .fs-ob-ticket { background: #F5F2EB; border-color: #DFD9CE; }
-.fs-ob-ticket-chip { background: #263338; border-color: #35464C; }
-html[data-theme="light"] .fs-ob-ticket-chip { background: #FFFFFF; border-color: #E2DDD5; }
+/* Onboarding — strong redesign (2026-12-16). Canvas-first steps on the
+   --fs-* tokens; only the heading focus reset and the sticky CTA fade
+   remain page-scoped (rise/slide-in animations live in globals.css). */
 
 .fs-ob-heading:focus,
 .fs-ob-heading:focus-visible {
   outline: none;
 }
 
-.fs-ob-cta {
-  background: var(--fs-brand);
-  box-shadow: 0 6px 16px -4px rgba(255, 150, 5, 0.45);
-  transition: filter 160ms ease, opacity 160ms ease;
-}
-.fs-ob-cta:active {
-  filter: brightness(0.96);
-}
-
-/* Sticky CTA zone fades into the sheet so content never hides under it. */
+/* Sticky CTA zone fades into the canvas so content never hides under it. */
 .fs-ob-cta-zone {
-  background: linear-gradient(180deg, transparent 0, var(--fs-surface) 22%);
-  padding-bottom: max(4px, env(safe-area-inset-bottom));
-}
-html[data-theme="light"] .fs-ob-cta-zone {
-  background: linear-gradient(180deg, transparent 0, #ffffff 22%);
-}
-
-.fs-ob-tile {
-  background: var(--fs-input-bg);
-  transition:
-    border-color 160ms ease,
-    background-color 160ms ease;
-}
-.fs-ob-tile[aria-checked="true"] {
-  background: rgba(255, 150, 5, 0.14);
-  border-color: var(--fs-brand);
-  box-shadow: inset 0 0 0 1px var(--fs-brand);
-}
-html[data-theme="light"] .fs-ob-tile[aria-checked="true"] { background: #FFF6E8; }
-
-.fs-ob-slide {
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.14);
-}
-.fs-ob-slide-thumb {
-  background: var(--fs-brand);
-  box-shadow: 0 4px 12px -2px rgba(255, 150, 5, 0.55);
-}
-
-.fs-ob-pass {
-  box-shadow: var(--fs-shadow-card);
-}
-.fs-ob-pass-head {
-  background: var(--fs-surface-alt);
-  border-bottom: 1px solid var(--fs-border);
-  box-shadow: inset 3px 0 0 var(--fs-brand);
-}
-
-.fs-ob-pill {
-  background: color-mix(in srgb, var(--fs-surface) 78%, transparent);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fs-ob-tile,
-  .fs-ob-cta {
-    transition: none;
-  }
+  background: linear-gradient(180deg, transparent 0, var(--fs-bg) 28%);
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
