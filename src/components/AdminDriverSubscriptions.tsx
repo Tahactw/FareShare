@@ -337,7 +337,16 @@ export default function AdminDriverSubscriptions() {
     // decided). Without it, rejecting from a stale «قيد المراجعة» card
     // would deactivate a subscription that was already approved and
     // paid for — the DB guard permits admin rejection from any state.
-    const { data, error: updateError } = await db
+    // Proof-identity guard: a pending driver can re-upload a clearer
+    // screenshot, which replaces proof_s3_key on this same row while
+    // the status stays proof_submitted — the status guard alone would
+    // let this decision land on a proof the admin never saw. Pin the
+    // exact key this card loaded (row is the frozen snapshot, so the
+    // reject prompt cannot drift it); a replaced proof makes the
+    // update 0-row and the state-changed branch below refreshes the
+    // queue for a fresh look. Null keys stay decidable only while
+    // still null (.is, since .eq never matches NULL).
+    const decisionQuery = db
       .from("driver_subscriptions")
       .update(
         approve
@@ -345,8 +354,12 @@ export default function AdminDriverSubscriptions() {
           : { status: "rejected", rejection_reason: reason },
       )
       .eq("id", row.id)
-      .eq("status", "proof_submitted")
-      .select("id, status, expires_at");
+      .eq("status", "proof_submitted");
+    const { data, error: updateError } = await (
+      row.proof_s3_key
+        ? decisionQuery.eq("proof_s3_key", row.proof_s3_key)
+        : decisionQuery.is("proof_s3_key", null)
+    ).select("id, status, expires_at");
     if (stale()) return;
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
