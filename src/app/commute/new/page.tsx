@@ -463,12 +463,14 @@ export default function NewCommutePage() {
     if (!value) return null;
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return null;
+    // Campus departure is a Cairo wall-clock time (see HomeClient).
     return new Intl.DateTimeFormat("ar-EG", {
       weekday: "long",
       day: "numeric",
       month: "long",
       hour: "numeric",
       minute: "2-digit",
+      timeZone: "Africa/Cairo",
     }).format(date);
   }
 

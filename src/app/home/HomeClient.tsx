@@ -39,10 +39,13 @@ function formatDeparture(value: string): string {
     return "الموعد هيتأكد قريب";
   }
 
+  // Campus departure is a Cairo wall-clock time; a device set to
+  // another timezone must not shift the meetup time it shows.
   return new Intl.DateTimeFormat("ar-EG", {
     weekday: "short",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Africa/Cairo",
   }).format(date);
 }
 

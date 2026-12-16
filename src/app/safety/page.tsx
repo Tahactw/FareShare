@@ -534,7 +534,7 @@ export default function SafetyPage() {
               {tripId ? (
                 <p className="mb-4 rounded-xl bg-[var(--fs-surface-2)] p-3.5 text-[13px] font-semibold leading-relaxed text-[var(--fs-text-muted)]">
                   {tripSummary
-                    ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
+                    ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
                     : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}{" "}
                   <Link
                     href={`/trips/${encodeURIComponent(tripId)}/lobby`}

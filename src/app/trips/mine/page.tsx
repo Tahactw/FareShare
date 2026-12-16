@@ -87,12 +87,14 @@ function formatDateTime(value?: string | null) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "الميعاد لسه متحددش";
 
+  // Campus departure is a Cairo wall-clock time (see HomeClient).
   return new Intl.DateTimeFormat("ar-EG", {
     weekday: "long",
     day: "numeric",
     month: "short",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Africa/Cairo",
   }).format(date);
 }
 
@@ -103,6 +105,7 @@ function formatTime(value: string) {
   return new Intl.DateTimeFormat("ar-EG", {
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Africa/Cairo",
   }).format(date);
 }
 

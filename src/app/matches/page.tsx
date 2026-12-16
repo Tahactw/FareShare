@@ -149,10 +149,12 @@ function formatDeparture(value: string) {
     return 'المعاد هيتأكد في اللوبي';
   }
 
+  // Campus departure is a Cairo wall-clock time (see HomeClient).
   return new Intl.DateTimeFormat('ar-EG', {
     weekday: 'long',
     hour: 'numeric',
     minute: '2-digit',
+    timeZone: 'Africa/Cairo',
   }).format(date);
 }
 
