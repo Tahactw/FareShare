@@ -38,6 +38,24 @@ const severityOptions: Array<{ value: ReportSeverity; label: string }> = [
   { value: "critical", label: "حرجة أو فيها خطر مباشر" },
 ];
 
+// Only a canonical UUID can link a report to a trip. A malformed
+// ?trip_id= (corrupted/truncated deep link) used to be stored verbatim:
+// the summary query 22P02'd silently behind a false "linked" banner and
+// the safety_reports insert (trip_id UUID) 22P02'd into the generic
+// retry message, so every retry failed identically and the report was
+// never recorded. Internal links (/trips/mine) are always canonical;
+// anything else is treated as no linked trip and the report still
+// sends, unlinked. A valid-but-deleted UUID keeps the existing
+// WRITE_CONFLICT bogus-trip message on submit.
+function validTripIdParam(value: string | null): string | null {
+  return value &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+    ? value
+    : null;
+}
+
 export default function SafetyPage() {
   const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -90,7 +108,7 @@ export default function SafetyPage() {
     ) {
       setCategory(typeParam as ReportCategory);
     }
-    const linkedTrip = params.get("trip_id");
+    const linkedTrip = validTripIdParam(params.get("trip_id"));
     setTripId(linkedTrip);
     if (linkedTrip && db) {
       // Round 13: show which trip the report is linked to (RLS-gated read;
@@ -182,8 +200,8 @@ export default function SafetyPage() {
       const canCommit = () =>
         seq === loadSeqRef.current && !submitLockRef.current;
       void (async () => {
-        const linkedTrip = new URLSearchParams(window.location.search).get(
-          "trip_id",
+        const linkedTrip = validTripIdParam(
+          new URLSearchParams(window.location.search).get("trip_id"),
         );
         if (linkedTrip) {
           try {
