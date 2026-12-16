@@ -6,6 +6,21 @@ import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { getAuth, isBackendConfigured } from "@/lib/backend";
 
+// localStorage can throw synchronously (private mode, quota, storage
+// blocked). Every key written here is a shell-UI hint only — the
+// session is authoritative, the same call /auth/callback already
+// makes for its hint writes — so a failed hint write must never fail
+// a sign-in that already succeeded, block the Google round-trip, or
+// wedge preview entry with an unhandled rejection.
+function storeHint(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Hint only; the session and navigation proceed without it.
+  }
+}
+
 export default function AuthClient({
   initialMode,
   redirectTo,
@@ -110,7 +125,7 @@ export default function AuthClient({
         setError("حصلت مشكلة في الاتصال بالخادم. جرّب تاني.");
         return;
       }
-      localStorage.setItem("fareshare_preview", "1");
+      storeHint("fareshare_preview", "1");
       router.push("/onboarding");
       return;
     }
@@ -120,15 +135,15 @@ export default function AuthClient({
         const { data, error } = await auth.signUp.email({ email: cleanEmail, password, name });
         if (error) throw new Error(error.message ?? "signup failed");
         const userId = (data as { user?: { id?: string } } | null)?.user?.id;
-        if (userId) localStorage.setItem("fareshare_user_id", userId);
-        localStorage.setItem("fareshare_user_email", cleanEmail);
+        if (userId) storeHint("fareshare_user_id", userId);
+        storeHint("fareshare_user_email", cleanEmail);
         router.push(redirectTo ?? "/onboarding");
       } else {
         const { data, error } = await auth.signIn.email({ email: cleanEmail, password });
         if (error) throw new Error(error.message ?? "signin failed");
         const userId = (data as { user?: { id?: string } } | null)?.user?.id;
-        if (userId) localStorage.setItem("fareshare_user_id", userId);
-        localStorage.setItem("fareshare_user_email", cleanEmail);
+        if (userId) storeHint("fareshare_user_id", userId);
+        storeHint("fareshare_user_email", cleanEmail);
         router.push(redirectTo ?? "/home");
       }
     } catch (err) {
@@ -231,9 +246,9 @@ export default function AuthClient({
       // Preserve a safe in-app destination across the OAuth round-trip;
       // /auth/callback validates it again before navigating.
       if (redirectTo) {
-        localStorage.setItem("fareshare_auth_redirect", redirectTo);
+        storeHint("fareshare_auth_redirect", redirectTo);
       } else {
-        localStorage.removeItem("fareshare_auth_redirect");
+        storeHint("fareshare_auth_redirect", null);
       }
       const { error: googleError, providerEnabled } = await auth.signIn.google();
       if (!providerEnabled) {
