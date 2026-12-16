@@ -33,27 +33,48 @@ export const TRACKING_STATE_LABELS: Record<TrackingState, string> = {
   arrived: "وصلتوا بالسلامة",
 };
 
+// Number("") and Number(true) coerce to 0/1, so a blank or boolean
+// coordinate used to parse as a real point (0,0 is in the Gulf of
+// Guinea, not Egypt) and out-of-range values passed unchecked. Accept
+// only finite numbers (or non-empty numeric strings) inside the valid
+// latitude/longitude ranges.
+function toCoordinate(value: unknown, min: number, max: number): number | null {
+  const num =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  return Number.isFinite(num) && num >= min && num <= max ? num : null;
+}
+
+function toLatLng(lat: unknown, lng: unknown): LatLng | null {
+  const validLat = toCoordinate(lat, -90, 90);
+  const validLng = toCoordinate(lng, -180, 180);
+  return validLat !== null && validLng !== null
+    ? { lat: validLat, lng: validLng }
+    : null;
+}
+
 /** destination_point arrives as WKT `POINT(lng lat)`, GeoJSON, or {lat,lng}. */
 export function parseDestinationPoint(value: unknown): LatLng | null {
   if (!value) return null;
   if (typeof value === "string") {
     const match = value.match(/POINT\s*\(\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*\)/i);
-    if (match) {
-      const lng = Number(match[1]);
-      const lat = Number(match[2]);
-      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
-    }
+    if (match) return toLatLng(match[2], match[1]);
     return null;
   }
   if (typeof value === "object") {
     const record = value as Record<string, unknown>;
     if (Array.isArray(record.coordinates) && record.coordinates.length >= 2) {
-      const [lng, lat] = record.coordinates as number[];
-      if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+      const [lng, lat] = record.coordinates as unknown[];
+      const parsed = toLatLng(lat, lng);
+      if (parsed) return parsed;
     }
-    const lat = Number(record.lat ?? record.latitude);
-    const lng = Number(record.lng ?? record.longitude);
-    if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+    return toLatLng(
+      record.lat ?? record.latitude,
+      record.lng ?? record.longitude,
+    );
   }
   return null;
 }
@@ -66,7 +87,9 @@ export function haversineMeters(a: LatLng, b: LatLng): number {
   const h =
     Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * earthRadius * Math.asin(Math.sqrt(h));
+  // Clamp: floating-point rounding can push h just past 1 for
+  // near-antipodal points, and asin(sqrt(h > 1)) is NaN.
+  return 2 * earthRadius * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))));
 }
 
 export interface RouteEstimate {
