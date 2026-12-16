@@ -320,7 +320,12 @@ export default function AdminDriverSubscriptions() {
     if (!approve) {
       reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق");
       if (reason === null) return;
-      reason = reason.trim() || "إثبات الدفع مش واضح. ارفع صورة أوضح.";
+      // DB caps rejection_reason at 500 chars; prompt() has no
+      // maxLength, so cap by code points (never split a surrogate
+      // pair) instead of letting the update fail generically.
+      reason =
+        [...reason.trim()].slice(0, 500).join("") ||
+        "إثبات الدفع مش واضح. ارفع صورة أوضح.";
     }
     // Account may have switched while the prompt was open: the row is
     // the previous admin's queue, never decide it as the new identity.

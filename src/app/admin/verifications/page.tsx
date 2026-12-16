@@ -1189,6 +1189,7 @@ export default function AdminVerificationsPage() {
                           </div>
                           <input
                             type="text"
+                            maxLength={500}
                             value={rejectReason}
                             onChange={(event) =>
                               setRejectReason(event.target.value)

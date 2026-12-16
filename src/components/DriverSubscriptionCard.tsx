@@ -564,6 +564,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           <input
             type="text"
             dir="ltr"
+            maxLength={120}
             value={refundInstapay}
             onChange={(event) => setRefundInstapay(event.target.value)}
             placeholder="01xxxxxxxxx"
