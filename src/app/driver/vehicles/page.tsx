@@ -1298,6 +1298,7 @@ export default function DriverVehiclesPage() {
                       الماركة
                       <input
                         className={inputClassName}
+                        disabled={savingVehicle}
                         value={form.make}
                         maxLength={60}
                         onChange={(event) =>
@@ -1314,6 +1315,7 @@ export default function DriverVehiclesPage() {
                       الموديل
                       <input
                         className={inputClassName}
+                        disabled={savingVehicle}
                         value={form.model}
                         maxLength={60}
                         onChange={(event) =>
@@ -1337,6 +1339,7 @@ export default function DriverVehiclesPage() {
                       <input
                         className={inputClassName}
                         inputMode="numeric"
+                        disabled={savingVehicle}
                         value={form.modelYear}
                         onChange={(event) =>
                           setForm((current) => ({
@@ -1350,6 +1353,7 @@ export default function DriverVehiclesPage() {
                       اللون
                       <input
                         className={inputClassName}
+                        disabled={savingVehicle}
                         value={form.color}
                         maxLength={60}
                         onChange={(event) =>
@@ -1367,8 +1371,9 @@ export default function DriverVehiclesPage() {
                     رقم اللوحة
                     <input
                       className={inputClassName}
+                      disabled={savingVehicle}
                       value={form.plateNumber}
-                        maxLength={30}
+                      maxLength={30}
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
@@ -1383,6 +1388,7 @@ export default function DriverVehiclesPage() {
                     أماكن الركاب المتاحة
                     <select
                       className={inputClassName}
+                      disabled={savingVehicle}
                       value={form.seats}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -1404,6 +1410,7 @@ export default function DriverVehiclesPage() {
                     <input
                       type="checkbox"
                       className="h-5 w-5 accent-[#FF9605]"
+                      disabled={savingVehicle}
                       checked={form.hasAc}
                       onChange={(event) =>
                         setForm((current) => ({

@@ -1504,6 +1504,7 @@ function classifyUnblockZeroRows(args: {
                   </label>
                   <select
                     id="edit-faculty"
+                    disabled={savingEdit}
                     value={editFaculty}
                     onChange={(event) => setEditFaculty(event.target.value)}
                     className="fs-input"
@@ -1528,6 +1529,7 @@ function classifyUnblockZeroRows(args: {
                   </label>
                   <input
                     id="edit-phone"
+                    disabled={savingEdit}
                     type="tel"
                     dir="ltr"
                     placeholder="01xxxxxxxxx"
@@ -1558,6 +1560,7 @@ function classifyUnblockZeroRows(args: {
                   </button>
                   <button
                     type="button"
+                    disabled={savingEdit}
                     onClick={() => setEditing(false)}
                     className="tap flex h-[52px] items-center justify-center rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-5 font-semibold text-[var(--fs-text)] transition active:scale-[0.985]"
                   >

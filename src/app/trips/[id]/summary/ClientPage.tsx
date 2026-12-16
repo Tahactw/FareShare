@@ -1059,7 +1059,12 @@ export default function TripSummaryPage() {
         .select("stars")
         .single()) as DbResult<{ stars: number }>;
       requiredData(result);
-      if (!stale()) setExistingRating(rating);
+      if (!stale()) {
+        setExistingRating(rating);
+        // Stars render from `rating`; sync it to the submitted value so
+        // the locked display can never diverge from the recorded rating.
+        setRating(rating);
+      }
       if (!stale()) setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
     } catch (caughtError) {
       // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
@@ -1613,7 +1618,7 @@ export default function TripSummaryPage() {
                 type="button"
                 aria-label={`${star} من ٥ نجوم`}
                 aria-pressed={rating === star}
-                disabled={existingRating !== null}
+                disabled={existingRating !== null || ratingSubmitting}
                 onClick={() => {
                   setRating(star);
                   setRatingMessage(null);
