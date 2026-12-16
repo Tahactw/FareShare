@@ -14,6 +14,7 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
 import {
   coveringSubscription,
+  daysRemainingInMonth,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
 
@@ -120,6 +121,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const activeGroupSeqRef = useRef(0);
   const [driverSubscriptionActive, setDriverSubscriptionActive] =
     useState<boolean | null>(null);
+  const [driverSubscriptionDays, setDriverSubscriptionDays] =
+    useState<number | null>(null);
   const driverSubscriptionSeqRef = useRef(0);
   const loadActiveGroup = useCallback(async (silent = false) => {
     if (browse) return;
@@ -236,7 +239,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     const seq = ++driverSubscriptionSeqRef.current;
     const active = () => seq === driverSubscriptionSeqRef.current;
     if (browse || role !== "driver_verified" || !profile?.user_id) {
-      if (active()) setDriverSubscriptionActive(null);
+      if (active()) {
+        setDriverSubscriptionActive(null);
+        setDriverSubscriptionDays(null);
+      }
       return;
     }
     const db = getDb();
@@ -248,10 +254,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       .order("created_at", { ascending: false })
       .limit(4);
     if (!active() || error) return;
-    setDriverSubscriptionActive(
-      coveringSubscription(
-        (data ?? []) as unknown as DriverSubscription[],
-      ) !== null,
+    const covering = coveringSubscription(
+      (data ?? []) as unknown as DriverSubscription[],
+    );
+    setDriverSubscriptionActive(covering !== null);
+    setDriverSubscriptionDays(
+      covering ? daysRemainingInMonth(covering) : null,
     );
   }, [browse, profile?.user_id, role]);
 
@@ -344,6 +352,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     activeGroupSeqRef.current += 1;
     driverSubscriptionSeqRef.current += 1;
     setDriverSubscriptionActive(null);
+    setDriverSubscriptionDays(null);
     setTripsHasMore(false);
     setActiveGroup(null);
     cardRequestRef.current += 1;
@@ -853,26 +862,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
-            {role === "driver_verified" &&
-            driverSubscriptionActive === false ? (
-              <Link
-                href="/driver/subscription"
-                className="tap flex items-center gap-3 rounded-2xl border border-[rgba(255,150,5,0.5)] bg-[rgba(255,150,5,0.08)] p-4"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-bold leading-snug text-[#F2F6F7]">
-                    اشتراك السواق مش مفعّل
-                  </span>
-                  <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
-                    اشتراك السواق: ٢٠٠ جنيه/شهر • صفر عمولة — انشر رحلاتك
-                    وخد الأجرة كلها
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-[11px] bg-[#FF9605] px-4 py-2.5 text-[13px] font-bold text-[#171717]">
-                  تفعيل
-                </span>
-              </Link>
-            ) : null}
           </div>
         <div className="mt-auto pt-4">
                 <InstallCard variant="home" />
@@ -892,11 +881,54 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 عندك عربية؟ غطّي بنزينك
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
-                ١٠٠٪ من الأجرة ليك كاش • اشتراك ٢٠٠ ج/شهر بدون عمولة
+                ١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه بس.
               </span>
             </span>
             <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
               سجّل كسائق
+            </span>
+          </span>
+        </Link>
+      ) : null}
+      {!browse &&
+      role === "driver_verified" &&
+      driverSubscriptionActive !== null ? (
+        <Link
+          href="/driver/subscription"
+          className="tap fs-pop-in fs-a-card block p-3.5"
+        >
+          <span className="flex items-center gap-3">
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block text-[11.5px] font-bold leading-4 ${
+                  driverSubscriptionActive
+                    ? "text-[#22C55E]"
+                    : "text-[var(--fs-brand-text)]"
+                }`}
+              >
+                {driverSubscriptionActive
+                  ? `سائق نشط${driverSubscriptionDays !== null ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم` : ""}`
+                  : "حسابك كسائق جاهز"}
+              </span>
+              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[#F2F6F7]">
+                {driverSubscriptionActive
+                  ? "جاهز تطلع من الجامعة؟"
+                  : "عربيتك موثّقة — فاضل التفعيل"}
+              </span>
+              <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
+                {driverSubscriptionActive
+                  ? "انشر رحلتك من زرار «إنشاء رحلة» فوق أو تابع اشتراكك."
+                  : "فعّل اشتراكك بـ ٢٠٠ جنيه وابدأ انشر رحلاتك من الجامعة."}
+              </span>
+            </span>
+            <span
+              className={`inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] px-3.5 text-[13px] font-bold ${
+                driverSubscriptionActive
+                  ? "border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
+                  : "bg-[#FF9605] text-[#171717]"
+              }`}
+            >
+              {driverSubscriptionActive ? "إدارة الاشتراك" : "فعّل الاشتراك"}
             </span>
           </span>
         </Link>
