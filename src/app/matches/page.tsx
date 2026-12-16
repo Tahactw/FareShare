@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, Clock3, Compass, GraduationCap, Radar, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Car, Clock3, Compass, GraduationCap, Plus, Radar, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -1716,9 +1716,9 @@ function classifyMatchesLoadError(args: {
     <main
       dir="rtl"
       lang="ar"
-      className="px-4 pb-28 pt-6 md:pb-10"
+      className="flex min-h-[100dvh] flex-col px-4 pb-24 pt-4 md:pb-10"
     >
-      <div className="mx-auto w-full max-w-[560px]">
+      <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
         {/* Sonar header (Gemini strong round 5): origin eyebrow + title +
             general subtitle (never one forced destination), refresh only —
             the single create CTA lives under the radar. */}
@@ -1913,7 +1913,7 @@ function classifyMatchesLoadError(args: {
             </p>
           </div>
         ) : intent ? (
-          <div className="space-y-4">
+          <div className="flex flex-1 flex-col gap-4">
             {driverOffer}
 
             {/* Sonar stage (Taha 2026-12-10): trips float as bubbles
@@ -1922,7 +1922,7 @@ function classifyMatchesLoadError(args: {
                 (or the existing preview seed when there is no backend). */}
             <section
               aria-label="سونار الرحلات المتاحة"
-              className="relative min-h-[420px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
+              className="relative min-h-[450px] flex-1 overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
             >
               <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
               <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[64%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
@@ -2029,11 +2029,16 @@ function classifyMatchesLoadError(args: {
                 itself carries the mode choice (driver vs split). */}
             <Link
               href="/commute/new"
-              className="tap flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 py-2.5 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+              className="tap flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition hover:border-[rgba(255,150,5,0.5)] active:scale-[0.985]"
             >
-              ابدأ رحلة جديدة من الجامعة
-              <span className="text-[12px] font-semibold opacity-80">
-                بعربيتك كسائق موثّق أو جروب تقسيم مع طلبة
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(255,150,5,0.15)] text-[var(--fs-brand-text)]" aria-hidden="true">
+                <Plus className="h-5 w-5" strokeWidth={2.4} />
+              </span>
+              <span className="min-w-0 text-start leading-tight">
+                ابدأ رحلة جديدة من الجامعة
+                <span className="block text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                  بعربيتك كسائق موثّق أو جروب تقسيم مع طلبة
+                </span>
               </span>
             </Link>
 

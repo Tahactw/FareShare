@@ -353,7 +353,7 @@ export default function TripLobbyPage() {
   const mountedRef = useRef(true);
   // Tracks whether a trip ever loaded successfully; fetchLobby's catch cannot read trip state without a stale closure.
   const tripLoadedRef = useRef(false);
-  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  const [showAllMessages, setShowAllMessages] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -781,16 +781,6 @@ export default function TripLobbyPage() {
     setIdentityReloadKey((key) => key + 1);
     void fetchLobby(true);
   });
-
-  useEffect(() => {
-    const container = chatScrollRef.current;
-    if (!container) return;
-
-    container.scrollTo({
-      top: container.scrollHeight,
-      behavior: messages.length > 1 ? 'smooth' : 'auto',
-    });
-  }, [messages.length]);
 
   async function handleJoinTrip() {
     if (!db || joining || !routeId) return;
@@ -1323,6 +1313,11 @@ setLeaveError(
     const senderId = asText(row.sender_id);
     return messageType === 'system' || !blockedIds.has(senderId);
   });
+  // Gemini strong round 6: no inner scroll container (it clipped the
+  // first message mid-text); show the last two, expand on demand.
+  const displayedMessages = showAllMessages
+    ? visibleMessages
+    : visibleMessages.slice(-2);
 
   if (!trip) {
     return (
@@ -1473,11 +1468,11 @@ setLeaveError(
   return (
     <main
       dir="rtl"
-      className={`bg-[var(--fs-bg)] px-4 pt-3 text-[14px] leading-relaxed text-[var(--fs-text)] ${
+      className={`bg-[var(--fs-bg)] px-4 pt-1.5 text-[14px] leading-relaxed text-[var(--fs-text)] ${
         'pb-28'
       }`}
     >
-      <div className="mx-auto w-full max-w-[560px] space-y-3">
+      <div className="mx-auto w-full max-w-[560px] space-y-2">
         {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
             one clean card — title row, member slots with names, actions. */}
         <section
@@ -1488,11 +1483,11 @@ setLeaveError(
               places pill; row 2 = full-width destination + trip/meetup
               line, each on ONE line (the old 3-column row squeezed the
               title into ~150px and wrapped it over 5 lines). */}
-          <div className="px-4 pb-2.5 pt-3">
+          <div className="px-4 pb-2 pt-2.5">
             <div className="flex items-center justify-between gap-3">
               <Link
                 href="/home?browse=1"
-                className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
+                className="tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
                 aria-label="رجوع للسونار"
               >
                 <span aria-hidden="true">→</span>
@@ -1510,7 +1505,7 @@ setLeaveError(
                   : 'اكتمل'}
               </span>
             </div>
-            <h1 className="mt-2 truncate text-[20px] font-bold leading-[1.35]">
+            <h1 className="mt-1.5 truncate text-[19px] font-bold leading-[1.3]">
               {destination}
             </h1>
             <p className="mt-0.5 truncate text-[13px] font-semibold text-[var(--fs-text-muted)]">
@@ -1526,12 +1521,12 @@ setLeaveError(
               make the group < 4, driver slot may make it 5): one nowrap
               row, each circle sized to the real total — no wrap, no
               phantom missing slot. */}
-          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-3">
+          <div className="flex flex-nowrap items-center gap-2 border-t border-[var(--fs-border-subtle)] px-3.5 py-1.5">
             {memberSlots.map((slot, index) => (
-              <div key={slot.key} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
-                <div className="relative w-full">
+              <div key={slot.key} className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
+                <div className="relative shrink-0">
                   <div
-                    className={`mx-auto flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-[16px] font-bold ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[14px] font-bold ${
                       slot.isHost && !slot.extra
                         ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[rgba(255,150,5,0.35)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
                         : avatarColors[index % avatarColors.length]
@@ -1548,30 +1543,31 @@ setLeaveError(
                     )}
                   </div>
                 </div>
-                <span className="mt-1.5 w-full truncate text-center text-[12px] font-semibold text-[var(--fs-text)]">
+                <span className="min-w-0">
+                <span className="block truncate text-[12px] font-semibold leading-4 text-[var(--fs-text)]">
                   {slot.extra ? 'معاه حد' : slot.name.split(' ')[0]}
                 </span>
                 <span
-                  className={`h-4 w-full truncate text-center text-[12px] font-semibold leading-4 ${
+                  className={`block truncate text-[11px] font-semibold leading-4 ${
                     slot.isHost && !slot.extra
                       ? 'text-[var(--fs-brand-text)]'
                       : 'text-[var(--fs-text-subtle)]'
                   }`}
                 >
-                  {slot.isHost && !slot.extra ? 'أدمن الجروب' : 'راكب'}
+                  {slot.isHost && !slot.extra ? 'أدمن' : 'راكب'}
+                </span>
                 </span>
               </div>
             ))}
             {Array.from({ length: emptySlots }).map((_, index) => (
-              <div key={`empty-${index}`} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
+              <div key={`empty-${index}`} className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
                 <div
-                  className="mx-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
                   aria-hidden="true"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="mt-1.5 text-[12px] font-semibold text-[var(--fs-text-subtle)]">متاح</span>
-                <span aria-hidden="true" className="h-4 text-[12px] leading-4" />
+                <span className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">متاح</span>
               </div>
             ))}
           </div>
@@ -1722,13 +1718,21 @@ setLeaveError(
             flow — the old fixed composer floated over the tracking map
             and covered the «بيتابع العربية» button + quick replies.
             Messages, quick replies, input and leave all live here. */}
-        <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-4">
-          <h2 className="mb-2 text-[15px] font-bold">شات الجروب</h2>
-          <div
-            ref={chatScrollRef}
-            className="max-h-[18svh] min-h-[64px] space-y-3 overflow-y-auto overscroll-contain px-0.5 py-0.5"
-            aria-live="polite"
-          >
+        <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-3">
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <h2 className="text-[15px] font-bold">شات الجروب</h2>
+            {visibleMessages.length > 2 ? (
+              <button
+                type="button"
+                onClick={() => setShowAllMessages((value) => !value)}
+                aria-expanded={showAllMessages}
+                className="tap shrink-0 rounded-full px-2 py-1 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-95"
+              >
+                {showAllMessages ? 'عرض آخر رسالتين' : 'عرض كل الرسائل'}
+              </button>
+            ) : null}
+          </div>
+          <div className="space-y-2 px-0.5" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
@@ -1736,7 +1740,7 @@ setLeaveError(
                 </p>
               </div>
             ) : (
-              visibleMessages.map((message, index) => {
+              displayedMessages.map((message, index) => {
                 const row = asRecord(message);
                 const messageType = asText(row.message_type) || 'text';
                 const body = asText(row.body);
@@ -1768,14 +1772,14 @@ setLeaveError(
                 return (
                   <div
                     key={messageId}
-                    className={`flex items-start gap-3 ${isMine ? 'flex-row-reverse' : ''}`}
+                    className={`flex items-start gap-2.5 ${isMine ? 'flex-row-reverse' : ''}`}
                   >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[12px] font-bold text-[var(--fs-text)]">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[11px] font-bold text-[var(--fs-text)]">
                       {senderName.trim().charAt(0) || '؟'}
                     </div>
                     <div className="min-w-0 max-w-[82%]">
                       <div
-                        className={`mb-1 flex flex-wrap items-baseline gap-x-2 ${isMine ? 'flex-row-reverse' : ''}`}
+                        className={`mb-0.5 flex flex-wrap items-baseline gap-x-2 ${isMine ? 'flex-row-reverse' : ''}`}
                       >
                         <span className="text-[12px] font-bold">{senderName.split(' ')[0]}</span>
                         <span dir="ltr" className="text-[12px] text-[var(--fs-text-subtle)] tabular-nums">
@@ -1783,7 +1787,7 @@ setLeaveError(
                         </span>
                       </div>
                       <div
-                        className={`rounded-2xl px-4 py-2.5 text-[14px] leading-[1.55] ${
+                        className={`rounded-2xl px-3.5 py-1.5 text-[14px] leading-[1.45] ${
                           isMine
                             ? 'rounded-te-sm bg-[#047857] text-white'
                             : isQuickStatus
@@ -1817,7 +1821,7 @@ setLeaveError(
           )}
 
           {canChat ? (
-            <div className="mt-3">
+            <div className="mt-2">
               {chatError && (
                 <p role="alert" className="mb-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
                   {chatError}
@@ -1833,7 +1837,7 @@ setLeaveError(
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
-                      className="tap min-h-[40px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
+                      className="tap min-h-[34px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
                     >
                       {quickReply}
                     </button>
@@ -1841,7 +1845,7 @@ setLeaveError(
                 )}
               </div>
               <form
-                className="flex items-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-2"
+                className="flex items-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-1"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -1854,12 +1858,12 @@ setLeaveError(
                   disabled={sending}
                   placeholder="اكتب رسالة للمجموعة…"
                   aria-label="رسالتك للمجموعة"
-                  className="h-12 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
-                  className="tap h-12 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
+                  className="tap h-10 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
                   {sending ? '…' : 'ابعت'}
                 </button>
@@ -1880,7 +1884,7 @@ setLeaveError(
                   setLeaveArmed(true);
                 }
               }}
-              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
+              className="tap mt-2 flex h-10 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنخرجك…'
@@ -1908,7 +1912,7 @@ setLeaveError(
                   setLeaveArmed(true);
                 }
               }}
-              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
+              className="tap mt-2 flex h-10 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنخرجك…'
