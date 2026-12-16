@@ -45,6 +45,9 @@ import {
 } from "@/lib/backend";
 import {
   deleteVerificationFile,
+  ID_IMAGE_ACCEPT,
+  ID_IMAGE_MIME_TYPES,
+  isAllowedUploadFile,
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
@@ -1580,7 +1583,7 @@ export default function OnboardingPage() {
                     id="student-id"
                     name="student-id"
                     type="file"
-                    accept="image/*"
+                    accept={ID_IMAGE_ACCEPT}
                     className="hidden"
                     onChange={(event) => {
                       const file = event.target.files?.[0] ?? null;
@@ -1588,6 +1591,17 @@ export default function OnboardingPage() {
                         event.target.value = "";
                         setIdFile(null);
                         setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
+                        return;
+                      }
+                      if (
+                        file &&
+                        !isAllowedUploadFile(file, ID_IMAGE_MIME_TYPES)
+                      ) {
+                        event.target.value = "";
+                        setIdFile(null);
+                        setError(
+                          "نوع الصورة ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو HEIC.",
+                        );
                         return;
                       }
                       if (file) setError(null);

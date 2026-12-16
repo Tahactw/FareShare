@@ -4,7 +4,13 @@ import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "reac
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
-import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
+import {
+  DOCUMENT_ACCEPT,
+  DOCUMENT_MIME_TYPES,
+  isAllowedUploadFile,
+  uploadVerificationFile,
+  verificationObjectKey,
+} from "@/lib/upload";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import {
   DRIVER_SUBSCRIPTION,
@@ -251,6 +257,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) {
       setError("الملف كبير. اختار صورة أقل من ١٠ ميجا.");
+      input.value = "";
+      return;
+    }
+    if (!isAllowedUploadFile(file, DOCUMENT_MIME_TYPES)) {
+      setError(
+        "نوع الملف ده مش مدعوم. ارفع صورة JPG أو PNG أو WebP أو HEIC، أو ملف PDF.",
+      );
       input.value = "";
       return;
     }
@@ -503,7 +516,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       <input
         id="driver-subscription-proof"
         type="file"
-        accept="image/*,.pdf"
+        accept={DOCUMENT_ACCEPT}
         disabled={uploading || cancelling}
         onChange={(event) => void handleProofSelected(event, target)}
         className="hidden"
