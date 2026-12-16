@@ -121,7 +121,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [driverSubscriptionActive, setDriverSubscriptionActive] =
     useState<boolean | null>(null);
   const driverSubscriptionSeqRef = useRef(0);
-  const loadActiveGroup = useCallback(async () => {
+  const loadActiveGroup = useCallback(async (silent = false) => {
     if (browse) return;
     const seq = ++activeGroupSeqRef.current;
     const active = () => seq === activeGroupSeqRef.current;
@@ -130,7 +130,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       const userId = await getLiveSessionUserId();
       if (!active()) return;
       if (!db || !userId) {
-        setActiveGroup(null);
+        // Silent refresh preserves the card on a transient session/db
+        // hiccup; genuine sign-out/switch is cleared non-silently by
+        // the identity-invalidation handler below.
+        if (!silent) setActiveGroup(null);
         return;
       }
       const activeStatuses = ["matching", "locked", "boarding", "in_progress"];
@@ -207,6 +210,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         }
       }
       if (!active()) return;
+      // A failed query proves nothing about membership: preserve the
+      // current card instead of clearing it on a transient error.
+      // Only a confirmed-empty result (both queries succeeded) clears.
+      if (!found && (ownTrip.error || joined.error)) return;
       // Clear when none: a reload after sign-out / account switch must
       // not keep the previous user's group card on screen.
       setActiveGroup(
@@ -222,7 +229,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     }
   }, [browse]);
 
-  const loadDriverSubscription = useCallback(async () => {
+  const loadDriverSubscription = useCallback(async (_silent = false) => {
+    // Guard branch below always clears (role/mode change is
+    // authoritative); query errors already preserve current state,
+    // so silent and non-silent share this body.
     const seq = ++driverSubscriptionSeqRef.current;
     const active = () => seq === driverSubscriptionSeqRef.current;
     if (browse || role !== "driver_verified" || !profile?.user_id) {
@@ -255,6 +265,31 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       activeGroupSeqRef.current += 1;
     };
   }, [loadActiveGroup]);
+
+  // Hub silent refresh (2026-12-16): staying on /home, the active
+  // group card and the driver-subscription CTA used to freeze at
+  // mount — a group joined/left/cancelled or seats changed on
+  // another device, and an admin-confirmed subscription, only
+  // appeared after a manual reload. Poll silently while the tab is
+  // visible + refresh on focus/visibility return; silent failures
+  // preserve what is on screen. Browse mode keeps its sonar sweep
+  // and renders neither surface, so it is excluded.
+  useEffect(() => {
+    if (browse) return;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      void loadActiveGroup(true);
+      void loadDriverSubscription(true);
+    };
+    const timer = window.setInterval(refresh, 15000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [browse, loadActiveGroup, loadDriverSubscription]);
   const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
 
@@ -404,6 +439,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       });
       if (error) throw error;
       if (stale()) return;
+      // Discard any in-flight hub refresh so a pre-join result cannot
+      // overwrite state if navigation returns to a still-mounted home.
+      activeGroupSeqRef.current += 1;
       router.push(`/trips/${trip.id}/lobby`);
       // Keep the lock during navigation flight; timed token-checked
       // release so a failed push / back-navigation to a still-mounted
