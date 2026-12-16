@@ -105,6 +105,13 @@ export default function TripLiveTracking({
   const [position, setPosition] = useState<LivePosition | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [sharing, setSharing] = useState(false);
+  // Render mirror of stateRef (the advance button label reads this).
+  // advanceState before the first GPS fix has no position to set, so
+  // mutating only the ref left the label stale while repeat taps
+  // walked the state to 'arrived' and armed the auto-stop timer.
+  // Kept in lockstep with stateRef in applyRow/startSharing/
+  // advanceState/stopSharing.
+  const [driverState, setDriverState] = useState<TrackingState>('en_route');
   const [consentShown, setConsentShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [route, setRoute] = useState<RouteEstimate | null>(null);
@@ -217,6 +224,7 @@ export default function TripLiveTracking({
     setPosition(row);
     if (row) {
       stateRef.current = row.state;
+      setDriverState(row.state);
       if (!hadLivePosRef.current) {
         // First live position of this sharing session: open the map
         // once so riders notice tracking started. Later updates
@@ -552,6 +560,8 @@ export default function TripLiveTracking({
       // sharingRef/generation before dispatching anything new.
       sharingRef.current = false;
       setSharing(false);
+      stateRef.current = 'en_route';
+      setDriverState('en_route');
       // Gemini Hydrogen 2026-12-16: idle = map collapsed so the chat
       // rises above the fold, and the local position clears NOW —
       // the driver must never keep seeing «آخر موقع من ٤٩ ثانية»
@@ -660,6 +670,7 @@ export default function TripLiveTracking({
     // of throttling it against the previous session's last send.
     lastSentRef.current = null;
     stateRef.current = 'en_route';
+    setDriverState('en_route');
     sharingRef.current = true;
     setSharing(true);
     // Map stays collapsed until the first live fix lands (Gemini
@@ -723,6 +734,7 @@ export default function TripLiveTracking({
     const next = NEXT_STATE[stateRef.current];
     if (!next) return;
     stateRef.current = next.state;
+    setDriverState(next.state);
     if (position) {
       setPosition({ ...position, state: next.state });
     }
@@ -974,13 +986,13 @@ export default function TripLiveTracking({
                     للركاب.
                   </p>
                   <div className="flex gap-2">
-                    {NEXT_STATE[stateRef.current] ? (
+                    {NEXT_STATE[driverState] ? (
                       <button
                         type="button"
                         onClick={advanceState}
                         className="tap flex-1 min-h-[52px] rounded-xl bg-[#FF9605] px-4 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99]"
                       >
-                        {NEXT_STATE[stateRef.current]?.label}
+                        {NEXT_STATE[driverState]?.label}
                       </button>
                     ) : null}
                     <button
