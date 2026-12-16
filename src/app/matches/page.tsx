@@ -9,6 +9,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import { sonarSeatSlots } from '@/lib/seat-slots';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -126,7 +127,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       destination_label: 'مدينة نصر — الحي السابع',
       trip_mode: 'driver_carpool',
       gender_policy: 'any',
-      total_seats: 4,
+      total_seats: 3,
       vehicle_label: 'هيونداي إلنترا فضي',
       driver_name: 'كريم سامح',
       driver_faculty: 'هندسة',
@@ -2144,7 +2145,15 @@ function classifyMatchesLoadError(args: {
                 const notEnoughSeats =
                   Number.isFinite(seatsNeeded) && seatsNeeded > seats;
                 const badge = genderBadgeLabel(match);
-                const occupied = Math.min(4, Math.max(0, 4 - seats));
+                // Driver trips: total_seats is passenger seats only, so
+                // people slots = driver + passengers (1..6 offered);
+                // splits are 4 students. Hardcoding 4 drew phantom
+                // empty seats / hid real riders (see seat-slots.ts).
+                const { slotCount, occupied } = sonarSeatSlots(
+                  isDriver,
+                  match.total_seats,
+                  seats,
+                );
                 return (
                   <>
                     <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--fs-border)]" />
@@ -2211,12 +2220,12 @@ function classifyMatchesLoadError(args: {
                     )}
 
                     <div className="mt-4 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-2" aria-label={`فاضل ${formatSeatCount(Math.max(0, seats))} من ٤`}>
-                        {[0, 1, 2, 3].map((slot) => (
+                      <div className={`flex items-center ${slotCount > 5 ? 'gap-1.5' : 'gap-2'}`} aria-label={`فاضل ${formatSeatCount(Math.max(0, seats))} من ${formatArabicNumber(slotCount)}`}>
+                        {Array.from({ length: slotCount }, (_, slot) => slot).map((slot) => (
                           <span
                             key={slot}
                             aria-hidden="true"
-                            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 ${
+                            className={`flex ${slotCount > 5 ? 'h-9 w-9' : 'h-10 w-10'} shrink-0 items-center justify-center rounded-full border-2 ${
                               slot < occupied
                                 ? isDriver
                                   ? 'border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
