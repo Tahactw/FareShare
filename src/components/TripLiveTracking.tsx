@@ -668,12 +668,34 @@ export default function TripLiveTracking({
         // now (its upserts overwrite it); deleting here would wipe
         // the live session the driver just started.
         if (generation !== generationRef.current) return;
+        // The generation check alone cannot cover a restart AFTER
+        // this point, while the delete is on the wire: the new
+        // session's first upsert can commit and then this delete
+        // lands and wipes the live row (riders see not-sharing
+        // until the next throttled upsert). Mirror the unmount
+        // delete's updated_at cutoff, captured in this same
+        // synchronous block as the generation check + dispatch so
+        // no restart can interleave: a restarted row is
+        // server-stamped after the cutoff and survives. Residual
+        // client/server clock skew is the same one the unmount
+        // delete accepts (clock ahead can still wipe a fast
+        // restart; clock behind can leave the row until the
+        // 15-minute SELECT stale-hide).
+        const cutoff = new Date().toISOString();
         const db = getDb();
-        await db?.from('trip_live_positions').delete().eq('trip_id', tripId);
+        if (db) {
+          let query = db
+            .from('trip_live_positions')
+            .delete()
+            .eq('trip_id', tripId)
+            .lte('updated_at', cutoff);
+          if (currentUserId) query = query.eq('user_id', currentUserId);
+          await query;
+        }
         if (generation === generationRef.current) applyRow(null);
       }
     },
-    [applyRow, isPreview, tripId],
+    [applyRow, currentUserId, isPreview, tripId],
   );
 
   // Leaving the lobby ends sharing (the watch dies with the
