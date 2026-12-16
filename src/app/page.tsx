@@ -170,7 +170,7 @@ export default function LandingPage() {
           {/* Seats clustered as one 4-place group (Gemini strong round 5):
               driver seat orange-ringed, free seat dashed green, remaining
               count on the opposite side. */}
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pt-2">
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pb-1 pt-2">
             <div className="flex items-center gap-2">
               <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-label="مكان السائق">
                 ك
