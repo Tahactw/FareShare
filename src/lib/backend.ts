@@ -305,9 +305,21 @@ export function getAuth(): AuthClientShape | null {
         // shows an honest Arabic message instead of dumping the student on
         // Supabase's raw error page. Enabling Google in Supabase is then the
         // only switch left; no client secret ever lives in this repo.
+        // Bounded like the OSRM fetch in trip-tracking.ts: a hung
+        // preflight on a spotty campus network left the Google button
+        // busy until the browser's own network timeout, blocking the
+        // primary login path. On timeout the catch below falls through
+        // to the OAuth attempt, same as any other preflight read
+        // failure. The typeof guard keeps the preflight itself (and its
+        // provider-disabled message) working on browsers without
+        // AbortSignal.timeout instead of throwing into the catch.
         try {
           const settingsResponse = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
             headers: { apikey: SUPABASE_ANON_KEY as string },
+            signal:
+              typeof AbortSignal.timeout === "function"
+                ? AbortSignal.timeout(6000)
+                : undefined,
           });
           if (settingsResponse.ok) {
             const settings = (await settingsResponse.json()) as {
