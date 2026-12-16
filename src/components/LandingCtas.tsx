@@ -66,7 +66,7 @@ export default function LandingCtas() {
   const vibrate = () => navigator.vibrate?.(12);
 
   return (
-    <div className="mt-5 space-y-2.5">
+    <div className="mt-3.5 space-y-2">
       <Link
         href="/auth?mode=signup"
         className="fs-btn-primary tap w-full"

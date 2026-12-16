@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Car, Compass, Plus, Search, ShieldAlert, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, Compass, Plus, Search, ShieldAlert, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -1062,12 +1062,21 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
                           {trip.destination_label ?? "مشوار من الجامعة"}
                         </span>
-                        <span className="mt-0.5 block text-[10.5px] font-bold leading-3 text-[var(--fs-text-muted)] tabular-nums">
+                        <span className="mt-0.5 block whitespace-nowrap text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
+                          {isDriverTrip && trip.price_per_seat_egp ? (
+                            <>
+                              <span className="font-black text-[#FF9605]">
+                                {moneyFormatter.format(trip.price_per_seat_egp)} ج كاش
+                              </span>
+                              {" • "}
+                            </>
+                          ) : null}
                           {isDriverTrip
-                            ? `${trip.price_per_seat_egp ? `${moneyFormatter.format(trip.price_per_seat_egp)} ج كاش • ` : ""}${compactSeatsLabel(trip.seats_available)}`
+                            ? compactSeatsLabel(trip.seats_available)
                             : `تقسيم مشوار • ${compactSeatsLabel(trip.seats_available)}`}
                         </span>
                       </span>
+                      <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
                     </span>
                   </button>
                 );

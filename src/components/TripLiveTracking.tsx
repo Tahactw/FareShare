@@ -86,7 +86,10 @@ export default function TripLiveTracking({
   destinationPoint,
   isPreview,
 }: Props) {
-  const isDriver = !isPreview && currentUserId !== '' && currentUserId === creatorId;
+  // Preview seeds the DRIVER state (Gemini strong round 7): the seeded
+  // lobby is Karim's own trip, so his ابدأ/إيقاف مشاركة الموقع controls
+  // must render — start/stop stay local simulation, no GPS/backend.
+  const isDriver = isPreview || (currentUserId !== '' && currentUserId === creatorId);
   // Memoize by coordinates: parseDestinationPoint returns a fresh object
   // every render, and the 5s age clock below re-renders constantly — a
   // new destination identity each render would cancel and refire the
@@ -104,7 +107,7 @@ export default function TripLiveTracking({
 
   const [position, setPosition] = useState<LivePosition | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing] = useState(isPreview);
   // Render mirror of stateRef (the advance button label reads this).
   // advanceState before the first GPS fix has no position to set, so
   // mutating only the ref left the label stale while repeat taps
@@ -648,6 +651,15 @@ export default function TripLiveTracking({
   }, [currentUserId, isPreview, tripId]);
 
   const startSharing = useCallback(() => {
+    if (isPreview) {
+      // Seeded simulation only: flip the control state, never GPS.
+      setError(null);
+      setConsentShown(false);
+      sharingRef.current = true;
+      setSharing(true);
+      setExpanded(true);
+      return;
+    }
     // Idempotent: a double-tap before re-render must not leak the
     // first watch (stop would clear only the latest, and the leaked
     // watch would keep sending the driver's position after stop).
@@ -728,7 +740,7 @@ export default function TripLiveTracking({
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
     );
-  }, [stopSharing, upsertPosition]);
+  }, [isPreview, stopSharing, upsertPosition]);
 
   const advanceState = useCallback(() => {
     const next = NEXT_STATE[stateRef.current];
