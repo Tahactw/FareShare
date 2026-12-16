@@ -9,7 +9,7 @@
 // plain Egyptian labels, dark tiles, stale honesty).
 
 import 'leaflet/dist/leaflet.css';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDb } from '@/lib/backend';
 import { ChevronDown, MapPin } from 'lucide-react';
 import {
@@ -61,7 +61,20 @@ export default function TripLiveTracking({
   isPreview,
 }: Props) {
   const isDriver = !isPreview && currentUserId !== '' && currentUserId === creatorId;
-  const destination = parseDestinationPoint(destinationPoint);
+  // Memoize by coordinates: parseDestinationPoint returns a fresh object
+  // every render, and the 5s age clock below re-renders constantly — a
+  // new destination identity each render would cancel and refire the
+  // in-flight route fetch (6s OSRM timeout) before it can commit.
+  const parsedDestination = parseDestinationPoint(destinationPoint);
+  const destinationLat = parsedDestination?.lat;
+  const destinationLng = parsedDestination?.lng;
+  const destination = useMemo<LatLng | null>(
+    () =>
+      destinationLat === undefined || destinationLng === undefined
+        ? null
+        : { lat: destinationLat, lng: destinationLng },
+    [destinationLat, destinationLng],
+  );
 
   const [position, setPosition] = useState<LivePosition | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -101,6 +114,11 @@ export default function TripLiveTracking({
   const lastSentRef = useRef<{ at: number; point: LatLng } | null>(null);
   const stateRef = useRef<TrackingState>('en_route');
   const routeFromRef = useRef<LatLng | null>(null);
+  // Route fetch sequence + in-flight flag: position updates arrive every
+  // few seconds, so effect cleanup must not cancel a fetch that is still
+  // the latest request — only a newer fetch supersedes it.
+  const routeSeqRef = useRef(0);
+  const routeInFlightRef = useRef(false);
   const followRef = useRef(true);
   followRef.current = follow;
   // Auto-expand latch (Gemini 2026-12-15): the map opens by itself
@@ -273,18 +291,18 @@ export default function TripLiveTracking({
     if (
       routeFromRef.current &&
       haversineMeters(routeFromRef.current, from) < 300 &&
-      route
+      (route || routeInFlightRef.current)
     ) {
       return;
     }
     routeFromRef.current = from;
-    let cancelled = false;
+    routeInFlightRef.current = true;
+    const seq = ++routeSeqRef.current;
     void fetchRoute(from, destination).then((estimate) => {
-      if (!cancelled) setRoute(estimate);
+      if (routeSeqRef.current !== seq) return;
+      routeInFlightRef.current = false;
+      setRoute(estimate);
     });
-    return () => {
-      cancelled = true;
-    };
   }, [destination, position, route]);
 
   // Sharing stopped: the map host unmounts (empty state replaces it),
