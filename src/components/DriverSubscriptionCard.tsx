@@ -391,13 +391,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     }
   }
 
-  if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="fs-skel h-52" />;
+  if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="fs-skel h-52 rounded-[20px]" />;
 
   if (loadFailed) {
     return (
-      <section className="fs-premium-card flex flex-col gap-4 p-4">
-        <h2 className="text-xl font-extrabold text-[#F2F6F7]">اشتراك السائق</h2>
-        <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
+      <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
+        <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">اشتراك السائق</h2>
+        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
           مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
           حالة مش متأكدين منها. اتأكد من النت وجرّب تاني.
         </p>
@@ -407,7 +407,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             setLoading(true);
             void load();
           }}
-          className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+          className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-4 font-bold text-[var(--fs-on-brand)] transition active:scale-[0.985]"
         >
           جرّب تاني
         </button>
@@ -522,13 +522,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   ) => (
     <>
       {destination ? (
-        <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
-          <p className="font-extrabold">
+        <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
+          <p className="text-[16px] font-bold">
             ١ · {heading} ٢٠٠ جنيه إنستاباي على
             الرقم ده
           </p>
-          <div data-copy-box className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-gray-100 bg-white px-4 py-3">
-            <span dir="ltr" className="fs-copy-num select-all font-mono text-lg font-extrabold text-[#F2F6F7]">
+          <div data-copy-box className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 py-3">
+            <span dir="ltr" className="fs-copy-num select-all font-mono text-lg font-bold text-[var(--fs-text)]">
               {destination}
             </span>
             <button
@@ -536,23 +536,23 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               onClick={(event) => {
                 void copyDestination(event.currentTarget);
               }}
-              className="tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-[#171717] px-4 py-2 text-sm font-extrabold text-white transition active:scale-[0.97]"
+              className="tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 py-2 text-sm font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
             >
               {copyState === "copied" ? (
-                <Check className="h-4 w-4 text-[#34D399]" strokeWidth={2.6} />
+                <Check className="h-4 w-4 text-[var(--fs-teal)]" strokeWidth={2.6} />
               ) : (
                 <Copy className="h-4 w-4" strokeWidth={2.4} />
               )}
               {copyState === "copied" ? "اتنسخ!" : copyState === "manual" ? "انسخه يدويًا" : "انسخ الرقم"}
             </button>
           </div>
-          <p className="mt-3 text-[#9BAEB3]">
+          <p className="mt-3 text-[var(--fs-text-muted)]">
             ٢ · وبعدين ارفع صورة التحويل تحت، والتفعيل بيتم بعد ما
             الإدارة تأكد الاستلام.
           </p>
         </div>
       ) : (
-        <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+        <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
           ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
         </p>
       )}
@@ -566,7 +566,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       />
       <label
         htmlFor="driver-subscription-proof"
-        className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98] ${
+        className={`tap fs-doc-drop flex min-h-[76px] w-full flex-col items-center justify-center gap-1.5 rounded-[20px] px-4 py-3 text-sm font-bold text-[var(--fs-brand-text)] active:scale-[0.985] ${
           uploading || cancelling
             ? "pointer-events-none opacity-50"
             : "cursor-pointer"
@@ -574,7 +574,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       >
         <Upload className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
         {uploading ? "بنرفع إثبات الدفع..." : uploadLabel}
-        <span className="flex items-center gap-1 text-[11px] font-semibold text-[#9BAEB3]">
+        <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--fs-text-muted)]">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
           الصورة بتتشاف من الإدارة بس
         </span>
@@ -584,9 +584,9 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
 
   const cancelSection = cancelTarget ? (
     cancelOpen ? (
-      <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <p className="font-extrabold text-amber-900">تلغي الاشتراك دلوقتي؟</p>
-        <p className="text-sm leading-7 text-amber-900">
+      <div className="flex flex-col gap-3 rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
+        <p className="text-[16px] font-bold text-[var(--fs-amber-text)]">تلغي الاشتراك دلوقتي؟</p>
+        <p className="text-sm leading-6 text-[var(--fs-amber-text)]">
           {current && estimate
             ? `${remainingDaysText(estimate.daysRemaining)} من الشهر`
             : `اشتراك شهر ${coverageMonthLabel(future)} لسه ما بدأش`}
@@ -602,7 +602,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           بعد تأكيد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة
           دلوقتي ومحادثتها هيكملوا عادي عشان الركاب ما يتسابوش في النص.
         </p>
-        <label className="flex flex-col gap-2 text-sm font-bold text-amber-900">
+        <label className="flex flex-col gap-2 text-sm font-bold text-[var(--fs-amber-text)]">
           رقم أو حساب إنستاباي اللي نرجّع لك عليه
           <input
             type="text"
@@ -611,7 +611,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             value={refundInstapay}
             onChange={(event) => setRefundInstapay(event.target.value)}
             placeholder="01xxxxxxxxx"
-            className="min-h-[48px] rounded-xl border border-amber-300 bg-white px-4 py-3 text-left text-[#171717]"
+            className="h-12 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-left text-sm tabular-nums text-[var(--fs-text)]"
           />
         </label>
         <div className="flex flex-wrap gap-2">
@@ -619,7 +619,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             type="button"
             disabled={cancelling || uploading}
             onClick={() => void handleCancel(cancelTarget)}
-            className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+            className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
           >
             {cancelling ? "بنسجّل الإلغاء..." : "أكّد الإلغاء"}
           </button>
@@ -627,7 +627,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             type="button"
             disabled={cancelling || uploading}
             onClick={() => setCancelOpen(false)}
-            className="tap flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-amber-300 bg-white px-4 py-3 font-bold text-amber-900 transition active:scale-[0.98] disabled:opacity-50"
+            className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-50"
           >
             لأ، خلّي الاشتراك شغال
           </button>
@@ -638,7 +638,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         type="button"
         disabled={uploading}
         onClick={() => setCancelOpen(true)}
-        className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-bold text-[#9BAEB3] transition active:scale-[0.98] disabled:opacity-50"
+        className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 text-sm font-bold text-[var(--fs-text-muted)] transition active:scale-[0.985] disabled:opacity-50"
       >
         إلغاء الاشتراك واسترداد باقي الشهر
       </button>
@@ -646,44 +646,44 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   ) : null;
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-      <div className="fs-price-hero">
+    <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
+      <div className="px-1 pt-1">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#9BAEB3]">
+            <p className="text-[12px] font-semibold text-[var(--fs-text-muted)]">
               اشتراك السائق الشهري
             </p>
             <p className="mt-1 leading-none">
-              <span className="text-[32px] font-bold">٢٠٠</span>{" "}
-              <span className="text-sm font-medium text-[#9BAEB3]">جنيه / شهر</span>
+              <span className="text-[32px] font-bold tabular-nums">٢٠٠</span>{" "}
+              <span className="text-sm font-medium text-[var(--fs-text-muted)]">جنيه / شهر</span>
             </p>
-            <p className="mt-2 max-w-[270px] text-sm leading-6 text-[#9BAEB3]">
-              ده كل اللي بتدفعه. أجرة رحلاتك كلها ليك كاش من الركاب — ما
-              فيش نسبة خالص.
+            <p className="mt-2 max-w-[270px] text-sm leading-6 text-[var(--fs-text-muted)]">
+              ٢٠٠ جنيه/شهر تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
+              من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم.
             </p>
           </div>
-          <span className={`fs-pill shrink-0 ${current ? "border border-[rgba(34,197,94,0.35)] bg-[rgba(34,197,94,0.15)] text-[#4ADE80]" : "bg-[#171717] text-white"}`}>
+          <span className={`fs-pill shrink-0 ${current ? "border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : "bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]"}`}>
             {statusLabel}
           </span>
         </div>
       </div>
 
       {!current ? (
-        <ul className="space-y-1.5 text-sm font-semibold leading-6 text-[#9BAEB3]">
-          <li>✓ ٠٪ عمولة — بتاخد الأجرة كاش كاملة</li>
-          <li>✓ تنزّل رحلتك وقت ما تكون طالع من الجامعة</li>
-          <li>✓ إلغاء في أي وقت واسترداد باقي الأيام</li>
+        <ul className="space-y-1.5 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
+          <li>✓ ١٠٠٪ ليك — من غير أي نسبة، الأجرة كاش كاملة</li>
+          <li>✓ انشر رحلات بعربيتك واكسب كاش وقت ما تكون طالع من الجامعة</li>
+          <li>✓ إلغاء في أي وقت واسترداد باقي الشهر</li>
         </ul>
       ) : null}
 
       {current ? (
         <>
-          <div className="flex flex-col gap-2 rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+          <div className="flex flex-col gap-2 rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
             {daysLeft !== null ? (
               <div aria-hidden="true" className="mb-1">
                 <div className="h-2 overflow-hidden rounded-full bg-[var(--fs-border)]">
                   <div
-                    className="h-full rounded-full bg-[#FF9605] transition-[width] duration-500"
+                    className="h-full rounded-full bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] transition-[width] duration-500"
                     style={{
                       width: `${Math.max(4, Math.min(100, (daysLeft / (estimate?.daysInMonth ?? 30)) * 100))}%`,
                     }}
@@ -694,7 +694,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             {/* Gemini Hydrogen round 1: end date and days remaining in
                 ONE line, both derived from the same expires_at
                 (Africa/Cairo) so they can never look contradictory. */}
-            <p className="font-bold">
+            <p className="text-[16px] font-bold tabular-nums">
               اشتراك {paidMonth} شغال
               {current.expires_at
                 ? ` لحد ${formatDayMonth(current.expires_at, true)}`
@@ -702,19 +702,20 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               {daysLeft !== null ? ` • ${remainingDaysText(daysLeft)}` : ""}
             </p>
             <p>
-              انشر رحلتك وقت ما تكون طالع من الجامعة — عربيتك بتظهر
-              للطلبة على السونار وقت الرحلة بس.
+              انشر رحلتك بعربيتك وقت ما تكون طالع من الجامعة واكسب كاش —
+              ١٠٠٪ ليك لما توصّلهم، وعربيتك بتظهر للطلبة على السونار وقت
+              الرحلة بس.
             </p>
           </div>
 
           {future ? (
-            <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold leading-7 text-[#16A34A]">
+            <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-success-text)]">
               شهر {coverageMonthLabel(future)} مدفوع ومتأكد ✅ هيشتغل لوحده
               من أول الشهر، ومش هتقف ولا يوم.
             </p>
           ) : pending && isFutureCoverage(pending) ? (
             <>
-              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+              <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
                 إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع.
                 أول ما يتأكد، الشهر الجاي هيبقى جاهز من أوله.
               </p>
@@ -722,7 +723,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </>
           ) : rejected && isFutureCoverage(rejected) ? (
             <>
-              <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
+              <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                 تجديد شهر {coverageMonthLabel(rejected)} ما اتقبلش
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
                 ارفع صورة أوضح وهنراجعها تاني.
@@ -731,14 +732,14 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </>
           ) : renewalWindowOpen(current) ? (
             <>
-              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+              <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
                 الشهر قرب يخلص. جدّد للشهر الجاي دلوقتي عشان ما تقفش ولا
                 يوم أول الشهر.
               </p>
               {paySection("حوّل تجديد الشهر الجاي", null, "ارفع صورة تحويل التجديد")}
             </>
           ) : (
-            <p className="text-sm leading-7 text-[#9BAEB3]">
+            <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
               التجديد للشهر الجاي بيفتح في آخر ١٠ أيام من الشهر، وهنفكّرك
               هنا قبل ما الشهر يخلص.
             </p>
@@ -749,17 +750,17 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               secondary below it. */}
           <Link
             href="/commute/new?mode=drive"
-            className="tap flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
+            className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
           >
             انشر رحلة بعربيتك دلوقتي ←
           </Link>
           {cancelSection}
         </>
       ) : cancels.length > 0 ? (
-        <div className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+        <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
           <p>
             الإلغاء اتسجّل. هنرجّع لك{" "}
-            <span className="font-black text-[#FFB03A]">
+            <span className="font-black tabular-nums text-[var(--fs-brand-text)]">
               {formatMoney(
                 cancels.reduce(
                   (sum, row) => sum + Number(row.refund_amount_egp ?? 0),
@@ -768,7 +769,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               )}
             </span>{" "}
             على إنستاباي{" "}
-            <span dir="ltr" className="font-bold">
+            <span dir="ltr" className="font-bold tabular-nums">
               {cancels[0].refund_instapay}
             </span>
             . أول ما الفلوس تتبعت هنأكد لك هنا.
@@ -789,13 +790,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         </div>
       ) : future ? (
         <>
-          <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold leading-7 text-[#16A34A]">
+          <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-success-text)]">
             اشتراك شهر {coverageMonthLabel(future)} مدفوع ومتأكد ✅ هيبدأ
             يوم {formatDate(future.starts_at)} وهيشتغل لوحده من أول الشهر.
           </p>
           {pending && !isFutureCoverage(pending) ? (
             <>
-              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+              <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
                 إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد هتقدر
                 تنزّل رحلات على طول.
               </p>
@@ -803,7 +804,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </>
           ) : rejected && !isFutureCoverage(rejected) ? (
             <>
-              <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold leading-7 text-[#F87171]">
+              <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                 إثبات دفع الشهر الحالي ما اتقبلش
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}
               </p>
@@ -811,7 +812,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </>
           ) : (
             <>
-              <p className="text-sm leading-7 text-[#9BAEB3]">
+              <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
                 الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما
                 يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي واشتغل على
                 طول.
@@ -824,7 +825,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       ) : (
         <>
           {latest?.status === "cancelled" ? (
-            <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+            <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
               اشتراكك اتلغى
               {latest.refund_sent_at
                 ? ` وباقي الشهر (${formatMoney(Number(latest.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(latest.refund_sent_at)}`
@@ -834,13 +835,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </p>
           ) : null}
           {rejected && rejected.rejection_reason ? (
-            <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold text-[#F87171]">
+            <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
               سبب الرفض: {rejected.rejection_reason}
             </p>
           ) : null}
           {pending ? (
             <>
-              <p className="rounded-xl bg-[var(--fs-surface-alt)] p-4 text-sm leading-7 text-[#F2F6F7]">
+              <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
                 إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
                 وقت — أول ما يتأكد هتقدر تنزّل رحلات.
               </p>
@@ -857,12 +858,12 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       )}
 
       {error ? (
-        <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold text-[#F87171]">
+        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold text-[#16A34A]">
+        <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
           {feedback}
         </p>
       ) : null}

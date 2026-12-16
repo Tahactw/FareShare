@@ -125,36 +125,36 @@ export default function DriverSubscriptionPage() {
   });
 
   return (
-    <main dir="rtl" lang="ar" className="text-[15px] leading-relaxed text-[#F2F6F7]">
-      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-4 px-4 pb-24 pt-5">
-        <header className="fs-hero fs-rise">
+    <main dir="rtl" lang="ar" className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col gap-6 px-4 pb-28 pt-6">
+        <header className="fs-rise px-1">
           <span className="fs-eyebrow">فير شير للسائقين</span>
           <h1 className="mt-3 text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">اشتراك السائق</h1>
           <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
-            اشتراكك الشهري وحالته، وتقدر تلغي في أي وقت ويرجع لك باقي
-            الشهر على إنستاباي.
+            ٢٠٠ جنيه/شهر تنشر بيهم رحلات بعربيتك وتكسب كاش — ١٠٠٪ ليك،
+            من غير أي نسبة. وتلغي في أي وقت ويترجع لك الباقي على إنستاباي.
           </p>
         </header>
 
         {loading ? (
-          <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="space-y-4">
-            <div className="fs-skel h-44" />
-            <div className="fs-skel h-28" />
+          <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="space-y-3">
+            <div className="fs-skel h-44 rounded-[20px]" />
+            <div className="fs-skel h-28 rounded-[20px]" />
           </div>
         ) : !userId && !statusLoadFailed ? (
           <FsGuestGate
             icon={Wallet}
             title="سجّل دخول لإدارة اشتراكك"
-            sub="اشتراك شهري ثابت بـ٢٠٠ جنيه، وأجرة رحلاتك كلها في جيبك كاش من الركاب — من غير أي نسبة."
+            sub="اشتراك ثابت ٢٠٠ جنيه/شهر، انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة، والأجرة في جيبك من الركاب لما توصّلهم."
             ctaLabel="تسجيل الدخول للمتابعة"
             ctaHref="/auth?mode=signin&redirect=/driver/subscription"
           />
         ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
-          <section className="fs-premium-card p-5">
-            <h2 className="text-[17px] font-semibold">
+          <section className="fs-card rounded-[20px] p-5">
+            <h2 className="text-[16px] font-bold">
               مقدرناش نحمّل حالة توثيقك
             </h2>
-            <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
+            <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
               اتأكد من النت وحدّث الصفحة — اشتراكك وحالته زي ما هم، دي
               مشكلة تحميل بس.
             </p>
@@ -162,19 +162,20 @@ export default function DriverSubscriptionPage() {
         ) : driverStatus === "verified" && userId ? (
           <DriverSubscriptionCard userId={userId} />
         ) : (
-          <section className="fs-premium-card p-5">
-            <h2 className="text-[17px] font-semibold">
+          <section className="fs-card rounded-[20px] p-5">
+            <h2 className="text-[16px] font-bold">
               الاشتراك بيبدأ بعد توثيقك كسائق
             </h2>
-            <p className="mt-1.5 text-sm leading-6 text-[#9BAEB3]">
+            <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
               لو عندك عربية وعايز تكسب: سجّل عربيتك وارفع رخصة القيادة
-              ورخصة العربية، وبعد موافقة الإدارة هتدفع اشتراك ٢٠٠ جنيه
-              كل شهر وتنزّل رحلاتك. الأجرة كلها ليك، بتاخدها كاش من
-              الركاب لما توصلهم — ما فيش نسبة.
+              ورخصة العربية، وبعد موافقة الإدارة اشترك بـ٢٠٠ جنيه/شهر
+              وانشر رحلات بعربيتك واكسب كاش. ١٠٠٪ ليك — من غير أي نسبة،
+              والأجرة بتاخدها كاش من الركاب لما توصلهم. وتقدر تلغي في أي
+              وقت وتسترد باقي الشهر.
             </p>
             <Link
               href="/driver/vehicles"
-              className="tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
+              className="tap mt-4 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               سجّل كسائق
             </Link>
@@ -187,31 +188,31 @@ export default function DriverSubscriptionPage() {
             page is never half void. */}
         {!loading && driverStatus !== "verified" ? (
           <>
-        <section className="fs-premium-card p-5" aria-labelledby="plan-title">
+        <section className="fs-card rounded-[20px] p-5" aria-labelledby="plan-title">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 id="plan-title" className="text-[16px] font-semibold">
+              <h2 id="plan-title" className="text-[16px] font-bold">
                 اشتراك السائق الشهري
               </h2>
-              <p className="mt-1 text-[13px] leading-6 text-[#9BAEB3]">
-                دي الحاجة الوحيدة اللي بنكسب منها — ما فيش نسبة من أجرتك.
+              <p className="mt-1 text-[12px] leading-5 text-[var(--fs-text-muted)]">
+                ٢٠٠ جنيه/شهر وخلاص — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
               </p>
             </div>
             <p className="shrink-0 text-start leading-none">
-              <span className="text-[32px] font-bold leading-none text-[var(--fs-brand-text)]">٢٠٠</span>{" "}
-              <span className="text-[13px] font-medium text-[#9BAEB3]">
+              <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>{" "}
+              <span className="text-[12px] font-medium text-[var(--fs-text-muted)]">
                 جنيه / شهر
               </span>
             </p>
           </div>
-          <ul className="mt-4 space-y-3 text-sm leading-6 text-[#9BAEB3]">
+          <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--fs-text-muted)]">
             <li className="flex items-start gap-3">
               <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
                 <Car className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
               </span>
               <span>
-                تنزّل رحلاتك بعربيتك وقت ما تكون طالع من الجامعة، والأجرة
-                كلها ليك كاش من الركاب لما توصّلهم.
+                انشر رحلات بعربيتك وقت ما تكون طالع من الجامعة واكسب كاش —
+                ١٠٠٪ ليك، والأجرة من الركاب لما توصّلهم.
               </span>
             </li>
             <li className="flex items-start gap-3">
@@ -234,23 +235,23 @@ export default function DriverSubscriptionPage() {
           </ul>
         </section>
 
-        <section className="fs-premium-card p-5" aria-labelledby="cancel-title">
+        <section className="fs-card rounded-[20px] p-5" aria-labelledby="cancel-title">
           <h2
             id="cancel-title"
-            className="flex items-center gap-2 text-[16px] font-semibold"
+            className="flex items-center gap-2 text-[16px] font-bold"
           >
-            <RotateCcw className="h-5 w-5 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
+            <RotateCcw className="h-5 w-5 text-[var(--fs-text-muted)]" strokeWidth={2} aria-hidden="true" />
             الإلغاء والاسترداد
           </h2>
-          <ul className="mt-3 space-y-3 text-sm leading-6 text-[#9BAEB3]">
+          <ul className="mt-3 space-y-3 text-sm leading-6 text-[var(--fs-text-muted)]">
             <li className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
                 <CalendarX2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
               <span>تقدر تلغي اشتراكك في أي وقت من الصفحة دي، من غير أسئلة.</span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
                 <Wallet className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
               <span>
@@ -259,7 +260,7 @@ export default function DriverSubscriptionPage() {
               </span>
             </li>
             <li className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
                 <Banknote className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
               </span>
               <span>

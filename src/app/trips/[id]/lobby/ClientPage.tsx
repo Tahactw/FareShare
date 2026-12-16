@@ -216,16 +216,6 @@ function createMockLobby(id: string): MockLobby {
   };
 }
 
-function PreviewNotice() {
-  return (
-    <div className="mb-3 shrink-0 rounded-lg border-s-2 border-[rgba(255,150,5,0.7)] bg-[rgba(255,150,5,0.06)] px-3 py-2 text-xs leading-[1.5] text-[var(--fs-text)]">
-      <span className="font-bold">إنت في وضع المعاينة.</span>{' '}
-      مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي رسالة أو تغيير
-      هتعمله هيفضل هنا بس ومش هيتحفظ على السيرفر.
-    </div>
-  );
-}
-
 export default function TripLobbyPage() {
   const params = useParams<{ id?: string | string[] }>();
   const router = useRouter();
@@ -1336,34 +1326,33 @@ setLeaveError(
 
   if (!trip) {
     return (
-      <main dir="rtl" className="px-4 py-10 text-[#F2F6F7]">
+      <main dir="rtl" className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
         <div className="mx-auto max-w-[430px]">
-          {isPreview && <PreviewNotice />}
           {loading ? (
-            <div className="space-y-3.5 pt-4" aria-label="بنجهّز الرحلة">
-              <div className="fs-premium-card space-y-3 p-5">
+            <div className="space-y-3" aria-label="بنجهّز الرحلة">
+              <div className="fs-card space-y-3 rounded-[20px] p-5">
                 <div className="fs-skeleton h-7 w-2/3" />
                 <div className="fs-skeleton h-4 w-1/2" />
-                <div className="flex justify-between pt-1">
+                <div className="flex flex-nowrap gap-3 pt-1">
                   {[0, 1, 2, 3].map((i) => (
-                    <div key={i} className="fs-skeleton h-12 w-12 !rounded-full" />
+                    <div key={i} className="fs-skeleton aspect-square w-full max-w-12 shrink-0 !rounded-full" />
                   ))}
                 </div>
               </div>
-              <div className="fs-skeleton h-40 w-full" />
-              <p className="pt-1 text-center font-bold text-[#9BAEB3]">بنجهّز الرحلة…</p>
+              <div className="fs-skeleton h-40 w-full rounded-[20px]" />
+              <p className="pt-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">بنجهّز الرحلة…</p>
             </div>
           ) : (
-            <div className="py-16 text-center">
-              <h1 className="text-xl font-bold">الرحلة مش ظاهرة قدامنا</h1>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#9BAEB3]">
+            <div className="fs-card rounded-[20px] p-6 text-center">
+              <h1 className="text-[20px] font-bold leading-[1.35]">الرحلة مش ظاهرة قدامنا</h1>
+              <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[var(--fs-text-muted)]">
                 {error ?? 'ممكن الرحلة تكون اتلغت أو اللينك مش صح.'}
               </p>
               {routeId && !isPreview && !backendUnavailable && (
                 <button
                   type="button"
                   onClick={() => void fetchLobby(true)}
-                  className="tap mt-6 rounded-full bg-[#FF9605] px-6 py-2.5 font-bold text-[#171717]"
+                  className="tap mt-5 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
                 >
                   حاول تاني
                 </button>
@@ -1478,74 +1467,70 @@ setLeaveError(
   const emptySlots = availableSeats;
   // Gemini polish: host = brand orange + ring; riders = calm teal-soft.
   const avatarColors = [
-    'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)] border border-[rgba(52,211,153,0.3)]',
+    'border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]',
   ];
 
   return (
     <main
       dir="rtl"
-      className="flex h-full min-h-0 flex-col px-4 pb-3 pt-3 text-[#F2F6F7]"
+      className={`bg-[var(--fs-bg)] px-4 pt-4 text-[14px] leading-relaxed text-[var(--fs-text)] ${
+        canChat ? 'pb-48 md:pb-40' : 'pb-28'
+      }`}
     >
-      <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
-        {isPreview && <PreviewNotice />}
-
+      <div className="mx-auto w-full max-w-[560px] space-y-6">
         {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
             one clean card — title row, member slots with names, actions. */}
         <section
           aria-label="معلومات الرحلة"
-          className="shrink-0 overflow-hidden rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-card)]"
+          className="fs-card overflow-hidden rounded-[20px]"
         >
-          <div className="flex items-start gap-3 px-4 pb-3 pt-3.5">
+          <div className="flex items-start gap-3 px-4 pb-3 pt-4">
             <Link
               href="/home?browse=1"
-              className="tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 text-[12px] font-semibold text-[var(--fs-text)] active:scale-[0.98]"
+              className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
               aria-label="رجوع للسونار"
             >
               <span aria-hidden="true">→</span>
               <span>السونار</span>
             </Link>
             <div className="min-w-0 flex-1">
-              <h1 className="text-[18px] font-bold leading-[1.3]">
+              <h1 className="text-[20px] font-bold leading-[1.35]">
                 رايحين {destination}
               </h1>
-              <p className="mt-1 text-xs font-semibold text-[var(--fs-text-muted)]">
+              <p className="mt-1 text-[12px] font-semibold text-[var(--fs-text-muted)]">
                 {asText(tripRow.trip_mode) === 'driver_carpool'
                   ? 'رحلة سائق موثّق'
                   : 'جروب طلبة'}
               </p>
-              <p className="min-w-0 truncate text-xs font-medium text-[var(--fs-text)]">
+              <p className="min-w-0 text-[14px] font-medium leading-6 text-[var(--fs-text)]">
                 {meetup?.name ? `التجمع عند ${arabicDigits(meetup.name)}` : 'نقطة التجمع هتتأكد في الشات'}
               </p>
             </div>
             <span
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
+              className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-bold tabular-nums ${
                 emptySlots > 0
-                  ? 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
-                  : 'bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
+                  ? 'border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]'
+                  : 'border-transparent bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
               }`}
             >
               {emptySlots > 0
-                ? `فاضل ${formatNumber(emptySlots)} ${emptySlots === 1 ? 'مكان' : 'أماكن'}`
+                ? `فاضل ${formatNumber(emptySlots)} من ${formatNumber(memberSlots.length + emptySlots)}`
                 : 'اكتمل'}
             </span>
           </div>
 
           {/* Circles = members + seats_available (driver capacity may
-              make the group < 4); columns follow the real total so the
-              row never shows a phantom missing slot. */}
-          <div
-            className="grid gap-2 border-t border-[var(--fs-border)] px-3 py-3.5"
-            style={{
-              gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, memberSlots.length + emptySlots))}, minmax(0, 1fr))`,
-            }}
-          >
+              make the group < 4, driver slot may make it 5): one nowrap
+              row, each circle sized to the real total — no wrap, no
+              phantom missing slot. */}
+          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-4">
             {memberSlots.map((slot, index) => (
-              <div key={slot.key} className="flex min-w-0 flex-col items-center gap-1">
-                <div className="relative">
+              <div key={slot.key} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
+                <div className="relative w-full">
                   <div
-                    className={`flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-[16px] font-bold ${
+                    className={`mx-auto flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full text-[16px] font-bold ${
                       slot.isHost && !slot.extra
-                        ? 'bg-[#FF9605] text-[#171717] ring-2 ring-[rgba(255,150,5,0.3)] ring-offset-2 ring-offset-[var(--fs-surface)]'
+                        ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[rgba(255,150,5,0.35)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
                         : avatarColors[index % avatarColors.length]
                     }`}
                     aria-hidden="true"
@@ -1560,11 +1545,11 @@ setLeaveError(
                     )}
                   </div>
                 </div>
-                <span className="mt-1.5 w-full truncate text-center text-[11.5px] font-semibold text-[var(--fs-text)]">
+                <span className="mt-1.5 w-full truncate text-center text-[12px] font-semibold text-[var(--fs-text)]">
                   {slot.extra ? 'معاه حد' : slot.name.split(' ')[0]}
                 </span>
                 <span
-                  className={`h-[14px] truncate text-center text-[10px] font-semibold leading-[14px] ${
+                  className={`h-4 w-full truncate text-center text-[12px] font-semibold leading-4 ${
                     slot.isHost && !slot.extra
                       ? 'text-[var(--fs-brand-text)]'
                       : 'text-[var(--fs-text-subtle)]'
@@ -1575,15 +1560,15 @@ setLeaveError(
               </div>
             ))}
             {Array.from({ length: emptySlots }).map((_, index) => (
-              <div key={`empty-${index}`} className="flex min-w-0 flex-col items-center gap-1">
+              <div key={`empty-${index}`} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
                 <div
-                  className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[var(--fs-text-subtle)]"
+                  className="mx-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
                   aria-hidden="true"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="mt-1.5 text-[11.5px] font-semibold text-[var(--fs-text-subtle)]">متاح</span>
-                <span aria-hidden="true" className="h-[14px] text-[10px] leading-[14px]" />
+                <span className="mt-1.5 text-[12px] font-semibold text-[var(--fs-text-subtle)]">متاح</span>
+                <span aria-hidden="true" className="h-4 text-[12px] leading-4" />
               </div>
             ))}
           </div>
@@ -1595,7 +1580,7 @@ setLeaveError(
               slot.userId !== currentUserId &&
               currentUserId !== '',
           ) ? (
-            <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 px-4 pb-3">
               {memberSlots
                 .filter(
                   (slot) =>
@@ -1610,7 +1595,7 @@ setLeaveError(
                     type="button"
                     disabled={blockPendingId === slot.userId}
                     onClick={() => void toggleBlock(slot.userId)}
-                    className="tap px-2 text-[10.5px] font-semibold text-[var(--fs-text-subtle)] opacity-70 underline-offset-2 hover:text-[#F87171] hover:opacity-100 hover:underline disabled:opacity-50"
+                    className="tap px-2 py-1 text-[12px] font-semibold text-[var(--fs-text-subtle)] underline-offset-2 transition hover:text-[var(--fs-danger)] hover:underline disabled:opacity-50"
                   >
                     {blockPendingId === slot.userId
                       ? 'لحظة…'
@@ -1622,26 +1607,26 @@ setLeaveError(
             </div>
           ) : null}
           {blockError && (
-            <p role="alert" className="mt-2 text-center text-xs font-semibold text-[#F87171]">
+            <p role="alert" className="px-4 pb-3 text-center text-[12px] font-semibold text-[var(--fs-danger)]">
               {blockError}
             </p>
           )}
 
           {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
-            <div className="mt-2 text-center">
+            <div className="px-4 pb-4 text-center">
               {meetupPickerOpen ? (
-                <div className="mx-auto max-w-[320px] space-y-2">
+                <div className="mx-auto max-w-[320px] space-y-3">
                   {meetupOptions.map((point) => (
                     <button
                       key={point.id}
                       type="button"
                       disabled={meetupSaving}
                       onClick={() => void saveMeetupPoint(point.id)}
-                      className="tap block w-full rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-2.5 text-sm font-bold transition hover:border-[#FF9605] disabled:opacity-60"
+                      className="tap block min-h-[52px] w-full rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 py-2.5 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
                     >
                       {arabicDigits(point.name)}
                       {point.landmark_hint ? (
-                        <span className="block text-xs font-semibold text-[#9BAEB3]">
+                        <span className="block text-[12px] font-semibold text-[var(--fs-text-muted)]">
                           {point.landmark_hint}
                         </span>
                       ) : null}
@@ -1650,7 +1635,7 @@ setLeaveError(
                   <button
                     type="button"
                     onClick={() => setMeetupPickerOpen(false)}
-                    className="text-xs font-bold text-[#9BAEB3] underline underline-offset-4"
+                    className="tap px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)] underline underline-offset-4"
                   >
                     إلغاء
                   </button>
@@ -1659,7 +1644,7 @@ setLeaveError(
                 <button
                   type="button"
                   onClick={() => void openMeetupPicker()}
-                  className="tap rounded-full border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.1)] px-3.5 py-1.5 text-[13px] font-bold text-[#FFB03A]"
+                  className="tap inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
                 >
                   📍 غيّر نقطة التجمع
                 </button>
@@ -1671,7 +1656,7 @@ setLeaveError(
           {meetupMsg ? (
             <p
               role="alert"
-              className={`mt-1 text-center text-xs font-semibold ${meetupMsg.startsWith('نقطة التجمع اتحدّثت') ? 'text-[#34D399]' : 'text-[#FCA5A5]'}`}
+              className={`px-4 pb-3 text-center text-[12px] font-semibold ${meetupMsg.startsWith('نقطة التجمع اتحدّثت') ? 'text-[var(--fs-success-text)]' : 'text-[var(--fs-danger)]'}`}
             >
               {meetupMsg}
             </p>
@@ -1698,7 +1683,7 @@ setLeaveError(
         ) : null}
 
         {error && (
-          <div className="mt-3 flex shrink-0 items-start justify-between gap-4 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.1)] px-4 py-3 text-sm leading-6 text-[#FCA5A5]">
+          <div className="flex items-start justify-between gap-3 rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.08)] px-4 py-3 text-[14px] font-semibold leading-6 text-[var(--fs-danger)]">
             <span>{error}</span>
             {!isPreview && (
               <button
@@ -1713,9 +1698,9 @@ setLeaveError(
         )}
 
         {canJoin ? (
-          <div className="mt-3 shrink-0">
+          <div>
             {joinError ? (
-              <p className="mb-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
+              <p className="mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {joinError}
               </p>
             ) : null}
@@ -1723,7 +1708,7 @@ setLeaveError(
               type="button"
               onClick={() => void handleJoinTrip()}
               disabled={joining}
-              className="tap w-full min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99] disabled:opacity-60"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {joining ? 'بنضمّك…' : 'انضم للرحلة'}
             </button>
@@ -1733,7 +1718,7 @@ setLeaveError(
         {/* Creator leave only (Taha, 2026-12-10: «شيل فكرة الغاء الرحلة») —
             leaving transfers admin to the earliest member. */}
         {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
-          <div className="mt-2 shrink-0 text-center">
+          <div>
             <button
               type="button"
               disabled={leavePending}
@@ -1744,7 +1729,7 @@ setLeaveError(
                   setLeaveArmed(true);
                 }
               }}
-              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-bold text-[#F87171] disabled:opacity-60"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنخرجك…'
@@ -1753,7 +1738,7 @@ setLeaveError(
                   : 'مغادرة الجروب'}
             </button>
             {leaveError && (
-              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
+              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {leaveError}
               </p>
             )}
@@ -1761,7 +1746,7 @@ setLeaveError(
         ) : null}
 
         {canLeave && (
-          <div className="mt-2 shrink-0 text-center">
+          <div>
             <button
               type="button"
               disabled={leavePending}
@@ -1772,7 +1757,7 @@ setLeaveError(
                   setLeaveArmed(true);
                 }
               }}
-              className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-bold text-[#F87171] disabled:opacity-60"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {leavePending
                 ? 'بنخرجك…'
@@ -1781,23 +1766,25 @@ setLeaveError(
                   : 'مغادرة الجروب'}
             </button>
             {leaveError && (
-              <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
+              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {leaveError}
               </p>
             )}
           </div>
         )}
 
-        {/* Chat is the main thing: fills everything under the info bar. */}
-        <section aria-label="شات الرحلة" className="mt-3 flex min-h-0 flex-1 flex-col">
+        {/* Chat on the canvas (no outer frame); messages scroll inside
+            their own region so the auto-scroll effect keeps working,
+            composer is fixed above the BottomNav. */}
+        <section aria-label="شات الرحلة">
           <div
             ref={chatScrollRef}
-            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 py-4 shadow-[var(--fs-shadow-card)]"
+            className="max-h-[44svh] min-h-[160px] space-y-3 overflow-y-auto overscroll-contain px-0.5 py-0.5"
             aria-live="polite"
           >
             {visibleMessages.length === 0 ? (
-              <div className="flex h-full items-center justify-center px-6 text-center">
-                <p className="text-sm font-bold text-[#9BAEB3]">
+              <div className="px-6 py-10 text-center">
+                <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
                   الشات لسه هادي — ابعت سلام 👋
                 </p>
               </div>
@@ -1812,7 +1799,7 @@ setLeaveError(
                 if (messageType === 'system') {
                   return (
                     <div key={messageId} className="flex justify-center">
-                      <p className="max-w-[90%] rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-center text-[11px] font-medium leading-5 text-[var(--fs-text-muted)]">
+                      <p className="max-w-[90%] rounded-full bg-[var(--fs-surface-2)] px-3 py-1 text-center text-[12px] font-medium leading-5 text-[var(--fs-text-muted)]">
                         {body}
                       </p>
                     </div>
@@ -1834,27 +1821,27 @@ setLeaveError(
                 return (
                   <div
                     key={messageId}
-                    className={`flex items-start gap-2.5 ${isMine ? 'flex-row-reverse' : ''}`}
+                    className={`flex items-start gap-3 ${isMine ? 'flex-row-reverse' : ''}`}
                   >
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[12px] font-bold text-[var(--fs-text)]">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[12px] font-bold text-[var(--fs-text)]">
                       {senderName.trim().charAt(0) || '؟'}
                     </div>
                     <div className="min-w-0 max-w-[82%]">
                       <div
                         className={`mb-1 flex flex-wrap items-baseline gap-x-2 ${isMine ? 'flex-row-reverse' : ''}`}
                       >
-                        <span className="text-[11.5px] font-bold">{senderName.split(' ')[0]}</span>
-                        <span dir="ltr" className="text-[10.5px] text-[var(--fs-text-subtle)] tabular-nums">
+                        <span className="text-[12px] font-bold">{senderName.split(' ')[0]}</span>
+                        <span dir="ltr" className="text-[12px] text-[var(--fs-text-subtle)] tabular-nums">
                           {formatTime(row.created_at)}
                         </span>
                       </div>
                       <div
-                        className={`rounded-2xl px-3.5 py-2.5 text-[14px] leading-[1.45] ${
+                        className={`rounded-2xl px-4 py-2.5 text-[14px] leading-[1.55] ${
                           isMine
-                            ? 'rounded-te-sm bg-[#0F766E] text-white'
+                            ? 'rounded-te-sm bg-[#047857] text-white'
                             : isQuickStatus
-                              ? 'rounded-ts-sm border border-[rgba(52,211,153,0.35)] bg-[var(--fs-teal-soft)] font-semibold text-[var(--fs-accent-text)]'
-                              : 'rounded-ts-sm bg-[var(--fs-surface-alt)] text-[var(--fs-text)]'
+                              ? 'rounded-ts-sm border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] font-semibold text-[var(--fs-success-text)]'
+                              : 'rounded-ts-sm border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)]'
                         }`}
                       >
                         {body}
@@ -1871,7 +1858,7 @@ setLeaveError(
               reserve_trip_seat rejects locked/boarding trips and full trips
               server-side — inviting a join there is a dead end. */}
           {!canChat && !loading && (
-            <p className="mt-3 shrink-0 text-center text-xs font-bold text-[#9BAEB3]">
+            <p className="mt-4 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
               {currentUserId === ''
                 ? status === 'matching' && availableSeats > 0
                   ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
@@ -1883,13 +1870,13 @@ setLeaveError(
           )}
 
           {canChat ? (
-            <div className="shrink-0">
+            <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto w-full max-w-[560px] px-4 md:bottom-4">
               {chatError && (
-                <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-xs leading-5 text-[#FCA5A5]">
+                <p role="alert" className="pointer-events-auto mb-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
                   {chatError}
                 </p>
               )}
-              <div className="mt-3 flex flex-wrap gap-2" aria-label="ردود سريعة">
+              <div className="pointer-events-auto mb-2 flex flex-nowrap gap-2 overflow-x-auto pb-1" aria-label="ردود سريعة">
                 {['أنا عند البوابة', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
                     <button
@@ -1899,7 +1886,7 @@ setLeaveError(
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
-                      className="tap min-h-[40px] rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 text-[12.5px] font-bold text-[var(--fs-text)] transition active:scale-95 disabled:opacity-50"
+                      className="tap min-h-[40px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
                     >
                       {quickReply}
                     </button>
@@ -1907,7 +1894,7 @@ setLeaveError(
                 )}
               </div>
               <form
-                className="mt-2 flex items-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-2.5 shadow-[var(--fs-shadow-card)]"
+                className="fs-card pointer-events-auto flex items-center gap-2 rounded-[20px] p-2 shadow-[var(--fs-shadow-elevated)]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -1920,12 +1907,12 @@ setLeaveError(
                   disabled={sending}
                   placeholder="اكتب رسالة للمجموعة…"
                   aria-label="رسالتك للمجموعة"
-                  className="min-h-[44px] min-w-0 flex-1 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[#FF9605] disabled:opacity-60"
+                  className="h-12 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
-                  className="tap min-h-[44px] shrink-0 rounded-full bg-[#FF9605] px-4 text-[13.5px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-95 disabled:opacity-50"
+                  className="tap h-12 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
                   {sending ? '…' : 'ابعت'}
                 </button>

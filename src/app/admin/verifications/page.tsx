@@ -831,16 +831,16 @@ export default function AdminVerificationsPage() {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[#12181A] px-4 py-6 text-[15px] leading-relaxed text-[#F2F6F7]"
+        className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
       >
         <div
           aria-busy="true"
           aria-label="بنحمّل"
-          className="mx-auto max-w-[430px] space-y-4"
+          className="mx-auto w-full max-w-[430px] space-y-3"
         >
-          <div className="fs-skel h-40" />
-          <div className="fs-skel h-40" />
-          <div className="fs-skel h-40" />
+          <div className="fs-skel h-40 rounded-[20px]" />
+          <div className="fs-skel h-40 rounded-[20px]" />
+          <div className="fs-skel h-40 rounded-[20px]" />
         </div>
       </main>
     );
@@ -849,14 +849,14 @@ export default function AdminVerificationsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#12181A] px-4 py-6 text-[15px] leading-relaxed text-[#F2F6F7]"
+      className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto max-w-[430px] space-y-4">
-        <header className="fs-hero fs-rise">
-          <div className="flex items-center justify-between gap-4">
-            <p className="fs-eyebrow">FareShare · لوحة الأدمن</p>
+      <div className="mx-auto w-full max-w-[430px] space-y-6">
+        <header className="fs-rise">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">FareShare · لوحة الأدمن</p>
             {phase === "ready" && (
-              <span className="fs-pill fs-pill-wait">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
                 {pendingCount ?? items.length}
                 {pendingCount === null && items.length >= 100 ? "+" : ""} طلب
@@ -864,26 +864,30 @@ export default function AdminVerificationsPage() {
               </span>
             )}
           </div>
-          <h1 className="fs-page-title mt-1.5">مراجعة التوثيقات</h1>
-          <p className="fs-page-sub mt-1.5 max-w-[300px]">
+          <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">مراجعة التوثيقات</h1>
+          <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             راجع مستندات الطلبة والسواقين وإثباتات الاشتراك. الموافقة
             بتفعّل الحالة على طول في كل حتة في التطبيق.
           </p>
         </header>
 
-        {phase === "ready" && <AdminDriverSubscriptions />}
+        {phase === "ready" && (
+          <div className="rounded-[20px] border border-[rgba(255,150,5,0.45)] bg-[var(--fs-orange-soft)] p-1.5 shadow-[var(--fs-shadow-card)]">
+            <AdminDriverSubscriptions />
+          </div>
+        )}
 
 
 
         {phase === "error" && (
-          <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <p role="alert" className="font-bold text-[#F87171]">
+          <section className="fs-card space-y-4 rounded-[20px] p-5 text-center">
+            <p role="alert" className="text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]">
               {loadError}
             </p>
             <button
               type="button"
               onClick={() => void load()}
-              className="min-h-[48px] w-full rounded-xl bg-[#FF9605] py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+              className="tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100"
             >
               حاول تاني
             </button>
@@ -893,17 +897,17 @@ export default function AdminVerificationsPage() {
         {phase === "ready" && (
           <>
             {preview && (
-              <aside className="rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-4 text-[#D97706]">
-                <p className="font-bold">وضع المعاينة</p>
-                <p>
+              <aside className="rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+                <p className="text-[14px] font-bold text-[var(--fs-text)]">وضع المعاينة</p>
+                <p className="mt-1">
                   قاعدة البيانات مش متصلة، فبنعرض بيانات تجريبية. أي موافقة أو
                   رفض هنا مش بيتحفظ.
                 </p>
               </aside>
             )}
 
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-lg font-extrabold text-[#F2F6F7]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="flex-1 text-[20px] font-bold leading-snug text-[var(--fs-text)]">
                 مستندات مستنية المراجعة
               </h2>
               <button
@@ -919,7 +923,7 @@ export default function AdminVerificationsPage() {
                   void load();
                 }}
                 disabled={busyId !== null}
-                className="tap flex min-h-[44px] items-center gap-1.5 rounded-xl border border-gray-100 bg-white px-4 py-2 text-sm font-extrabold text-[#FFB03A] shadow-sm transition active:scale-[0.97] disabled:opacity-50"
+                className="tap flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.97] disabled:opacity-50"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={2.4} />
                 تحديث
@@ -929,7 +933,7 @@ export default function AdminVerificationsPage() {
             {actionError && (
               <p
                 role="alert"
-                className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4 font-bold text-[#F87171]"
+                className="rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]"
               >
                 {actionError}
               </p>
@@ -938,7 +942,7 @@ export default function AdminVerificationsPage() {
             {notice && (
               <p
                 role="status"
-                className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 font-bold text-[#16A34A]"
+                className="rounded-[20px] border border-[var(--fs-success-border,var(--fs-border-subtle))] bg-[var(--fs-success-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-success-text)]"
               >
                 {notice}
               </p>
@@ -948,16 +952,16 @@ export default function AdminVerificationsPage() {
               !preview && pendingCount !== 0 ? (
                 // Loaded batch cleared (or count unknown) but the
                 // backlog is not proven empty — never claim all-clear.
-                <section className="rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
-                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
-                    <ShieldCheck className="h-8 w-8" strokeWidth={2.2} />
+                <section className="fs-card rounded-[20px] px-5 py-10 text-center">
+                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
+                    <ShieldCheck className="h-7 w-7" strokeWidth={2.2} />
                   </span>
-                  <h2 className="mt-4 text-xl font-extrabold text-[#F2F6F7]">
+                  <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {pendingCount !== null
                       ? `لسه فيه ${pendingCount} طلب مستني`
                       : "مش متأكدين إن القايمة فاضية"}
                   </h2>
-                  <p className="mt-2 text-[#9BAEB3]">
+                  <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
                     {pendingCount !== null
                       ? "الطلبات اللي ظهرت اتراجعت، ولسه فيه طلبات تانية مستنية المراجعة. حدّث عشان تشوف اللي بعدها."
                       : "عدد الطلبات المستنية ما اتحمّلش المرة دي. حدّث عشان تتأكد قبل ما تقفل الصفحة."}
@@ -969,28 +973,28 @@ export default function AdminVerificationsPage() {
                       void load();
                     }}
                     disabled={busyId !== null}
-                    className="tap mt-5 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50"
+                    className="tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100 mt-5"
                   >
                     <RefreshCw className="h-4 w-4" strokeWidth={2.4} />
                     حدّث الطلبات
                   </button>
                 </section>
               ) : (
-                <section className="rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
-                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
-                    <BadgeCheck className="h-8 w-8" strokeWidth={2.2} />
+                <section className="fs-card rounded-[20px] px-5 py-10 text-center">
+                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
+                    <BadgeCheck className="h-7 w-7" strokeWidth={2.2} />
                   </span>
-                  <h2 className="mt-4 text-xl font-extrabold text-[#F2F6F7]">
+                  <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     كله تمام! مفيش طلبات مستنية
                   </h2>
-                  <p className="mt-2 text-[#9BAEB3]">
+                  <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
                     كل مستندات الطلبة والسوّاقين اتراجعت. أول ما يوصل طلب
                     جديد هيظهر هنا.
                   </p>
                 </section>
               )
             ) : (
-              <section className="space-y-4" aria-label="طلبات التوثيق المعلقة">
+              <section className="space-y-3" aria-label="طلبات التوثيق المعلقة">
                 {items.map((item) => {
                   const profile = getJoinedProfile(item);
                   const isBusy = busyId === item.id;
@@ -998,36 +1002,36 @@ export default function AdminVerificationsPage() {
                   return (
                     <article
                       key={item.id}
-                      className="fs-rise space-y-4 rounded-[22px] border border-gray-100 bg-white p-4 shadow-sm"
+                      className="fs-card fs-rise space-y-4 rounded-[20px] p-5"
                     >
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         <div className="flex items-center gap-3">
-                          <span className="fs-icon-tile">
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
                             {item.submission_type === "vehicle_registration" ? (
                               <Car className="h-5 w-5" strokeWidth={2.2} />
                             ) : (
                               <FileCheck2 className="h-5 w-5" strokeWidth={2.2} />
                             )}
                           </span>
-                          <h2 className="flex-1 text-lg font-extrabold text-[#F2F6F7]">
+                          <h2 className="min-w-0 flex-1 text-[16px] font-bold leading-snug text-[var(--fs-text)]">
                             {TYPE_LABELS[item.submission_type] ??
                               "مستند توثيق"}
                           </h2>
-                          <span className="fs-pill fs-pill-wait">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
                             قيد المراجعة
                           </span>
                         </div>
                         <div>
-                          <p className="font-bold text-[#F2F6F7]">
+                          <p className="text-[16px] font-bold leading-snug text-[var(--fs-text)]">
                             {profile?.full_name || "مستخدم بدون اسم"}
                           </p>
-                          <p className="text-[#9BAEB3]">
+                          <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                             {profile?.faculty || "الكلية غير مسجلة"}
                           </p>
                           {profile?.university_email && (
                             <p
                               dir="ltr"
-                              className="break-all text-left text-[#9BAEB3]"
+                              className="mt-0.5 break-all text-left text-[13px] leading-relaxed text-[var(--fs-text-subtle)]"
                             >
                               {profile.university_email}
                             </p>
@@ -1035,12 +1039,12 @@ export default function AdminVerificationsPage() {
                         </div>
                       </div>
 
-                      <dl className="space-y-2 rounded-xl bg-[#232F33] p-4">
+                      <dl className="space-y-4 rounded-[20px] bg-[var(--fs-surface-2)] p-4">
                         <div>
-                          <dt className="font-bold text-[#9BAEB3]">
+                          <dt className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
                             المستند
                           </dt>
-                          <dd className="text-[#F2F6F7]">
+                          <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                             {item.s3_object_key
                               ? "مرفوع وجاهز للمراجعة"
                               : "لسه ما اترفعش"}
@@ -1084,7 +1088,7 @@ export default function AdminVerificationsPage() {
                                   setActionError("مش قادرين نجيب صورة المستند دلوقتي، جرّب تاني.");
                                 }
                               }}
-                              className="tap mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-gray-100 bg-white px-4 py-2 text-sm font-extrabold text-[#FFB03A] shadow-sm transition active:scale-[0.98]"
+                              className="tap mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
                             >
                               <Eye className="h-4 w-4" strokeWidth={2.4} />
                               عرض المستند
@@ -1094,10 +1098,10 @@ export default function AdminVerificationsPage() {
                         {item.submission_type ===
                           "vehicle_registration" && (
                           <div>
-                            <dt className="font-bold text-[#9BAEB3]">
+                            <dt className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
                               بيانات العربية المسجّلة
                             </dt>
-                            <dd className="text-[#F2F6F7]">
+                            <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                               {item.vehicle ? (
                                 <>
                                   {item.vehicle.make} {item.vehicle.model} ·
@@ -1126,21 +1130,21 @@ export default function AdminVerificationsPage() {
                           </div>
                         )}
                         <div>
-                          <dt className="font-bold text-[#9BAEB3]">
+                          <dt className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
                             تاريخ التقديم
                           </dt>
-                          <dd className="text-[#F2F6F7]">
+                          <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                             {formatDate(item.created_at)}
                           </dd>
                         </div>
                       </dl>
 
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-3">
                         <button
                           type="button"
                           disabled={busyId !== null}
                           onClick={() => void review(item, "approved")}
-                          className="tap flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#0D9468] py-3 text-sm font-bold text-white transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                         >
                           <Check className="h-5 w-5" strokeWidth={2.6} />
                           {isBusy ? "بنحفظ…" : "موافقة"}
@@ -1155,7 +1159,7 @@ export default function AdminVerificationsPage() {
                             );
                             setRejectReason("");
                           }}
-                          className="tap flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[var(--fs-c-danger-bg)] py-3 text-sm font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-[rgba(220,38,38,0.4)] bg-[var(--fs-c-danger-bg)] px-3 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           <X className="h-5 w-5" strokeWidth={2.6} />
                           رفض
@@ -1163,8 +1167,8 @@ export default function AdminVerificationsPage() {
                       </div>
 
                       {rejectingId === item.id ? (
-                        <div className="rounded-xl bg-[var(--fs-surface-alt)] p-3">
-                          <p className="text-[13px] font-bold text-[var(--fs-text)]">
+                        <div className="rounded-[20px] border border-[rgba(220,38,38,0.3)] bg-[var(--fs-surface-2)] p-4">
+                          <p className="text-[14px] font-bold text-[var(--fs-text)]">
                             سبب الرفض — هيظهر للمستخدم
                           </p>
                           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1177,10 +1181,10 @@ export default function AdminVerificationsPage() {
                                 key={chip}
                                 type="button"
                                 onClick={() => setRejectReason(chip)}
-                                className={`tap rounded-full border px-3 py-1.5 text-xs font-bold transition active:scale-[0.97] ${
+                                className={`tap min-h-[40px] rounded-full border px-3.5 py-2 text-[12px] font-semibold transition active:scale-[0.97] ${
                                   rejectReason === chip
                                     ? "border-[var(--fs-danger)] bg-[var(--fs-c-danger-bg)] text-[var(--fs-danger)]"
-                                    : "border-[var(--fs-border)] text-[var(--fs-text)]"
+                                    : "border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)]"
                                 }`}
                               >
                                 {chip}
@@ -1196,7 +1200,7 @@ export default function AdminVerificationsPage() {
                             }
                             placeholder="أو اكتب سبب الرفض للطالب..."
                             aria-label="سبب الرفض"
-                            className="mt-3 h-[42px] w-full rounded-[10px] border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3 text-[13px] text-[var(--fs-text)] outline-none focus:border-[var(--fs-danger)]"
+                            className="mt-3 h-12 w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[14px] text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-danger)]"
                           />
                           <button
                             type="button"
@@ -1204,7 +1208,7 @@ export default function AdminVerificationsPage() {
                             onClick={() =>
                               void review(item, "rejected", rejectReason)
                             }
-                            className="tap mt-3 flex h-[42px] w-full items-center justify-center rounded-[10px] bg-[#DC2626] text-sm font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[#DC2626] px-4 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(220,38,38,0.7)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                           >
                             تأكيد الرفض
                           </button>

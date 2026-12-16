@@ -30,7 +30,7 @@ type StatusMeta = {
 };
 
 const chipBase =
-  "inline-flex items-center rounded-full px-3 py-1 text-xs font-bold";
+  "inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold tabular-nums";
 
 function tripStatusMeta(status?: string | null): StatusMeta {
   switch (status) {
@@ -38,7 +38,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "open":
       return {
         label: "مفتوحة",
-        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
+        className: `${chipBase} bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]`,
       };
     // Round 16: "matching" is the default status of every new trip and
     // "boarding" is a real CHECK value — both used to fall through to the
@@ -46,37 +46,37 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "matching":
       return {
         label: "لسه بنتجمّع",
-        className: `${chipBase} bg-emerald-50 text-[#047857]`,
+        className: `${chipBase} bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]`,
       };
     case "boarding":
       return {
         label: "التجمع بدأ",
-        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
+        className: `${chipBase} bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]`,
       };
     case "locked":
       return {
         label: "اتأكدت",
-        className: `${chipBase} bg-violet-50 text-[#8B5CF6]`,
+        className: `${chipBase} bg-[var(--fs-surface-2)] text-[var(--fs-text)]`,
       };
     case "in_progress":
       return {
         label: "جارية دلوقتي",
-        className: `${chipBase} bg-blue-50 text-[#FFB03A]`,
+        className: `${chipBase} bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]`,
       };
     case "completed":
       return {
         label: "خلصت",
-        className: `${chipBase} bg-green-50 text-[#16A34A]`,
+        className: `${chipBase} bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]`,
       };
     case "cancelled":
       return {
         label: "اتلغت",
-        className: `${chipBase} bg-red-50 text-[#F87171]`,
+        className: `${chipBase} bg-[rgba(248,113,113,0.1)] text-[var(--fs-danger)]`,
       };
     default:
       return {
         label: status ?? "حالة غير معروفة",
-        className: `${chipBase} bg-gray-100 text-[#9BAEB3]`,
+        className: `${chipBase} bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]`,
       };
   }
 }
@@ -435,78 +435,71 @@ export default function MyTripsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+      className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto max-w-[430px] px-4 py-6">
-        <header className="mb-4">
+      <div className="mx-auto max-w-[430px] space-y-6 px-4 pb-28 pt-6">
+        <header>
           <Link
             href="/home"
-            className="tap mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#FFB03A]"
+            className="tap mb-2 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--fs-brand-text)]"
           >
             <span aria-hidden="true">→</span>
             ارجع للرئيسية
           </Link>
-          <h1 className="text-2xl font-extrabold">رحلاتي</h1>
-          <p className="text-[#9BAEB3]">
+          <h1 className="text-[24px] font-bold leading-[1.35]">رحلاتي</h1>
+          <p className="mt-1 text-[14px] text-[var(--fs-text-muted)]">
             الرحلات اللي إنت عاملها أو مشارك فيها، كلها في مكان واحد.
           </p>
         </header>
 
-        {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
-            <strong>وضع المعاينة:</strong> دي رحلات تجريبية عشان تشوف شكل
-            الصفحة، ومش مرتبطة بحساب حقيقي.
-          </div>
-        )}
-
         {loading ? (
-          <div className="animate-pulse space-y-4" aria-label="جاري تحميل الرحلات">
-            <div className="h-48 rounded-2xl bg-white" />
-            <div className="h-48 rounded-2xl bg-white" />
+          <div className="space-y-3" aria-label="جاري تحميل الرحلات">
+            <div className="fs-skel h-48 rounded-[20px]" />
+            <div className="fs-skel h-48 rounded-[20px]" />
           </div>
         ) : needsAuth ? (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <Car className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
-            <h2 className="mb-2 text-xl font-extrabold">سجّل دخول الأول</h2>
-            <p className="mb-4 text-[#9BAEB3]">
+          <section className="fs-card rounded-[20px] p-6 text-center">
+            <Car className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} />
+            <h2 className="mb-2 text-[16px] font-bold">سجّل دخول الأول</h2>
+            <p className="mb-5 text-[14px] text-[var(--fs-text-muted)]">
               عشان نقدر نعرض الرحلات المرتبطة بحسابك.
             </p>
             <Link
               href="/auth?mode=signin&redirect=/trips/mine"
-              className="block min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               تسجيل الدخول
             </Link>
           </section>
         ) : loadError ? (
-          <section className="rounded-2xl border border-red-100 bg-white p-4 text-center shadow-sm">
-            <p className="mb-4 text-[#F87171]">{loadError}</p>
+          <section className="fs-card rounded-[20px] p-6 text-center">
+            <p className="mb-5 text-[14px] font-semibold text-[var(--fs-danger)]">{loadError}</p>
             <button
               type="button"
               onClick={() => setReloadKey((current) => current + 1)}
-              className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
             >
               جرّب تاني
             </button>
           </section>
         ) : trips.length === 0 ? (
-          <section className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-            <Route className="mx-auto mb-4 h-12 w-12 text-slate-300" strokeWidth={1.5} />
-            <h2 className="mb-2 text-xl font-extrabold">
+          <section className="fs-card rounded-[20px] p-6 text-center">
+            <Route className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} />
+            <h2 className="mb-2 text-[16px] font-bold">
               لسه مفيش رحلات عندك
             </h2>
-            <p className="text-[#9BAEB3]">
+            <p className="text-[14px] leading-6 text-[var(--fs-text-muted)]">
               أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا — واللي
               فاتت هتفضل موجودة في سجلّك.
             </p>
           </section>
         ) : (
-          <div className="space-y-4">
-            <p className="text-sm text-[#9BAEB3]">
+          <div className="space-y-3">
+            <p className="text-[12px] font-semibold text-[var(--fs-text-muted)] tabular-nums">
               عندك {trips.length} رحلة مسجّلة
             </p>
             <div
-              className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5"
+              className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-1"
               role="group"
               aria-label="تصفية الرحلات بالوقت"
             >
@@ -521,10 +514,10 @@ export default function MyTripsPage() {
                   type="button"
                   aria-pressed={timeFilter === tab.value}
                   onClick={() => setTimeFilter(tab.value)}
-                  className={`min-h-11 rounded-xl px-2 py-2 text-sm font-bold transition ${
+                  className={`tap min-h-[44px] rounded-xl px-2 py-2 text-[14px] font-bold transition active:scale-[0.98] ${
                     timeFilter === tab.value
-                      ? "bg-[#FF9605] text-[#171717] shadow-sm"
-                      : "text-slate-600 hover:bg-white"
+                      ? "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
+                      : "text-[var(--fs-text-muted)]"
                   }`}
                 >
                   {tab.label}
@@ -534,7 +527,7 @@ export default function MyTripsPage() {
 
             {isDriver ? (
               <div
-                className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100 p-1.5"
+                className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-1"
                 role="group"
                 aria-label="تصفية الرحلات"
               >
@@ -550,10 +543,10 @@ export default function MyTripsPage() {
                     type="button"
                     aria-pressed={roleFilter === tab.value}
                     onClick={() => setRoleFilter(tab.value)}
-                    className={`min-h-11 rounded-xl px-2 py-2 text-sm font-bold transition ${
+                    className={`tap min-h-[44px] rounded-xl px-2 py-2 text-[14px] font-bold transition active:scale-[0.98] ${
                       roleFilter === tab.value
-                        ? "bg-[#FF9605] text-[#171717] shadow-sm"
-                        : "text-slate-600 hover:bg-white"
+                        ? "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
+                        : "text-[var(--fs-text-muted)]"
                     }`}
                   >
                     {tab.label}
@@ -563,8 +556,8 @@ export default function MyTripsPage() {
             ) : null}
 
             {visibleTrips.length === 0 ? (
-              <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-                <p className="text-[#9BAEB3]">
+              <div className="fs-card rounded-[20px] p-6 text-center">
+                <p className="text-[14px] text-[var(--fs-text-muted)]">
                   {isDriver && roleFilter !== "all"
                     ? "مفيش رحلات مطابقة للتصفية دي."
                     : timeFilter === "upcoming"
@@ -583,15 +576,15 @@ export default function MyTripsPage() {
               return (
                 <article
                   key={trip.id}
-                  className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
+                  className="fs-card space-y-3 rounded-[20px] p-4"
                 >
-                  <div className="mb-4 flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className={status.className}>{status.label}</span>
                     <span
                       className={`${chipBase} ${
                         isCreator
-                          ? "bg-violet-50 text-[#8B5CF6]"
-                          : "bg-gray-100 text-[#9BAEB3]"
+                          ? "bg-[var(--fs-surface-2)] text-[var(--fs-text)]"
+                          : "bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]"
                       }`}
                     >
                       {isCreator ? "إنت منشئ الرحلة" : "إنت مشارك"}
@@ -599,8 +592,8 @@ export default function MyTripsPage() {
                     <span
                       className={`${chipBase} ${
                         trip.trip_mode === "driver_carpool"
-                          ? "bg-blue-50 text-[#FFB03A]"
-                          : "bg-emerald-50 text-[#047857]"
+                          ? "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
+                          : "bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]"
                       }`}
                     >
                       {trip.trip_mode === "driver_carpool"
@@ -609,13 +602,13 @@ export default function MyTripsPage() {
                     </span>
                   </div>
 
-                  <h2 className="mb-2 text-lg font-extrabold">
+                  <h2 className="text-[16px] font-bold leading-6">
                     {trip.destination_label ?? "وجهة الرحلة غير محددة"}
                   </h2>
 
-                  <dl className="mb-4 space-y-2 text-[#9BAEB3]">
+                  <dl className="space-y-2 text-[14px] text-[var(--fs-text-muted)] tabular-nums">
                     <div>
-                      <dt className="inline font-bold text-[#F2F6F7]">من: </dt>
+                      <dt className="inline font-bold text-[var(--fs-text)]">من: </dt>
                       <dd className="inline">
                         {/* Round 16: trips has no origin_label column, so
                             this always showed "نقطة البداية مش محددة".
@@ -627,7 +620,7 @@ export default function MyTripsPage() {
                       trip.status === "locked") &&
                     typeof trip.seats_available === "number" ? (
                       <div>
-                        <dt className="inline font-bold text-[#F2F6F7]">
+                        <dt className="inline font-bold text-[var(--fs-text)]">
                           الأماكن:{" "}
                         </dt>
                         <dd className="inline">
@@ -642,29 +635,23 @@ export default function MyTripsPage() {
                       </div>
                     ) : null}
                     <div>
-                      <dt className="font-bold text-[#F2F6F7]">التحرك:</dt>
+                      <dt className="font-bold text-[var(--fs-text)]">التحرك:</dt>
                       <dd>{formatDateTime(trip.departure_window_start)}</dd>
                       {trip.departure_window_end && (
-                        <dd className="text-sm">
+                        <dd className="text-[12px]">
                           لحد {formatTime(trip.departure_window_end)}
                         </dd>
                       )}
                     </div>
                   </dl>
 
-                  <div className="grid gap-2">
-                    <Link
-                      href={lobbyHref}
-                      className="min-h-[48px] rounded-xl bg-[#FF9605] px-4 py-3 text-center font-bold text-[#171717] transition active:scale-[0.98]"
-                    >
-                      افتح اللوبي
-                    </Link>
-
-                  </div>
+                  <Link href={lobbyHref} className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]">
+                    افتح اللوبي
+                  </Link>
 
                   <Link
                     href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
-                    className="mt-3 block text-center text-sm font-bold text-slate-500 underline-offset-4 hover:underline"
+                    className="tap block py-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
                   >
                     بلّغ عن مشكلة في الرحلة دي
                   </Link>
