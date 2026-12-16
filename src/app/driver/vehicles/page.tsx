@@ -378,25 +378,56 @@ export default function DriverVehiclesPage() {
   // flipped the car to pending). One synchronous owner-token lock, acquired
   // at handler entry, released token-checked on validation returns + finally.
   const actionLockRef = useRef<symbol | null>(null);
+  // Mirror for the silent-refresh commit guard below: a background
+  // refresh must not swap the vehicle underneath an open edit form
+  // (handleSaveVehicle derives id/identityChanged/wasVerified from
+  // the vehicle state the form was opened against).
+  const showVehicleFormRef = useRef(false);
+  useEffect(() => {
+    showVehicleFormRef.current = showVehicleForm;
+  }, [showVehicleForm]);
+  // Silent refresh must not start during a foreground load: it bumps
+  // the load sequence, which would discard that load and strand the
+  // loading skeleton (silent loads never clear it).
+  const loadingRef = useRef(true);
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
 
-  const loadPage = useCallback(async () => {
+  const loadPage = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
+    const epoch = identityEpochRef.current;
     const stale = () => seq !== loadSeqRef.current;
-    setLoading(true);
-    setError(null);
-    setVehicleLoadFailed(false);
+    // Silent (background) refresh: never flash the loading skeleton,
+    // clear banners, or commit over an in-flight save/upload or an
+    // open vehicle form — and never replace good data with an error
+    // state on a transient poll failure (the next tick retries).
+    const silentBlocked = () =>
+      silent &&
+      (epoch !== identityEpochRef.current ||
+        actionLockRef.current !== null ||
+        showVehicleFormRef.current);
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+      setVehicleLoadFailed(false);
+    }
 
     // Session-strict: the live session is the only source of truth. A stale
     // stored id must never resurrect a signed-out user; an expired session
     // must reach «محتاجين تسجيل الدخول». A signed-in user with cleared
     // localStorage still resolves via the live session (Round 17 case).
     const sessionUser = await getSessionUser();
-    if (stale()) return;
+    if (stale() || silentBlocked()) return;
     const liveUserId = sessionUser?.id ?? null;
     const campusId = window.localStorage.getItem("fareshare_campus_id");
     setIdentity({ userId: liveUserId, campusId });
 
     const db = getDb();
+
+    // Silent refresh never touches preview mock state or clears a
+    // signed-out page — identity invalidation owns those transitions.
+    if (silent && (!db || !liveUserId)) return;
 
     if (!db) {
       setIsPreview(true);
@@ -447,7 +478,7 @@ export default function DriverVehiclesPage() {
             .limit(4),
         ]);
 
-      if (stale()) return;
+      if (stale() || silentBlocked()) return;
       // Apply each successful read independently: discarding a loaded
       // vehicle because submissions/profile failed rendered a false,
       // actionable «no car — add yours» state (one-car constraint then
@@ -477,21 +508,80 @@ export default function DriverVehiclesPage() {
         );
       }
       if (submissionsResult.error || profileResult.error) {
-        setError("جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة.");
+        if (!silent) {
+          setError("جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة.");
+        }
+      } else if (silent && !subscriptionResult.error) {
+        // Full silent recovery: clear only load-failure state left by
+        // an earlier failed load — never a save/upload banner.
+        setVehicleLoadFailed(false);
+        setError((current) =>
+          current === "جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة." ||
+          current === "مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية."
+            ? null
+            : current,
+        );
       }
     } catch (caughtError) {
-      if (stale()) return;
+      if (stale() || silent) return;
       console.error(caughtError);
       setVehicleLoadFailed(true);
       setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
     } finally {
-      if (!stale()) setLoading(false);
+      if (!stale() && !silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadPage();
   }, [loadPage]);
+
+  // Admin-driven transitions (document approve/reject with reason,
+  // driver verified unlocking the subscription step) must appear
+  // without a manual reload: a driver who just uploaded his license
+  // and registration and stays on this page otherwise stares at
+  // «قيد المراجعة» forever. Mirror the subscription card (#267):
+  // visible-tab poll only while an admin decision is pending, plus
+  // silent refresh on focus/visibility return in any state. Vehicle
+  // pending alone does not poll — without a pending submission there
+  // is nothing in the admin queue to decide.
+  const awaitingAdmin =
+    !isPreview &&
+    identity.userId !== null &&
+    (driverStatus === "pending_review" ||
+      submissions.some((row) => row.status === "pending"));
+  useEffect(() => {
+    if (isPreview || identity.userId === null) return;
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        loadingRef.current ||
+        document.visibilityState !== "visible" ||
+        actionLockRef.current !== null ||
+        showVehicleFormRef.current
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void loadPage(true).finally(() => {
+        refreshInFlight = false;
+      });
+    };
+    const intervalId = awaitingAdmin
+      ? window.setInterval(refreshSilently, 10_000)
+      : undefined;
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [awaitingAdmin, identity.userId, isPreview, loadPage]);
 
   // Cross-tab sign-out / account switch: clear the previous driver's
   // vehicle/submissions/form immediately, then reload as the live user.
