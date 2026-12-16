@@ -5,7 +5,7 @@ import { BadgeCheck, Banknote, CalendarX2, Car, MapPin, RotateCcw, Wallet } from
 import { FsGuestGate } from "@/components/FsPolishC";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
-import { getDb, getLiveSessionUserId } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 /**
@@ -30,6 +30,17 @@ export default function DriverSubscriptionPage() {
     if (stale()) return;
     setUserId(id);
     const db = getDb();
+    if (!db && isBackendConfigured() && !silent && !stale()) {
+      // Configured backend whose client failed to initialize: the
+      // session read above also returns null, so without this a
+      // signed-in verified driver falls through to the guest sign-in
+      // gate and their subscription/cancel actions vanish. That is a
+      // load failure, not a guest — show the status error card below.
+      // Only a truly unconfigured backend is preview (guest gate
+      // unchanged), and a silent refresh keeps the current screen,
+      // matching the query-failure path below.
+      setStatusLoadFailed(true);
+    }
     if (id && db) {
       const { data, error } = await db
         .from("user_profiles")
@@ -130,7 +141,7 @@ export default function DriverSubscriptionPage() {
             <div className="fs-skel h-44" />
             <div className="fs-skel h-28" />
           </div>
-        ) : !userId ? (
+        ) : !userId && !statusLoadFailed ? (
           <FsGuestGate
             icon={Wallet}
             title="سجّل دخول لإدارة اشتراكك"
@@ -138,7 +149,7 @@ export default function DriverSubscriptionPage() {
             ctaLabel="تسجيل الدخول للمتابعة"
             ctaHref="/auth?mode=signin&redirect=/driver/subscription"
           />
-        ) : statusLoadFailed ? (
+        ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
           <section className="fs-premium-card p-5">
             <h2 className="text-[17px] font-semibold">
               مقدرناش نحمّل حالة توثيقك
@@ -148,7 +159,7 @@ export default function DriverSubscriptionPage() {
               مشكلة تحميل بس.
             </p>
           </section>
-        ) : driverStatus === "verified" ? (
+        ) : driverStatus === "verified" && userId ? (
           <DriverSubscriptionCard userId={userId} />
         ) : (
           <section className="fs-premium-card p-5">
