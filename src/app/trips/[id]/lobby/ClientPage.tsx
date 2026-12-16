@@ -11,6 +11,7 @@ import {
 } from '@/lib/backend';
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
+import { tripLifecycleStep } from '@/lib/trip-lifecycle';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import { Plus } from 'lucide-react';
@@ -249,6 +250,20 @@ export default function TripLobbyPage() {
   const [leaveArmed, setLeaveArmed] = useState(false);
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
+
+  // Creator lifecycle step (lock -> boarding -> start -> finish): the DB
+  // trigger only allows that forward chain and RLS only the creator, but
+  // no UI ever advanced it — trips stayed 'matching' forever, the meetup
+  // auto-start (boarding -> in_progress) was unreachable, and a trip that
+  // somehow reached boarding/in_progress bricked the creator (publishing
+  // blocked regardless of window, leave closed). Two-tap arm per status,
+  // auto-disarming, like leave.
+  const [lifecycleArmedFor, setLifecycleArmedFor] = useState<string | null>(
+    null,
+  );
+  const [lifecyclePending, setLifecyclePending] = useState(false);
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
+  const lifecycleArmTimerRef = useRef<number | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
   const [joining, setJoining] = useState(false);
@@ -764,6 +779,13 @@ export default function TripLobbyPage() {
     setJoinError(null);
     setLeaveArmed(false);
     setLeaveError(null);
+    setLifecycleArmedFor(null);
+    setLifecycleError(null);
+    setLifecyclePending(false);
+    if (lifecycleArmTimerRef.current !== null) {
+      window.clearTimeout(lifecycleArmTimerRef.current);
+      lifecycleArmTimerRef.current = null;
+    }
     setBlockError(null);
     setMeetupMsg(null);
     // Busy flags + picker: the previous account's in-flight handlers
@@ -1304,6 +1326,84 @@ setLeaveError(
     }
   }
 
+  async function advanceTripLifecycle() {
+    if (!trip || lifecyclePending) return;
+    const tripRowNow = asRecord(trip);
+    const currentStatus = asText(tripRowNow.status) || 'matching';
+    const endMs = Date.parse(asText(tripRowNow.departure_window_end));
+    const step = tripLifecycleStep(
+      currentStatus,
+      Number.isFinite(endMs) && endMs < Date.now(),
+    );
+    if (!step) return;
+    if (lifecycleArmedFor !== currentStatus) {
+      setLifecycleArmedFor(currentStatus);
+      setLifecycleError(null);
+      if (lifecycleArmTimerRef.current !== null) {
+        window.clearTimeout(lifecycleArmTimerRef.current);
+      }
+      lifecycleArmTimerRef.current = window.setTimeout(() => {
+        lifecycleArmTimerRef.current = null;
+        setLifecycleArmedFor((armed) =>
+          armed === currentStatus ? null : armed,
+        );
+      }, 6000);
+      return;
+    }
+    if (lifecycleArmTimerRef.current !== null) {
+      window.clearTimeout(lifecycleArmTimerRef.current);
+      lifecycleArmTimerRef.current = null;
+    }
+    setLifecycleArmedFor(null);
+    if (isPreview) {
+      setTrip((current) =>
+        current ? { ...current, status: step.next } : current,
+      );
+      return;
+    }
+    if (!db) return;
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
+    setLifecyclePending(true);
+    setLifecycleError(null);
+    try {
+      // Status predicate is the enforcement: a stale tab (or the meetup
+      // auto-start) moving the trip first makes this match 0 rows, and
+      // the trigger silently pins invalid jumps — never claim success
+      // without the row-count proof.
+      const { data, error: updateError } = await db
+        .from('trips')
+        .update({ status: step.next })
+        .eq('id', asText(tripRowNow.id) || routeId)
+        .eq('status', currentStatus)
+        .select('id');
+      if (updateError) throw updateError;
+      if ((data?.length ?? 0) !== 1) {
+        if (!stale()) {
+          setLifecycleError('حالة الرحلة اتغيّرت من مكان تاني. حدّثنا الحالة قدامك.');
+          void fetchLobby(false);
+        }
+        return;
+      }
+      if (!stale()) {
+        setTrip((current) =>
+          current ? { ...current, status: step.next } : current,
+        );
+        void fetchLobby(false);
+      }
+    } catch {
+      if (!stale()) {
+        setLifecycleError('معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.');
+      }
+    } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+      if (!stale()) setLifecyclePending(false);
+    }
+  }
+
   // Hide messages from users I blocked — from my view only. Blocking does
   // not remove them for others or stop them sending (server-side
   // enforcement is out of scope); system announcements always stay visible.
@@ -1704,6 +1804,34 @@ setLeaveError(
             </p>
           ) : null}
         </section>
+
+        {isCreator && tripLifecycleStep(status, windowEnded) ? (
+          <div>
+            {lifecycleError ? (
+              <p
+                role="alert"
+                className="mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]"
+              >
+                {lifecycleError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void advanceTripLifecycle()}
+              disabled={lifecyclePending}
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
+            >
+              {lifecyclePending
+                ? 'بنحدّث حالة الرحلة…'
+                : lifecycleArmedFor === status
+                  ? tripLifecycleStep(status, windowEnded)?.confirmLabel
+                  : tripLifecycleStep(status, windowEnded)?.label}
+            </button>
+            <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+              {tripLifecycleStep(status, windowEnded)?.hint}
+            </p>
+          </div>
+        ) : null}
 
         {/* Live tracking (Taha 2026-12-15, Uber-style): DRIVER trips only
             («التراكينج ده بس لو هو راكب مع سواق») — student ride-splits
