@@ -57,6 +57,32 @@ const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
   subscription: { Icon: Wallet, color: "var(--fs-brand-text)" },
 };
 
+/**
+ * Validate an inbox row at the load boundary (Dash assignment, PR #318
+ * review): the query result was cast straight to InboxRow[], so a
+ * malformed row reached React as title/body, relativeTime() as an
+ * unparseable created_at ("Invalid Date" label), and router.push() as
+ * an unchecked url. Malformed rows are ignored, never clearing the
+ * valid rows around them; url must be empty (openRow falls back to
+ * /home/) or an internal path, never absolute/protocol-relative.
+ */
+function isInboxRow(row: unknown): row is InboxRow {
+  if (!row || typeof row !== "object") return false;
+  const r = row as Record<string, unknown>;
+  return (
+    typeof r.id === "string" &&
+    r.id.length > 0 &&
+    typeof r.type === "string" &&
+    typeof r.title === "string" &&
+    typeof r.body === "string" &&
+    typeof r.url === "string" &&
+    (r.url === "" || (r.url.startsWith("/") && !r.url.startsWith("//"))) &&
+    typeof r.is_read === "boolean" &&
+    typeof r.created_at === "string" &&
+    Number.isFinite(Date.parse(r.created_at))
+  );
+}
+
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.floor(diff / 60000);
@@ -209,7 +235,7 @@ export default function NotificationsBell() {
         failInitialLoad();
         return;
       }
-      const list = data as InboxRow[];
+      const list = (data as unknown[]).filter(isInboxRow);
       rowsRef.current = list;
       setRows(list);
       // A failed count falls back to the loaded slice — never fail
