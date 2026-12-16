@@ -213,10 +213,20 @@ export async function requestInstall() {
     const promptEvent = deferredPrompt;
     deferredPrompt = null;
     setState({ canPrompt: false });
-    await promptEvent.prompt();
-    const { outcome } = await promptEvent.userChoice;
-    // Native-prompt dismissals share the card's cooldown and dismissal cap.
-    if (outcome === "dismissed") rememberDismissal();
+    // User-driven like the Notification permission prompt: deliberately
+    // no timeout. But prompt()/userChoice can reject (event already
+    // consumed, prompt unavailable) and every caller fires this with
+    // `void`, so an escaping rejection is unhandled and the dismissal
+    // cooldown below never records. Treat a failed native prompt like
+    // a dismissal: don't nag.
+    try {
+      await promptEvent.prompt();
+      const { outcome } = await promptEvent.userChoice;
+      // Native-prompt dismissals share the card's cooldown and dismissal cap.
+      if (outcome === "dismissed") rememberDismissal();
+    } catch {
+      rememberDismissal();
+    }
     // appinstalled (if accepted) flips the thank-you state; a dismissal
     // just leaves the card — Chrome will not re-fire the event this
     // session, and the menu entry hides until it does.
