@@ -29,14 +29,16 @@ function oauthErrorCode(): string | null {
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const startedRef = useRef(false);
+  const startedAttemptRef = useRef(-1);
+  const [attempt, setAttempt] = useState(0);
+  const [canRetryProfile, setCanRetryProfile] = useState(false);
   const [message, setMessage] = useState("بنكمّل تسجيل دخولك بحساب الجامعة…");
   const [failed, setFailed] = useState(false);
   const [failedRedirect, setFailedRedirect] = useState<string | null>(null);
 
   useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
+    if (startedAttemptRef.current === attempt) return;
+    startedAttemptRef.current = attempt;
     let active = true;
 
     async function finish() {
@@ -150,6 +152,7 @@ export default function AuthCallbackPage() {
         // tap re-saves it before the round-trip. Removing the key here (as
         // before) would strand the retry on /home.
         setFailedRedirect(intendedRedirect);
+        setCanRetryProfile(true);
         setMessage("دخلت بحساب الجامعة، بس معرفناش نجيب بياناتك دلوقتي.");
         setFailed(true);
         return;
@@ -184,7 +187,7 @@ export default function AuthCallbackPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, attempt]);
 
   return (
     <main className="mx-auto flex min-h-[60svh] w-full max-w-[430px] flex-col items-center justify-center px-4 py-10 text-center">
@@ -194,6 +197,24 @@ export default function AuthCallbackPage() {
       />
       <h1 className="mt-6 text-xl font-bold text-[#F2F6F7]">لحظة واحدة</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">{message}</p>
+      {failed && canRetryProfile && (
+        <button
+          type="button"
+          onClick={() => {
+            // Session is already valid; only the profile read failed.
+            // Re-running finish() is idempotent (getSession + hints +
+            // profile query; saved redirect not yet consumed) and keeps
+            // every stillSameUser cross-tab guard.
+            setCanRetryProfile(false);
+            setFailed(false);
+            setMessage("بنكمّل تسجيل دخولك بحساب الجامعة…");
+            setAttempt((value) => value + 1);
+          }}
+          className="tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+        >
+          حاول تاني
+        </button>
+      )}
       {failed && (
         <button
           type="button"
@@ -204,7 +225,7 @@ export default function AuthCallbackPage() {
                 : "/auth?mode=signin",
             )
           }
-          className="tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+          className={canRetryProfile ? "tap mt-3 min-h-[48px] rounded-2xl border border-[#2F3F44] px-6 py-3 font-bold text-[#F2F6F7] transition active:scale-[0.98]" : "tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"}
         >
           ارجع لتسجيل الدخول
         </button>
