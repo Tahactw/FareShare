@@ -95,7 +95,8 @@ a {
   --fs-brand: #FF9605;
   --fs-brand-grad: linear-gradient(135deg, #FF9605 0%, #FFB03A 55%, #FF8F06 100%);
   --fs-navy: #F2F6F7;
-  --fs-nav: #161E21;
+  --fs-nav: #131A1D;
+  --fs-nav-border: #28353A;
   --fs-hero-slate: #3B5259;
   --fs-accent: #FFB03A;
   --fs-danger: #F87171;
@@ -164,6 +165,7 @@ html[data-theme="light"] {
   --fs-brand: #FF9605;
   --fs-navy: #141A1C;
   --fs-nav: #FFFFFF;
+  --fs-nav-border: #E3DFD7;
   --fs-hero-slate: #FFF4E5;
   --fs-accent: #A85500;
   --fs-slate: #5F737A;

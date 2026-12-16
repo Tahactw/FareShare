@@ -168,7 +168,7 @@ export default function RootLayout({
           <div
             id="app-scroll"
             tabIndex={-1}
-            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-24 outline-none"
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-28 outline-none"
           >
             <Suspense
               fallback={

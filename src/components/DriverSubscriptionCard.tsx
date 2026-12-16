@@ -49,6 +49,17 @@ function formatDayMonth(value: string | null, endOfCoverage = false): string {
   );
 }
 
+// Gemini driver batch: remaining-days grammar. Date math audited —
+// daysRemaining counts today through the last covered day inclusive
+// (١٦ ديسمبر → ٣١ ديسمبر = ١٦ يوم), matching the «لحد» date.
+function remainingDaysText(days: number): string {
+  if (days <= 0) return "آخر يوم في الاشتراك";
+  if (days === 1) return "فاضل يوم واحد";
+  if (days === 2) return "فاضل يومين";
+  if (days <= 10) return `فاضل ${moneyFormatter.format(days)} أيام`;
+  return `فاضل ${moneyFormatter.format(days)} يوم`;
+}
+
 function formatMoney(value: number): string {
   return `${moneyFormatter.format(value)} جنيه`;
 }
@@ -517,7 +528,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
         <p className="font-extrabold text-amber-900">تلغي الاشتراك دلوقتي؟</p>
         <p className="text-sm leading-7 text-amber-900">
           {current && estimate
-            ? `فاضل ${moneyFormatter.format(estimate.daysRemaining)} يوم من الشهر`
+            ? `${remainingDaysText(estimate.daysRemaining)} من الشهر`
             : `اشتراك شهر ${coverageMonthLabel(future)} لسه ما بدأش`}
           {future && current
             ? `، وشهر ${coverageMonthLabel(future)} مدفوع كمان`
@@ -627,9 +638,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               {current.expires_at
                 ? ` لحد ${formatDayMonth(current.expires_at, true)}`
                 : ""}
-              {daysLeft !== null
-                ? ` • فاضل ${moneyFormatter.format(daysLeft)} يوم`
-                : ""}
+              {daysLeft !== null ? ` • ${remainingDaysText(daysLeft)}` : ""}
             </p>
             <p>
               انشر رحلتك وقت ما تكون طالع من الجامعة — عربيتك بتظهر

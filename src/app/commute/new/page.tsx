@@ -1214,8 +1214,8 @@ export default function NewCommutePage() {
       !subscriptionIsActive(driverSub));
 
   return (
-    <main dir="rtl" lang="ar" className="px-4 pb-6 pt-5 text-[#F2F6F7]">
-      <div className="mx-auto w-full max-w-[560px] pb-10">
+    <main dir="rtl" lang="ar" className="px-4 pb-28 pt-5 text-[#F2F6F7]">
+      <div className="mx-auto w-full max-w-[560px]">
         <div className="mb-5">
           <span className="fs-eyebrow">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1534,9 +1534,9 @@ export default function NewCommutePage() {
                 ) : null}
                 <div className="fs-fare-preview mt-4 flex items-center justify-between gap-3" style={offerPrice.trim() === '' ? { borderStyle: 'dashed' } : undefined} aria-live="polite">
                   <span className="text-[13.5px] font-bold leading-6">
-                    لو الكراسي اتملت، هتاخد
+                    صافي اللي هيدخل جيبك كاش
                     <span className="block text-[12px] font-bold text-[#9BAEB3]">
-                      كاش من الركاب لما توصّلهم — كله ليك، من غير نسبة
+                      لو الكراسي اتملت — عمولة المنصة ٠ جنيه، كله ليك من الركاب لما توصّلهم
                     </span>
                   </span>
                   <span
@@ -1684,7 +1684,9 @@ export default function NewCommutePage() {
             </div>
           )}
 
-          <div className={`${driverFormLocked ? "hidden " : ""}fs-sticky-cta sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-[var(--fs-border)] px-4 py-3 backdrop-blur-md [background:color-mix(in_srgb,var(--fs-bg)_95%,transparent)]`}>
+          {/* Gemini driver batch: publish CTA is a normal in-flow button at
+              the end of the form — never sticky/floating over destinations. */}
+          <div className={driverFormLocked ? "hidden" : undefined}>
             <button
               type="submit"
               disabled={submitting || cancellingIntent}
