@@ -4,7 +4,7 @@ import { BadgeCheck, Car, ChevronLeft, GraduationCap, Lock, LogOut, ShieldAlert,
 import { FsGuestGate } from "@/components/FsPolishC";
 
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -210,11 +210,21 @@ export default function ProfilePage() {
   // One synchronous owner-token lock, acquired after cheap validation,
   // released token-checked in finally; invalidation drops it.
   const actionLockRef = useRef<symbol | null>(null);
+  // Load sequence: bumped per load, on identity invalidation, and when
+  // a mutating handler acquires the action lock — so a silent refresh
+  // started before an upload/save can never commit its pre-action
+  // snapshot over the handler's committed state (Gemini review edit).
+  const loadSeqRef = useRef(0);
+  const editingRef = useRef(false);
+  const loadingRef = useRef(true);
+  useEffect(() => { editingRef.current = editing; }, [editing]);
+  useEffect(() => { loadingRef.current = loading; }, [loading]);
 
   // Cross-tab sign-out / account switch: clear every private field of
   // the previous account (profile, email, submission, blocks, edit
   // form, avatar) immediately, then reload under the live identity.
   useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
     identityEpochRef.current += 1;
     actionLockRef.current = null;
     setLoggingOut(false);
@@ -287,6 +297,7 @@ export default function ProfilePage() {
     if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
+    loadSeqRef.current += 1;
     const releaseLock = () => {
       if (actionLockRef.current === token) actionLockRef.current = null;
     };
@@ -375,10 +386,19 @@ export default function ProfilePage() {
     }
   }
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadProfile() {
+  const loadProfile = useCallback(async (silent = false) => {
+      const seq = ++loadSeqRef.current;
+      const epoch = identityEpochRef.current;
+      const stale = () => seq !== loadSeqRef.current;
+      // Silent (background) refresh mirrors vehicles #271 / subscription
+      // card #267: never flash loading, surface load errors, redirect,
+      // or commit over an in-flight action / open edit form.
+      const silentBlocked = () =>
+        silent &&
+        (epoch !== identityEpochRef.current ||
+          actionLockRef.current !== null ||
+          editingRef.current);
+      const commit = () => !stale() && !silentBlocked();
       const db = getDb();
       // Round 17: session first — a signed-in user with a cleared or stale
       // localStorage id used to be shown the "sign in first" screen.
@@ -388,15 +408,17 @@ export default function ProfilePage() {
       try {
         liveUserId = await getLiveSessionUserId();
       } catch {
-        if (active) {
+        if (!silent && !stale()) {
           setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
           setLoading(false);
         }
         return;
       }
 
+      if (silent && (!db || !liveUserId)) return;
+
       if (!db) {
-        if (!active) return;
+        if (!commit()) return;
         const previewUserId = liveUserId ?? "preview-user";
         setPreview(true);
         setUserId(previewUserId);
@@ -406,13 +428,13 @@ export default function ProfilePage() {
       }
 
       if (!liveUserId) {
-        if (!active) return;
+        if (!commit()) return;
         setNeedsAuth(true);
         setLoading(false);
         return;
       }
 
-      if (!active) return;
+      if (!commit()) return;
       setUserId(liveUserId);
 
       try {
@@ -420,7 +442,7 @@ export default function ProfilePage() {
         // previous account on this device. Live session only.
         const sessionUser = await getSessionUser();
         const emailFromSession = sessionUser?.email ?? null;
-        if (emailFromSession && active) setSessionEmail(emailFromSession);
+        if (emailFromSession && commit()) setSessionEmail(emailFromSession);
       } catch {
         // Email display falls back to the profile row.
       }
@@ -433,9 +455,10 @@ export default function ProfilePage() {
           .maybeSingle();
 
         if (error) throw error;
-        if (!active) return;
+        if (!commit()) return;
 
         if (!data) {
+          if (silent) return;
           // Signed in but onboarding never finished (Taha, 2026-12-10:
           // dead-end error screen) — send them to complete their data.
           router.replace("/onboarding");
@@ -451,13 +474,15 @@ export default function ProfilePage() {
             .eq("user_id", liveUserId)
             .order("created_at", { ascending: false })
             .limit(4);
-          if (active && !subscriptionResponse.error) {
+          if (commit() && !subscriptionResponse.error) {
             setDriverSubscriptionActive(
               coveringSubscription(
                 (subscriptionResponse.data ?? []) as unknown as DriverSubscription[],
               ) !== null,
             );
           }
+        } else if (commit()) {
+          setDriverSubscriptionActive(false);
         }
 
         const submissionResponse = await db
@@ -468,10 +493,11 @@ export default function ProfilePage() {
           .order("created_at", { ascending: false })
           .limit(1);
 
-        if (!active) return;
+        if (!commit()) return;
 
-        if (!submissionResponse.error && submissionResponse.data?.length) {
-          const rows = submissionResponse.data as unknown as SubmissionRow[];
+        if (!submissionResponse.error) {
+          const rows = (submissionResponse.data ??
+            []) as unknown as SubmissionRow[];
           setLatestSubmission(rows[0] ?? null);
         }
 
@@ -481,7 +507,7 @@ export default function ProfilePage() {
         // their real name. The old trip_participants-join path stays as a
         // fallback if the RPC is unavailable (e.g. pre-deploy window).
         const rpcBlocks = await db.rpc("list_my_blocks");
-        if (!active) return;
+        if (!commit()) return;
 
         if (!rpcBlocks.error && rpcBlocks.data) {
           setBlockedUsers(
@@ -500,10 +526,10 @@ export default function ProfilePage() {
           .eq("blocker_id", liveUserId)
           .order("created_at", { ascending: false });
 
-        if (!active) return;
+        if (!commit()) return;
 
         if (blocksResponse.error) {
-          if (active)
+          if (!silent)
             setBlockListError("مقدرناش نحمّل قائمة المحظورين. حدّث الصفحة وجرّب تاني.");
         } else if (blocksResponse.data?.length) {
           const blockRows = blocksResponse.data as unknown as BlockedRow[];
@@ -533,7 +559,7 @@ export default function ProfilePage() {
               }
             }
           }
-          if (active) {
+          if (commit()) {
             setBlockedUsers(
               blockRows.map((row) => ({
                 ...row,
@@ -543,20 +569,66 @@ export default function ProfilePage() {
           }
         }
       } catch {
-        if (active) {
+        if (!silent && !stale()) {
           setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
         }
       } finally {
-        if (active) setLoading(false);
+        if (!silent && !stale()) setLoading(false);
       }
-    }
+  }, [router]);
 
+  useEffect(() => {
     void loadProfile();
-
     return () => {
-      active = false;
+      loadSeqRef.current += 1;
     };
-  }, [profileReloadKey]);
+  }, [loadProfile, profileReloadKey]);
+
+  // Admin-driven transitions must appear without a manual reload: the
+  // pending copy promises «هنحدّث الحالة هنا», yet this page loaded
+  // once — a student/driver who stayed here never saw approve/reject
+  // (incl. rejection reason), driver tools unlock, or the subscription
+  // flag flip. Mirror vehicles #271: visible-tab poll only while an
+  // admin decision is pending, plus silent refresh on focus/visibility
+  // return in any state.
+  const awaitingAdmin =
+    !preview &&
+    userId !== null &&
+    (profile?.student_status === "pending_review" ||
+      profile?.driver_status === "pending_review" ||
+      latestSubmission?.status === "pending");
+  useEffect(() => {
+    if (preview || userId === null) return;
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        loadingRef.current ||
+        document.visibilityState !== "visible" ||
+        actionLockRef.current !== null ||
+        editingRef.current
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void loadProfile(true).finally(() => {
+        refreshInFlight = false;
+      });
+    };
+    const intervalId = awaitingAdmin
+      ? window.setInterval(refreshSilently, 10_000)
+      : undefined;
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [awaitingAdmin, loadProfile, preview, userId]);
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
@@ -619,6 +691,7 @@ export default function ProfilePage() {
     if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
+    loadSeqRef.current += 1;
     const releaseLock = () => {
       if (actionLockRef.current === token) actionLockRef.current = null;
     };
@@ -850,6 +923,7 @@ export default function ProfilePage() {
     if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
+    loadSeqRef.current += 1;
     setLoggingOut(true);
     const epoch = identityEpochRef.current;
     let pushReleaseConfirmed = false;
@@ -916,6 +990,7 @@ function classifyUnblockZeroRows(args: {
     if (!db || !userId || unblockPendingId || actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
+    loadSeqRef.current += 1;
     try {
       await unblockLocked(blockedId, db);
     } finally {
@@ -1109,6 +1184,7 @@ function classifyUnblockZeroRows(args: {
     if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
+    loadSeqRef.current += 1;
     const releaseLock = () => {
       if (actionLockRef.current === token) actionLockRef.current = null;
     };
