@@ -490,7 +490,16 @@ export default function NewCommutePage() {
         return;
       }
       const db = getDb();
-      if (!db) return;
+      if (!db) {
+        // Configured backend whose client failed to initialize is an
+        // outage, not "no car / no subscription" (same gate as
+        // #329-#332): surface the existing gate load-error card
+        // instead of «لسه مفيش عربية على حسابك» + the 200 EGP
+        // subscribe prompt on unknown state. Silent refresh keeps
+        // the last good gate state; unconfigured preview unchanged.
+        if (!silent && isBackendConfigured()) setDriverGateError(true);
+        return;
+      }
       const seq = ++driverGateSeqRef.current;
       const epoch = identityEpochRef.current;
       const current = () =>
