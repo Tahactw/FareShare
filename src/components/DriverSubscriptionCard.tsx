@@ -564,13 +564,28 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     show("manual");
   };
 
+  // mode "alreadyPaid": proof already uploaded and under review —
+  // re-upload only replaces proof_s3_key on the same row, so never
+  // show the transfer step/destination here or the driver may send a
+  // second, unrecorded 200 EGP. mode "rejected": keep the transfer
+  // step (money may never have arrived) but warn against re-paying
+  // when rejection was only about the photo.
   const paySection = (
     heading: string,
     target: DriverSubscription | null,
     uploadLabel: string,
+    mode: "pay" | "alreadyPaid" | "rejected" = "pay",
   ) => (
     <>
-      {destination ? (
+      {mode === "alreadyPaid" ? (
+        <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-3.5 text-sm leading-6 text-[var(--fs-text)]">
+          <p className="text-[15px] font-bold leading-6">{heading}</p>
+          <p className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
+            متحوّلش تاني؛ إحنا بنراجع نفس التحويل اللي بعتّه، والصورة
+            الجديدة هتحل محل القديمة.
+          </p>
+        </div>
+      ) : destination ? (
         <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-3.5 text-sm leading-6 text-[var(--fs-text)]">
           <p className="text-[15px] font-bold leading-6">
             ١ · {heading} ٢٠٠ جنيه إنستاباي على
@@ -605,6 +620,13 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
         </p>
       )}
+      {mode === "rejected" ? (
+        <p className="px-1 text-[12.5px] font-semibold leading-5 text-[var(--fs-text-muted)]">
+          لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الصورة أو
+          البيانات، متحوّلش تاني — ارفع صورة أوضح لنفس التحويل. حوّل بس
+          لو الفلوس موصلتش.
+        </p>
+      ) : null}
       <input
         id="driver-subscription-proof"
         type="file"
@@ -777,7 +799,12 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع.
                 أول ما يتأكد، الشهر الجاي هيبقى جاهز من أوله.
               </p>
-              {paySection("لو الصورة مش واضحة، حوّل", pending, "ارفع صورة تحويل جديدة")}
+              {paySection(
+                "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+                pending,
+                "ارفع صورة أوضح لنفس التحويل",
+                "alreadyPaid",
+              )}
             </>
           ) : rejected && isFutureCoverage(rejected) ? (
             <>
@@ -786,7 +813,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
                 ارفع صورة أوضح وهنراجعها تاني.
               </p>
-              {paySection("حوّل تجديد الشهر الجاي", rejected, "ارفع صورة تحويل جديدة")}
+              {paySection("حوّل تجديد الشهر الجاي", rejected, "ارفع صورة تحويل جديدة", "rejected")}
             </>
           ) : renewalWindowOpen(current) ? (
             <>
@@ -854,7 +881,12 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد هتقدر
                 تنزّل رحلات على طول.
               </p>
-              {paySection("لو الصورة مش واضحة، حوّل", pending, "ارفع صورة تحويل جديدة")}
+              {paySection(
+                "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+                pending,
+                "ارفع صورة أوضح لنفس التحويل",
+                "alreadyPaid",
+              )}
             </>
           ) : rejected && !isFutureCoverage(rejected) ? (
             <>
@@ -862,7 +894,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 إثبات دفع الشهر الحالي ما اتقبلش
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}
               </p>
-              {paySection("حوّل اشتراك الشهر الحالي", rejected, "ارفع صورة تحويل جديدة")}
+              {paySection("حوّل اشتراك الشهر الحالي", rejected, "ارفع صورة تحويل جديدة", "rejected")}
             </>
           ) : (
             <>
@@ -899,13 +931,19 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
                 وقت — أول ما يتأكد هتقدر تنزّل رحلات.
               </p>
-              {paySection("لو الصورة مش واضحة، حوّل", pending, "ارفع صورة تحويل جديدة")}
+              {paySection(
+                "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+                pending,
+                "ارفع صورة أوضح لنفس التحويل",
+                "alreadyPaid",
+              )}
             </>
           ) : (
             paySection(
               "حوّل اشتراك الشهر",
               rejected,
               rejected ? "ارفع صورة تحويل جديدة" : "ارفع صورة تحويل إنستاباي",
+              rejected ? "rejected" : "pay",
             )
           )}
         </>
