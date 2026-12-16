@@ -192,7 +192,7 @@ function createMockLobby(id: string): MockLobby {
         trip_id: tripId,
         sender_id: 'preview-rider',
         message_type: 'quick_status',
-        body: 'أنا جاي في الطريق',
+        body: 'في الطريق',
         created_at: new Date(now - 2 * 60 * 1000).toISOString(),
       },
     ] as unknown as MessageRow[],
@@ -1421,10 +1421,11 @@ setLeaveError(
           <div className="flex items-start gap-3 px-4 pb-3 pt-3.5">
             <Link
               href="/home?browse=1"
-              className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-base font-bold text-[var(--fs-text)]"
+              className="tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 text-[12px] font-semibold text-[var(--fs-text)] active:scale-[0.98]"
               aria-label="رجوع للسونار"
             >
-              →
+              <span aria-hidden="true">→</span>
+              <span>السونار</span>
             </Link>
             <div className="min-w-0 flex-1">
               <h1 className="text-[18px] font-bold leading-[1.3]">
@@ -1803,8 +1804,25 @@ setLeaveError(
                   {chatError}
                 </p>
               )}
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="ردود سريعة">
+                {['أنا عند البوابة', 'في الطريق', '٥ دقايق وأوصل'].map(
+                  (quickReply) => (
+                    <button
+                      key={quickReply}
+                      type="button"
+                      disabled={sending}
+                      onClick={() =>
+                        void sendMessage(quickReply, 'quick_status')
+                      }
+                      className="tap min-h-[40px] rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 text-[12.5px] font-bold text-[var(--fs-text)] transition active:scale-95 disabled:opacity-50"
+                    >
+                      {quickReply}
+                    </button>
+                  ),
+                )}
+              </div>
               <form
-                className="mt-3 flex items-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-2.5 shadow-[var(--fs-shadow-card)]"
+                className="mt-2 flex items-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-2.5 shadow-[var(--fs-shadow-card)]"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');

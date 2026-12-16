@@ -70,7 +70,7 @@ function sonarCaption(
   visibleCount: number,
   hasMoreBeyondCap = false,
 ): string {
-  const action = "دوس على أي واحدة وادخل الجروب";
+  const action = "دوس على أي واحدة شوف التفاصيل";
 
   // Batch cap hit before 20 unblocked trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
@@ -83,7 +83,7 @@ function sonarCaption(
       : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أقرب ١٠ منهم. ${action}`;
   }
   if (visibleCount === 1) {
-    return "لقينا رحلة واحدة — دوس عليها وادخل الجروب";
+    return "لقينا رحلة واحدة — دوس عليها شوف التفاصيل";
   }
   if (visibleCount === 2) {
     return `لقينا رحلتين — ${action}`;
@@ -1039,7 +1039,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <p className="text-[17px] font-black text-[#F2F6F7]">
                   {tripsHasMore
                     ? "مفيش رحلات مناسبة ليك دلوقتي"
-                    : "لسه مفيش رحلات طالعة"}
+                    : "مفيش رحلات طالعة دلوقتي — ابدأ جروب لمنطقتك من فوق"}
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
                   {tripsHasMore
@@ -1229,7 +1229,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         driver trip total_seats counts passenger seats only
                         and the driver's own slot must not eat one. */}
                     {Array.from({
-                      length: Math.max(0, cardTrip.seats_available),
+                      // Gemini Hydrogen 2026-12-16: circles must match
+                      // actual capacity — ride_split is 4 students;
+                      // driver_carpool is the driver + passenger seats
+                      // (total_seats), never a phantom empty seat.
+                      length: Math.max(
+                        0,
+                        Math.min(
+                          cardTrip.seats_available,
+                          (cardTrip.trip_mode === "driver_carpool"
+                            ? 1 + (cardTrip.total_seats || 3)
+                            : 4) -
+                            cardMembers.reduce(
+                              (sum, member) =>
+                                sum + Math.max(1, member.seats_reserved || 1),
+                              0,
+                            ),
+                        ),
+                      ),
                     }).map((_, index) => (
                       <div
                         key={`card-empty-${index}`}
@@ -1252,8 +1269,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
               <p className="mt-4 text-center text-[12px] font-bold leading-5 text-[#9BAEB3]">
                 {cardTrip.trip_mode === "driver_carpool"
-                  ? "رقم السائق وبيانات عربيته مش بيظهروا هنا — هتتفقوا على كل حاجة في شات الرحلة بعد ما تنضم."
-                  : "هتشوف مين معاك وتتفقوا على نقطة التجمع في شات الجروب بعد ما تنضم."}
+                  ? "لوحة عربيته بتظهر لأعضاء الرحلة جوه اللوبي بس بعد ما تنضم، ورقم موبايله مبيظهرش لحد."
+                  : "التنسيق ونقطة التجمع جوه شات الرحلة بعد ما تنضم — رقم موبايلك مبيظهرش لحد."}
               </p>
               {cardError ? (
                 <p ref={cardErrorRef} role="alert" className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
@@ -1278,7 +1295,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   disabled={cardJoining}
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
                 >
-                  {cardJoining ? "بنضمّك…" : "انضم للرحلة"}
+                  {cardJoining
+                    ? "بنضمّك…"
+                    : cardTrip.trip_mode === "driver_carpool"
+                      ? cardTrip.price_per_seat_egp
+                        ? `انضم للرحلة (${moneyFormatter.format(cardTrip.price_per_seat_egp)} ج كاش عند الوصول)`
+                        : "انضم للرحلة"
+                      : "انضم للجروب"}
                 </button>
               ) : (
                 <Link

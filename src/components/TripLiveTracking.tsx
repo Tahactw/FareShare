@@ -480,6 +480,13 @@ export default function TripLiveTracking({
       // sharingRef/generation before dispatching anything new.
       sharingRef.current = false;
       setSharing(false);
+      // Gemini Hydrogen 2026-12-16: idle = map collapsed so the chat
+      // rises above the fold, and the local position clears NOW —
+      // the driver must never keep seeing «آخر موقع من ٤٩ ثانية»
+      // after stopping. The row delete below is still last-write
+      // guarded against in-flight upserts.
+      setExpanded(false);
+      if (deleteRow) applyRow(null);
       if (arrivedTimerRef.current !== null) {
         window.clearTimeout(arrivedTimerRef.current);
         arrivedTimerRef.current = null;
@@ -583,11 +590,9 @@ export default function TripLiveTracking({
     stateRef.current = 'en_route';
     sharingRef.current = true;
     setSharing(true);
-    // Optimistic open for the driver who just pressed start; set the
-    // latch too, or closing the map before the first GPS fix arrives
-    // would be undone by that first applyRow.
-    hadLivePosRef.current = true;
-    setExpanded(true);
+    // Map stays collapsed until the first live fix lands (Gemini
+    // Hydrogen 2026-12-16: idle collapsed, auto-open on live).
+    // applyRow's latch opens it once on that first position.
     // Keep the screen awake while sharing where supported (PWA honesty:
     // background tracking is not promised anywhere in the copy).
     const wakeLock = (
@@ -712,20 +717,30 @@ export default function TripLiveTracking({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-bold leading-6">
-            {live && !stale
-              ? `مباشر • ${statusLabel}`
-              : live
-                ? `آخر موقع معروف • ${statusLabel}`
-                : isDriver
-                  ? 'التتبع المباشر لسه ما بدأش'
-                  : 'السواق لسه مبدأش مشاركة الموقع'}
+            {isDriver
+              ? sharing
+                ? live
+                  ? 'مباشر • موقعك ظاهر لأعضاء الرحلة بس'
+                  : 'بنحدد موقعك…'
+                : 'مشاركة الموقع المباشر مقفولة'
+              : live && !stale
+                ? `مباشر • ${statusLabel}`
+                : live
+                  ? 'آخر موقع معروف للسواق'
+                  : 'لسه السواق مبدأش مشاركة الموقع'}
           </span>
+          {/* No truncate: the privacy line must read in full (Gemini
+              Hydrogen 2026-12-16 P0 — it was clipped with …). */}
           <span className="block text-[11.5px] font-semibold leading-5 text-[var(--fs-text-muted)]">
-            {live
-              ? stale
-                ? `آخر موقع ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق`
-                : `آخر تحديث ${formatAge(ageMs)} • أعضاء الرحلة بس اللي شايفين`
-              : 'تتبع مباشر للأمان — أعضاء الرحلة بس، من غير تسجيل خط سير'}
+            {isDriver
+              ? sharing
+                ? 'التتبع شغّال طول ما التطبيق مفتوح في المقدمة، ومفيش أي سجل مواقع بيتحفظ.'
+                : 'لما تتحرك ناحية بوابة الجامعة، شغّل المشاركة عشان الركاب يشوفوك على الخريطة. المشاركة شغالة طول ما التطبيق مفتوح قدامك بس.'
+              : live
+                ? stale
+                  ? `آخر تحديث ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق مؤقتًا.`
+                  : 'آخر تحديث دلوقتي • أعضاء الرحلة بس اللي بيشوفوه ومفيش سجل مواقع'
+                : 'أول ما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا مباشرة (لأعضاء الرحلة بس).'}
           </span>
         </span>
         {etaPill ? (
@@ -759,7 +774,8 @@ export default function TripLiveTracking({
               <div
                 ref={mapHostRef}
                 dir="ltr"
-                className="h-[240px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
+                style={{ backgroundColor: '#131A1D' }}
+                className="h-[170px] w-full bg-[#131A1D] [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
                 aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${destinationLabel}`}
               />
               {etaPill ? (
@@ -809,8 +825,8 @@ export default function TripLiveTracking({
                   ✓ سواق موثّق
                 </span>
               </p>
-              <p className="truncate text-[12px] font-semibold text-[var(--fs-text-muted)]">
-                {vehicleLabel ?? `رايح ${destinationLabel}`}
+              <p className="text-[12px] font-semibold leading-5 text-[var(--fs-text-muted)] tabular-nums">
+                {vehicleLabel ?? 'سائق موثّق من إدارة جامعة هليوبوليس'}
               </p>
             </div>
             {etaPill ? (
@@ -882,7 +898,7 @@ export default function TripLiveTracking({
                       onClick={() => void stopSharing(true)}
                       className="tap flex-1 min-h-[52px] rounded-xl border border-[rgba(248,113,113,0.5)] bg-[rgba(248,113,113,0.1)] px-4 text-[14px] font-bold text-[#FCA5A5]"
                     >
-                      إيقاف المشاركة
+                      إيقاف مشاركة الموقع
                     </button>
                   </div>
                 </>
