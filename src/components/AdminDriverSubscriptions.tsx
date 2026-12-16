@@ -77,12 +77,17 @@ export default function AdminDriverSubscriptions() {
     if (actionLockRef.current === token) actionLockRef.current = null;
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
+    // Silent auto-refresh payload is discarded if a money decision
+    // started while the request was in flight — committing then
+    // could resurrect/reorder the row being decided.
+    const silentBlocked = () =>
+      silent && actionLockRef.current !== null;
     const db = getDb();
     if (!db) {
-      setLoading(false);
+      if (!silent) setLoading(false);
       return;
     }
     // Actionable rows only, oldest first (FIFO): reviewing clears rows
@@ -132,10 +137,13 @@ export default function AdminDriverSubscriptions() {
         .select("id", { count: "exact", head: true })
         .eq("status", "cancel_requested"),
     ]);
-    if (stale()) return;
+    if (stale() || silentBlocked()) return;
     if (proofResult.error || cancellationResult.error || countResult.error) {
-      setError("مقدرناش نحمّل طلبات الاشتراك.");
-      setLoading(false);
+      // Silent failure keeps current rows + feedback; next poll retries.
+      if (!silent) {
+        setError("مقدرناش نحمّل طلبات الاشتراك.");
+        setLoading(false);
+      }
       return;
     }
     const subs = [
@@ -158,7 +166,7 @@ export default function AdminDriverSubscriptions() {
         names.set(p.user_id, p.full_name ?? "سائق");
       }
     }
-    if (stale()) return;
+    if (stale() || silentBlocked()) return;
     setActiveCount(countResult.count ?? 0);
     setPendingCount(
       pendingCountResult.error ? null : (pendingCountResult.count ?? null),
@@ -177,6 +185,41 @@ export default function AdminDriverSubscriptions() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // New InstaPay proofs / cancellation requests must appear without a
+  // manual reload: this queue loaded once on mount, so an admin tab
+  // left open never saw a paid driver's proof and its empty-state
+  // all-clear went stale. Silent refresh on a 30s visible-tab poll
+  // plus focus/visibility return, only after the first load and
+  // never while a decision owns the queue.
+  useEffect(() => {
+    if (loading) return;
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        document.visibilityState !== "visible" ||
+        actionLockRef.current !== null
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void load(true).finally(() => {
+        refreshInFlight = false;
+      });
+    };
+    const intervalId = window.setInterval(refreshSilently, 30_000);
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [load, loading]);
 
   // Cross-tab sign-out / account switch: rows carry driver names and
   // refund InstaPay numbers, so clear them synchronously and reload
@@ -224,6 +267,10 @@ export default function AdminDriverSubscriptions() {
     // decision, and no other row's decision may start under it.
     const token = acquireAction();
     if (!token) return;
+    // Invalidate any silent refresh in flight: its snapshot predates
+    // this decision and must not resurrect the decided row. The
+    // post-decision load() below starts a fresh sequence.
+    loadSeqRef.current += 1;
     try {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
@@ -290,6 +337,7 @@ export default function AdminDriverSubscriptions() {
   async function markRefundSent(row: SubscriptionRow) {
     const token = acquireAction();
     if (!token) return;
+    loadSeqRef.current += 1;
     try {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
