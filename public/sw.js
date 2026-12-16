@@ -47,6 +47,22 @@ async function putAndTrim(cacheName, request, response, maxEntries) {
   }
 }
 
+// Cache reads are best-effort too, like the writes above: if Cache
+// Storage is blocked/corrupted (private mode, storage pressure),
+// caches.open/match reject — and an unguarded read before fetch()
+// rejects respondWith, failing hashed chunks/icons even though the
+// network is fine. A failed read is just a miss: fall through to
+// the network.
+async function matchCache(cacheName, request) {
+  try {
+    const cache = await caches.open(cacheName);
+    return await cache.match(request);
+  } catch (error) {
+    console.warn("sw cache read failed", cacheName, error);
+    return undefined;
+  }
+}
+
 self.addEventListener("install", () => {
   self.skipWaiting();
 });
@@ -54,12 +70,17 @@ self.addEventListener("install", () => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keys = await caches.keys();
-      await Promise.all(
-        keys
-          .filter((key) => !key.startsWith(VERSION))
-          .map((key) => caches.delete(key)),
-      );
+      try {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((key) => !key.startsWith(VERSION))
+            .map((key) => caches.delete(key)),
+        );
+      } catch (error) {
+        // Cleanup failure must not skip claiming open clients.
+        console.warn("sw cache cleanup failed", error);
+      }
       await self.clients.claim();
     })(),
   );
@@ -77,8 +98,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       (async () => {
-        const cache = await caches.open(STATIC_CACHE);
-        const cached = await cache.match(request);
+        const cached = await matchCache(STATIC_CACHE, request);
         if (cached) return cached;
         const response = await fetch(request);
         if (response.ok) {
@@ -113,12 +133,12 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         } catch {
-          const cache = await caches.open(PAGE_CACHE);
-          const cached = await cache.match(request);
+          const cached = await matchCache(PAGE_CACHE, request);
           if (cached) return cached;
           // trailingSlash caches the shells as /home/ and /, not /home.
           const home =
-            (await cache.match("/home/")) || (await cache.match("/"));
+            (await matchCache(PAGE_CACHE, "/home/")) ||
+            (await matchCache(PAGE_CACHE, "/"));
           if (home) return home;
           throw new Error("offline");
         }
@@ -140,8 +160,7 @@ self.addEventListener("fetch", (event) => {
     event.waitUntil(network.then(() => undefined, () => undefined));
     event.respondWith(
       (async () => {
-        const cache = await caches.open(MEDIA_CACHE);
-        const cached = await cache.match(request);
+        const cached = await matchCache(MEDIA_CACHE, request);
         return cached || network;
       })(),
     );
