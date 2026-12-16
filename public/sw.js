@@ -194,15 +194,28 @@ self.addEventListener("notificationclick", (event) => {
 // Browser rotated the subscription: re-subscribe with the same VAPID key
 // and let the app re-save it on next open (currentPushState upserts).
 self.addEventListener("pushsubscriptionchange", (event) => {
+  // Some browsers already created the replacement subscription; there is
+  // nothing to re-subscribe, and the app re-saves it on next open.
+  if (event.newSubscription) return;
   const key =
     event.oldSubscription &&
     event.oldSubscription.options &&
     event.oldSubscription.options.applicationServerKey;
-  if (!key) return;
+  // The key is browser-supplied, but an empty/missing one can only make
+  // subscribe() reject; bail before that instead.
+  if (!key || !key.byteLength) return;
   event.waitUntil(
-    self.registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: key,
-    }),
+    (async () => {
+      try {
+        await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        });
+      } catch {
+        // Permission revoked or the key was rejected: the worker cannot
+        // recover here, and an unhandled rejection would only surface as
+        // a failed waitUntil. The app re-checks push state on next open.
+      }
+    })(),
   );
 });
