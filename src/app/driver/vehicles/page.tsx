@@ -421,7 +421,13 @@ export default function DriverVehiclesPage() {
     const sessionUser = await getSessionUser();
     if (stale() || silentBlocked()) return;
     const liveUserId = sessionUser?.id ?? null;
-    const campusId = window.localStorage.getItem("fareshare_campus_id");
+    let campusId: string | null = null;
+    try {
+      campusId = window.localStorage.getItem("fareshare_campus_id");
+    } catch {
+      // Best-effort hint read: blocked storage must not abort the load
+      // after the live session already resolved; campus stays null.
+    }
     setIdentity({ userId: liveUserId, campusId });
 
     const db = getDb();
