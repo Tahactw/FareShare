@@ -132,6 +132,12 @@ function formatDate(value: string): string {
 export default function AdminVerificationsPage() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [items, setItems] = useState<QueueItem[]>([]);
+  // Exact pending backlog (null = unknown: preview, or the count query
+  // failed). The queue itself loads only the oldest 100, so
+  // items.length alone undercounts the header and — after review()
+  // filters the loaded batch locally with no refill — falsely renders
+  // the all-clear empty state while pending rows remain.
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
   const [adminId, setAdminId] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -188,6 +194,7 @@ export default function AdminVerificationsPage() {
         setPreview(true);
         setAdminId(userId ?? "preview-admin");
         setItems(MOCK_ITEMS);
+        setPendingCount(null);
         setPhase("ready");
         return;
       }
@@ -196,6 +203,7 @@ export default function AdminVerificationsPage() {
       if (!userId) {
         setAdminId("");
         setItems([]);
+        setPendingCount(null);
         setPhase("denied");
         return;
       }
@@ -217,26 +225,41 @@ export default function AdminVerificationsPage() {
       if (!profile || !isAdmin) {
         setAdminId("");
         setItems([]);
+        setPendingCount(null);
         setPhase("denied");
         return;
       }
 
       setAdminId(userId);
 
-      const { data: queueData, error: queueError } = await db
-        .from("verification_submissions")
-        .select(
-          "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
-        )
-        .eq("status", "pending")
-        // Oldest 100 first (FIFO): reviewing clears rows and the next
-        // load brings the following batch, so nothing is ever skipped —
-        // the queue payload just stops growing with the backlog.
-        .order("created_at", { ascending: true })
-        .limit(100);
+      const [queueResult, countResult] = await Promise.all([
+        db
+          .from("verification_submissions")
+          .select(
+            "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
+          )
+          .eq("status", "pending")
+          // Oldest 100 first (FIFO): reviewing clears rows and the next
+          // load brings the following batch, so nothing is ever skipped —
+          // the queue payload just stops growing with the backlog.
+          .order("created_at", { ascending: true })
+          .limit(100),
+        // Exact backlog for the header/empty state: items.length caps
+        // at 100 and review() removes rows locally without refilling,
+        // so without this the page undercounts and can claim
+        // «مفيش طلبات مستنية» while pending rows remain.
+        db
+          .from("verification_submissions")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending"),
+      ]);
+      const { data: queueData, error: queueError } = queueResult;
 
       if (stale()) return;
       if (queueError) throw queueError;
+      // A failed count never blocks the queue itself: pendingCount
+      // stays null (unknown) and the UI says so instead of guessing.
+      setPendingCount(countResult.error ? null : (countResult.count ?? null));
 
       const queueItems = (queueData ?? []) as unknown as QueueItem[];
       // Attach each registration applicant's car row (admin RLS allows
@@ -286,6 +309,7 @@ export default function AdminVerificationsPage() {
       if (stale()) return;
       console.error("Failed to load verification queue:", error);
       setItems([]);
+      setPendingCount(null);
       setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
       setPhase("error");
     }
@@ -305,6 +329,7 @@ export default function AdminVerificationsPage() {
     // resolved — or indefinitely if it hung.
     setPhase("loading");
     setItems([]);
+    setPendingCount(null);
     setAdminId("");
     actionLockRef.current = null;
     setBusyId(null);
@@ -527,6 +552,10 @@ export default function AdminVerificationsPage() {
             // Any other recorded status (e.g. expired): nothing to
             // reconcile, just drop the item with the honest notice.
             setItems((current) => current.filter((row) => row.id !== item.id));
+            // It was counted pending at load and no longer is.
+            setPendingCount((current) =>
+              current === null ? null : Math.max(0, current - 1),
+            );
             setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
             return;
           }
@@ -666,6 +695,9 @@ export default function AdminVerificationsPage() {
 
       if (stale()) return;
       setItems((current) => current.filter((row) => row.id !== item.id));
+      setPendingCount((current) =>
+        current === null ? null : Math.max(0, current - 1),
+      );
       setNotice(
         alreadyReviewed
           ? // Name the RECORDED decision: the old notice never said whether
@@ -716,7 +748,9 @@ export default function AdminVerificationsPage() {
             {phase === "ready" && (
               <span className="fs-pill fs-pill-wait">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-                {items.length} طلب مستني
+                {pendingCount ?? items.length}
+                {pendingCount === null && items.length >= 100 ? "+" : ""} طلب
+                مستني
               </span>
             )}
           </div>
@@ -835,18 +869,50 @@ export default function AdminVerificationsPage() {
             )}
 
             {items.length === 0 ? (
-              <section className="rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
-                  <BadgeCheck className="h-8 w-8" strokeWidth={2.2} />
-                </span>
-                <h2 className="mt-4 text-xl font-extrabold text-[#F2F6F7]">
-                  كله تمام! مفيش طلبات مستنية
-                </h2>
-                <p className="mt-2 text-[#9BAEB3]">
-                  كل مستندات الطلبة والسوّاقين اتراجعت. أول ما يوصل طلب
-                  جديد هيظهر هنا.
-                </p>
-              </section>
+              !preview && pendingCount !== 0 ? (
+                // Loaded batch cleared (or count unknown) but the
+                // backlog is not proven empty — never claim all-clear.
+                <section className="rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
+                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
+                    <ShieldCheck className="h-8 w-8" strokeWidth={2.2} />
+                  </span>
+                  <h2 className="mt-4 text-xl font-extrabold text-[#F2F6F7]">
+                    {pendingCount !== null
+                      ? `لسه فيه ${pendingCount} طلب مستني`
+                      : "مش متأكدين إن القايمة فاضية"}
+                  </h2>
+                  <p className="mt-2 text-[#9BAEB3]">
+                    {pendingCount !== null
+                      ? "الطلبات اللي ظهرت اتراجعت، ولسه فيه طلبات تانية مستنية المراجعة. حدّث عشان تشوف اللي بعدها."
+                      : "عدد الطلبات المستنية ما اتحمّلش المرة دي. حدّث عشان تتأكد قبل ما تقفل الصفحة."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (actionLockRef.current !== null) return;
+                      void load();
+                    }}
+                    disabled={busyId !== null}
+                    className="tap mt-5 flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:opacity-50"
+                  >
+                    <RefreshCw className="h-4 w-4" strokeWidth={2.4} />
+                    حدّث الطلبات
+                  </button>
+                </section>
+              ) : (
+                <section className="rounded-[22px] border border-gray-100 bg-white px-6 py-12 text-center shadow-sm">
+                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
+                    <BadgeCheck className="h-8 w-8" strokeWidth={2.2} />
+                  </span>
+                  <h2 className="mt-4 text-xl font-extrabold text-[#F2F6F7]">
+                    كله تمام! مفيش طلبات مستنية
+                  </h2>
+                  <p className="mt-2 text-[#9BAEB3]">
+                    كل مستندات الطلبة والسوّاقين اتراجعت. أول ما يوصل طلب
+                    جديد هيظهر هنا.
+                  </p>
+                </section>
+              )
             ) : (
               <section className="space-y-4" aria-label="طلبات التوثيق المعلقة">
                 {items.map((item) => {
