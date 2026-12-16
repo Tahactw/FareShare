@@ -5,7 +5,7 @@ import { MapPin, MapPinOff } from "lucide-react";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -208,12 +208,24 @@ export default function MeetupPage() {
   const releaseActionLock = (token: symbol) => {
     if (actionLockRef.current === token) actionLockRef.current = null;
   };
+  // Load sequence guard: a silent refresh started before an
+  // arrival/boarding action (or an identity change) must not commit
+  // its pre-action roster over the handler's own commit.
+  const loadSeqRef = useRef(0);
+  // Silent refresh must not start during a foreground load: it bumps
+  // the load sequence, which would discard that load and strand the
+  // loading skeleton (silent loads never clear it).
+  const loadingRef = useRef(true);
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
 
   // Cross-tab sign-out / account switch: the creator PIN and the
   // participant list are identity-scoped — clear them (and the actor)
   // immediately, then reload under the live identity. reloadKey also
   // re-runs the actor-id effect below.
   useAuthIdentityInvalidation(() => {
+    loadSeqRef.current += 1;
     identityEpochRef.current += 1;
     actionLockRef.current = null;
     setBusy(false);
@@ -249,10 +261,15 @@ export default function MeetupPage() {
     };
   }, [isPreview, reloadKey]);
 
+  // Keyed on stable trip fields, not the trip object: silent refresh
+  // commits a fresh trip object every poll, which must not re-run
+  // the creator-PIN RPC every 10 seconds.
+  const pinTripId = trip?.id ?? null;
+  const pinCreatorId = trip?.creator_id ?? null;
   useEffect(() => {
     // Creator-only PIN (server RPC): the captain reads it to riders.
     // boarding_pin is not a readable column anymore.
-    if (!db || !trip || !actorId || trip.creator_id !== actorId) {
+    if (!db || !pinTripId || !actorId || pinCreatorId !== actorId) {
       // Not (or no longer) the creator: a previously fetched PIN must
       // never linger for a different actor.
       setCreatorPin(null);
@@ -261,7 +278,7 @@ export default function MeetupPage() {
     let cancelled = false;
     void (async () => {
       const { data, error } = await db.rpc("get_trip_boarding_pin", {
-        p_trip_id: trip.id,
+        p_trip_id: pinTripId,
       });
       if (!cancelled && !error && typeof data === "string") {
         setCreatorPin(data.trim());
@@ -270,16 +287,30 @@ export default function MeetupPage() {
     return () => {
       cancelled = true;
     };
-  }, [trip, actorId]);
+  }, [db, pinTripId, pinCreatorId, actorId]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const loadMeetup = useCallback(
+    async (silent = false) => {
+      const seq = ++loadSeqRef.current;
+      const epoch = identityEpochRef.current;
+      const stale = () => seq !== loadSeqRef.current;
+      // Silent (background) refresh: never flash the loading skeleton,
+      // clear action banners, or commit over an in-flight
+      // arrival/boarding — and never replace good data with an error
+      // state on a transient poll failure (the next tick retries).
+      const silentBlocked = () =>
+        silent &&
+        (epoch !== identityEpochRef.current ||
+          actionLockRef.current !== null);
+      if (!silent) {
+        setLoading(true);
+        setLoadError(null);
+        setActionError(null);
+        setActionMessage(null);
+      }
 
-    async function loadMeetup() {
-      setLoading(true);
-      setLoadError(null);
-      setActionError(null);
-      setActionMessage(null);
+      // Silent refresh never touches preview mock state.
+      if (silent && !db) return;
 
       if (!db) {
         const now = new Date().toISOString();
@@ -350,6 +381,7 @@ export default function MeetupPage() {
         }
 
         let loadedPoint: MeetupPoint | null = null;
+        let pointReadFailed = false;
 
         if (loadedTrip.meetup_point_id) {
           const pointResponse = await client
@@ -365,29 +397,81 @@ export default function MeetupPage() {
           // above are load-blocking.
           if (!pointResponse.error) {
             loadedPoint = pointResponse.data as MeetupPoint | null;
+          } else {
+            pointReadFailed = true;
           }
         }
 
-        if (cancelled) return;
+        if (stale() || silentBlocked()) return;
 
         setTrip(loadedTrip);
         setParticipants((participantsResponse.data ?? []) as Participant[]);
-        setMeetupPoint(loadedPoint);
+        // A silent refresh must not blank a known meetup point on a
+        // transient point-read failure.
+        if (!silent || !pointReadFailed) {
+          setMeetupPoint(loadedPoint);
+        }
+        if (silent) {
+          // Full silent recovery: clear only a stale load error.
+          setLoadError(null);
+        }
       } catch (error) {
-        if (!cancelled) {
+        if (!stale() && !silent) {
           setLoadError(getErrorMessage(error));
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!stale() && !silent) setLoading(false);
       }
-    }
+    },
+    [db, tripId],
+  );
 
+  useEffect(() => {
     void loadMeetup();
+  }, [loadMeetup, reloadKey]);
 
-    return () => {
-      cancelled = true;
+  // Other participants arrive/board from their own devices and the
+  // trip can be cancelled/completed/started elsewhere: without a
+  // refresh the roster and status freeze at mount-time state at the
+  // exact physical meetup moment. Mirror vehicles (#271): visible-tab
+  // poll while the trip is still live, plus silent refresh on
+  // focus/visibility return in any state. Keyed on primitives so a
+  // poll commit (fresh trip object) does not reset the interval.
+  const tripLoaded = trip !== null;
+  const tripClosedForPoll =
+    trip?.status === "cancelled" || trip?.status === "completed";
+  useEffect(() => {
+    if (isPreview) return;
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        loadingRef.current ||
+        document.visibilityState !== "visible" ||
+        actionLockRef.current !== null
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void loadMeetup(true).finally(() => {
+        refreshInFlight = false;
+      });
     };
-  }, [db, tripId, reloadKey]);
+    const intervalId =
+      tripLoaded && !tripClosedForPoll
+        ? window.setInterval(refreshSilently, 10_000)
+        : undefined;
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [isPreview, tripLoaded, tripClosedForPoll, loadMeetup]);
 
   const ownParticipant =
     participants.find((participant) => participant.user_id === actorId) ?? null;
@@ -496,6 +580,9 @@ export default function MeetupPage() {
     if (actionLockRef.current) return;
     const lockToken = Symbol();
     actionLockRef.current = lockToken;
+    // Invalidate any silent snapshot started before this action so it
+    // cannot commit its pre-action roster over the handler's commit.
+    loadSeqRef.current += 1;
 
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
@@ -614,6 +701,7 @@ export default function MeetupPage() {
     if (actionLockRef.current) return;
     const lockToken = Symbol();
     actionLockRef.current = lockToken;
+    loadSeqRef.current += 1;
     setBusy(true);
 
     if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
