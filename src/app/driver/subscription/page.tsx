@@ -149,7 +149,7 @@ export default function DriverSubscriptionPage() {
             ctaLabel="تسجيل الدخول للمتابعة"
             ctaHref="/auth?mode=signin&redirect=/driver/subscription"
           />
-        ) : statusLoadFailed ? (
+        ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
           <section className="fs-premium-card p-5">
             <h2 className="text-[17px] font-semibold">
               مقدرناش نحمّل حالة توثيقك
@@ -159,7 +159,7 @@ export default function DriverSubscriptionPage() {
               مشكلة تحميل بس.
             </p>
           </section>
-        ) : driverStatus === "verified" ? (
+        ) : driverStatus === "verified" && userId ? (
           <DriverSubscriptionCard userId={userId} />
         ) : (
           <section className="fs-premium-card p-5">
