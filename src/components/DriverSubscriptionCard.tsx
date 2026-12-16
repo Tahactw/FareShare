@@ -152,6 +152,41 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       const stale = () => seq !== loadSeqRef.current;
       const db = getDb();
       if (!db) {
+        if (!isBackendConfigured()) {
+          // Preview seed (Gemini strong round 7): active subscription
+          // inside the renewal window, so the card shows days
+          // remaining + InstaPay/copy + receipt upload together.
+          // Unconfigured backend only — never on a configured outage.
+          if (!stale()) {
+            const now = new Date();
+            const coverage = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+            setRows([
+              {
+                id: "preview-subscription",
+                user_id: userId,
+                amount_egp: DRIVER_SUBSCRIPTION.amountEgp,
+                status: "active",
+                proof_s3_key: "preview-proof",
+                rejection_reason: null,
+                submitted_at: now.toISOString(),
+                reviewed_at: now.toISOString(),
+                starts_at: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+                expires_at: new Date(now.getTime() + 6 * 24 * 60 * 60 * 1000).toISOString(),
+                coverage_month: coverage,
+                created_at: now.toISOString(),
+                cancel_requested_at: null,
+                refund_instapay: null,
+                refund_amount_egp: null,
+                refund_days_remaining: null,
+                refund_sent_at: null,
+                cancelled_at: null,
+              },
+            ]);
+            setLoadFailed(false);
+            setLoading(false);
+          }
+          return;
+        }
         // getDb() is also null when the backend IS configured but
         // client initialization failed. Falling through with rows=[]
         // would render «لسه ما اتفعّلش» + the pay prompt on an unknown
@@ -409,7 +444,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
 
   if (loadFailed) {
     return (
-      <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
+      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4">
         <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">اشتراك السائق</h2>
         <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
           مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
@@ -663,17 +698,25 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
       <div className="px-1 pt-1">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[12px] font-semibold text-[var(--fs-text-muted)]">
+          <div className="min-w-0 flex-1">
+            <p className="flex flex-wrap items-center gap-2 text-[12px] font-semibold text-[var(--fs-text-muted)]">
               اشتراك السائق الشهري
+              <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
             </p>
             <p className="mt-1 leading-none">
               <span className="text-[32px] font-bold tabular-nums">٢٠٠</span>{" "}
               <span className="text-sm font-medium text-[var(--fs-text-muted)]">جنيه / شهر</span>
             </p>
-            <p className="mt-2 max-w-[270px] text-sm leading-6 text-[var(--fs-text-muted)]">
+            <p className="mt-2 text-sm leading-6 text-[var(--fs-text-muted)]">
               ٢٠٠ جنيه/شهر تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
               من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم.
+            </p>
+            <p className="mt-2.5 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2.5 text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)]">
+              <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+              <span>
+                ضمان الاسترداد: إلغاء في أي وقت واسترداد باقي الشهر على
+                إنستاباي بحسبة الأيام الباقية من الشهر.
+              </span>
             </p>
           </div>
           <span className={`fs-pill shrink-0 ${current ? "border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : "bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]"}`}>
@@ -692,7 +735,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
 
       {current ? (
         <>
-          <div className="flex flex-col gap-2 rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
+          <div className="flex flex-col gap-2 rounded-[20px] bg-[var(--fs-surface-2)] p-3.5 text-sm leading-6 text-[var(--fs-text)]">
             {daysLeft !== null ? (
               <div aria-hidden="true" className="mb-1">
                 <div className="h-2 overflow-hidden rounded-full bg-[var(--fs-border)]">

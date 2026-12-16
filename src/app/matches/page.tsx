@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, Clock3, Compass, GraduationCap, Plus, Radar, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -1992,12 +1992,23 @@ function classifyMatchesLoadError(args: {
                         <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
                           {match.destination_label}
                         </span>
-                        <span className="mt-0.5 block text-[10.5px] font-bold leading-3 text-[var(--fs-text-muted)] tabular-nums">
+                        <span className="mt-0.5 block whitespace-nowrap text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
+                          {isDriver && match.price_per_seat_egp != null ? (
+                            <>
+                              <span className="font-black text-[#FF9605]">
+                                {formatArabicNumber(Number(match.price_per_seat_egp))} ج كاش
+                              </span>
+                              {' • '}
+                            </>
+                          ) : null}
                           {isDriver
-                            ? `${match.price_per_seat_egp != null ? `${formatArabicNumber(Number(match.price_per_seat_egp))} ج كاش • ` : ''}${seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}`
+                            ? seats > 0
+                              ? `فاضل ${formatArabicNumber(seats)}`
+                              : 'اتملى'
                             : `تقسيم مشوار • ${seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}`}
                         </span>
                       </span>
+                      <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
                     </span>
                     {badge ? (
                       <span className="mt-1.5 inline-block rounded-full bg-[var(--fs-amber-bg)] px-2 py-px text-[9.5px] font-black text-[var(--fs-amber-text)]">

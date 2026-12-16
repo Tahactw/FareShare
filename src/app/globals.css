@@ -515,21 +515,25 @@ body {
   70% { opacity: 0.18; }
   100% { transform: translate(-50%, -50%) scale(3.25); opacity: 0; }
 }
+/* Soft radial glow (Gemini strong round 7): the old conic sweep had a
+   hard straight edge cutting behind the beacon/bubbles — a breathing
+   radial wash reads as a radar pulse instead of rigid CSS. */
 .fs-radar-sweep {
   position: absolute;
-  inset: 1%;
+  inset: 4%;
   border-radius: 9999px;
-  background: conic-gradient(
-    from 0deg,
-    rgba(255, 150, 5, 0.2),
-    rgba(255, 150, 5, 0.05) 55deg,
-    transparent 95deg
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 150, 5, 0.16) 0%,
+    rgba(255, 150, 5, 0.07) 42%,
+    transparent 72%
   );
   pointer-events: none;
-  animation: fsRadarSweep 4.5s linear infinite;
+  animation: fsRadarGlow 4.5s ease-in-out infinite;
 }
-@keyframes fsRadarSweep {
-  to { transform: rotate(360deg); }
+@keyframes fsRadarGlow {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.03); }
 }
 .fs-radar-centre {
   position: absolute;
@@ -543,9 +547,9 @@ body {
   position: absolute;
   z-index: 3;
   transform: translate(-50%, -50%);
-  width: 166px;
+  width: 184px;
   min-height: 60px;
-  padding: 10px;
+  padding: 9px;
   border-radius: 16px;
   background: var(--fs-sonar-bubble-bg);
   border: 1.5px solid rgba(255, 150, 5, 0.45);

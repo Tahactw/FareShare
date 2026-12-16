@@ -154,7 +154,7 @@ export default function RootLayout({
               </Link>
               <HeaderNav />
               <div className="flex items-center gap-2">
-                <span className="fs-uni-badge rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-text-muted)] md:hidden">
+                <span className="fs-uni-badge shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-2 py-0.5 text-[10.5px] font-bold leading-4 text-[var(--fs-text-muted)] md:hidden">
                   جامعة هليوبوليس
                 </span>
                 <ThemeToggleButton />

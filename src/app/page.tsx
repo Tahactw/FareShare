@@ -116,30 +116,30 @@ export default function LandingPage() {
     ],
   };
   return (
-    <main className="mx-auto w-full max-w-[560px] px-4 pb-24 pt-4 md:pb-12">
+    <main className="mx-auto w-full max-w-[560px] px-4 pb-24 pt-1.5 md:pb-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <section className="relative pt-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(52,211,153,0.35)] bg-[var(--fs-success-bg)] px-3 py-1.5 text-[12px] font-bold text-[var(--fs-success-text)]">
+      <section className="relative pt-1">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(52,211,153,0.35)] bg-[var(--fs-success-bg)] px-3 py-1 text-[12px] font-bold text-[var(--fs-success-text)]">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
           </span>
           خاص بطلبة جامعة هليوبوليس فقط
         </span>
-        <h1 className="mt-4 text-right text-[28px] font-bold leading-[1.3] text-[var(--fs-text)]">
+        <h1 className="mt-2.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
           مروّح من الجامعة؟ طريقك أسهل مع طلبة زيك.
         </h1>
-        <p className="mt-2.5 max-w-[36ch] text-right text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
+        <p className="mt-2 max-w-[36ch] text-right text-[14px] leading-[1.55] text-[var(--fs-text-muted)]">
           اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار، أو اركب مع سائق موثّق بسعر واضح وكاش لما توصل.
         </p>
         {/* Live trip preview (Gemini strong redesign): one concrete trip,
             no repeated route line or trust badges. */}
-        <div className="fs-card mt-3.5 rounded-[20px] p-3.5">
+        <div className="fs-card mt-2.5 rounded-[20px] p-2.5">
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0">
               <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--fs-text-muted)]">
@@ -154,8 +154,8 @@ export default function LandingPage() {
               ٣٥ ج كاش
             </span>
           </div>
-          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--fs-surface-2)] px-3 py-2.5">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-3)] text-[15px] font-bold text-[var(--fs-text)]">ك</span>
+          <div className="mt-2 flex items-center gap-3 rounded-2xl bg-[var(--fs-surface-2)] px-3 py-1.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-3)] text-[15px] font-bold text-[var(--fs-text)]">ك</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
                 كريم سامح
@@ -170,15 +170,18 @@ export default function LandingPage() {
           {/* Seats clustered as one 4-place group (Gemini strong round 5):
               driver seat orange-ringed, free seat dashed green, remaining
               count on the opposite side. */}
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pt-3">
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pt-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-label="مكان السائق">ك</span>
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-label="مكان السائق">
+                ك
+                <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--fs-brand)] px-1.5 py-px text-[9px] font-black leading-3 text-[var(--fs-on-brand)]">سائق</span>
+              </span>
               {["م", "س"].map((initial) => (
-                <span key={initial} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
+                <span key={initial} className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
                   {initial}
                 </span>
               ))}
-              <span className="flex h-9 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+              <span className="flex h-8 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
                 + مكانك
               </span>
             </div>
@@ -188,7 +191,7 @@ export default function LandingPage() {
           </div>
         </div>
         <LandingCtas />
-        <p className="mt-3 flex justify-center px-1 text-center">
+        <p className="mt-2 flex justify-center px-1 text-center">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-5 text-[var(--fs-text-subtle)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
             إيميل ⁦@hu.edu.eg⁩ فقط • رقم موبايلك ومستنداتك مش بيظهروا لحد
@@ -197,7 +200,7 @@ export default function LandingPage() {
       </section>
 
       <Reveal>
-      <section className="mt-10" aria-labelledby="how-it-helps">
+      <section className="mt-5" aria-labelledby="how-it-helps">
         <p className="fs-section-eyebrow">مشوار واحد، فايدة للطرفين</p>
         <h2 id="how-it-helps" className="fs-a-section-title mt-1.5">
           فير شير بيوفّر عليك إزاي؟
@@ -206,8 +209,8 @@ export default function LandingPage() {
           سواء معاك عربية أو بتدور على توصيلة مريحة، الكل كسبان.
         </p>
 
-        <div className="fs-stagger mt-5 grid gap-3.5 md:grid-cols-2">
-          <article className="fs-a-card p-4">
+        <div className="fs-stagger mt-4 grid gap-3.5 md:grid-cols-2">
+          <article className="fs-a-card p-3.5">
             <div className="flex items-center gap-3">
               <span className="fs-icon-tile">
                 <Users className="h-6 w-6" strokeWidth={2} />
@@ -218,7 +221,7 @@ export default function LandingPage() {
               اختار منطقتك، ادخل غرفة طلبة رايحين نفس الاتجاه، واتفقوا في
               الشات على نقطة التجمع والميعاد.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <span className="fs-trust-chip">غرف تجمع فورية</span>
               <span className="fs-trust-chip">نقاط تجمع عند الجامعة</span>
             </div>

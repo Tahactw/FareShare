@@ -1460,6 +1460,20 @@ setLeaveError(
   // (seats_reserved=1, never decremented from seats_available) must not
   // eat one — subtracting member slots undercounted by one.
   const emptySlots = availableSeats;
+  // Gemini strong round 7: «مغادرة الجروب» must be visible without
+  // scrolling — same two-tap leave in the header pill and at the chat
+  // bottom. Preview seeds the driver (creator) state, so the exit
+  // shows there too; leaveTrip no-ops without a backend.
+  const creatorLeaveEligible =
+    isCreator && (status === 'matching' || status === 'locked');
+  const showLeave = creatorLeaveEligible || canLeave;
+  const onLeaveTap = () => {
+    if (leaveArmed) {
+      void leaveTrip();
+    } else {
+      setLeaveArmed(true);
+    }
+  };
   // Gemini polish: host = brand orange + ring; riders = calm teal-soft.
   const avatarColors = [
     'border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]',
@@ -1493,6 +1507,21 @@ setLeaveError(
                 <span aria-hidden="true">→</span>
                 <span>السونار</span>
               </Link>
+              <span className="flex shrink-0 items-center gap-2">
+              {showLeave ? (
+                <button
+                  type="button"
+                  disabled={leavePending}
+                  onClick={onLeaveTap}
+                  className="tap inline-flex h-9 shrink-0 items-center rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-3 text-[12px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
+                >
+                  {leavePending
+                    ? 'بنخرجك…'
+                    : leaveArmed
+                      ? 'متأكد؟ دوس تاني'
+                      : 'مغادرة الجروب'}
+                </button>
+              ) : null}
               <span
                 className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-bold tabular-nums ${
                   emptySlots > 0
@@ -1503,6 +1532,7 @@ setLeaveError(
                 {emptySlots > 0
                   ? `فاضل ${formatNumber(emptySlots)} من ${formatNumber(memberSlots.length + emptySlots)}`
                   : 'اكتمل'}
+              </span>
               </span>
             </div>
             <h1 className="mt-1.5 truncate text-[19px] font-bold leading-[1.3]">
@@ -1772,22 +1802,20 @@ setLeaveError(
                 return (
                   <div
                     key={messageId}
-                    className={`flex items-start gap-2.5 ${isMine ? 'flex-row-reverse' : ''}`}
+                    className="flex items-start gap-2.5"
                   >
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[11px] font-bold text-[var(--fs-text)]">
                       {senderName.trim().charAt(0) || '؟'}
                     </div>
-                    <div className="min-w-0 max-w-[82%]">
-                      <div
-                        className={`mb-0.5 flex flex-wrap items-baseline gap-x-2 ${isMine ? 'flex-row-reverse' : ''}`}
-                      >
+                    <div className="flex min-w-0 max-w-[82%] flex-col items-start">
+                      <div className="mb-0.5 flex flex-wrap items-baseline gap-x-2">
                         <span className="text-[12px] font-bold">{senderName.split(' ')[0]}</span>
                         <span dir="ltr" className="text-[12px] text-[var(--fs-text-subtle)] tabular-nums">
                           {formatTime(row.created_at)}
                         </span>
                       </div>
                       <div
-                        className={`rounded-2xl px-3.5 py-1.5 text-[14px] leading-[1.45] ${
+                        className={`w-fit max-w-full rounded-2xl px-3.5 py-1.5 text-right text-[14px] leading-[1.45] ${
                           isMine
                             ? 'rounded-te-sm bg-[#047857] text-white'
                             : isQuickStatus
@@ -1872,18 +1900,12 @@ setLeaveError(
           ) : null}
         {/* Creator leave only (Taha, 2026-12-10: «شيل فكرة الغاء الرحلة») —
             leaving transfers admin to the earliest member. */}
-        {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+        {creatorLeaveEligible ? (
           <div>
             <button
               type="button"
               disabled={leavePending}
-              onClick={() => {
-                if (leaveArmed) {
-                  void leaveTrip();
-                } else {
-                  setLeaveArmed(true);
-                }
-              }}
+              onClick={onLeaveTap}
               className="tap mt-2 flex h-10 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {leavePending
@@ -1905,13 +1927,7 @@ setLeaveError(
             <button
               type="button"
               disabled={leavePending}
-              onClick={() => {
-                if (leaveArmed) {
-                  void leaveTrip();
-                } else {
-                  setLeaveArmed(true);
-                }
-              }}
+              onClick={onLeaveTap}
               className="tap mt-2 flex h-10 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
             >
               {leavePending

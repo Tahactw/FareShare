@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Car, MapPin, RotateCcw } from "lucide-react";
+import { BadgeCheck, Car, MapPin, RotateCcw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
@@ -15,14 +15,24 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
  * money between the driver and FareShare is the monthly subscription.
  */
 export default function DriverSubscriptionPage() {
-  const [userId, setUserId] = useState<string | null>(null);
-  const [driverStatus, setDriverStatus] = useState<string | null>(null);
+  // Preview (backend unconfigured only) seeds the verified-driver
+  // state so the driver-active card — InstaPay + copy + receipt +
+  // days remaining — is what design review screenshots. A configured
+  // backend never takes this path.
+  const isPreview = !isBackendConfigured();
+  const [userId, setUserId] = useState<string | null>(
+    isPreview ? "preview-driver" : null,
+  );
+  const [driverStatus, setDriverStatus] = useState<string | null>(
+    isPreview ? "verified" : null,
+  );
   const [statusLoadFailed, setStatusLoadFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isPreview);
   const loadSeqRef = useRef(0);
   const refreshInFlightRef = useRef(false);
 
   const load = useCallback(async (silent = false) => {
+    if (!isBackendConfigured()) return; // preview seed above
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     const id = await getLiveSessionUserId();
@@ -115,6 +125,7 @@ export default function DriverSubscriptionPage() {
   // InstaPay and cancel/proof actions must not stay on screen), then
   // reload as the live user (vehicles/admin pattern).
   useAuthIdentityInvalidation(() => {
+    if (isPreview) return;
     loadSeqRef.current += 1;
     setUserId(null);
     setDriverStatus(null);
@@ -156,8 +167,9 @@ export default function DriverSubscriptionPage() {
         ) : (
           <section className="fs-card rounded-[20px] p-4" aria-labelledby="plan-title">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 id="plan-title" className="text-[16px] font-bold leading-6">
+              <h2 id="plan-title" className="flex flex-wrap items-center gap-2 text-[16px] font-bold leading-6">
                 اشتراك السائق
+                <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
               </h2>
               <p className="flex shrink-0 items-baseline gap-1.5">
                 <span className="text-[32px] font-bold leading-[0.85] tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
@@ -197,8 +209,12 @@ export default function DriverSubscriptionPage() {
             >
               {!userId ? "سجّل بحساب الجامعة للمتابعة" : "سجّل كسائق"}
             </Link>
-            <p className="mt-2.5 text-center text-[12px] font-semibold leading-5 text-[var(--fs-text-subtle)]">
-              تلغي في أي وقت ويترجع لك باقي الشهر على إنستاباي بحسبة الأيام الباقية من الشهر.
+            <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+              <span>
+                ضمان الاسترداد: تلغي في أي وقت ويترجع لك باقي الشهر على
+                إنستاباي بحسبة الأيام الباقية من الشهر.
+              </span>
             </p>
           </section>
         )}
