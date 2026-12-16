@@ -234,16 +234,24 @@ function DriverJourney({
     },
     {
       label: "رخصة العربية",
+      // A registration approved before an identity edit does NOT verify
+      // the current car (vehicle returns to pending, publish blocked) —
+      // done only when the car itself is verified, never from the stale
+      // approved submission (same rule as the amber banner below).
       hint:
         vehicle?.verification_status === "verified"
           ? "العربية موثّقة"
           : docState("vehicle_registration") === "wait"
             ? "قيد المراجعة"
-            : "ارفع صورة الرخصة",
+            : latest("vehicle_registration")?.status === "approved"
+              ? "ارفع رخصة العربية تاني عشان نراجعها على بيانات العربية الحالية"
+              : "ارفع صورة الرخصة",
       state:
         vehicle?.verification_status === "verified"
           ? ("done" as const)
-          : docState("vehicle_registration"),
+          : docState("vehicle_registration") === "wait"
+            ? ("wait" as const)
+            : ("todo" as const),
       Icon: FileCheck2,
     },
     {
@@ -272,9 +280,13 @@ function DriverJourney({
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[16px] font-bold text-[var(--fs-text)]">
-          {driverStatus === "verified" && subscriptionActive === true
+          {driverStatus === "verified" &&
+          vehicle?.verification_status === "verified" &&
+          subscriptionActive === true
             ? "حسابك جاهز تنزّل رحلاتك"
-            : driverStatus === "verified"
+            : driverStatus === "verified" &&
+                vehicle?.verification_status === "verified" &&
+                subscriptionActive === false
               ? "عربيتك موثّقة — فاضل الاشتراك"
               : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
         </h2>
