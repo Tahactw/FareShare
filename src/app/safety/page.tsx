@@ -339,9 +339,6 @@ export default function SafetyPage() {
       // true preview). On the connection-error path above the typed
       // report must survive so the retry the message asks for is
       // one tap, not a retype.
-      if (!stale() && successMessage === null && previewReport === null) {
-        // success state was just set above; fall through to clear
-      }
       if (!stale() && (preview || (db && reporterId)))
         setDescription((cur) => (cur.trim() === cleanDescription ? "" : cur));
     } catch (caughtError) {
