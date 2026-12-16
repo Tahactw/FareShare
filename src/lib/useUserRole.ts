@@ -81,6 +81,14 @@ let loadQueued = false;
 let globalListenersStarted = false;
 let authListenerAttached = false;
 let retryTimer: number | null = null;
+// Pending-decision poll (pr-watch 2026-12-16): once a role resolves,
+// focus/visibility/auth listeners are the only reload triggers, so a
+// pending driver approved by the admin while staying on a page that
+// does not itself poll the profile never gained «الاشتراك» in the nav
+// until a focus change or reload. While driver_status or
+// student_status is pending_review, re-load every 15s (visible tab
+// only), mirroring the vehicles/profile/subscription silent refresh.
+let pendingPollTimer: number | null = null;
 // Bumped by clearToGuest(): an in-flight load that started before a
 // sign-out must not resurrect the signed-in role/profile/hint when its
 // awaits resolve after SIGNED_OUT already cleared the store.
@@ -120,8 +128,55 @@ function setRole(next: UserRole) {
 
 function setProfile(next: RoleProfile | null) {
   if (next === null && store.profile) return;
+  const prev = store.profile;
+  if (
+    prev !== null &&
+    next !== null &&
+    prev.user_id === next.user_id &&
+    prev.full_name === next.full_name &&
+    prev.driver_status === next.driver_status &&
+    prev.student_status === next.student_status &&
+    prev.campus_id === next.campus_id &&
+    prev.gender === next.gender &&
+    (prev.role_flags ?? []).join(",") === (next.role_flags ?? []).join(",")
+  ) {
+    // Unchanged (e.g. a pending-state poll tick): no emit, so nav
+    // consumers do not re-render every 15s for nothing.
+    return;
+  }
   store.profile = next;
   emit();
+}
+
+function clearPendingPoll() {
+  if (pendingPollTimer !== null) {
+    window.clearTimeout(pendingPollTimer);
+    pendingPollTimer = null;
+  }
+}
+
+function profileIsPending(profile: RoleProfile | null): boolean {
+  return (
+    profile !== null &&
+    (profile.driver_status === "pending_review" ||
+      profile.student_status === "pending_review")
+  );
+}
+
+/**
+ * (Re)arm the single pending-decision poll from the current store
+ * profile. Called after every successful profile load; a non-pending
+ * profile simply leaves the timer cleared, so the poll stops itself
+ * the moment the admin decision lands.
+ */
+function armPendingPoll() {
+  clearPendingPoll();
+  if (!profileIsPending(store.profile)) return;
+  pendingPollTimer = window.setTimeout(() => {
+    pendingPollTimer = null;
+    if (document.visibilityState === "visible") void load();
+    else armPendingPoll();
+  }, 15000);
 }
 
 function markProfileResolved() {
@@ -137,6 +192,7 @@ function clearToGuest() {
     window.clearTimeout(retryTimer);
     retryTimer = null;
   }
+  clearPendingPoll();
   cachedUserId = null;
   store.profile = null;
   store.profileResolved = false;
@@ -146,6 +202,10 @@ function clearToGuest() {
 }
 
 function scheduleRetry() {
+  // The 3s unresolved/transient retry owns recovery while it is armed;
+  // never stack the 15s pending poll on top of it. A successful retry
+  // load re-arms the poll if the profile is still pending.
+  clearPendingPoll();
   if (retryTimer !== null) return;
   retryTimer = window.setTimeout(() => {
     retryTimer = null;
@@ -211,6 +271,7 @@ async function loadOnce(): Promise<boolean> {
     // Account switch: the cached role/profile belong to the previous
     // account. Reset BEFORE the profile fetch so admin/driver items
     // from the old account never render for the new one.
+    clearPendingPoll();
     cachedUserId = null;
     store.profile = null;
     store.profileResolved = false;
@@ -255,6 +316,8 @@ async function loadOnce(): Promise<boolean> {
 
     if (!data) {
       // Signed in, onboarding unfinished: rider experience, no profile.
+      // No pending decision exists yet, so no pending poll.
+      clearPendingPoll();
       cachedUserId = storedUserId;
       store.profile = null;
       markProfileResolved();
@@ -298,6 +361,10 @@ async function loadOnce(): Promise<boolean> {
     setProfile(fetchedProfile);
     markProfileResolved();
     setRole(roleFromDriverStatus(fetchedProfile.driver_status));
+    // Arm/stop the pending-decision poll from the fresh profile: it
+    // keeps ticking while an admin decision is pending and stops
+    // itself on the load where the decision lands.
+    armPendingPoll();
     return true;
   } catch {
     if (cachedUserId !== null && storedUserId !== cachedUserId) {
