@@ -1527,8 +1527,13 @@ export default function OnboardingPage() {
                     className="hidden"
                     onChange={(event) => {
                       const file = event.target.files?.[0] ?? null;
+                      // Reset unconditionally (avatar pattern): state holds
+                      // the File, and identity invalidation clears that
+                      // state without touching this input — a kept value
+                      // would make re-picking the same photo fire no
+                      // change event, leaving idFile null with no feedback.
+                      event.target.value = "";
                       if (file && file.size > 10 * 1024 * 1024) {
-                        event.target.value = "";
                         setIdFile(null);
                         setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
                         return;
@@ -1537,7 +1542,6 @@ export default function OnboardingPage() {
                         file &&
                         !isAllowedUploadFile(file, ID_IMAGE_MIME_TYPES)
                       ) {
-                        event.target.value = "";
                         setIdFile(null);
                         setError(
                           "نوع الصورة ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو HEIC.",
