@@ -61,5 +61,10 @@ export function applyTheme(theme: FsTheme, persist = true) {
 
 // Runs in <head> before first paint. Kept as a string so the root layout
 // can inline it verbatim; keep it dependency-free and in sync with the
-// helpers above.
-export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t!=="dark"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute("content",t==="light"?"${THEME_COLORS.light}":"${THEME_COLORS.dark}");}}catch(e){document.documentElement.dataset.theme="dark";}})();`;
+// helpers above. The layout emits TWO theme-color metas (light-media
+// first, dark-media second) and the browser uses the one matching the
+// OS scheme — so every meta must be pinned to the chosen theme, like
+// applyTheme does. Updating only the first left a stored-light user on
+// a dark-OS phone with light page + dark chrome all session (nothing
+// re-syncs metas on load), and the catch fallback likewise.
+export const THEME_INIT_SCRIPT = `(function(){function pin(c){var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++){ms[i].setAttribute("content",c);}}try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");if(t!=="dark"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;pin(t==="light"?"${THEME_COLORS.light}":"${THEME_COLORS.dark}");}catch(e){document.documentElement.dataset.theme="dark";try{pin("${THEME_COLORS.dark}");}catch(_){}}})();`;
