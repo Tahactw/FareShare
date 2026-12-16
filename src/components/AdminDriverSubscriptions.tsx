@@ -6,7 +6,6 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import {
   isFutureCoverage,
-  subscriptionIsActive,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
 import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
@@ -40,6 +39,7 @@ function coverageMonthLabel(row: DriverSubscription): string {
  */
 export default function AdminDriverSubscriptions() {
   const [rows, setRows] = useState<SubscriptionRow[]>([]);
+  const [activeCount, setActiveCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,19 +79,36 @@ export default function AdminDriverSubscriptions() {
       setLoading(false);
       return;
     }
-    const { data, error: loadError } = await db
-      .from("driver_subscriptions")
-      .select("*")
-      .in("status", ["proof_submitted", "awaiting_payment", "active", "cancel_requested"])
-      .order("created_at", { ascending: true })
-      .limit(100);
+    // Actionable rows only, oldest first (FIFO): reviewing clears rows
+    // and the next load brings the following batch. The previous single
+    // query mixed in 'active'/'awaiting_payment' rows under the same
+    // oldest-100 cap, so once 100 rows existed a NEW payment proof
+    // (newest created_at) fell off the queue — driver paid, never
+    // activated, no error anywhere. The active count is a separate
+    // exact-count query with subscriptionIsActive()'s date semantics
+    // (future-dated renewals and expired rows do not count).
+    const nowIso = new Date().toISOString();
+    const [queueResult, countResult] = await Promise.all([
+      db
+        .from("driver_subscriptions")
+        .select("*")
+        .in("status", ["proof_submitted", "cancel_requested"])
+        .order("created_at", { ascending: true })
+        .limit(100),
+      db
+        .from("driver_subscriptions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active")
+        .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
+        .or(`expires_at.is.null,expires_at.gt.${nowIso}`),
+    ]);
     if (stale()) return;
-    if (loadError) {
+    if (queueResult.error || countResult.error) {
       setError("مقدرناش نحمّل طلبات الاشتراك.");
       setLoading(false);
       return;
     }
-    const subs = (data ?? []) as DriverSubscription[];
+    const subs = (queueResult.data ?? []) as DriverSubscription[];
     const names = new Map<string, string>();
     if (subs.length > 0) {
       const { data: profiles } = await db
@@ -109,6 +126,7 @@ export default function AdminDriverSubscriptions() {
       }
     }
     if (stale()) return;
+    setActiveCount(countResult.count ?? 0);
     setRows(
       subs.map((s) => ({ ...s, driverName: names.get(s.user_id) ?? "سائق" })),
     );
@@ -130,6 +148,7 @@ export default function AdminDriverSubscriptions() {
     identityEpochRef.current += 1;
     actionLockRef.current = null;
     setRows([]);
+    setActiveCount(0);
     setBusyId(null);
     setError(null);
     setFeedback(null);
@@ -223,9 +242,6 @@ export default function AdminDriverSubscriptions() {
   if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
 
   const pending = rows.filter((r) => r.status === "proof_submitted");
-  // Confirmed early renewals are future-dated active rows; the count
-  // admin cares about is drivers who can publish right now.
-  const active = rows.filter((r) => subscriptionIsActive(r));
   const cancellations = rows.filter((r) => r.status === "cancel_requested");
 
   async function markRefundSent(row: SubscriptionRow) {
@@ -351,8 +367,8 @@ export default function AdminDriverSubscriptions() {
         <p className="fs-c-empty-inline">
           <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
           مفيش إثباتات دفع مستنية المراجعة.
-          {active.length > 0
-            ? ` فيه ${active.length} اشتراك مفعّل حاليًا.`
+          {activeCount > 0
+            ? ` فيه ${activeCount} اشتراك مفعّل حاليًا.`
             : ""}
         </p>
       ) : (
