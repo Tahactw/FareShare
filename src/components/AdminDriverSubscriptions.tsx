@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDb } from "@/lib/backend";
+import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import {
@@ -87,9 +87,20 @@ export default function AdminDriverSubscriptions() {
       silent && actionLockRef.current !== null;
     const db = getDb();
     if (!db) {
-      // Preview (no backend): seed one pending InstaPay proof so the
-      // admin queue card + approve/reject actions are reviewable.
-      // Handlers already no-op without a db.
+      // Preview only when no backend is configured: seed one pending
+      // InstaPay proof so the admin queue card + approve/reject
+      // actions are reviewable. Handlers already no-op without a db.
+      // A configured backend whose client failed to initialize must
+      // NOT seed: a fake pending proof with approve/reject actions
+      // looks like a real paid driver awaiting a money decision.
+      // Show the load error instead (silent refresh keeps rows).
+      if (isBackendConfigured()) {
+        if (!silent) {
+          setError("مقدرناش نحمّل طلبات الاشتراك.");
+          setLoading(false);
+        }
+        return;
+      }
       if (!silent) {
         setRows([
           {
