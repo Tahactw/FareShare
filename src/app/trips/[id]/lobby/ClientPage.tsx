@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDb, getSessionUser, TRIP_PUBLIC_COLUMNS } from '@/lib/backend';
+import {
+  getDb,
+  getSessionUser,
+  isBackendConfigured,
+  TRIP_PUBLIC_COLUMNS,
+} from '@/lib/backend';
 import { getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
@@ -221,15 +226,23 @@ export default function TripLobbyPage() {
   const routeId = resolveTripId(params.id);
 
   const [db] = useState(() => getDb());
-  const isPreview = db === null;
+  // getDb() is also null when a configured backend failed to
+  // initialize; only an unconfigured backend is true preview, so a
+  // configured-but-failed backend must not seed the mock lobby.
+  const isPreview = db === null && !isBackendConfigured();
+  const backendUnavailable = db === null && isBackendConfigured();
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
   const [messages, setMessages] = useState<MessageRow[]>([]);
   const [meetup, setMeetup] = useState<MeetupPoint | null>(null);
 
-  const [loading, setLoading] = useState(!isPreview);
-  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(!isPreview && !backendUnavailable);
+  const [error, setError] = useState<string | null>(
+    backendUnavailable
+      ? 'مش قادرين نحمّل بيانات الرحلة دلوقتي. جرّب تاني بعد شوية.'
+      : null,
+  );
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -646,7 +659,7 @@ export default function TripLobbyPage() {
   }, [isPreview, routeId]);
 
   useEffect(() => {
-    if (isPreview) return;
+    if (isPreview || backendUnavailable) return;
 
     if (!routeId) {
       setLoading(false);
@@ -672,7 +685,7 @@ export default function TripLobbyPage() {
       window.clearInterval(pollTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [fetchLobby, isPreview, routeId]);
+  }, [backendUnavailable, fetchLobby, isPreview, routeId]);
 
   // Cross-tab sign-out / account switch: clear the previous account's
   // identity, blocks and chat immediately, then re-resolve identity
@@ -1282,7 +1295,7 @@ setLeaveError(
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#9BAEB3]">
                 {error ?? 'ممكن الرحلة تكون اتلغت أو اللينك مش صح.'}
               </p>
-              {routeId && !isPreview && (
+              {routeId && !isPreview && !backendUnavailable && (
                 <button
                   type="button"
                   onClick={() => void fetchLobby(true)}
