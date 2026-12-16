@@ -264,6 +264,14 @@ function MatchesContent() {
   // reserve/lobby/offer handlers from the previous account cannot
   // navigate, graft errors, or clear busy flags for the new account.
   const identityEpochRef = useRef(0);
+  // Driver-offer gate silent refresh (commute/new + subscription-card
+  // #267 pattern): seq/in-flight dedupe focus+visibility bursts and keep
+  // stale loads from committing; seatsTouched stops a silent refresh
+  // from resetting seats the driver already picked.
+  const offerGateSeqRef = useRef(0);
+  const offerGateInFlightRef = useRef(0);
+  const offerGateVehicleRef = useRef<OfferVehicle | null>(null);
+  const offerSeatsTouchedRef = useRef(false);
   const loadMatches = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
@@ -471,6 +479,10 @@ function MatchesContent() {
     setReservingId(null);
     setStartingLobby(false);
     actionLockRef.current = null;
+    offerGateSeqRef.current += 1;
+    offerGateInFlightRef.current = 0;
+    offerGateVehicleRef.current = null;
+    offerSeatsTouchedRef.current = false;
     setOfferVehicle(null);
     setOfferVehicleError(false);
     setOfferSub(null);
@@ -513,17 +525,18 @@ function MatchesContent() {
   ]);
 
   // Load the driver's verified car + subscription state when this is a
-  // driver offer intent (same gate reader as /commute/new).
-  useEffect(() => {
-    let active = true;
-
-    async function loadOfferVehicles() {
-      if (
-        !intent ||
-        intent.preferred_mode !== 'driver_carpool' ||
-        role !== 'driver_verified'
-      ) {
-        if (active) {
+  // driver offer intent (same gate reader as /commute/new). Keyed on the
+  // intent's primitive fields, NOT the intent object: the 20s radar poll
+  // replaces the intent object every sweep, which used to re-run this
+  // load each time — flashing the loading state over the offer form and
+  // resetting the seats the driver had picked.
+  const offerIntentUserId =
+    intent?.preferred_mode === 'driver_carpool' ? intent.user_id : null;
+  const loadOfferGate = useCallback(
+    async (silent = false) => {
+      if (!offerIntentUserId || role !== 'driver_verified') {
+        if (!silent) {
+          offerGateVehicleRef.current = null;
           setOfferVehicle(null);
           setOfferVehicleError(false);
           setOfferSub(null);
@@ -532,27 +545,40 @@ function MatchesContent() {
         }
         return;
       }
-
+      // Gemini GO-WITH-EDITS: never start (or commit) a silent refresh
+      // while an action holds the lock; dedupe focus+visibility bursts.
+      if (
+        silent &&
+        (actionLockRef.current !== null || offerGateInFlightRef.current !== 0)
+      ) {
+        return;
+      }
       const db = getDb();
       if (!db) {
-        if (active) {
+        if (!silent) {
           setOfferVehicleError(false);
           setOfferSubError(false);
           setOfferLoading(false);
         }
         return;
       }
-
-      // Never show another driver's car/subscription while this driver's loads.
-      setOfferVehicle((prev) =>
-        prev && prev.driver_id !== intent.user_id ? null : prev,
-      );
-      setOfferSub((prev) =>
-        prev && prev.user_id !== intent.user_id ? null : prev,
-      );
-      setOfferLoading(true);
-      setOfferVehicleError(false);
-      setOfferSubError(false);
+      const seq = ++offerGateSeqRef.current;
+      const epoch = identityEpochRef.current;
+      const current = () =>
+        seq === offerGateSeqRef.current && epoch === identityEpochRef.current;
+      offerGateInFlightRef.current = seq;
+      if (!silent) {
+        // Never show another driver's car/subscription while this driver's loads.
+        setOfferVehicle((prev) =>
+          prev && prev.driver_id !== offerIntentUserId ? null : prev,
+        );
+        setOfferSub((prev) =>
+          prev && prev.user_id !== offerIntentUserId ? null : prev,
+        );
+        setOfferLoading(true);
+        setOfferVehicleError(false);
+        setOfferSubError(false);
+      }
       try {
         const [vehicleRes, subRes] = await Promise.all([
           db
@@ -560,27 +586,28 @@ function MatchesContent() {
             .select(
               'id,driver_id,make,model,model_year,color,plate_number,max_passenger_seats',
             )
-            .eq('driver_id', intent.user_id)
+            .eq('driver_id', offerIntentUserId)
             .eq('verification_status', 'verified')
             .order('created_at', { ascending: false })
             .limit(1),
           db
             .from('driver_subscriptions')
             .select('*')
-            .eq('user_id', intent.user_id)
+            .eq('user_id', offerIntentUserId)
             .order('created_at', { ascending: false })
             .limit(4),
         ]);
-
-        if (!active) return;
+        if (!current()) return;
+        if (silent && actionLockRef.current !== null) return;
         if (vehicleRes.error || subRes.error) {
           throw vehicleRes.error ?? subRes.error;
         }
-
         const car =
           ((vehicleRes.data ?? [])[0] as unknown as OfferVehicle) ?? null;
+        const hadVehicle = offerGateVehicleRef.current !== null;
+        offerGateVehicleRef.current = car;
         setOfferVehicle(car);
-        if (car) {
+        if (car && (!silent || (!hadVehicle && !offerSeatsTouchedRef.current))) {
           setOfferSeats(
             String(Math.max(1, Math.min(3, car.max_passenger_seats))),
           );
@@ -599,24 +626,55 @@ function MatchesContent() {
             subRows[0] ??
             null,
         );
+        setOfferVehicleError(false);
+        setOfferSubError(false);
       } catch {
-        if (active) {
+        // Silent refresh keeps the last good gate state; next tick retries.
+        if (!silent && current()) {
           setOfferVehicle(null);
           setOfferVehicleError(true);
           setOfferSub(null);
           setOfferSubError(true);
         }
       } finally {
-        if (active) setOfferLoading(false);
+        if (offerGateInFlightRef.current === seq) {
+          offerGateInFlightRef.current = 0;
+        }
+        if (!silent && current()) setOfferLoading(false);
       }
-    }
+    },
+    [offerIntentUserId, role],
+  );
 
-    void loadOfferVehicles();
+  useEffect(() => {
+    void loadOfferGate();
+  }, [loadOfferGate, offerVehicleReload]);
 
-    return () => {
-      active = false;
+  // While the offer gate is blocking (subscription not active or no
+  // verified car), re-check silently: an admin proof confirmation, a
+  // payment in another tab, or a car approval must unlock the offer
+  // without a manual reload. Stops the moment the gate opens.
+  const offerGateBlocking =
+    Boolean(offerIntentUserId) &&
+    role === 'driver_verified' &&
+    !previewMode &&
+    !offerLoading &&
+    (!subscriptionIsActive(offerSub) || !offerVehicle);
+  useEffect(() => {
+    if (!offerGateBlocking) return;
+    const refreshSilently = () => {
+      if (document.visibilityState !== 'visible') return;
+      void loadOfferGate(true);
     };
-  }, [intent, role, offerVehicleReload]);
+    const intervalId = window.setInterval(refreshSilently, 10_000);
+    window.addEventListener('focus', refreshSilently);
+    document.addEventListener('visibilitychange', refreshSilently);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshSilently);
+      document.removeEventListener('visibilitychange', refreshSilently);
+    };
+  }, [offerGateBlocking, loadOfferGate]);
 
   const showNoRequestState = !intentId || requestMissing;
   const requestStepComplete =
@@ -1535,7 +1593,7 @@ function classifyMatchesLoadError(args: {
                 min={1}
                 max={selectedOfferVehicle?.max_passenger_seats ?? 6}
                 value={offerSeats}
-                onChange={(event) => setOfferSeats(event.target.value)}
+                onChange={(event) => { offerSeatsTouchedRef.current = true; setOfferSeats(event.target.value); }}
                 className="fs-field text-center !text-[18px] !font-bold"
               />
             </label>

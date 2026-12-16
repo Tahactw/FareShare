@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
@@ -195,6 +195,17 @@ export default function NewCommutePage() {
   function releaseActionLock(token: symbol) {
     if (actionLockRef.current === token) actionLockRef.current = null;
   }
+  // Driver-gate silent refresh (subscription-card #267 / profile #273
+  // pattern): the gate used to load once per [role, userId], so a driver
+  // whose InstaPay proof was confirmed (or car verified) while this page
+  // stayed open stayed locked behind the gate until a manual reload.
+  // Seq + in-flight refs dedupe focus/visibility bursts and keep stale
+  // loads from committing; seatsTouchedRef stops a silent refresh from
+  // resetting seats the driver already picked.
+  const driverGateSeqRef = useRef(0);
+  const driverGateInFlightRef = useRef(0);
+  const driverGateVehicleRef = useRef<DriverVehicle | null>(null);
+  const offerSeatsTouchedRef = useRef(false);
 
   const missingOnboarding = storageChecked && (!campusId || !userId);
   const selectedModeDescription =
@@ -463,14 +474,26 @@ export default function NewCommutePage() {
     return () => { active = false; };
   }, [userId]);
 
-  useEffect(() => {
-    if (role !== 'driver_verified' || !userId) return;
-    let active = true;
-    void (async () => {
+  const loadDriverGate = useCallback(
+    async (silent = false) => {
+      if (role !== 'driver_verified' || !userId) return;
+      // Gemini GO-WITH-EDITS: never start (or commit) a silent refresh
+      // while a submit/retire action holds the lock, and dedupe
+      // focus+visibility bursts behind one in-flight load.
+      if (silent && (actionLockRef.current !== null || driverGateInFlightRef.current !== 0)) {
+        return;
+      }
       const db = getDb();
       if (!db) return;
-      setDriverGateLoading(true);
-      setDriverGateError(false);
+      const seq = ++driverGateSeqRef.current;
+      const epoch = identityEpochRef.current;
+      const current = () =>
+        seq === driverGateSeqRef.current && epoch === identityEpochRef.current;
+      driverGateInFlightRef.current = seq;
+      if (!silent) {
+        setDriverGateLoading(true);
+        setDriverGateError(false);
+      }
       try {
         const [vehicleRes, subRes] = await Promise.all([
           db
@@ -488,12 +511,18 @@ export default function NewCommutePage() {
             .order('created_at', { ascending: false })
             .limit(4),
         ]);
-        if (!active) return;
+        if (!current()) return;
+        if (silent && actionLockRef.current !== null) return;
         if (vehicleRes.error || subRes.error) throw vehicleRes.error ?? subRes.error;
         const car =
           ((vehicleRes.data ?? [])[0] as unknown as DriverVehicle) ?? null;
+        const hadVehicle = driverGateVehicleRef.current !== null;
+        driverGateVehicleRef.current = car;
         setDriverVehicle(car);
-        if (car) {
+        // Seed seats from the car on the first load, and on a silent
+        // load only when a vehicle newly appears and the driver has not
+        // picked seats himself — never clobber his edit.
+        if (car && (!silent || (!hadVehicle && !offerSeatsTouchedRef.current))) {
           setOfferSeats(Math.max(1, car.max_passenger_seats || 1));
         }
         // Early renewal: the latest row may be next month's renewal
@@ -510,16 +539,52 @@ export default function NewCommutePage() {
             subRows[0] ??
             null,
         );
+        setDriverGateError(false);
       } catch {
-        if (active) setDriverGateError(true);
+        // Silent refresh keeps the last good gate state; the next tick
+        // retries. Only the foreground load surfaces the error card.
+        if (!silent && current()) setDriverGateError(true);
       } finally {
-        if (active) setDriverGateLoading(false);
+        if (driverGateInFlightRef.current === seq) {
+          driverGateInFlightRef.current = 0;
+        }
+        if (!silent && current()) setDriverGateLoading(false);
       }
-    })();
-    return () => {
-      active = false;
+    },
+    [role, userId],
+  );
+
+  useEffect(() => {
+    void loadDriverGate();
+  }, [loadDriverGate]);
+
+  // While the gate is blocking (subscription not active, or car missing/
+  // unverified), re-check silently: admin confirmation, a payment made
+  // in another tab, or a car approval must unlock this page without a
+  // manual reload. Polling stops the moment the gate opens.
+  const driverGateBlocking =
+    role === 'driver_verified' &&
+    Boolean(userId) &&
+    !previewMode &&
+    !driverGateLoading &&
+    (!subscriptionIsActive(driverSub) ||
+      !driverVehicle ||
+      driverVehicle.verification_status !== 'verified');
+  useEffect(() => {
+    if (!driverGateBlocking) return;
+    const refreshSilently = () => {
+      if (document.visibilityState !== 'visible') return;
+      void loadDriverGate(true);
     };
-  }, [role, userId]);
+    const intervalId = window.setInterval(refreshSilently, 10_000);
+    window.addEventListener('focus', refreshSilently);
+    document.addEventListener('visibilitychange', refreshSilently);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', refreshSilently);
+      document.removeEventListener('visibilitychange', refreshSilently);
+    };
+  }, [driverGateBlocking, loadDriverGate]);
 
   // Cross-tab identity invalidation (earnings/admin pattern): the banner
   // above shows the mount-time account's intent, so a sign-out or account
@@ -541,6 +606,10 @@ export default function NewCommutePage() {
     // the next account nor feeds handleSubmit's vehicle/subscription
     // checks. The [role, userId] gate effect reloads it for the live
     // driver; signed out / non-driver it stays cleared.
+    driverGateSeqRef.current += 1;
+    driverGateInFlightRef.current = 0;
+    driverGateVehicleRef.current = null;
+    offerSeatsTouchedRef.current = false;
     setDriverVehicle(null);
     setDriverSub(null);
     setDriverGateError(false);
@@ -1368,7 +1437,7 @@ export default function NewCommutePage() {
                     type="button"
                     aria-label="قلّل كرسي"
                     disabled={offerSeats <= 1}
-                    onClick={() => setOfferSeats((v) => Math.max(1, v - 1))}
+                    onClick={() => { offerSeatsTouchedRef.current = true; setOfferSeats((v) => Math.max(1, v - 1)); }}
                     className="fs-stepper-btn tap"
                   >
                     <Minus className="h-5 w-5" aria-hidden="true" />
@@ -1380,11 +1449,12 @@ export default function NewCommutePage() {
                     type="button"
                     aria-label="زوّد كرسي"
                     disabled={offerSeats >= (driverVehicle?.max_passenger_seats ?? 6)}
-                    onClick={() =>
+                    onClick={() => {
+                      offerSeatsTouchedRef.current = true;
                       setOfferSeats((v) =>
                         Math.min(driverVehicle?.max_passenger_seats ?? 6, v + 1),
-                      )
-                    }
+                      );
+                    }}
                     className="fs-stepper-btn tap"
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
