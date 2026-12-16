@@ -12,6 +12,7 @@ import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
+import { tripAdmitsGender } from "@/lib/gender-policy";
 import {
   coveringSubscription,
   daysRemainingInMonth,
@@ -76,7 +77,7 @@ function sonarCaption(
 ): string {
   const action = "دوس على أي واحدة شوف التفاصيل";
 
-  // Batch cap hit before 20 unblocked trips were found: more trips
+  // Batch cap hit before 20 joinable trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
   if (hasMoreBeyondCap && loadedCount < 20) {
     return `دول أقرب رحلات ليك، وفي رحلات تانية أبعد من كده. ${action}`;
@@ -105,7 +106,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // useSearchParams + Suspense fallback={null} the buttons only appeared
   // after hydration («اول ما بخش الزراير مبتظهرش»).
   const [trips, setTrips] = useState<Trip[]>([]);
-  // True when the sonar scan hit its batch cap with unblocked trips
+  // True when the sonar scan hit its batch cap with joinable trips
   // still unfetched beyond it (caption/empty copy must not claim an
   // exact total or that no trips exist).
   const [tripsHasMore, setTripsHasMore] = useState(false);
@@ -533,17 +534,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       }
 
       try {
-        // Blocked creators are filtered client-side (R18), so a single
-        // earliest-20 fetch lets blocked trips consume the whole budget:
-        // joinable trips past position 20 never appeared, the caption
-        // undercounted, and 20 blocked earliest trips rendered the false
+        // Blocked creators (R18) and gender-incompatible trips are
+        // filtered client-side, so a single earliest-20 fetch lets
+        // unjoinable trips consume the whole budget: joinable trips
+        // past position 20 never appeared, the caption undercounted,
+        // and 20 unjoinable earliest trips rendered the false
         // "no trips yet" empty state. Page in batches of 20 with a
         // keyset cursor on (departure_window_start, id) — offset paging
         // would skip rows when earlier trips fill/expire between batches
-        // — until 20 unblocked trips are collected or the list is
-        // exhausted, capped at 10 batches so a heavily blocked account
+        // — until 20 joinable trips are collected or the list is
+        // exhausted, capped at 10 batches so a heavily filtered account
         // cannot stall the 20s sweep. Extra batches only happen when
-        // blocked trips actually crowd the first one.
+        // unjoinable trips actually crowd the first one.
         const BATCH_SIZE = 20;
         const MAX_BATCHES = 10;
         const windowEndFloor = new Date().toISOString();
@@ -642,6 +644,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
         // R18: /home used to show blocked creators' trips although matching and
         // booking exclude blocks both ways; mirror that for the browse list.
+        // Same for gender policy: find_matching_trips excludes trips whose
+        // بنات بس/ولاد بس policy rejects the viewer and reserve_trip_seat
+        // refuses the join, so a signed-in viewer only collects trips that
+        // admit their gender (own trip exempt; guests keep discovery with
+        // the badge, they cannot join anything until signup anyway).
+        const viewerId = profile?.user_id ?? null;
+        const viewerGender = profile?.gender ?? null;
         const filtered: Trip[] = [];
         const seenIds = new Set<string>();
         let batch = loadedTrips;
@@ -665,6 +674,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           }
           for (const trip of batch) {
             if (blockedUserIds.has(trip.creator_id) || seenIds.has(trip.id)) {
+              continue;
+            }
+            if (
+              viewerId &&
+              trip.creator_id !== viewerId &&
+              !tripAdmitsGender(trip.gender_policy, viewerGender)
+            ) {
               continue;
             }
             seenIds.add(trip.id);
@@ -700,7 +716,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     return () => {
       active = false;
     };
-  }, [reloadKey, profile?.user_id]);
+  }, [reloadKey, profile?.user_id, profile?.gender]);
 
   // Sonar sweep (Taha, 2026-12-10): the search page keeps looking — new
   // trips pop onto the radar without a manual refresh. Visible-tab
