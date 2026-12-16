@@ -139,10 +139,26 @@ export async function fetchRoute(
     const route = data.routes?.[0];
     const coordinates = route?.geometry?.coordinates;
     if (!route || !coordinates?.length) return fallback();
+    // A malformed OSRM/proxy payload must not render as a precise route:
+    // unchecked coordinates or NaN/negative distance/duration would draw
+    // a broken polyline with a NaN ETA labelled non-approximate. Validate
+    // every point and both numbers, else use the labelled fallback.
+    const points = coordinates.map(([lng, lat]) => toLatLng(lat, lng));
+    if (points.length < 2 || points.some((point) => point === null)) {
+      return fallback();
+    }
+    if (
+      !Number.isFinite(route.distance) ||
+      (route.distance as number) < 0 ||
+      !Number.isFinite(route.duration) ||
+      (route.duration as number) < 0
+    ) {
+      return fallback();
+    }
     return {
-      points: coordinates.map(([lng, lat]) => ({ lat, lng })),
-      distanceMeters: route.distance ?? haversineMeters(from, to),
-      durationSeconds: route.duration ?? 0,
+      points: points as LatLng[],
+      distanceMeters: route.distance as number,
+      durationSeconds: route.duration as number,
       approximate: false,
     };
   } catch {
