@@ -40,6 +40,12 @@ function coverageMonthLabel(row: DriverSubscription): string {
 export default function AdminDriverSubscriptions() {
   const [rows, setRows] = useState<SubscriptionRow[]>([]);
   const [activeCount, setActiveCount] = useState(0);
+  // Exact waiting counts per status; null when the count query failed
+  // (the pill then falls back to the loaded length, '+' at the cap).
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [cancellationCount, setCancellationCount] = useState<number | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,19 +86,35 @@ export default function AdminDriverSubscriptions() {
       return;
     }
     // Actionable rows only, oldest first (FIFO): reviewing clears rows
-    // and the next load brings the following batch. The previous single
-    // query mixed in 'active'/'awaiting_payment' rows under the same
-    // oldest-100 cap, so once 100 rows existed a NEW payment proof
-    // (newest created_at) fell off the queue — driver paid, never
-    // activated, no error anywhere. The active count is a separate
-    // exact-count query with subscriptionIsActive()'s date semantics
-    // (future-dated renewals and expired rows do not count).
+    // and the next load brings the following batch. The two actionable
+    // statuses get SEPARATE oldest-100 queries: one mixed queue let
+    // 100 older cancellations (they clear slowly — an out-of-band
+    // refund must be sent first) hide every newer payment proof, so a
+    // paid driver was never activated while the page falsely showed
+    // «مفيش إثباتات دفع مستنية»; symmetrically 100 older proofs hid
+    // refund-owed cancellations. Exact head counts per status keep
+    // the pills honest past the cap; a failed count never blocks the
+    // queue (null -> loaded length, '+' at the cap). The active count
+    // is a separate exact-count query with subscriptionIsActive()'s
+    // date semantics (future-dated renewals/expired rows excluded).
     const nowIso = new Date().toISOString();
-    const [queueResult, countResult] = await Promise.all([
+    const [
+      proofResult,
+      cancellationResult,
+      countResult,
+      pendingCountResult,
+      cancellationCountResult,
+    ] = await Promise.all([
       db
         .from("driver_subscriptions")
         .select("*")
-        .in("status", ["proof_submitted", "cancel_requested"])
+        .eq("status", "proof_submitted")
+        .order("created_at", { ascending: true })
+        .limit(100),
+      db
+        .from("driver_subscriptions")
+        .select("*")
+        .eq("status", "cancel_requested")
         .order("created_at", { ascending: true })
         .limit(100),
       db
@@ -101,14 +123,25 @@ export default function AdminDriverSubscriptions() {
         .eq("status", "active")
         .or(`starts_at.is.null,starts_at.lte.${nowIso}`)
         .or(`expires_at.is.null,expires_at.gt.${nowIso}`),
+      db
+        .from("driver_subscriptions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "proof_submitted"),
+      db
+        .from("driver_subscriptions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "cancel_requested"),
     ]);
     if (stale()) return;
-    if (queueResult.error || countResult.error) {
+    if (proofResult.error || cancellationResult.error || countResult.error) {
       setError("مقدرناش نحمّل طلبات الاشتراك.");
       setLoading(false);
       return;
     }
-    const subs = (queueResult.data ?? []) as DriverSubscription[];
+    const subs = [
+      ...((proofResult.data ?? []) as DriverSubscription[]),
+      ...((cancellationResult.data ?? []) as DriverSubscription[]),
+    ];
     const names = new Map<string, string>();
     if (subs.length > 0) {
       const { data: profiles } = await db
@@ -127,6 +160,14 @@ export default function AdminDriverSubscriptions() {
     }
     if (stale()) return;
     setActiveCount(countResult.count ?? 0);
+    setPendingCount(
+      pendingCountResult.error ? null : (pendingCountResult.count ?? null),
+    );
+    setCancellationCount(
+      cancellationCountResult.error
+        ? null
+        : (cancellationCountResult.count ?? null),
+    );
     setRows(
       subs.map((s) => ({ ...s, driverName: names.get(s.user_id) ?? "سائق" })),
     );
@@ -149,6 +190,8 @@ export default function AdminDriverSubscriptions() {
     actionLockRef.current = null;
     setRows([]);
     setActiveCount(0);
+    setPendingCount(null);
+    setCancellationCount(null);
     setBusyId(null);
     setError(null);
     setFeedback(null);
@@ -284,8 +327,20 @@ export default function AdminDriverSubscriptions() {
         <div>
         <h2 className="text-xl font-extrabold text-[#F2F6F7]">
           اشتراكات السائقين
-          {pending.length > 0 ? (
-            <span className="fs-pill fs-pill-wait ms-2">{pending.length} مستني</span>
+          {(pendingCount ?? pending.length) > 0 ? (
+            <span className="fs-pill fs-pill-wait ms-2">
+              {pendingCount ?? pending.length}
+              {pendingCount === null && pending.length >= 100 ? "+" : ""} مستني
+            </span>
+          ) : null}
+          {(cancellationCount ?? cancellations.length) > 0 ? (
+            <span className="fs-pill fs-pill-wait ms-2">
+              {cancellationCount ?? cancellations.length}
+              {cancellationCount === null && cancellations.length >= 100
+                ? "+"
+                : ""}{" "}
+              طلب إلغاء
+            </span>
           ) : null}
         </h2>
         {pending.length > 0 || cancellations.length > 0 ? (
@@ -366,7 +421,9 @@ export default function AdminDriverSubscriptions() {
       {pending.length === 0 ? (
         <p className="fs-c-empty-inline">
           <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
-          مفيش إثباتات دفع مستنية المراجعة.
+          {pendingCount !== null && pendingCount > 0
+            ? "فيه إثباتات دفع مستنية المراجعة بس مقدرناش نعرضها دلوقتي — حدّث الصفحة."
+            : "مفيش إثباتات دفع مستنية المراجعة."}
           {activeCount > 0
             ? ` فيه ${activeCount} اشتراك مفعّل حاليًا.`
             : ""}
