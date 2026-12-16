@@ -528,10 +528,17 @@ export default function MeetupPage() {
   // still let arrival/boarding writes succeed with a lying success message.
   // Re-read both rows live before writing; sync state so the existing
   // blocked banner shows. Fail-open on read error (transient network).
+  // Already-advanced states count as blocked too: a stale tab tapping
+  // arrival after boarding in another tab/device passed this check, and
+  // the arrival update (no status predicate; the DB guard pins status
+  // but not arrived_at) overwrote arrived_at to after boarded_at, then
+  // locally downgraded the rider to arrived_meetup with a false success
+  // — and a PIN re-entry then lied «سجل وصولك الأول» via not_arrived.
   async function checkMeetupStillOpen(
     currentTrip: MeetupTrip,
     participant: Participant,
     stale: () => boolean = () => false,
+    action: "arrival" | "boarding" = "boarding",
   ): Promise<boolean> {
     if (!db) return true;
 
@@ -541,7 +548,7 @@ export default function MeetupPage() {
       db.from("trips").select("status").eq("id", currentTrip.id).maybeSingle(),
       db
         .from("trip_participants")
-        .select("status")
+        .select("status, arrived_at, boarded_at")
         .eq("id", participant.id)
         .maybeSingle(),
       ]);
@@ -559,9 +566,12 @@ export default function MeetupPage() {
     }
 
     const liveTripStatus = (tripResult.data as { status?: string }).status;
-    const liveParticipantStatus = (
-      participantResult.data as { status?: string }
-    ).status;
+    const liveParticipant = participantResult.data as {
+      status?: string;
+      arrived_at?: string | null;
+      boarded_at?: string | null;
+    };
+    const liveParticipantStatus = liveParticipant.status;
 
     if (liveTripStatus === "cancelled" || liveTripStatus === "completed") {
       if (!stale()) setTrip((current) =>
@@ -589,6 +599,36 @@ export default function MeetupPage() {
       return false;
     }
 
+    // Already boarded (either action) or already arrived (arrival only;
+    // boarding requires arrived_meetup): sync the live row — adopting
+    // its timestamps, never stamping new ones — clear banners/PIN, and
+    // report the recorded state instead of writing again.
+    if (
+      liveParticipantStatus === "boarded" ||
+      (action === "arrival" && liveParticipantStatus === "arrived_meetup")
+    ) {
+      if (!stale()) setParticipants((current) =>
+        current.map((item) =>
+          item.id === participant.id
+            ? {
+                ...item,
+                status: liveParticipantStatus,
+                arrived_at: liveParticipant.arrived_at ?? item.arrived_at,
+                boarded_at: liveParticipant.boarded_at ?? item.boarded_at,
+              }
+            : item,
+        ),
+      );
+      if (!stale()) setPin("");
+      if (!stale()) setActionError(null);
+      if (!stale()) setActionMessage(
+        liveParticipantStatus === "boarded"
+          ? "تمام، ركوبك متسجل أصلًا."
+          : "تمام، وصولك متسجل أصلًا. استنى الكابتن في مكان آمن.",
+      );
+      return false;
+    }
+
     return true;
   }
 
@@ -609,7 +649,7 @@ export default function MeetupPage() {
     setBusy(true);
     if (!stale()) setActionError(null);
 
-    if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
+    if (!(await checkMeetupStillOpen(currentTrip, participant, stale, "arrival"))) {
       if (!stale()) setBusy(false);
       releaseActionLock(lockToken);
       return;
@@ -620,7 +660,7 @@ export default function MeetupPage() {
     const locationResult = await requestLocation();
     // Geolocation can take seconds (permission prompt); leaving from
     // another tab meanwhile must not be resurrected by this write.
-    if (!(await checkMeetupStillOpen(currentTrip, participant, stale))) {
+    if (!(await checkMeetupStillOpen(currentTrip, participant, stale, "arrival"))) {
       if (!stale()) setBusy(false);
       releaseActionLock(lockToken);
       return;
@@ -636,6 +676,9 @@ export default function MeetupPage() {
         // Round 19: verify the row actually changed — a bare update
         // returns no error when it matches zero rows, which used to show
         // "اتسجل وصولك" while nothing was saved.
+        // Status predicate closes the check->write race: only a still-
+        // confirmed row may take arrived_at (the DB guard pins status
+        // for other states but not arrived_at).
         const { data: updatedRows, error } = await db
           .from("trip_participants")
           .update({
@@ -644,10 +687,25 @@ export default function MeetupPage() {
           })
           .eq("id", participant.id)
           .eq("trip_id", currentTrip.id)
+          .eq("status", "confirmed")
           .select("id");
 
         if (error) throw new Error(error.message);
         if (!updatedRows || updatedRows.length !== 1) {
+          // 0 rows: another tab/device advanced the row between the
+          // live check and this write. Re-check — already arrived/
+          // boarded/left/closed syncs state with an honest message
+          // and finishes cleanly instead of a false failure.
+          if (
+            !(await checkMeetupStillOpen(
+              currentTrip,
+              participant,
+              stale,
+              "arrival",
+            ))
+          ) {
+            return;
+          }
           // Arabic message: the catch composes it into the user-facing
           // "مش قادرين نسجل وصولك: ..." line.
           throw new Error("الوصول ما اتسجّلش على السيرفر");
@@ -761,9 +819,17 @@ export default function MeetupPage() {
               "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             );
           } else if (boardStatus === "not_arrived") {
-            if (!stale()) setActionError(
-              "سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.",
-            );
+            // not_arrived also fires when boarding already happened in
+            // another tab/device (RPC requires arrived_meetup). Re-check
+            // live first: already-boarded syncs + honest message; only a
+            // genuinely not-arrived rider gets the arrival instruction.
+            if (
+              await checkMeetupStillOpen(currentTrip, participant, stale)
+            ) {
+              if (!stale()) setActionError(
+                "سجل وصولك لنقطة المقابلة الأول، وبعدين اكتب رقم الركوب.",
+              );
+            }
           } else {
             if (!stale()) setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
           }
