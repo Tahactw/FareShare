@@ -148,31 +148,42 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: "فير شير", body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "فير شير";
+  // Payload shape is not guaranteed (stale sender, truncated JSON that
+  // still parses as null/a string/an array): reading .title off null
+  // throws and no notification shows at all, and non-string fields
+  // would render as "[object Object]". Validate at this boundary,
+  // like the OSRM/live-position/inbox payload checks in the app.
+  if (!data || typeof data !== "object" || Array.isArray(data)) data = {};
+  const str = (value) =>
+    typeof value === "string" && value ? value : null;
+  const title = str(data.title) || "فير شير";
   event.waitUntil(
     self.registration.showNotification(title, {
-      body: data.body || "",
+      body: str(data.body) || "",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       dir: "rtl",
       lang: "ar",
-      tag: data.tag || "fareshare",
+      tag: str(data.tag) || "fareshare",
       renotify: true,
-      data: { url: data.url || "/home/" },
+      data: { url: str(data.url) || "/home/" },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = new URL(
-    (event.notification.data && event.notification.data.url) || "/home/",
-    self.location.origin,
-  );
-  const target =
-    targetUrl.origin === self.location.origin
-      ? targetUrl.href
-      : new URL("/home/", self.location.origin).href;
+  // A malformed stored url must not throw and swallow the click.
+  let target = new URL("/home/", self.location.origin).href;
+  try {
+    const targetUrl = new URL(
+      (event.notification.data && event.notification.data.url) || "/home/",
+      self.location.origin,
+    );
+    if (targetUrl.origin === self.location.origin) target = targetUrl.href;
+  } catch {
+    // Keep the /home/ fallback.
+  }
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({
