@@ -50,12 +50,40 @@ export default function BottomNav() {
   // sessionHint comes from the shared role store alone: a local copy
   // desynced on same-tab sign-out (the storage event never fires in the
   // tab that changed localStorage), leaving the bar up for a guest.
-  if ((role === "guest" || role === "loading") && !sessionHint) {
-    return null;
-  }
   // Focused funnels (Gemini polish 2026-12-15): no bottom nav during
   // auth or onboarding — linear flows, tabs break completion.
-  if (pathname?.startsWith("/auth") || pathname?.startsWith("/onboarding")) {
+  const shellHidden =
+    ((role === "guest" || role === "loading") && !sessionHint) ||
+    pathname?.startsWith("/auth") ||
+    pathname?.startsWith("/onboarding");
+
+  // The menu dialog is md:hidden and unmounts entirely when the shell
+  // hides, but useDialogA11y only cleans up (inert background, keydown
+  // trap) when `open` flips false. Opening the menu then crossing to
+  // >=768px (tablet/foldable rotation, split-screen resize) or a
+  // cross-tab sign-out flipping role to guest left menuOpen true with
+  // no visible dialog and the whole page inert. Close the menu
+  // whenever it cannot be seen. Effects stay above the early return
+  // so hook order never changes.
+  useEffect(() => {
+    if (shellHidden && menuOpen) setMenuOpen(false);
+  }, [shellHidden, menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const media = window.matchMedia("(min-width: 768px)");
+    if (media.matches) {
+      setMenuOpen(false);
+      return;
+    }
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, [menuOpen]);
+
+  if (shellHidden) {
     return null;
   }
 
