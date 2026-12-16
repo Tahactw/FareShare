@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { getAuth, isBackendConfigured } from "@/lib/backend";
 
 export default function AuthClient({
@@ -20,6 +21,7 @@ export default function AuthClient({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [forgotBusy, setForgotBusy] = useState(false);
@@ -89,10 +91,8 @@ export default function AuthClient({
       }
       return;
     }
-    if (mode === "signup" && password !== confirmPassword) {
-      setError("كلمة السر وتأكيدها مش زي بعض، راجعهم وحاول تاني.");
-      return;
-    }
+    // Gemini v3: signup uses one password field + show/hide eye (no
+    // confirm field), so no mismatch check here; recovery keeps confirm.
     // Round 13: the @hu.edu.eg rule was only copy text — enforce it here so
     // a non-university email is rejected before it reaches the backend.
     const cleanEmail = email.trim().toLowerCase();
@@ -343,16 +343,18 @@ export default function AuthClient({
             </p>
           )}
         </div>)}
-        <div className={(recovery || mode === "signup") ? "grid grid-cols-1 gap-3" : undefined}>
+        <div className={recovery ? "grid grid-cols-1 gap-3" : undefined}>
         <div>
           <label htmlFor="auth-password" className={labelCls}>
             كلمة السر
           </label>
+          <div className={!recovery && mode === "signup" ? "relative" : undefined}>
           <input
             id="auth-password"
             name="password"
             className={inputCls}
-            type="password"
+            style={!recovery && mode === "signup" ? { paddingLeft: 44, textAlign: "right" } : undefined}
+            type={!recovery && mode === "signup" && showPassword ? "text" : "password"}
             autoComplete={
               recovery || mode === "signup"
                 ? "new-password"
@@ -365,6 +367,17 @@ export default function AuthClient({
             required
             minLength={8}
           />
+          {!recovery && mode === "signup" && (
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
+              className="tap absolute inset-y-0 left-1 flex w-10 items-center justify-center text-[#9AA8AE]"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          )}
+          </div>
           {!recovery && mode === "signin" && (
             <button
               type="button"
@@ -376,7 +389,7 @@ export default function AuthClient({
             </button>
           )}
         </div>
-        {(recovery || mode === "signup") && (
+        {recovery && (
           <div>
             <label htmlFor="auth-confirm" className={labelCls}>
               تأكيد كلمة السر
