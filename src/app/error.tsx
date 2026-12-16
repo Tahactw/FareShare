@@ -74,7 +74,18 @@ export default function ErrorPage({
         {(!isChunkError || reloadSuppressed) ? (
           <button
             type="button"
-            onClick={reset}
+            onClick={() => {
+              // Suppressed chunk error: the auto-reload already fired inside
+              // 30s and the chunk is still missing, so reset() only
+              // re-renders the segment and re-throws on the same missing
+              // chunk. A user-tapped hard reload fetches the fresh bundle.
+              // Non-chunk errors keep reset() (in-place segment retry).
+              if (isChunkError) {
+                window.location.reload();
+              } else {
+                reset();
+              }
+            }}
             className="tap mt-6 min-h-[56px] w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-lg font-black text-[#171717]"
           >
             جرّب تاني
