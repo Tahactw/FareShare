@@ -181,7 +181,14 @@ export default function TripLiveTracking({
   // live-or-completed members of this driver trip (migration
   // 20261215210000). vehicleId stays as the "this trip has a car" gate.
   useEffect(() => {
-    if (isPreview || !vehicleId || !tripId) return;
+    if (isPreview) {
+      // Preview seed (Gemini 2026-12-16): riders identify the car by
+      // color/model/plate at the gate, so the seeded lobby must show
+      // the same vehicle line the real RPC path renders.
+      setVehicleLabel('فضي هيونداي إلنترا • أ ب ج ١٣٢');
+      return;
+    }
+    if (!vehicleId || !tripId) return;
     const db = getDb();
     if (!db) return;
     let cancelled = false;
