@@ -464,7 +464,7 @@ export default function SafetyPage() {
           <ul className="space-y-2.5 text-sm leading-6 text-[#9BAEB3]">
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[#F2F6F7]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل @hu.edu.eg أو كارنيه متراجع.</span>
+              <span><strong className="text-[#F2F6F7]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> أو كارنيه متراجع.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
@@ -501,7 +501,7 @@ export default function SafetyPage() {
             </div>
           )}
 
-          <div className="space-y-4">
+          <div className={!preview && reporterId === null ? "space-y-4 opacity-50" : "space-y-4"}>
             <div>
               {tripId ? (
                 <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#FFB03A]">

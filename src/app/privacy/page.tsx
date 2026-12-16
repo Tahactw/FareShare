@@ -54,7 +54,7 @@ export default function PrivacyPage() {
         <p className="fs-eyebrow">فير شير · جامعة هليوبوليس</p>
         <h1 className="fs-page-title mt-1.5">سياسة الخصوصية</h1>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="fs-pill fs-pill-mute">آخر تحديث: ١٥ ديسمبر ٢٠٢٦</span>
+          <span className="fs-pill fs-pill-mute">آخر تحديث: ١٦ ديسمبر ٢٠٢٦</span>
           <span className="fs-pill fs-pill-mute">قراءة في دقيقتين</span>
         </div>
       </header>
