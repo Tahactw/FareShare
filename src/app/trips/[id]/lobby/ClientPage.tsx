@@ -1474,7 +1474,7 @@ setLeaveError(
     <main
       dir="rtl"
       className={`bg-[var(--fs-bg)] px-4 pt-4 text-[14px] leading-relaxed text-[var(--fs-text)] ${
-        canChat ? 'pb-48 md:pb-40' : 'pb-28'
+        'pb-28'
       }`}
     >
       <div className="mx-auto w-full max-w-[560px] space-y-6">
@@ -1715,68 +1715,12 @@ setLeaveError(
           </div>
         ) : null}
 
-        {/* Creator leave only (Taha, 2026-12-10: «شيل فكرة الغاء الرحلة») —
-            leaving transfers admin to the earliest member. */}
-        {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
-          <div>
-            <button
-              type="button"
-              disabled={leavePending}
-              onClick={() => {
-                if (leaveArmed) {
-                  void leaveTrip();
-                } else {
-                  setLeaveArmed(true);
-                }
-              }}
-              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
-            >
-              {leavePending
-                ? 'بنخرجك…'
-                : leaveArmed
-                  ? 'متأكد؟ أقرب عضو هيبقى الأدمن'
-                  : 'مغادرة الجروب'}
-            </button>
-            {leaveError && (
-              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
-                {leaveError}
-              </p>
-            )}
-          </div>
-        ) : null}
-
-        {canLeave && (
-          <div>
-            <button
-              type="button"
-              disabled={leavePending}
-              onClick={() => {
-                if (leaveArmed) {
-                  void leaveTrip();
-                } else {
-                  setLeaveArmed(true);
-                }
-              }}
-              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
-            >
-              {leavePending
-                ? 'بنخرجك…'
-                : leaveArmed
-                  ? 'متأكد إنك عايز تغادر الجروب؟ دوس تاني'
-                  : 'مغادرة الجروب'}
-            </button>
-            {leaveError && (
-              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
-                {leaveError}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Chat on the canvas (no outer frame); messages scroll inside
-            their own region so the auto-scroll effect keeps working,
-            composer is fixed above the BottomNav. */}
-        <section aria-label="شات الرحلة">
+        {/* Chat card (Gemini strong round 4): its own card, fully in
+            flow — the old fixed composer floated over the tracking map
+            and covered the «بيتابع العربية» button + quick replies.
+            Messages, quick replies, input and leave all live here. */}
+        <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-4">
+          <h2 className="mb-3 text-[15px] font-bold">شات الجروب</h2>
           <div
             ref={chatScrollRef}
             className="max-h-[44svh] min-h-[160px] space-y-3 overflow-y-auto overscroll-contain px-0.5 py-0.5"
@@ -1870,13 +1814,13 @@ setLeaveError(
           )}
 
           {canChat ? (
-            <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto w-full max-w-[560px] px-4 md:bottom-4">
+            <div className="mt-3">
               {chatError && (
-                <p role="alert" className="pointer-events-auto mb-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
+                <p role="alert" className="mb-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
                   {chatError}
                 </p>
               )}
-              <div className="pointer-events-auto mb-2 flex flex-nowrap gap-2 overflow-x-auto pb-1" aria-label="ردود سريعة">
+              <div className="mb-2 flex flex-nowrap gap-2 overflow-x-auto pb-1" aria-label="ردود سريعة">
                 {['أنا عند البوابة', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
                     <button
@@ -1894,7 +1838,7 @@ setLeaveError(
                 )}
               </div>
               <form
-                className="fs-card pointer-events-auto flex items-center gap-2 rounded-[20px] p-2 shadow-[var(--fs-shadow-elevated)]"
+                className="flex items-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -1919,6 +1863,63 @@ setLeaveError(
               </form>
             </div>
           ) : null}
+        {/* Creator leave only (Taha, 2026-12-10: «شيل فكرة الغاء الرحلة») —
+            leaving transfers admin to the earliest member. */}
+        {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+          <div>
+            <button
+              type="button"
+              disabled={leavePending}
+              onClick={() => {
+                if (leaveArmed) {
+                  void leaveTrip();
+                } else {
+                  setLeaveArmed(true);
+                }
+              }}
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
+            >
+              {leavePending
+                ? 'بنخرجك…'
+                : leaveArmed
+                  ? 'متأكد؟ أقرب عضو هيبقى الأدمن'
+                  : 'مغادرة الجروب'}
+            </button>
+            {leaveError && (
+              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+                {leaveError}
+              </p>
+            )}
+          </div>
+        ) : null}
+
+        {canLeave && (
+          <div>
+            <button
+              type="button"
+              disabled={leavePending}
+              onClick={() => {
+                if (leaveArmed) {
+                  void leaveTrip();
+                } else {
+                  setLeaveArmed(true);
+                }
+              }}
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
+            >
+              {leavePending
+                ? 'بنخرجك…'
+                : leaveArmed
+                  ? 'متأكد إنك عايز تغادر الجروب؟ دوس تاني'
+                  : 'مغادرة الجروب'}
+            </button>
+            {leaveError && (
+              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+                {leaveError}
+              </p>
+            )}
+          </div>
+        )}
         </section>
       </div>
     </main>

@@ -79,8 +79,8 @@ function readPreviewIntent(intentId: string): IntentRecord {
     user_id: 'preview-user',
     status: 'searching',
     preferred_mode: 'rider_split',
-    destination_label: 'التجمع الخامس',
-    destination_point: 'POINT(31.4289 30.0074)',
+    destination_label: 'مدينة نصر، الحي السابع',
+    destination_point: 'POINT(31.3400 30.0511)',
     departure_window_start: start.toISOString(),
     departure_window_end: end.toISOString(),
     expires_at: null,
@@ -116,7 +116,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       seats_available: 2,
       departure_window_start: intent.departure_window_start,
       price_per_seat_egp: 55,
-      destination_label: intent.destination_label,
+      destination_label: 'مدينة نصر، الحي السابع',
       trip_mode: 'driver_carpool',
       gender_policy: 'any',
       total_seats: 4,
@@ -130,7 +130,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
         new Date(intent.departure_window_start).getTime() + 10 * 60 * 1000,
       ).toISOString(),
       price_per_seat_egp: 40,
-      destination_label: intent.destination_label,
+      destination_label: 'مصر الجديدة، روكسي',
       trip_mode: 'rider_split',
       gender_policy: 'any',
       total_seats: 4,
@@ -856,9 +856,9 @@ function MatchesContent() {
       if (/Unauthorized|not owned by the caller/i.test(message)) {
         setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
       } else if (/departure window has ended/i.test(message)) {
-        setError('وقت حجز المشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
+        setError('وقت الانضمام للمشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
       } else if (/own trip/i.test(message)) {
-        setError('دي رحلتك انت، مينفعش تحجز مقعد فيها.');
+        setError('دي رحلتك انت، مينفعش تنضم لمقعد فيها.');
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
       } else if (/already reserved/i.test(message)) {
@@ -868,9 +868,9 @@ function MatchesContent() {
       } else if (/no longer accepting/i.test(message)) {
         setError('الرحلة دي اكتملت أو قفلت خلاص.');
       } else if (/blocked user/i.test(message)) {
-        setError('فيه حظر بينك وبين صاحب الرحلة، فمش هينفع تحجز فيها.');
+        setError('فيه حظر بينك وبين صاحب الرحلة، فمش هينفع تنضم ليها.');
       } else {
-        setError('المكان ما اتحجزش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
+        setError('المكان ما اتاخدش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
     } finally {
       releaseActionLock(lockToken);
@@ -1756,7 +1756,7 @@ function classifyMatchesLoadError(args: {
 
         {previewMode && !showNoRequestState && (
           <div className="mb-3 rounded-lg border-s-2 border-[rgba(255,150,5,0.7)] bg-[rgba(255,150,5,0.06)] px-3 py-2 text-xs leading-[1.5] text-[var(--fs-text)]">
-            إنت في وضع المعاينة. النتائج دي تجريبية، والحجز وفتح اللوبي هيشتغلوا
+            إنت في وضع المعاينة. النتائج دي تجريبية، والانضمام وفتح اللوبي هيشتغلوا
             بحالة محلية على جهازك لحد ما الاتصال بالسيرفر يتفعّل.
           </div>
         )}
@@ -1768,7 +1768,7 @@ function classifyMatchesLoadError(args: {
           >
             <p className="font-extrabold">حسابك لسه مش موثّق</p>
             <p className="mt-1">
-              الحجز وفتح اللوبي بيكملوا أول ما التوثيق يخلص. تابع حالة
+              الانضمام وفتح اللوبي بيكملوا أول ما التوثيق يخلص. تابع حالة
               المراجعة من ملفك الشخصي.
             </p>
             <Link
@@ -1861,7 +1861,7 @@ function classifyMatchesLoadError(args: {
             </div>
             <h2 className="mt-6 text-2xl font-bold">وقت الطلب خلص</h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
-              وقت طلب المشوار ده خلص، فمبقاش ينفع تحجز أو تبدأ لوبي منه.
+              وقت طلب المشوار ده خلص، فمبقاش ينفع تنضم أو تبدأ لوبي منه.
               اعمل طلب جديد عشان ندوّر لك على مشاوير طالعة دلوقتي.
             </p>
             <Link
@@ -1892,7 +1892,7 @@ function classifyMatchesLoadError(args: {
               طلب المشوار ده مبقاش شغال
             </h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
-              ممكن تكون حجزت مقعدك خلاص، أو الطلب خلص — شوف رحلتك في «رحلاتي»،
+              ممكن تكون انضميت خلاص، أو الطلب خلص — شوف رحلتك في «رحلاتي»،
               أو اعمل طلب مشوار جديد.
             </p>
             <Link
@@ -1912,7 +1912,7 @@ function classifyMatchesLoadError(args: {
           </section>
         ) : loading ? (
           <div aria-label="بنلف على المشاوير القريبة منك">
-            <div className="fs-skeleton min-h-[390px] w-full !rounded-[24px]" />
+            <div className="fs-skeleton min-h-[420px] w-full !rounded-[24px]" />
             <p className="pt-3 text-center text-sm font-extrabold text-[var(--fs-text-muted)]">
               بنلف على المشاوير القريبة منك…
             </p>
@@ -1921,27 +1921,13 @@ function classifyMatchesLoadError(args: {
           <div className="space-y-4">
             {driverOffer}
 
-            <div
-              className="flex flex-wrap items-center justify-center gap-2"
-              aria-label="دليل السونار"
-            >
-              <span className="fs-trust-chip fs-trust-chip-brand">
-                <Car className="h-4 w-4" aria-hidden="true" /> عربية سائق
-                موثّق — بسعر كرسي
-              </span>
-              <span className="fs-trust-chip fs-trust-chip-verified">
-                <Users className="h-4 w-4" aria-hidden="true" /> جروب طلبة
-                بيقسّم الأجرة
-              </span>
-            </div>
-
             {/* Sonar stage (Taha 2026-12-10): trips float as bubbles
                 around the university beacon; tap = info sheet, never a
                 direct join. Bubbles come only from find_matching_trips
                 (or the existing preview seed when there is no backend). */}
             <section
               aria-label="سونار الرحلات المتاحة"
-              className="relative min-h-[390px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
+              className="relative min-h-[420px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
             >
               <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
               <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[64%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
@@ -2067,12 +2053,6 @@ function classifyMatchesLoadError(args: {
               </div>
             )}
 
-            <Link
-              href="/commute/new"
-              className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-[16px] border border-dashed border-[rgba(255,150,5,0.55)] bg-[var(--fs-orange-soft)] px-4 text-center text-[14px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.99]"
-            >
-              مش لاقي رحلة على خطك؟ ابدأ رحلة جديدة
-            </Link>
           </div>
         ) : error ? (
           // The intent SELECT itself failed (network/500): intent is still
@@ -2235,7 +2215,7 @@ function classifyMatchesLoadError(args: {
 
                     {verificationBlock ? (
                       <p role="alert" className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold leading-6 text-sky-950">
-                        حسابك لسه مش موثّق — الحجز بيكمل أول ما التوثيق
+                        حسابك لسه مش موثّق — الانضمام بيكمل أول ما التوثيق
                         يخلص. تابع الحالة من{' '}
                         <Link href="/profile" className="font-bold underline underline-offset-4">
                           ملفك الشخصي
@@ -2255,7 +2235,7 @@ function classifyMatchesLoadError(args: {
                       className="tap mt-4 h-[52px] w-full rounded-xl bg-[var(--fs-brand)] px-5 text-[15.5px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {reservingId === match.trip_id
-                        ? 'بنحجز مكانك…'
+                        ? 'بنضمّك للجروب…'
                         : seats < 1
                           ? 'المشوار اتملى'
                           : notEnoughSeats

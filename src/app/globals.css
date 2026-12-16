@@ -481,7 +481,7 @@ body {
 /* ——— Sonar search (Taha, 2026-12-10: SHAREit-style device search) ——— */
 .fs-radar {
   position: relative;
-  width: min(92vw, 400px, 54svh);
+  width: min(92vw, 420px, 58svh); min-height: 420px;
   aspect-ratio: 1;
   margin-inline: auto;
 }
@@ -1202,11 +1202,11 @@ html[data-theme="light"] .fs-segmented { background: rgba(20, 26, 28, 0.06); }
    squircle, solid brand border, car badge; student groups stay soft
    dashed bubbles. Shape + icon differ, not just a tiny pill. */
 .fs-radar-bubble-driver {
-  border-radius: 20px; border: 2px solid var(--fs-brand);
+  border-radius: 16px; border: 2px solid var(--fs-brand);
   box-shadow: 0 10px 28px rgba(255, 150, 5, 0.28), var(--fs-sonar-bubble-shadow);
   padding-top: 16px;
 }
-.fs-radar-bubble-student { border-radius: 9999px; border-style: dashed; border-color: rgba(52, 211, 153, 0.55); padding-inline: 14px; }
+.fs-radar-bubble-student { border-radius: 16px; border-style: dashed; border-color: rgba(52, 211, 153, 0.55); padding-inline: 14px; }
 .fs-radar-car-badge {
   position: absolute; top: -13px; inset-inline-start: 50%; transform: translateX(50%);
   display: flex; align-items: center; justify-content: center;

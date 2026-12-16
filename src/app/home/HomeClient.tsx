@@ -483,7 +483,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           : /no longer accepting|Insufficient seats/i.test(message)
             ? "الرحلة دي اكتملت أو قفلت خلاص."
             : /departure window has ended/i.test(message)
-              ? "وقت حجز المشوار ده خلص."
+              ? "وقت الانضمام للمشوار ده خلص."
               : /own trip/i.test(message)
                 ? "دي رحلتك إنت — ادخل الشات على طول."
                 : /gender policy/i.test(message)
@@ -985,14 +985,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               the logo and available trips pop in around it like
               discovered devices. No search box, no zone pills, no filter
               chips, no cards list. */}
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-2" aria-label="دليل السونار">
-            <span className="fs-trust-chip fs-trust-chip-brand">
-              <Car className="h-4 w-4" aria-hidden="true" /> عربية سائق موثّق — بسعر كرسي
-            </span>
-            <span className="fs-trust-chip fs-trust-chip-verified">
-              <Users className="h-4 w-4" aria-hidden="true" /> جروب طلبة بيتجمّع
-            </span>
-          </div>
           <div className="fs-radar" role="img" aria-label="رادار بيدوّر على رحلات">
             <span className="fs-radar-ring fs-radar-ring-1" aria-hidden="true" />
             <span className="fs-radar-ring fs-radar-ring-2" aria-hidden="true" />
@@ -1110,17 +1102,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     ? "ابدأ إنت جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."
                     : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."}
                 </p>
-                <Link
-                  href={
-                    role === "driver_verified"
-                      ? "/commute/new?mode=drive"
-                      : "/commute/new"
-                  }
-                  className="tap mt-4 inline-flex min-h-[50px] items-center gap-2 rounded-2xl bg-[#FF9605] px-6 py-3 text-[15px] font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00]"
-                >
-                  <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
-                  {role === "driver_verified" ? "انشر رحلة بعربيتك" : "ابدأ جروب"}
-                </Link>
               </>
             ) : (
               <p className="text-[15px] font-black text-[#F2F6F7]">

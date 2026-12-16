@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheck, Banknote, CalendarX2, Car, MapPin, RotateCcw, Wallet } from "lucide-react";
-import { FsGuestGate } from "@/components/FsPolishC";
+import { BadgeCheck, Car, MapPin, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
@@ -129,10 +128,11 @@ export default function DriverSubscriptionPage() {
       <div className="mx-auto flex w-full max-w-[430px] flex-col gap-6 px-4 pb-28 pt-6">
         <header className="fs-rise px-1">
           <span className="fs-eyebrow">فير شير للسائقين</span>
-          <h1 className="mt-3 text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">اشتراك السائق</h1>
-          <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
-            ٢٠٠ جنيه/شهر تنشر بيهم رحلات بعربيتك وتكسب كاش — ١٠٠٪ ليك،
-            من غير أي نسبة. وتلغي في أي وقت ويترجع لك الباقي على إنستاباي.
+          <h1 className="mt-3 text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">
+            غطّي بنزينك من مشاوير الجامعة
+          </h1>
+          <p className="mt-1.5 max-w-[330px] text-sm leading-6 text-[var(--fs-text-muted)]">
+            اشتراك شهري ثابت و٠٪ عمولة — كل الأجرة كاش من الركاب.
           </p>
         </header>
 
@@ -141,14 +141,8 @@ export default function DriverSubscriptionPage() {
             <div className="fs-skel h-44 rounded-[20px]" />
             <div className="fs-skel h-28 rounded-[20px]" />
           </div>
-        ) : !userId && !statusLoadFailed ? (
-          <FsGuestGate
-            icon={Wallet}
-            title="سجّل دخول لإدارة اشتراكك"
-            sub="اشتراك ثابت ٢٠٠ جنيه/شهر، انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة، والأجرة في جيبك من الركاب لما توصّلهم."
-            ctaLabel="تسجيل الدخول للمتابعة"
-            ctaHref="/auth?mode=signin&redirect=/driver/subscription"
-          />
+        ) : driverStatus === "verified" && userId ? (
+          <DriverSubscriptionCard userId={userId} />
         ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
           <section className="fs-card rounded-[20px] p-5">
             <h2 className="text-[16px] font-bold">
@@ -159,118 +153,93 @@ export default function DriverSubscriptionPage() {
               مشكلة تحميل بس.
             </p>
           </section>
-        ) : driverStatus === "verified" && userId ? (
-          <DriverSubscriptionCard userId={userId} />
         ) : (
-          <section className="fs-card rounded-[20px] p-5">
-            <h2 className="text-[16px] font-bold">
-              الاشتراك بيبدأ بعد توثيقك كسائق
-            </h2>
-            <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-              لو عندك عربية وعايز تكسب: سجّل عربيتك وارفع رخصة القيادة
-              ورخصة العربية، وبعد موافقة الإدارة اشترك بـ٢٠٠ جنيه/شهر
-              وانشر رحلات بعربيتك واكسب كاش. ١٠٠٪ ليك — من غير أي نسبة،
-              والأجرة بتاخدها كاش من الركاب لما توصلهم. وتقدر تلغي في أي
-              وقت وتسترد باقي الشهر.
-            </p>
+          <section className="fs-card rounded-[20px] p-5" aria-labelledby="plan-title">
+            <div className="flex items-end justify-between gap-3">
+              <h2 id="plan-title" className="text-[16px] font-bold leading-6">
+                اشتراك السائق
+              </h2>
+              <p className="flex shrink-0 items-baseline gap-1.5 leading-none">
+                <span className="text-[34px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
+                <span className="text-[12px] font-semibold text-[var(--fs-text-muted)]">جنيه/شهر</span>
+              </p>
+            </div>
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--fs-text-muted)]">
+              <li className="flex items-start gap-3">
+                <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
+                  <Car className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <span>انشر رحلات بعربيتك وقت ما تكون طالع من الجامعة.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
+                  <MapPin className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <span>رحلتك بتظهر على السونار كعربية سائق موثّق، وسعر الكرسي باين قبل الانضمام.</span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
+                  <BadgeCheck className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
+                </span>
+                <span>تتبّع مباشر أثناء المشوار، بيشوفه أعضاء الرحلة بس.</span>
+              </li>
+            </ul>
             <Link
-              href="/driver/vehicles"
-              className="tap mt-4 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+              href={
+                !userId
+                  ? "/auth?mode=signin&redirect=/driver/subscription"
+                  : "/driver/vehicles"
+              }
+              className="tap mt-5 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
-              سجّل كسائق
+              {!userId ? "سجّل دخول وابدأ" : "سجّل كسائق"}
             </Link>
+            <p className="mt-3 text-center text-[12px] font-semibold leading-5 text-[var(--fs-text-subtle)]">
+              تلغي في أي وقت ويترجع لك باقي الشهر على إنستاباي على قد الأيام الباقية.
+            </p>
           </section>
         )}
 
-        {/* Explainer cards only before verification: for a verified
-            driver they duplicated the subscription card (Gemini
-            driver-polish round). Guests/unverified keep them so the
-            page is never half void. */}
+        {/* 3-step activation (Gemini strong round 4) — one card, no
+            repeated pitch. Verified drivers see their live card above. */}
         {!loading && driverStatus !== "verified" ? (
-          <>
-        <section className="fs-card rounded-[20px] p-5" aria-labelledby="plan-title">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 id="plan-title" className="text-[16px] font-bold">
-                اشتراك السائق الشهري
-              </h2>
-              <p className="mt-1 text-[12px] leading-5 text-[var(--fs-text-muted)]">
-                ٢٠٠ جنيه/شهر وخلاص — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
-              </p>
-            </div>
-            <p className="shrink-0 text-start leading-none">
-              <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>{" "}
-              <span className="text-[12px] font-medium text-[var(--fs-text-muted)]">
-                جنيه / شهر
-              </span>
+          <section className="fs-card rounded-[20px] p-5" aria-labelledby="activation-title">
+            <h2 id="activation-title" className="text-[16px] font-bold">
+              التفعيل في ٣ خطوات
+            </h2>
+            <ol className="mt-4 space-y-4">
+              {[
+                {
+                  title: "وثّق عربيتك",
+                  text: "سجّل عربيتك وارفع رخصة القيادة ورخصة العربية، والإدارة بتراجعهم يدويًا.",
+                },
+                {
+                  title: "ادفع وارفع الإيصال",
+                  text: "حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي، وهنأكد الاستلام ونفعّلك.",
+                },
+                {
+                  title: "انشر واكسب",
+                  text: "انشر رحلتك من الجامعة، والأجرة كاش من الركاب لما توصّلهم — كلها ليك.",
+                },
+              ].map((step, index) => (
+                <li key={step.title} className="flex items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[14px] font-black tabular-nums text-[var(--fs-brand-text)]">
+                    {["١", "٢", "٣"][index]}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[14.5px] font-bold leading-6">{step.title}</span>
+                    <span className="mt-0.5 block text-[13px] leading-6 text-[var(--fs-text-muted)]">
+                      {step.text}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-4 flex items-start gap-2 border-t border-[var(--fs-border-subtle)] pt-3.5 text-[12.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+              <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+              بعد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة أو جروب مفتوح هيكمّل عادي لآخره.
             </p>
-          </div>
-          <ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--fs-text-muted)]">
-            <li className="flex items-start gap-3">
-              <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
-                <Car className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span>
-                انشر رحلات بعربيتك وقت ما تكون طالع من الجامعة واكسب كاش —
-                ١٠٠٪ ليك، والأجرة من الركاب لما توصّلهم.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
-                <MapPin className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span>
-                رحلتك بتظهر على السونار كعربية سائق موثّق، والطلبة
-                بيشوفوا سعر الكرسي قبل ما ينضموا.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="fs-icon-tile !h-9 !w-9 !rounded-[10px]">
-                <BadgeCheck className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span>
-                تتبّع مباشر لرحلتك أثناء المشوار، بيشوفه أعضاء الرحلة بس.
-              </span>
-            </li>
-          </ul>
-        </section>
-
-        <section className="fs-card rounded-[20px] p-5" aria-labelledby="cancel-title">
-          <h2
-            id="cancel-title"
-            className="flex items-center gap-2 text-[16px] font-bold"
-          >
-            <RotateCcw className="h-5 w-5 text-[var(--fs-text-muted)]" strokeWidth={2} aria-hidden="true" />
-            الإلغاء والاسترداد
-          </h2>
-          <ul className="mt-3 space-y-3 text-sm leading-6 text-[var(--fs-text-muted)]">
-            <li className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
-                <CalendarX2 className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span>تقدر تلغي اشتراكك في أي وقت من الصفحة دي، من غير أسئلة.</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
-                <Wallet className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span>
-                بيرجع لك باقي الشهر على إنستاباي، على قد الأيام الباقية
-                بالظبط.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
-                <Banknote className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span>
-                بعد ما الإلغاء يتأكد مش هتقدر تنزّل رحلات جديدة، وأي رحلة
-                شغالة أو جروب مفتوح هيكمّل عادي لآخره.
-              </span>
-            </li>
-          </ul>
-        </section>
-          </>
+          </section>
         ) : null}
       </div>
     </main>
