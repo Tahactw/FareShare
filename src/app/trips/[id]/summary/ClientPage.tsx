@@ -4,7 +4,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getDb, getLiveSessionUserId, platformFeeFor, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
+import {
+  getDb,
+  getLiveSessionUserId,
+  isBackendConfigured,
+  platformFeeFor,
+  TRIP_PUBLIC_COLUMNS,
+} from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
@@ -317,6 +323,11 @@ export default function TripSummaryPage() {
   const params = useParams<{ id: string }>();
   const tripId = resolveTripId(params.id);
   const db = useMemo(() => getDb(), []);
+  // Preview seed is only for a genuinely unconfigured backend. A
+  // configured backend whose client failed to initialise also makes
+  // getDb() null, but seeding there would show a fake settlement
+  // (amount + InstaPay/wallet handles) as if it were this trip's.
+  const isPreview = !db && !isBackendConfigured();
 
   const [trip, setTrip] = useState<TripRow | null>(null);
   const [participants, setParticipants] = useState<ParticipantRow[]>([]);
@@ -376,6 +387,15 @@ export default function TripSummaryPage() {
     }
 
     if (!db) {
+      if (isBackendConfigured()) {
+        // Configured-but-failed backend: show the load error, never
+        // the preview settlement. Silent refresh keeps any snapshot.
+        if (!silent) {
+          setLoadError("مش قادرين نحمّل ملخص المشوار دلوقتي. جرّب تاني.");
+          setLoading(false);
+        }
+        return;
+      }
       const preview = createPreview(tripId);
       setTrip(preview.trip);
       setParticipants(preview.participants);
@@ -1291,7 +1311,7 @@ export default function TripSummaryPage() {
     return (
       <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
         <div className="mx-auto max-w-3xl space-y-4 py-8">
-          {!db && <PreviewNotice />}
+          {isPreview && <PreviewNotice />}
           <div className={`${CARD} text-center`}>
             <p className="font-bold">بنجهّز ملخص المشوار والحساب…</p>
           </div>
@@ -1304,7 +1324,7 @@ export default function TripSummaryPage() {
     return (
       <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
         <div className="mx-auto max-w-3xl space-y-4 py-8">
-          {!db && <PreviewNotice />}
+          {isPreview && <PreviewNotice />}
           <div className={`${CARD} space-y-4 text-center`}>
             <p>{loadError ?? "ملخص المشوار ده مش متاح."}</p>
             <button
@@ -1323,7 +1343,7 @@ export default function TripSummaryPage() {
   return (
     <main dir="rtl" className="min-h-screen bg-slate-50 text-slate-950">
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
-        {!db && <PreviewNotice />}
+        {isPreview && <PreviewNotice />}
 
         <header>
           <Link
