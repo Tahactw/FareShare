@@ -157,6 +157,13 @@ export default function OnboardingPage() {
   const authRunRef = useRef(0);
   const campusRunRef = useRef(0);
   const identityEpochRef = useRef(0);
+  // Synchronous submit lock: `saving` is React state, so a double-tap,
+  // Enter+tap, or slide-release+tap before the re-render re-enters
+  // handleSubmit and runs two concurrent submissions (two ID uploads,
+  // two profile inserts; the loser's duplicate error can graft over the
+  // winner's done screen). Token-checked release so a stale submission
+  // never clears a lock the new identity acquired.
+  const submitLockRef = useRef<symbol | null>(null);
 
   const checkAuth = useCallback(async () => {
     if (!isBackendConfigured()) {
@@ -295,6 +302,7 @@ export default function OnboardingPage() {
   // identity-scoped and stays.
   useAuthIdentityInvalidation(() => {
     identityEpochRef.current += 1;
+    submitLockRef.current = null;
     setFullName("");
     setFaculty("");
     setGender(null);
@@ -550,6 +558,13 @@ export default function OnboardingPage() {
       setError("ارفع صورة بطاقة الجامعة (الـ ID) عشان نكمّل.");
       return;
     }
+
+    // Acquire after synchronous validation (invalid input returns above
+    // without holding the lock) and with no await between check and set,
+    // so a second trigger in the same tick sees the lock held.
+    if (submitLockRef.current !== null) return;
+    const lockToken = Symbol("onboarding-submit");
+    submitLockRef.current = lockToken;
 
     setSaving(true);
 
@@ -824,6 +839,7 @@ export default function OnboardingPage() {
         setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
       }
     } finally {
+      if (submitLockRef.current === lockToken) submitLockRef.current = null;
       if (isCurrentIdentity()) setSaving(false);
     }
   }
