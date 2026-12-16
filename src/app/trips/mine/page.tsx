@@ -441,9 +441,10 @@ export default function MyTripsPage() {
         <header className="mb-4">
           <Link
             href="/home"
-            className="mb-2 inline-block text-sm font-bold text-[#FFB03A]"
+            className="tap mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-[#FFB03A]"
           >
-            → الرئيسية
+            <span aria-hidden="true">→</span>
+            ارجع للرئيسية
           </Link>
           <h1 className="text-2xl font-extrabold">رحلاتي</h1>
           <p className="text-[#9BAEB3]">
