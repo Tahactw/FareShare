@@ -8,7 +8,7 @@ import AuthClient from "./AuthClient";
 function AuthPageInner() {
   const searchParams = useSearchParams();
   const mode = searchParams.get("mode");
-  const redirect = searchParams.get("redirect");
+  const redirect = searchParams.get("redirect") ?? searchParams.get("next");
   const redirectTo = safeInternalPath(redirect);
   const errorCode = searchParams.get("error");
   const initialError =
