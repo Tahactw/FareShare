@@ -154,7 +154,22 @@ async function runCheck(): Promise<void> {
       return;
     }
     if (!api.getDb()) {
-      // Preview mode: no auth listener, no guest inference, no callback.
+      if (!api.isBackendConfigured()) {
+        // Preview mode: no auth listener, no guest inference, no callback.
+        return;
+      }
+      // Configured but initialization failed (backend.ts getDb() is also
+      // null then): not preview. A cross-tab sign-out must still clear
+      // this tab's private page state — no auth token in storage is a
+      // confirmed guest, the same rule as the live check below. Token
+      // present (or storage unreadable) is transient: keep baseline and
+      // page data, retry with the capped backoff.
+      const token = readAuthToken();
+      if (token.readable && !token.present) {
+        commitIdentity(null);
+        return;
+      }
+      scheduleTransientRetry();
       return;
     }
     attachAuthListener(api);
