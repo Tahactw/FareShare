@@ -152,6 +152,13 @@ export default function NotificationsBell() {
   // started by the previous account can tell it is stale after an
   // await and must not write state (or navigate) for the new account.
   const identityEpochRef = useRef(0);
+  // Synchronous cross-action lock: markAllRead/openRow have no busy
+  // state, so a same-tick double-tap re-entered both handlers (twin
+  // mark-all updates whose error rollback could resurrect unread after
+  // the other succeeded; double row tap decrementing unread twice and
+  // pushing twice; two rows racing navigation). Symbol token so a
+  // stale holder's finally cannot release a newer holder's lock.
+  const actionLockRef = useRef<{ token: symbol; kind: "markAll" | "openRow" } | null>(null);
 
   const signedIn = role !== "guest" && role !== "loading";
 
@@ -315,6 +322,9 @@ export default function NotificationsBell() {
       return;
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
+    // The previous account's in-flight handler must not block the new
+    // account's taps; its token-checked finally becomes a no-op.
+    actionLockRef.current = null;
     rowsRef.current = null;
     userIdRef.current = null;
     setRows(null);
@@ -345,62 +355,95 @@ export default function NotificationsBell() {
   if (role === "guest" && !sessionHint) return null;
 
   const markAllRead = async () => {
-    const epoch = identityEpochRef.current;
-    const uid = userIdRef.current;
-    const stale = () =>
-      epoch !== identityEpochRef.current || uid !== userIdRef.current;
-    const { getDb } = await loadBackend();
-    if (stale()) return;
-    const db = getDb();
-    if (!db || !uid || unread === 0) return;
-    const prevRows = rowsRef.current;
-    const prevUnread = unread;
-    setRows((prev) => prev?.map((r) => ({ ...r, is_read: true })) ?? prev);
-    setUnread(0);
-    const { error } = await db
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("user_id", uid)
-      .eq("is_read", false);
-    // A cross-tab account switch during the update cleared the inbox;
-    // rolling back here would graft the previous account's rows/unread
-    // onto the new account's bell.
-    if (error && !stale()) {
-      rowsRef.current = prevRows;
-      setRows(prevRows);
-      setUnread(prevUnread);
+    if (actionLockRef.current) return;
+    const token = Symbol("markAll");
+    actionLockRef.current = { token, kind: "markAll" };
+    try {
+      const epoch = identityEpochRef.current;
+      const uid = userIdRef.current;
+      const stale = () =>
+        epoch !== identityEpochRef.current || uid !== userIdRef.current;
+      const { getDb } = await loadBackend();
+      if (stale()) return;
+      const db = getDb();
+      if (!db || !uid || unread === 0) return;
+      const prevRows = rowsRef.current;
+      const prevUnread = unread;
+      // Invalidate any in-flight load() so pre-update data cannot land
+      // after the optimistic write and resurrect unread state.
+      loadSeqRef.current += 1;
+      const nextRows =
+        prevRows?.map((r) => ({ ...r, is_read: true })) ?? prevRows;
+      rowsRef.current = nextRows;
+      setRows(nextRows);
+      setUnread(0);
+      const { error } = await db
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("user_id", uid)
+        .eq("is_read", false);
+      // A cross-tab account switch during the update cleared the inbox;
+      // rolling back here would graft the previous account's rows/unread
+      // onto the new account's bell.
+      if (error && !stale()) {
+        rowsRef.current = prevRows;
+        setRows(prevRows);
+        setUnread(prevUnread);
+      }
+    } finally {
+      if (actionLockRef.current?.token === token)
+        actionLockRef.current = null;
     }
   };
 
   const openRow = async (row: InboxRow) => {
-    const epoch = identityEpochRef.current;
-    const uid = userIdRef.current;
-    const { getDb } = await loadBackend().catch(() => ({
-      getDb: () => null,
-    }));
-    // Identity changed while loading: this row belongs to the previous
-    // account — do not touch the new account's unread or navigate it
-    // to the previous account's destination.
-    if (epoch !== identityEpochRef.current || uid !== userIdRef.current)
-      return;
-    const db = getDb();
-    if (!row.is_read) {
-      setRows(
-        (prev) =>
-          prev?.map((r) => (r.id === row.id ? { ...r, is_read: true } : r)) ??
-          prev,
-      );
-      setUnread((n) => Math.max(0, n - 1));
-      if (db) {
-        void db
-          .from("notifications")
-          .update({ is_read: true })
-          .eq("id", row.id)
-          .then(() => undefined);
+    if (actionLockRef.current) {
+      // A mark-all in flight is already marking this row read, so the
+      // tap only needs its navigation; a second openRow is a double-tap
+      // or a competing destination and is swallowed.
+      if (actionLockRef.current.kind === "markAll") {
+        setOpen(false);
+        router.push(row.url || "/home/");
       }
+      return;
     }
-    setOpen(false);
-    router.push(row.url || "/home/");
+    const token = Symbol("openRow");
+    actionLockRef.current = { token, kind: "openRow" };
+    try {
+      const epoch = identityEpochRef.current;
+      const uid = userIdRef.current;
+      const { getDb } = await loadBackend().catch(() => ({
+        getDb: () => null,
+      }));
+      // Identity changed while loading: this row belongs to the previous
+      // account — do not touch the new account's unread or navigate it
+      // to the previous account's destination.
+      if (epoch !== identityEpochRef.current || uid !== userIdRef.current)
+        return;
+      const db = getDb();
+      if (!row.is_read) {
+        loadSeqRef.current += 1;
+        const nextRows =
+          rowsRef.current?.map((r) =>
+            r.id === row.id ? { ...r, is_read: true } : r,
+          ) ?? rowsRef.current;
+        rowsRef.current = nextRows;
+        setRows(nextRows);
+        setUnread((n) => Math.max(0, n - 1));
+        if (db) {
+          void db
+            .from("notifications")
+            .update({ is_read: true })
+            .eq("id", row.id)
+            .then(() => undefined);
+        }
+      }
+      setOpen(false);
+      router.push(row.url || "/home/");
+    } finally {
+      if (actionLockRef.current?.token === token)
+        actionLockRef.current = null;
+    }
   };
 
   return (
