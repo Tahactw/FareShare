@@ -65,9 +65,18 @@ function compactSeatsLabel(seats: number): string {
   return `${numberFormatter.format(seats)} فاضيين`;
 }
 
-function sonarCaption(loadedCount: number, visibleCount: number): string {
+function sonarCaption(
+  loadedCount: number,
+  visibleCount: number,
+  hasMoreBeyondCap = false,
+): string {
   const action = "دوس على أي واحدة وادخل الجروب";
 
+  // Batch cap hit before 20 unblocked trips were found: more trips
+  // exist past the scanned window, so an exact count would be a lie.
+  if (hasMoreBeyondCap && loadedCount < 20) {
+    return `دول أقرب رحلات ليك، وفي رحلات تانية أبعد من كده. ${action}`;
+  }
   if (loadedCount > visibleCount) {
     return loadedCount === 20
       ? `لقينا ٢٠+ رحلة — بنعرض أقرب ١٠ منهم. ${action}`
@@ -92,6 +101,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // useSearchParams + Suspense fallback={null} the buttons only appeared
   // after hydration («اول ما بخش الزراير مبتظهرش»).
   const [trips, setTrips] = useState<Trip[]>([]);
+  // True when the sonar scan hit its batch cap with unblocked trips
+  // still unfetched beyond it (caption/empty copy must not claim an
+  // exact total or that no trips exist).
+  const [tripsHasMore, setTripsHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState(false);
@@ -296,6 +309,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     activeGroupSeqRef.current += 1;
     driverSubscriptionSeqRef.current += 1;
     setDriverSubscriptionActive(null);
+    setTripsHasMore(false);
     setActiveGroup(null);
     cardRequestRef.current += 1;
     setCardTrip(null);
@@ -453,29 +467,54 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         if (active) {
           setPreviewMode(true);
           setTrips([]);
+          setTripsHasMore(false);
           setLoading(false);
         }
         return;
       }
 
       try {
+        // Blocked creators are filtered client-side (R18), so a single
+        // earliest-20 fetch lets blocked trips consume the whole budget:
+        // joinable trips past position 20 never appeared, the caption
+        // undercounted, and 20 blocked earliest trips rendered the false
+        // "no trips yet" empty state. Page in batches of 20 with a
+        // keyset cursor on (departure_window_start, id) — offset paging
+        // would skip rows when earlier trips fill/expire between batches
+        // — until 20 unblocked trips are collected or the list is
+        // exhausted, capped at 10 batches so a heavily blocked account
+        // cannot stall the 20s sweep. Extra batches only happen when
+        // blocked trips actually crowd the first one.
+        const BATCH_SIZE = 20;
+        const MAX_BATCHES = 10;
+        const windowEndFloor = new Date().toISOString();
+        const fetchBatch = (cursor: { start: string; id: string } | null) => {
+          let query = db
+            .from("trips")
+            .select(
+              "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,total_seats,meetup_point_id,gender_policy,price_per_seat_egp,destination_label",
+            )
+            .eq("status", "matching")
+            // Round 17: hide trips that can't take riders any more (full) or
+            // whose departure window already ended — they used to render with
+            // a "شوف تفاصيل الرحلة" button leading to a dead end.
+            .gt("seats_available", 0)
+            .gte("departure_window_end", windowEndFloor);
+          if (cursor) {
+            query = query.or(
+              `departure_window_start.gt."${cursor.start}",and(departure_window_start.eq."${cursor.start}",id.gt.${cursor.id})`,
+            );
+          }
+          return query
+            .order("departure_window_start", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(BATCH_SIZE);
+        };
+
         // Trips and the blocked-ids lookup are independent — run them in
         // parallel (they used to be sequential, which stacked two network
         // round trips before the list could render).
-        const tripsQuery = db
-          .from("trips")
-          .select(
-            "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,total_seats,meetup_point_id,gender_policy,price_per_seat_egp,destination_label",
-          )
-          .eq("status", "matching")
-          // Round 17: hide trips that can't take riders any more (full) or
-          // whose departure window already ended — they used to render with
-          // a "شوف تفاصيل الرحلة" button leading to a dead end.
-          .gt("seats_available", 0)
-          .gte("departure_window_end", new Date().toISOString())
-          .order("departure_window_start", { ascending: true })
-          // Overfetch because client-side block filtering may drop some rows.
-          .limit(20);
+        const tripsQuery = fetchBatch(null);
 
         const blockedQuery = profile?.user_id
           ? db.rpc("list_blocked_user_ids")
@@ -544,10 +583,47 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
         // R18: /home used to show blocked creators' trips although matching and
         // booking exclude blocks both ways; mirror that for the browse list.
-        const filtered = loadedTrips.filter(
-          (trip) => !blockedUserIds.has(trip.creator_id),
-        );
+        const filtered: Trip[] = [];
+        const seenIds = new Set<string>();
+        let batch = loadedTrips;
+        let hasMoreBeyondCap = false;
+        for (let batchIndex = 0; batchIndex < MAX_BATCHES; batchIndex += 1) {
+          if (batchIndex > 0) {
+            const last = batch[batch.length - 1];
+            const { data: nextData, error: nextError } = await fetchBatch({
+              start: last.departure_window_start,
+              id: last.id,
+            });
+            if (!active) {
+              return;
+            }
+            if (nextError) {
+              throw new Error(nextError.message);
+            }
+            batch = Array.isArray(nextData)
+              ? (nextData as unknown as Trip[])
+              : [];
+          }
+          for (const trip of batch) {
+            if (blockedUserIds.has(trip.creator_id) || seenIds.has(trip.id)) {
+              continue;
+            }
+            seenIds.add(trip.id);
+            filtered.push(trip);
+            if (filtered.length >= BATCH_SIZE) break;
+          }
+          if (filtered.length >= BATCH_SIZE || batch.length < BATCH_SIZE) {
+            break;
+          }
+          if (batchIndex === MAX_BATCHES - 1) {
+            hasMoreBeyondCap = true;
+          }
+        }
+        if (!active) {
+          return;
+        }
         setTrips(filtered);
+        setTripsHasMore(hasMoreBeyondCap);
       } catch {
         if (active) {
           setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
@@ -923,11 +999,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             ) : visibleTrips.length === 0 ? (
               <>
                 <p className="text-[17px] font-black text-[#F2F6F7]">
-                  لسه مفيش رحلات طالعة
+                  {tripsHasMore
+                    ? "مفيش رحلات مناسبة ليك دلوقتي"
+                    : "لسه مفيش رحلات طالعة"}
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
-                  ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس
-                  الاتجاه هيلاقوك هنا على السونار.
+                  {tripsHasMore
+                    ? "ابدأ إنت جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."
+                    : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."}
                 </p>
                 <Link
                   href={
@@ -943,7 +1022,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </>
             ) : (
               <p className="text-[15px] font-black text-[#F2F6F7]">
-                {sonarCaption(trips.length, visibleTrips.length)}
+                {sonarCaption(trips.length, visibleTrips.length, tripsHasMore)}
               </p>
             )}
             {previewMode ? (
