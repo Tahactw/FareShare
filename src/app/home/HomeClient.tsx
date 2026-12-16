@@ -281,12 +281,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // the new account's card, clear its joining spinner, or reopen the
   // old card via the already-reserved branch.
   const identityEpochRef = useRef(0);
+  // Synchronous join lock (2026-12-16): cardJoining state is stale
+  // same-tick, so a double-tap ran two reserve_trip_seat RPCs and
+  // the loser's already-reserved/error branch raced the winner's
+  // lobby navigation.
+  const joinLockRef = useRef<symbol | null>(null);
 
   // Cross-tab sign-out / account switch: the previous user's active
   // group card and any open sonar info card (member names/avatars,
   // join action) must not stay on screen under the new session.
   useAuthIdentityInvalidation(() => {
     identityEpochRef.current += 1;
+    joinLockRef.current = null;
     activeGroupSeqRef.current += 1;
     driverSubscriptionSeqRef.current += 1;
     setDriverSubscriptionActive(null);
@@ -359,9 +365,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
 
   async function joinFromCard() {
-    if (!cardTrip || cardJoining) return;
+    if (!cardTrip || cardJoining || joinLockRef.current) return;
     const db = getDb();
     if (!db) return;
+    const lockToken = Symbol();
+    joinLockRef.current = lockToken;
+    const releaseLock = () => {
+      if (joinLockRef.current === lockToken) joinLockRef.current = null;
+    };
     // Capture identity epoch + trip at entry; dispatch is synchronous
     // from here, so the RPC runs as the clicking account — the epoch
     // only gates post-await UI effects after a cross-tab switch.
@@ -380,6 +391,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       if (error) throw error;
       if (stale()) return;
       router.push(`/trips/${trip.id}/lobby`);
+      // Keep the lock during navigation flight; timed token-checked
+      // release so a failed push / back-navigation to a still-mounted
+      // home cannot strand the join button locked forever.
+      window.setTimeout(() => {
+        if (joinLockRef.current === lockToken) {
+          joinLockRef.current = null;
+          setCardJoining(false);
+        }
+      }, 3000);
     } catch (e) {
       if (stale()) return;
       const message =
@@ -392,6 +412,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         // openTripCard clears cardError at its start, so re-sync FIRST, then set the message; the reloaded members flip the card to the 'إنت في المجموعة — ادخل الشات' link.
         void openTripCard(trip);
         setCardError("إنت في المجموعة أصلًا — ادخل الشات.");
+        releaseLock();
         setCardJoining(false);
         return;
       }
@@ -414,6 +435,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       ? "سجّل دخول الأول عشان تنضم."
                       : "معرفناش نضمّك للرحلة دلوقتي. جرّب تاني.",
       );
+      releaseLock();
       setCardJoining(false);
     }
   }
