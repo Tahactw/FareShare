@@ -648,19 +648,22 @@ export default function ProfilePage() {
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;
+    // Reset unconditionally (avatar pattern): state holds the File, and
+    // identity invalidation clears that state without resetting this
+    // input — a kept value would make re-picking the same file fire no
+    // change event, leaving selectedFile null with no feedback.
+    event.target.value = "";
     setUploadError(null);
     setUploadSuccess(null);
 
     if (file && file.size > 10 * 1024 * 1024) {
       setSelectedFile(null);
-      event.target.value = "";
       setUploadError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
       return;
     }
 
     if (file && !isAllowedUploadFile(file, DOCUMENT_MIME_TYPES)) {
       setSelectedFile(null);
-      event.target.value = "";
       setUploadError(
         "نوع الملف ده مش مدعوم. ارفع صورة JPG أو PNG أو WebP أو HEIC، أو ملف PDF.",
       );
