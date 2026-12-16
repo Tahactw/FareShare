@@ -129,6 +129,62 @@ export default function SafetyPage() {
     void load();
   }, [load]);
 
+  // Silent session refresh on return to the tab: reporterId and the
+  // linked-trip summary were read once on mount, so a session that
+  // expires (or a trip that stops being readable) while the page stays
+  // open left the form enabled for a dead identity and the stale trip
+  // summary on screen until submit failed generically. Re-check only
+  // the session + trip summary on focus / visibility return — never
+  // the typed report, category, or severity, and never while a submit
+  // is in flight or the first load has not finished.
+  const readyRef = useRef(false);
+  useEffect(() => {
+    readyRef.current = ready;
+  }, [ready]);
+
+  useEffect(() => {
+    const refreshOnReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      if (!readyRef.current || submitLockRef.current) return;
+      const db = getDb();
+      if (db === null) return;
+      const seq = ++loadSeqRef.current;
+      const stale = () => seq !== loadSeqRef.current;
+      void (async () => {
+        const linkedTrip = new URLSearchParams(window.location.search).get(
+          "trip_id",
+        );
+        if (linkedTrip) {
+          try {
+            const { data, error } = await db
+              .from("trips")
+              .select("destination_label,departure_window_start")
+              .eq("id", linkedTrip)
+              .single();
+            // A trip the live session can no longer read must not keep
+            // showing the previous summary.
+            if (!stale()) setTripSummary(!error && data ? data : null);
+          } catch {
+            if (!stale()) setTripSummary(null);
+          }
+        }
+        try {
+          const sessionUser = await getSessionUser();
+          if (!stale()) setReporterId(sessionUser?.id ?? null);
+        } catch {
+          // Keep the last known reporter on a transient failure; the
+          // submit path still surfaces a session error if it is dead.
+        }
+      })();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, []);
+
   // Cross-tab sign-out / account switch: the typed report (potentially
   // sensitive harassment/safety details), the linked trip's summary and
   // the enabled form under the previous reporterId must not stay on
