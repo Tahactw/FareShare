@@ -12,6 +12,7 @@ import { deleteAvatarFile, deleteVerificationFile, getAvatarUrl, uploadAvatar, u
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { normalizeDigits } from "@/lib/normalize-digits";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 import {
   coveringSubscription,
@@ -1184,7 +1185,9 @@ function classifyUnblockZeroRows(args: {
     // Phone is optional (Taha, 2026-12-10) and private: profile rows are
     // own-or-admin under RLS and no RPC/embed exposes phone_e164, so boys
     // can never see girls' numbers anywhere in the app.
-    const compactPhone = editPhone.trim().replace(/[\s()-]/g, "");
+    // Arabic keyboards type ٠١٠… — normalize before validating, or a
+    // correct number is falsely rejected as invalid.
+    const compactPhone = normalizeDigits(editPhone.trim()).replace(/[\s()-]/g, "");
     let normalizedPhone: string | null = null;
     if (compactPhone) {
       const localPhone = compactPhone.startsWith("+20")
