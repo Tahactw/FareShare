@@ -1498,7 +1498,7 @@ setLeaveError(
               line, each on ONE line (the old 3-column row squeezed the
               title into ~150px and wrapped it over 5 lines). */}
           <div className="px-4 pb-2 pt-2.5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2">
               <Link
                 href="/home?browse=1"
                 className="tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
@@ -1507,13 +1507,13 @@ setLeaveError(
                 <span aria-hidden="true">→</span>
                 <span>السونار</span>
               </Link>
-              <span className="flex shrink-0 items-center gap-2">
+              <span className="flex shrink-0 items-center gap-1.5">
               {showLeave ? (
                 <button
                   type="button"
                   disabled={leavePending}
                   onClick={onLeaveTap}
-                  className="tap inline-flex h-9 shrink-0 items-center rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-3 text-[12px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
+                  className="tap inline-flex h-9 shrink-0 items-center rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-2.5 text-[11.5px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
                 >
                   {leavePending
                     ? 'بنخرجك…'
@@ -1523,7 +1523,7 @@ setLeaveError(
                 </button>
               ) : null}
               <span
-                className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-bold tabular-nums ${
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-[11.5px] font-bold tabular-nums ${
                   emptySlots > 0
                     ? 'border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]'
                     : 'border-transparent bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
@@ -1902,18 +1902,6 @@ setLeaveError(
             leaving transfers admin to the earliest member. */}
         {creatorLeaveEligible ? (
           <div>
-            <button
-              type="button"
-              disabled={leavePending}
-              onClick={onLeaveTap}
-              className="tap mt-2 flex h-10 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
-            >
-              {leavePending
-                ? 'بنخرجك…'
-                : leaveArmed
-                  ? 'متأكد؟ أقرب عضو هيبقى الأدمن'
-                  : 'مغادرة الجروب'}
-            </button>
             {leaveError && (
               <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {leaveError}
@@ -1924,18 +1912,6 @@ setLeaveError(
 
         {canLeave && (
           <div>
-            <button
-              type="button"
-              disabled={leavePending}
-              onClick={onLeaveTap}
-              className="tap mt-2 flex h-10 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
-            >
-              {leavePending
-                ? 'بنخرجك…'
-                : leaveArmed
-                  ? 'متأكد إنك عايز تغادر الجروب؟ دوس تاني'
-                  : 'مغادرة الجروب'}
-            </button>
             {leaveError && (
               <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {leaveError}

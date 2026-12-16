@@ -268,7 +268,7 @@ export default function TripLiveTracking({
       // Preview seed (Gemini 2026-12-16): riders identify the car by
       // color/model/plate at the gate, so the seeded lobby must show
       // the same vehicle line the real RPC path renders.
-      setVehicleLabel('فضي هيونداي إلنترا • أ ب ج ١٣٢');
+      setVehicleLabel('هيونداي إلنترا فضي • أ ب ج ١٣٢');
       return;
     }
     if (!vehicleId || !tripId) return;

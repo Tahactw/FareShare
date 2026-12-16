@@ -60,6 +60,8 @@ type MatchRow = {
   gender_policy?: string | null;
   total_seats?: number | null;
   vehicle_label?: string | null;
+  driver_name?: string | null;
+  driver_faculty?: string | null;
 };
 
 type MeetupPointRow = {
@@ -120,7 +122,9 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       trip_mode: 'driver_carpool',
       gender_policy: 'any',
       total_seats: 4,
-      vehicle_label: 'هيونداي إلنترا • أبيض',
+      vehicle_label: 'هيونداي إلنترا • فضي',
+      driver_name: 'كريم سامح',
+      driver_faculty: 'هندسة',
     },
     {
       trip_id: 'preview-trip-split',
@@ -420,7 +424,7 @@ function MatchesContent() {
         try {
           const { data: tripRows } = await db
             .from('trips')
-            .select('id,gender_policy,total_seats,vehicle_id')
+            .select('id,gender_policy,total_seats,vehicle_id,creator_id')
             .in('id', rpcMatches.map((m) => m.trip_id));
           if (stale()) return;
           const tripById = new Map(
@@ -429,6 +433,7 @@ function MatchesContent() {
               gender_policy: string | null;
               total_seats: number | null;
               vehicle_id: string | null;
+              creator_id: string | null;
             }>).map((row) => [row.id, row]),
           );
           const vehicleIds = [
@@ -454,6 +459,13 @@ function MatchesContent() {
               vehicleById.set(v.id, `${v.make} ${v.model} • ${v.color}`);
             }
           }
+          const creatorIds = [...new Set([...tripById.values()].map((r) => r.creator_id).filter((id): id is string => Boolean(id)))];
+          const profileById = new Map<string, { full_name: string | null; faculty: string | null }>();
+          if (creatorIds.length > 0) {
+            const { data: profileRows } = await db.from('profiles').select('id,full_name,faculty').in('id', creatorIds);
+            if (stale()) return;
+            for (const pr of (profileRows ?? []) as unknown as Array<{ id: string; full_name: string | null; faculty: string | null }>) profileById.set(pr.id, pr);
+          }
           enriched = rpcMatches.map((m) => {
             const trip = tripById.get(m.trip_id);
             return {
@@ -463,6 +475,8 @@ function MatchesContent() {
               vehicle_label: trip?.vehicle_id
                 ? (vehicleById.get(trip.vehicle_id) ?? null)
                 : null,
+              driver_name: trip?.creator_id ? (profileById.get(trip.creator_id)?.full_name ?? null) : null,
+              driver_faculty: trip?.creator_id ? (profileById.get(trip.creator_id)?.faculty ?? null) : null,
             };
           });
         } catch {
@@ -1925,9 +1939,9 @@ function classifyMatchesLoadError(args: {
               aria-label="سونار الرحلات المتاحة"
               className="relative min-h-[450px] flex-1 overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
             >
-              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
-              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[64%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
-              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[40%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.22)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(340px,94%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(248px,70%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(156px,44%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.22)]" />
               <span aria-hidden="true" className="fs-radar-ping" />
               <span aria-hidden="true" className="fs-radar-ping" style={{ animationDelay: '1.65s' }} />
               <span aria-hidden="true" className="fs-radar-sweep" />
@@ -1990,8 +2004,8 @@ function classifyMatchesLoadError(args: {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
-                          {match.destination_label}
+                        <span className="block whitespace-nowrap text-[12.5px] font-black leading-4 text-[var(--fs-text)]">
+                          {match.destination_label.replace(/\s+-\s+/g, ' — ')}
                         </span>
                         <span className="mt-0.5 block whitespace-nowrap text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
                           {isDriver && match.price_per_seat_egp != null ? (
@@ -2162,10 +2176,11 @@ function classifyMatchesLoadError(args: {
 
                     {isDriver ? (
                       <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
-                        <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
-                        {match.vehicle_label
-                          ? `${match.vehicle_label} — سائق موثّق، ورقم اللوحة بيظهر بعد ما تنضم`
-                          : 'سائق موثّق — بيانات العربية ورقم اللوحة بيظهروا بعد ما تنضم'}
+                        {match.driver_name ? <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[15px] font-black text-[var(--fs-brand-text)]">{match.driver_name.trim().charAt(0)}</span> : <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />}
+                        <span>
+                          {match.driver_name ? <span className="block">{match.driver_name}{match.driver_faculty ? ` • ${match.driver_faculty}` : ''}</span> : null}
+                          <span className="block font-semibold text-[var(--fs-text-muted)]">{match.vehicle_label ? `${match.vehicle_label} — رقم اللوحة بيظهر بعد ما تنضم` : 'بيانات العربية ورقم اللوحة بيظهروا بعد ما تنضم'}</span>
+                        </span>
                       </p>
                     ) : (
                       <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
@@ -2188,7 +2203,7 @@ function classifyMatchesLoadError(args: {
                                 : 'border-dashed border-[var(--fs-border)] text-[var(--fs-text-subtle)]'
                             }`}
                           >
-                            <Users className="h-4 w-4" />
+                            {slot < occupied ? <span className="text-[13px] font-black">{slot === 0 && match.driver_name ? match.driver_name.trim().charAt(0) : '•'}</span> : <span className="text-[13px] font-black">+</span>}
                           </span>
                         ))}
                       </div>
@@ -2201,10 +2216,10 @@ function classifyMatchesLoadError(args: {
                       {isDriver && match.price_per_seat_egp != null ? (
                         <>
                           <span className="text-[20px] font-bold tabular-nums">
-                            {formatArabicNumber(Number(match.price_per_seat_egp))} ج.م
+                            {formatArabicNumber(Number(match.price_per_seat_egp))} ج كاش
                           </span>{' '}
                           <span className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
-                            / كرسي — كاش للسائق لما توصّل
+                            للسائق لما توصّل
                           </span>
                         </>
                       ) : (
