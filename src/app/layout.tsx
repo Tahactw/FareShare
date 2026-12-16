@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Chewy, Playpen_Sans_Arabic } from "next/font/google";
-import HeaderNav from "@/components/HeaderNav";
+import HeaderNav, { HeaderAvatar } from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
 import SmoothScroll from "@/components/SmoothScroll";
@@ -155,6 +155,7 @@ export default function RootLayout({
                 <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-text-muted)] md:hidden">
                   طلبة هليوبوليس
                 </span>
+                <HeaderAvatar />
                 <ThemeToggleButton />
                 <NotificationsBell />
               </div>

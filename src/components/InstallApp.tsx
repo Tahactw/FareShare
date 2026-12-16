@@ -451,6 +451,7 @@ export function InstallCard({
 }: {
   variant: "landing" | "home";
 }) {
+  void variant;
   const { canPrompt, isIOS, isDesktop, installed, manualKind, cardDismissed } = useInstall();
   const reduceMotion = useReducedMotion();
   const [dismissed, setDismissed] = useState<boolean | null>(null);
@@ -463,18 +464,13 @@ export function InstallCard({
   if (!canPrompt && !isIOS && !manualKind) return null;
 
   // Only the landing variant changes copy on desktop; home stays unchanged.
-  const title =
-    variant === "landing"
-      ? isDesktop
-        ? "ثبّت فير شير على جهازك"
-        : "نزّل فير شير على موبايلك"
-      : "خلّي مشوارك أسرع";
-  const benefit =
-    variant === "landing"
-      ? isDesktop
-        ? "افتحه بضغطة واحدة من سطح المكتب، من غير ما ياخد مساحة من جهازك."
-        : "افتحه بلمسة واحدة من الشاشة الرئيسية، من غير ما ياخد مساحة من موبايلك."
-      : "ثبّت فير شير وتابع جروبك بلمسة واحدة.";
+  // Gemini Hydrogen round 1: short copy that fits two full lines at
+  // 360-390px with no truncation ellipsis. (The landing no longer
+  // renders this card for guests at all.)
+  const title = isDesktop ? "ثبّت فير شير على جهازك" : "ثبّت فير شير على موبايلك";
+  const benefit = isDesktop
+    ? "افتحه بضغطة واحدة من سطح المكتب"
+    : "افتحه بلمسة واحدة من الشاشة الرئيسية";
 
   return (
     <motion.section
@@ -491,10 +487,10 @@ export function InstallCard({
       <div className="relative flex items-center gap-3">
         <span className="fs-a-install-icon" aria-hidden="true">FS</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13.5px] font-semibold leading-5 text-[#F2F6F7]">
+          <p className="text-[13.5px] font-semibold leading-5 text-[#F2F6F7]">
             {title}
           </p>
-          <p className="truncate text-[12px] leading-4 text-[#9BAEB3]">
+          <p className="text-[12px] leading-4 text-[#9BAEB3]">
             {benefit}
           </p>
         </div>
@@ -506,7 +502,7 @@ export function InstallCard({
           className="tap relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#FF9605] px-3.5 text-[13.5px] font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00]"
         >
           <Download className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-          ثبّت
+          تثبيت
         </motion.button>
         <button
           type="button"

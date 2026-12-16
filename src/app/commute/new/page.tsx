@@ -164,7 +164,9 @@ export default function NewCommutePage() {
   const [driverGateError, setDriverGateError] = useState(false);
   const [driverSub, setDriverSub] = useState<DriverSubscription | null>(null);
   const [offerSeats, setOfferSeats] = useState(3);
-  const [offerPrice, setOfferPrice] = useState('');
+  // Gemini Hydrogen round 1: real default seat price (was placeholder-only,
+  // so the earnings preview said «اختار سعر الكرسي» under a visible 40).
+  const [offerPrice, setOfferPrice] = useState('40');
   const [priceError, setPriceError] = useState<string | null>(null);
   // Handler epoch (profile/vehicles/lobby pattern): bumped on cross-tab
   // identity invalidation so an in-flight submit/cancel from the previous
@@ -1192,7 +1194,7 @@ export default function NewCommutePage() {
 
   return (
     <main dir="rtl" lang="ar" className="px-4 pb-6 pt-5 text-[#F2F6F7]">
-      <div className="mx-auto w-full max-w-[560px] pb-44">
+      <div className="mx-auto w-full max-w-[560px] pb-10">
         <div className="mb-5">
           <span className="fs-eyebrow">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1661,7 +1663,7 @@ export default function NewCommutePage() {
             </div>
           )}
 
-          <div className={`${driverFormLocked ? "hidden " : ""}fs-sticky-cta fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-[var(--fs-border)] px-4 backdrop-blur-md [background:color-mix(in_srgb,var(--fs-bg)_92%,transparent)]`}>
+          <div className={`${driverFormLocked ? "hidden " : ""}fs-sticky-cta sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-[var(--fs-border)] px-4 py-3 backdrop-blur-md [background:color-mix(in_srgb,var(--fs-bg)_95%,transparent)]`}>
             <button
               type="submit"
               disabled={submitting || cancellingIntent}

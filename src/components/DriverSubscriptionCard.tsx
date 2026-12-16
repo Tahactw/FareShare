@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import { getDb } from "@/lib/backend";
+import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import {
@@ -579,7 +580,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               فيش نسبة خالص.
             </p>
           </div>
-          <span className="fs-pill shrink-0 bg-[#171717] text-white">
+          <span className={`fs-pill shrink-0 ${current ? "border border-[rgba(34,197,94,0.35)] bg-[rgba(34,197,94,0.15)] text-[#4ADE80]" : "bg-[#171717] text-white"}`}>
             {statusLabel}
           </span>
         </div>
@@ -608,20 +609,21 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 </div>
               </div>
             ) : null}
-            <p>
+            {/* Gemini Hydrogen round 1: end date and days remaining in
+                ONE line, both derived from the same expires_at
+                (Africa/Cairo) so they can never look contradictory. */}
+            <p className="font-bold">
               اشتراك {paidMonth} شغال
-              {current.starts_at ? ` من ${formatDayMonth(current.starts_at)}` : ""}
               {current.expires_at
                 ? ` لحد ${formatDayMonth(current.expires_at, true)}`
                 : ""}
-              .
+              {daysLeft !== null
+                ? ` • فاضل ${moneyFormatter.format(daysLeft)} يوم`
+                : ""}
             </p>
             <p>
-              {daysLeft !== null
-                ? `فاضل ${moneyFormatter.format(daysLeft)} يوم في الشهر ده.`
-                : ""}{" "}
-              نزّل رحلتك وقت ما تكون طالع من الجامعة — إنت بتظهر للطلبة
-              بس لما تنزّل رحلة، مش طول الوقت.
+              انشر رحلتك وقت ما تكون طالع من الجامعة — عربيتك بتظهر
+              للطلبة على السونار وقت الرحلة بس.
             </p>
           </div>
 
@@ -662,6 +664,15 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
             </p>
           )}
 
+          {/* Gemini Hydrogen round 1: an active driver gets the
+              publish action as the primary CTA; cancel stays a quiet
+              secondary below it. */}
+          <Link
+            href="/commute/new?mode=drive"
+            className="tap flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
+          >
+            انشر رحلة بعربيتك دلوقتي ←
+          </Link>
           {cancelSection}
         </>
       ) : cancels.length > 0 ? (
