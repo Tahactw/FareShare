@@ -256,6 +256,13 @@ export default function OnboardingPage() {
         return;
       }
       await releasePushSubscription();
+      // Re-check before destroying the session: a submit that started
+      // during the push-release await (or a superseded run) must not be
+      // signed out from under saving/done. The non-silent run on next
+      // mount still signs a non-university session out.
+      if (!isCurrent() || silentBlocked()) {
+        return;
+      }
       await getAuth()?.signOut();
       try {
         window.localStorage.removeItem("fareshare_user_id");
