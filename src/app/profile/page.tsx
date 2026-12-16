@@ -1674,7 +1674,9 @@ function classifyUnblockZeroRows(args: {
                 id="student-id-photo"
                 type="file"
                 accept={DOCUMENT_ACCEPT}
-                capture="environment"
+                // No capture="environment": on phones it forces the live
+                // camera and blocks the gallery/PDF choice the label
+                // promises («اختار صورة الكارنيه أو ملف PDF»).
                 onChange={handleFileChange}
                 disabled={anyBusy}
                 className="hidden"
