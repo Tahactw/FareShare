@@ -43,6 +43,28 @@ type InboxRow = {
   created_at: string;
 };
 
+/**
+ * Validate one inbox row at the apply boundary: the query result was cast
+ * straight to InboxRow[], so a malformed row reached relativeTime math
+ * (NaN label), title/body rendering (non-string crashes React), and
+ * router.push(row.url) unchecked. Bad rows are dropped, never applied.
+ */
+function isInboxRow(value: unknown): value is InboxRow {
+  if (typeof value !== "object" || value === null) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.id === "string" &&
+    row.id.length > 0 &&
+    typeof row.type === "string" &&
+    typeof row.title === "string" &&
+    typeof row.body === "string" &&
+    typeof row.url === "string" &&
+    typeof row.is_read === "boolean" &&
+    typeof row.created_at === "string" &&
+    Number.isFinite(new Date(row.created_at).getTime())
+  );
+}
+
 const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
   join: { Icon: UserPlus, color: "var(--fs-brand-text)" },
   full: { Icon: PartyPopper, color: "var(--fs-brand-text)" },
@@ -209,7 +231,12 @@ export default function NotificationsBell() {
         failInitialLoad();
         return;
       }
-      const list = data as InboxRow[];
+      if (!Array.isArray(data)) {
+        // Malformed payload: keep the existing inbox, never clear it.
+        failInitialLoad();
+        return;
+      }
+      const list = data.filter(isInboxRow);
       rowsRef.current = list;
       setRows(list);
       // A failed count falls back to the loaded slice — never fail
