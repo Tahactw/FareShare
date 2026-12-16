@@ -128,10 +128,19 @@ export async function uploadVerificationFile(file: File, key: string): Promise<v
   if (error) throw new Error(`upload_url_failed:${statusOf(error)}`);
 }
 
+// Signed URLs live 300s (private documents must not become durable
+// links). Long-lived surfaces that render an avatar from one (lobby,
+// profile) must re-sign before expiry or the image breaks mid-session
+// with no recovery until reload — refresh at 240s, keeping the TTL.
+export const SIGNED_URL_TTL_SECONDS = 300;
+export const AVATAR_URL_REFRESH_MS = 240_000;
+
 export async function getVerificationDownloadUrl(key: string): Promise<string> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error(`download_url_failed:${nullClientStatus()}`);
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(key, 300);
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrl(key, SIGNED_URL_TTL_SECONDS);
   if (error || !data?.signedUrl) throw new Error(`download_url_failed:${statusOf(error)}`);
   return data.signedUrl;
 }

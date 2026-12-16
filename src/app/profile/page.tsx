@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AVATAR_ACCEPT, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
+import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -259,20 +259,38 @@ export default function ProfilePage() {
 
   useEffect(() => {
     let active = true;
-    if (profile?.avatar_key) {
+    const avatarKey = profile?.avatar_key;
+    if (!avatarKey) {
       setAvatarUrl(null);
-      void getAvatarUrl(profile.avatar_key)
+      return () => {
+        active = false;
+      };
+    }
+    setAvatarUrl(null);
+    // Avatar signed URLs expire after 300s (upload.ts); this effect
+    // only re-runs when the key changes, so staying on /profile past
+    // five minutes left the avatar broken until reload. Re-sign on a
+    // timer before expiry; a failed refresh keeps the current URL
+    // (the next tick retries) instead of blanking the avatar.
+    const refresh = (initial: boolean) => {
+      void getAvatarUrl(avatarKey)
         .then((url) => {
-          if (active) setAvatarUrl(url);
+          if (!active) return;
+          if (url) setAvatarUrl(url);
+          else if (initial) setAvatarUrl(null);
         })
         .catch(() => {
-          if (active) setAvatarUrl(null);
+          if (active && initial) setAvatarUrl(null);
         });
-    } else {
-      setAvatarUrl(null);
-    }
+    };
+    refresh(true);
+    const timer = window.setInterval(
+      () => refresh(false),
+      AVATAR_URL_REFRESH_MS,
+    );
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
   }, [profile?.avatar_key]);
 
