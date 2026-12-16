@@ -1044,26 +1044,28 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     }}
                     aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
                   >
-                    {isDriverTrip ? (
-                      <span className="fs-radar-car-badge" aria-hidden="true">
-                        <Car className="h-4 w-4" strokeWidth={2.4} />
+                    <span className="flex items-center gap-2 text-start">
+                      <span
+                        className={`fs-radar-icon-box ${isDriverTrip ? "fs-radar-icon-box-driver" : "fs-radar-icon-box-student"}`}
+                        aria-hidden="true"
+                      >
+                        {isDriverTrip ? (
+                          <Car className="h-4 w-4" strokeWidth={2.4} />
+                        ) : (
+                          <Users className="h-4 w-4" strokeWidth={2.4} />
+                        )}
                       </span>
-                    ) : null}
-                    <span className="block max-w-[112px] text-[12.5px] font-black leading-4 text-[#F2F6F7] line-clamp-2">
-                      {trip.destination_label ?? "مشوار من الجامعة"}
-                    </span>
-                    <span className="mt-0.5 flex items-center justify-center gap-1 text-[10px] font-bold leading-3 text-[#9BAEB3]">
-                      <Users className="h-3 w-3" aria-hidden="true" />
-                      {compactSeatsLabel(trip.seats_available)}
-                      {isDriverTrip && trip.price_per_seat_egp
-                        ? ` · ${moneyFormatter.format(trip.price_per_seat_egp)} ج`
-                        : ""}
-                    </span>
-                    {!isDriverTrip ? (
-                      <span className="mt-1 inline-block rounded-full bg-[rgba(52,211,153,0.16)] px-2 py-px text-[9px] font-black text-[#34D399]">
-                        جروب طلبة
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
+                          {trip.destination_label ?? "مشوار من الجامعة"}
+                        </span>
+                        <span className="mt-0.5 block text-[10.5px] font-bold leading-3 text-[var(--fs-text-muted)] tabular-nums">
+                          {isDriverTrip
+                            ? `${trip.price_per_seat_egp ? `${moneyFormatter.format(trip.price_per_seat_egp)} ج كاش • ` : ""}${compactSeatsLabel(trip.seats_available)}`
+                            : `تقسيم مشوار • ${compactSeatsLabel(trip.seats_available)}`}
+                        </span>
                       </span>
-                    ) : null}
+                    </span>
                   </button>
                 );
               })}

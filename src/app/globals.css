@@ -543,14 +543,14 @@ body {
   position: absolute;
   z-index: 3;
   transform: translate(-50%, -50%);
-  width: 136px;
-  min-height: 68px;
-  padding: 10px 12px;
+  width: 166px;
+  min-height: 60px;
+  padding: 10px;
   border-radius: 16px;
   background: var(--fs-sonar-bubble-bg);
   border: 1.5px solid rgba(255, 150, 5, 0.45);
   box-shadow: var(--fs-sonar-bubble-shadow);
-  text-align: center;
+  text-align: start;
   opacity: 0;
   animation: fsRadarPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
   transition: border-color 0.15s ease;
@@ -1198,23 +1198,20 @@ html[data-theme="light"] .fs-segmented { background: rgba(20, 26, 28, 0.06); }
   background: radial-gradient(55% 55% at 50% 38%, rgba(255, 150, 5, 0.07) 0%, transparent 72%);
 }
 .fs-hero-glow > * { position: relative; }
-/* Sonar: driver trips read as a CAR at a glance (Taha 2026-12-15) —
-   squircle, solid brand border, car badge; student groups stay soft
-   dashed bubbles. Shape + icon differ, not just a tiny pill. */
+/* Sonar bubbles unified (Gemini strong round 5): both types rounded-2xl
+   with a 32px icon box INSIDE (car = verified driver, solid brand border;
+   people = student split, dashed emerald). No floating badge. */
 .fs-radar-bubble-driver {
   border-radius: 16px; border: 2px solid var(--fs-brand);
   box-shadow: 0 10px 28px rgba(255, 150, 5, 0.28), var(--fs-sonar-bubble-shadow);
-  padding-top: 16px;
 }
-.fs-radar-bubble-student { border-radius: 16px; border-style: dashed; border-color: rgba(52, 211, 153, 0.55); padding-inline: 14px; }
-.fs-radar-car-badge {
-  position: absolute; top: -13px; inset-inline-start: 50%; transform: translateX(50%);
+.fs-radar-bubble-student { border-radius: 16px; border-style: dashed; border-color: rgba(52, 211, 153, 0.55); }
+.fs-radar-icon-box {
   display: flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; border-radius: 10px;
-  background: var(--fs-brand); color: var(--fs-ink);
-  box-shadow: 0 4px 12px rgba(255, 150, 5, 0.45);
+  width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
 }
-[dir="ltr"] .fs-radar-car-badge { transform: translateX(-50%); }
+.fs-radar-icon-box-driver { background: var(--fs-brand); color: var(--fs-ink); }
+.fs-radar-icon-box-student { background: var(--fs-teal-soft); color: var(--fs-accent-text); }
 .fs-fare-preview {
   border-radius: 12px; padding: 14px 16px;
   background: var(--fs-teal-soft); border: 1px solid rgba(52, 211, 153, 0.35);

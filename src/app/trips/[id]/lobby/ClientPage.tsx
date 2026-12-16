@@ -1473,62 +1473,65 @@ setLeaveError(
   return (
     <main
       dir="rtl"
-      className={`bg-[var(--fs-bg)] px-4 pt-4 text-[14px] leading-relaxed text-[var(--fs-text)] ${
+      className={`bg-[var(--fs-bg)] px-4 pt-3 text-[14px] leading-relaxed text-[var(--fs-text)] ${
         'pb-28'
       }`}
     >
-      <div className="mx-auto w-full max-w-[560px] space-y-6">
+      <div className="mx-auto w-full max-w-[560px] space-y-3">
         {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
             one clean card — title row, member slots with names, actions. */}
         <section
           aria-label="معلومات الرحلة"
           className="fs-card overflow-hidden rounded-[20px]"
         >
-          <div className="flex items-start gap-3 px-4 pb-3 pt-4">
-            <Link
-              href="/home?browse=1"
-              className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
-              aria-label="رجوع للسونار"
-            >
-              <span aria-hidden="true">→</span>
-              <span>السونار</span>
-            </Link>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-[20px] font-bold leading-[1.35]">
-                رايحين {destination}
-              </h1>
-              <p className="mt-1 text-[12px] font-semibold text-[var(--fs-text-muted)]">
-                {asText(tripRow.trip_mode) === 'driver_carpool'
-                  ? 'رحلة سائق موثّق'
-                  : 'جروب طلبة'}
-              </p>
-              <p className="min-w-0 text-[14px] font-medium leading-6 text-[var(--fs-text)]">
-                {meetup?.name ? `التجمع عند ${arabicDigits(meetup.name)}` : 'نقطة التجمع هتتأكد في الشات'}
-              </p>
+          {/* Two-row header (Gemini strong round 5): row 1 = sonar link +
+              places pill; row 2 = full-width destination + trip/meetup
+              line, each on ONE line (the old 3-column row squeezed the
+              title into ~150px and wrapped it over 5 lines). */}
+          <div className="px-4 pb-2.5 pt-3">
+            <div className="flex items-center justify-between gap-3">
+              <Link
+                href="/home?browse=1"
+                className="tap inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
+                aria-label="رجوع للسونار"
+              >
+                <span aria-hidden="true">→</span>
+                <span>السونار</span>
+              </Link>
+              <span
+                className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-bold tabular-nums ${
+                  emptySlots > 0
+                    ? 'border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]'
+                    : 'border-transparent bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
+                }`}
+              >
+                {emptySlots > 0
+                  ? `فاضل ${formatNumber(emptySlots)} من ${formatNumber(memberSlots.length + emptySlots)}`
+                  : 'اكتمل'}
+              </span>
             </div>
-            <span
-              className={`shrink-0 rounded-full border px-3 py-1 text-[12px] font-bold tabular-nums ${
-                emptySlots > 0
-                  ? 'border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]'
-                  : 'border-transparent bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
-              }`}
-            >
-              {emptySlots > 0
-                ? `فاضل ${formatNumber(emptySlots)} من ${formatNumber(memberSlots.length + emptySlots)}`
-                : 'اكتمل'}
-            </span>
+            <h1 className="mt-2 truncate text-[20px] font-bold leading-[1.35]">
+              {destination}
+            </h1>
+            <p className="mt-0.5 truncate text-[13px] font-semibold text-[var(--fs-text-muted)]">
+              {asText(tripRow.trip_mode) === 'driver_carpool'
+                ? 'رحلة سائق موثّق'
+                : 'جروب طلبة'}
+              {' • '}
+              {meetup?.name ? `التجمع عند ${arabicDigits(meetup.name)}` : 'نقطة التجمع هتتأكد في الشات'}
+            </p>
           </div>
 
           {/* Circles = members + seats_available (driver capacity may
               make the group < 4, driver slot may make it 5): one nowrap
               row, each circle sized to the real total — no wrap, no
               phantom missing slot. */}
-          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-4">
+          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-3">
             {memberSlots.map((slot, index) => (
               <div key={slot.key} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
                 <div className="relative w-full">
                   <div
-                    className={`mx-auto flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full text-[16px] font-bold ${
+                    className={`mx-auto flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-[16px] font-bold ${
                       slot.isHost && !slot.extra
                         ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[rgba(255,150,5,0.35)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
                         : avatarColors[index % avatarColors.length]
@@ -1562,7 +1565,7 @@ setLeaveError(
             {Array.from({ length: emptySlots }).map((_, index) => (
               <div key={`empty-${index}`} className="flex min-w-0 flex-1 basis-0 flex-col items-center gap-1">
                 <div
-                  className="mx-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
+                  className="mx-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
                   aria-hidden="true"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -1720,10 +1723,10 @@ setLeaveError(
             and covered the «بيتابع العربية» button + quick replies.
             Messages, quick replies, input and leave all live here. */}
         <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-4">
-          <h2 className="mb-3 text-[15px] font-bold">شات الجروب</h2>
+          <h2 className="mb-2 text-[15px] font-bold">شات الجروب</h2>
           <div
             ref={chatScrollRef}
-            className="max-h-[44svh] min-h-[160px] space-y-3 overflow-y-auto overscroll-contain px-0.5 py-0.5"
+            className="max-h-[18svh] min-h-[64px] space-y-3 overflow-y-auto overscroll-contain px-0.5 py-0.5"
             aria-live="polite"
           >
             {visibleMessages.length === 0 ? (

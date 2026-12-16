@@ -79,7 +79,7 @@ function readPreviewIntent(intentId: string): IntentRecord {
     user_id: 'preview-user',
     status: 'searching',
     preferred_mode: 'rider_split',
-    destination_label: 'مدينة نصر، الحي السابع',
+    destination_label: 'مدينة نصر — الحي السابع',
     destination_point: 'POINT(31.3400 30.0511)',
     departure_window_start: start.toISOString(),
     departure_window_end: end.toISOString(),
@@ -116,7 +116,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       seats_available: 2,
       departure_window_start: intent.departure_window_start,
       price_per_seat_egp: 55,
-      destination_label: 'مدينة نصر، الحي السابع',
+      destination_label: 'مدينة نصر — الحي السابع',
       trip_mode: 'driver_carpool',
       gender_policy: 'any',
       total_seats: 4,
@@ -130,7 +130,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
         new Date(intent.departure_window_start).getTime() + 10 * 60 * 1000,
       ).toISOString(),
       price_per_seat_egp: 40,
-      destination_label: 'مصر الجديدة، روكسي',
+      destination_label: 'مصر الجديدة — روكسي',
       trip_mode: 'rider_split',
       gender_policy: 'any',
       total_seats: 4,
@@ -1717,9 +1717,19 @@ function classifyMatchesLoadError(args: {
       className="px-4 pb-28 pt-6 md:pb-10"
     >
       <div className="mx-auto w-full max-w-[560px]">
+        {/* Sonar header (Gemini strong round 5): origin eyebrow + title +
+            general subtitle (never one forced destination), refresh only —
+            the single create CTA lives under the radar. */}
         <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-bold leading-[1.25]">مشاوير على خطك</h1>
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--fs-success-text)]">
+              <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+              </span>
+              طالع من جامعة هليوبوليس
+            </p>
+            <h1 className="mt-1 text-[22px] font-bold leading-[1.25]">سونار الرحلات</h1>
             <p className="mt-0.5 text-[13px] text-[var(--fs-text-muted)]">
               {sessionExpired
                 ? 'انتهت جلستك — سجّل دخول من الأول وجرّب تاني'
@@ -1727,21 +1737,12 @@ function classifyMatchesLoadError(args: {
                   ? 'وقت الطلب خلص'
                   : requestEnded
                     ? 'طلب المشوار ده مبقاش شغال'
-                    : intent
-                      ? `بندوّر لك على أقرب طريق لـ ${intent.destination_label}`
-                      : showNoRequestState
-                        ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
-                        : 'بنجهّز أقرب المشاوير ليك'}
+                    : showNoRequestState
+                      ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
+                      : 'المشاوير المتاحة دلوقتي من الجامعة لكل المناطق'}
             </p>
           </div>
           {!showNoRequestState && !requestEnded && !requestExpired && (
-            <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/commute/new"
-              className="tap flex min-h-[44px] items-center rounded-xl bg-[var(--fs-brand)] px-3 text-[13px] font-bold text-[var(--fs-on-brand)] transition active:scale-[0.98]"
-            >
-              إنشاء رحلة
-            </Link>
             <button
               type="button"
               onClick={() => void loadMatches()}
@@ -1750,16 +1751,8 @@ function classifyMatchesLoadError(args: {
             >
               تحديث
             </button>
-            </div>
           )}
         </div>
-
-        {previewMode && !showNoRequestState && (
-          <div className="mb-3 rounded-lg border-s-2 border-[rgba(255,150,5,0.7)] bg-[rgba(255,150,5,0.06)] px-3 py-2 text-xs leading-[1.5] text-[var(--fs-text)]">
-            إنت في وضع المعاينة. النتائج دي تجريبية، والانضمام وفتح اللوبي هيشتغلوا
-            بحالة محلية على جهازك لحد ما الاتصال بالسيرفر يتفعّل.
-          </div>
-        )}
 
         {verificationBlock && !showNoRequestState && (
           <div
@@ -1982,32 +1975,30 @@ function classifyMatchesLoadError(args: {
                     }}
                     aria-label={`${isDriver ? 'رحلة سائق موثّق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
                   >
-                    {isDriver ? (
-                      <span className="fs-radar-car-badge" aria-hidden="true">
-                        <Car className="h-4 w-4" strokeWidth={2.4} />
+                    <span className="flex items-center gap-2 text-start">
+                      <span
+                        className={`fs-radar-icon-box ${isDriver ? 'fs-radar-icon-box-driver' : 'fs-radar-icon-box-student'}`}
+                        aria-hidden="true"
+                      >
+                        {isDriver ? (
+                          <Car className="h-4 w-4" strokeWidth={2.4} />
+                        ) : (
+                          <Users className="h-4 w-4" strokeWidth={2.4} />
+                        )}
                       </span>
-                    ) : null}
-                    <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
-                      {match.destination_label}
-                    </span>
-                    <span className="mt-0.5 flex items-center justify-center gap-1 text-[10.5px] font-bold leading-3 text-[var(--fs-text-muted)]">
-                      {isDriver ? (
-                        <>
-                          <Users className="h-3 w-3" aria-hidden="true" />
-                          {seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}
-                          {match.price_per_seat_egp != null
-                            ? ` · ${formatArabicNumber(Number(match.price_per_seat_egp))} ج`
-                            : ''}
-                        </>
-                      ) : (
-                        <>
-                          <Users className="h-3 w-3" aria-hidden="true" />
-                          تقسيم · {seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}
-                        </>
-                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
+                          {match.destination_label}
+                        </span>
+                        <span className="mt-0.5 block text-[10.5px] font-bold leading-3 text-[var(--fs-text-muted)] tabular-nums">
+                          {isDriver
+                            ? `${match.price_per_seat_egp != null ? `${formatArabicNumber(Number(match.price_per_seat_egp))} ج كاش • ` : ''}${seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}`
+                            : `تقسيم مشوار • ${seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}`}
+                        </span>
+                      </span>
                     </span>
                     {badge ? (
-                      <span className="mt-1 inline-block rounded-full bg-[var(--fs-amber-bg)] px-2 py-px text-[9.5px] font-black text-[var(--fs-amber-text)]">
+                      <span className="mt-1.5 inline-block rounded-full bg-[var(--fs-amber-bg)] px-2 py-px text-[9.5px] font-black text-[var(--fs-amber-text)]">
                         {badge}
                       </span>
                     ) : null}
@@ -2027,31 +2018,22 @@ function classifyMatchesLoadError(args: {
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
                   الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
-                  مستعجل، افتح لوبي تقسيم جديد والناس تنضم ليك.
+                  مستعجل، ابدأ إنت رحلة جديدة والناس تنضم ليك.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => void startSplitLobby()}
-                  disabled={anyActionBusy}
-                  className="tap mt-5 min-h-[48px] w-full max-w-md rounded-xl bg-[var(--fs-teal)] px-5 text-[14px] font-bold text-white transition active:scale-[0.99] disabled:opacity-60"
-                >
-                  {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد'}
-                </button>
               </section>
-            ) : (
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => void startSplitLobby()}
-                  disabled={anyActionBusy}
-                  className="tap min-h-[48px] w-full max-w-md rounded-xl border border-[var(--fs-teal)] bg-[var(--fs-surface)] px-5 text-[14px] font-bold text-[var(--fs-accent-text)] transition hover:bg-[var(--fs-teal-soft)] active:scale-[0.99] disabled:opacity-60"
-                >
-                  {startingLobby
-                    ? 'بنجهّز اللوبي…'
-                    : 'ابدأ لوبي تقسيم جديد والناس تنضم ليك'}
-                </button>
-              </div>
-            )}
+            ) : null}
+
+            {/* One create CTA (Gemini strong round 5): the create flow
+                itself carries the mode choice (driver vs split). */}
+            <Link
+              href="/commute/new"
+              className="tap flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 py-2.5 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+            >
+              ابدأ رحلة جديدة من الجامعة
+              <span className="text-[12px] font-semibold opacity-80">
+                بعربيتك كسائق موثّق أو جروب تقسيم مع طلبة
+              </span>
+            </Link>
 
           </div>
         ) : error ? (
