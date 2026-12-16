@@ -102,6 +102,14 @@ export default function AuthClient({
     }
     const auth = getAuth();
     if (!auth) {
+      // getAuth() is also null when a configured backend failed to
+      // initialize; only an unconfigured backend is true preview.
+      // Never mark a configured-but-failed sign-in as preview or send
+      // the user into onboarding as if authentication had succeeded.
+      if (configured) {
+        setError("حصلت مشكلة في الاتصال بالخادم. جرّب تاني.");
+        return;
+      }
       localStorage.setItem("fareshare_preview", "1");
       router.push("/onboarding");
       return;
@@ -211,7 +219,11 @@ export default function AuthClient({
     setNotice(null);
     const auth = getAuth();
     if (!auth) {
-      setError("تسجيل Google مش متاح في وضع المعاينة. سجّل بالإيميل وكلمة السر.");
+      setError(
+        configured
+          ? "حصلت مشكلة في الاتصال بالخادم. جرّب تاني."
+          : "تسجيل Google مش متاح في وضع المعاينة. سجّل بالإيميل وكلمة السر.",
+      );
       return;
     }
     setGoogleBusy(true);
