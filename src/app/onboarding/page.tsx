@@ -263,6 +263,12 @@ export default function OnboardingPage() {
       } catch {
         // Best-effort hint cleanup.
       }
+      // Re-check after the sign-out awaits: a submit that started while
+      // they were in flight must not be redirected past saving/done,
+      // and a superseded run must not redirect at all.
+      if (!isCurrent() || silentBlocked()) {
+        return;
+      }
       router.replace("/auth?mode=signin&error=university_email");
       return;
     }
