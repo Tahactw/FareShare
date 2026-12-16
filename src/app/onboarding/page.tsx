@@ -252,15 +252,33 @@ export default function OnboardingPage() {
     // Defense in depth behind the OAuth callback: onboarding can never
     // create a profile for a non-university session.
     if (!isUniversityEmail(accountUser.email)) {
-      if (silentBlocked()) {
+      if (!isCurrent() || silentBlocked()) {
         return;
       }
       await releasePushSubscription();
-      // Re-check before destroying the session: a submit that started
-      // during the push-release await (or a superseded run) must not be
-      // signed out from under saving/done. The non-silent run on next
-      // mount still signs a non-university session out.
+      // Re-verify between the awaits: a cross-tab account switch during
+      // the push release must not get the NEW account signed out, and a
+      // submit that started in the gap must not be signed out mid-flight
+      // (the next tab-return re-check retries once it settles).
       if (!isCurrent() || silentBlocked()) {
+        return;
+      }
+      let liveUser: AuthSessionUser | null = null;
+      try {
+        liveUser = readSessionUser(await getAuth()?.getSession());
+      } catch {
+        // Identity unverifiable: never sign out on a guess. Silent runs
+        // retry on the next tab return; a mount run surfaces the error
+        // screen instead of sticking on the skeleton.
+        if (!silent && isCurrent()) {
+          setAuthCheckError(
+            "التحقق من حسابك خد وقت أطول من المعتاد. اتأكد من النت وجرّب تاني.",
+          );
+          setAuthChecking(false);
+        }
+        return;
+      }
+      if (!isCurrent() || silentBlocked() || liveUser?.id !== accountUser.id) {
         return;
       }
       await getAuth()?.signOut();
@@ -324,6 +342,10 @@ export default function OnboardingPage() {
     // no student-ID step. Set before clearing authChecking so the ID
     // field never flashes for Google users.
     setGoogleInstant(googleProfile.isGoogleUniversity);
+    // A silent run that succeeds after a mount-timeout error screen must
+    // clear that error, or render keeps showing it over the recovered
+    // form until a manual retry.
+    setAuthCheckError(null);
     setAuthChecking(false);
   }, [router]);
 
