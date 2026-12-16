@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, BadgeCheck, Car, Plus, Search, ShieldCheck, User
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getDb, getLiveSessionUserId, type Trip } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, isBackendConfigured, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
@@ -512,9 +512,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
       if (!db) {
         if (active) {
-          setPreviewMode(true);
-          setTrips([]);
-          setTripsHasMore(false);
+          if (isBackendConfigured()) {
+            // Configured backend whose client failed to initialize is an
+            // outage, not preview (same gate as #323-#329): don't claim
+            // «وضع المعاينة» and don't wipe trips already on the sonar
+            // during the 20s sweep — show the load error + retry instead.
+            setPreviewMode(false);
+            setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
+          } else {
+            setPreviewMode(true);
+            setTrips([]);
+            setTripsHasMore(false);
+          }
           setLoading(false);
         }
         return;
@@ -669,6 +678,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         if (!active) {
           return;
         }
+        setPreviewMode(false);
         setTrips(filtered);
         setTripsHasMore(hasMoreBeyondCap);
       } catch {
