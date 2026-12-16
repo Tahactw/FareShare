@@ -216,7 +216,11 @@ export default function NewCommutePage() {
   useEffect(() => {
     setCampusId(window.localStorage.getItem('fareshare_campus_id'));
     setUserId(window.localStorage.getItem('fareshare_user_id'));
-    setPreviewMode(getDb() === null);
+    // Preview only when no backend is configured at all. A configured
+    // backend whose client failed to initialize (getDb() null) is an
+    // outage, not preview: faking trips then would strand the user in
+    // a local-only lobby nobody else can see (same gate as #323-#326).
+    setPreviewMode(getDb() === null && !isBackendConfigured());
 
     // Resolve campus + user from the backend when local storage is missing
     // them: fareshare_campus_id used to never be written at all, which made
@@ -649,6 +653,14 @@ export default function NewCommutePage() {
     let liveStudentStatus: string | null | undefined;
 
     try {
+      // Configured-but-init-failed backend: never seed a fake preview
+      // trip (rider preview-split / driver preview-offer below) or bounce
+      // to /auth as if signed out. Surface the outage and let them retry.
+      if (backendConfigured && !db) {
+        setError('مفيش اتصال بالسيرفر دلوقتي، فمش هنقدر ننشئ مشوارك. جرّب تاني كمان شوية.');
+        return;
+      }
+
       // Validate EVERYTHING first — guests must see Arabic validation
       // errors here, before any draft-save or redirect to /auth.
       if (!selectedCorridor) {
