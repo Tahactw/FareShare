@@ -23,7 +23,7 @@
 # a static export has inline Next bootstrap scripts, so an enforced CSP
 # needs its own tested rollout (report-only first) — deliberately skipped.
 # camera/geolocation are (self) for the meetup arrival geolocation check and
-# capture="environment" document photos; unused microphone stays fully blocked,
+# document-photo camera option in the file picker; microphone stays blocked,
 # and cross-origin embeds still get nothing.
 # HSTS omits includeSubDomains/preload: not every future subdomain is
 # verified HTTPS-ready, and preload would be hard to roll back.
