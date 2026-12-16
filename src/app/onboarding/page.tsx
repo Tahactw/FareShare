@@ -157,6 +157,12 @@ export default function OnboardingPage() {
   const authRunRef = useRef(0);
   const campusRunRef = useRef(0);
   const identityEpochRef = useRef(0);
+  // Synchronous submit lock (2026-12-16): the button's disabled={saving}
+  // is React state (stale same-tick) and slide-to-finish/Enter submit
+  // through the form, so a double submit ran two concurrent flows —
+  // double ID upload, duplicate profile insert, loser grafting its
+  // duplicate error and clearing saving mid-flight.
+  const submitLockRef = useRef<symbol | null>(null);
 
   const checkAuth = useCallback(async () => {
     if (!isBackendConfigured()) {
@@ -295,6 +301,7 @@ export default function OnboardingPage() {
   // identity-scoped and stays.
   useAuthIdentityInvalidation(() => {
     identityEpochRef.current += 1;
+    submitLockRef.current = null;
     setFullName("");
     setFaculty("");
     setGender(null);
@@ -517,6 +524,10 @@ export default function OnboardingPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Entry check before any state clobber; validation below is fully
+    // synchronous (no await), so acquiring after it passes leaves no
+    // interleaving window for a second submit.
+    if (submitLockRef.current) return;
     // If the account switches mid-submit, the invalidation above has
     // already reset the page for the new identity; this submit's late
     // continuations must not set done/error state on top of it.
@@ -551,6 +562,8 @@ export default function OnboardingPage() {
       return;
     }
 
+    const lockToken = Symbol();
+    submitLockRef.current = lockToken;
     setSaving(true);
 
     // Session-strict identity (same pattern as PRs #31-#39): getSessionUser()
@@ -824,6 +837,7 @@ export default function OnboardingPage() {
         setError("مش قادرين نحفظ بياناتك دلوقتي. راجعها وجرّب تاني.");
       }
     } finally {
+      if (submitLockRef.current === lockToken) submitLockRef.current = null;
       if (isCurrentIdentity()) setSaving(false);
     }
   }
