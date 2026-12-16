@@ -11,8 +11,8 @@ export const THEME_STORAGE_KEY = "fareshare-theme";
 export const THEME_CHANGE_EVENT = "fareshare-theme-change";
 
 export const THEME_COLORS: Record<FsTheme, string> = {
-  dark: "#12181A",
-  light: "#FAF9F6",
+  dark: "#090C0E",
+  light: "#F4F2ED",
 };
 
 export function storedTheme(): FsTheme | null {
