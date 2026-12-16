@@ -159,9 +159,9 @@ export default function DriverSubscriptionPage() {
               <h2 id="plan-title" className="text-[16px] font-bold leading-6">
                 اشتراك السائق
               </h2>
-              <p className="flex shrink-0 items-baseline gap-1.5 leading-none">
-                <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
-                <span className="text-[12px] font-semibold text-[var(--fs-text-muted)]">جنيه / شهر</span>
+              <p className="flex shrink-0 items-baseline gap-1.5">
+                <span className="text-[32px] font-bold leading-[0.85] tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
+                <span className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / شهر</span>
               </p>
             </div>
             <ul className="mt-2.5 space-y-2 text-sm leading-5 text-[var(--fs-text-muted)]">
@@ -184,7 +184,7 @@ export default function DriverSubscriptionPage() {
                 <span>تتبّع مباشر أثناء المشوار، بيشوفه أعضاء الرحلة بس.</span>
               </li>
             </ul>
-            <p className="mt-3 rounded-xl bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
+            <p className="mt-3 rounded-xl border border-[rgba(52,211,153,0.25)] bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
               ٣ ركاب × ٤٠ ج = ١٢٠ ج في المشوار الواحد — اشتراك الشهر بيتغطى من مشوارين بس
             </p>
             <Link
@@ -195,7 +195,7 @@ export default function DriverSubscriptionPage() {
               }
               className="tap mt-3 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
-              {!userId ? "سجّل دخول وابدأ" : "سجّل كسائق"}
+              {!userId ? "سجّل بحساب الجامعة للمتابعة" : "سجّل كسائق"}
             </Link>
             <p className="mt-2.5 text-center text-[12px] font-semibold leading-5 text-[var(--fs-text-subtle)]">
               تلغي في أي وقت ويترجع لك باقي الشهر على إنستاباي بحسبة الأيام الباقية من الشهر.

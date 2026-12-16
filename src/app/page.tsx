@@ -160,13 +160,12 @@ export default function LandingPage() {
               <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
                 كريم سامح
                 <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={2.2} aria-label="سائق موثّق" />
-                <span className="rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--fs-success-text)]">سائق</span>
+                <span className="rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--fs-success-text)]">سائق موثّق</span>
               </span>
               <span className="mt-0.5 block truncate text-[12.5px] text-[var(--fs-text-muted)]">
                 هيونداي إلنترا فضي • تتبع مباشر
               </span>
             </span>
-            <Car className="h-5 w-5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2} aria-hidden="true" />
           </div>
           {/* Seats clustered as one 4-place group (Gemini strong round 5):
               driver seat orange-ringed, free seat dashed green, remaining
@@ -189,9 +188,11 @@ export default function LandingPage() {
           </div>
         </div>
         <LandingCtas />
-        <p className="mt-3 flex flex-wrap items-center justify-center gap-1.5 px-2 text-center text-[12px] font-medium leading-5 text-[var(--fs-text-subtle)]">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
-          إيميل ⁦@hu.edu.eg⁩ فقط • رقم موبايلك ومستنداتك مش بيظهروا لحد
+        <p className="mt-3 flex justify-center px-1 text-center">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-5 text-[var(--fs-text-subtle)]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
+            إيميل ⁦@hu.edu.eg⁩ فقط • رقم موبايلك ومستنداتك مش بيظهروا لحد
+          </span>
         </p>
       </section>
 

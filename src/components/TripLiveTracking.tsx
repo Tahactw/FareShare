@@ -787,7 +787,7 @@ export default function TripLiveTracking({
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
-        className="tap flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-2.5 text-start transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] motion-reduce:transition-none"
+        className="tap flex min-h-[48px] w-full items-center justify-between gap-3 px-3.5 py-2 text-start transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
           {live && !stale ? (
@@ -823,7 +823,7 @@ export default function TripLiveTracking({
               : live
                 ? stale
                   ? `آخر تحديث ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق مؤقتًا.`
-                  : 'آخر تحديث دلوقتي • أعضاء الرحلة بس اللي بيشوفوه ومفيش سجل مواقع'
+                  : 'أعضاء الرحلة بس • مفيش سجل مواقع'
                 : 'أول ما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا مباشرة (لأعضاء الرحلة بس).'}
           </span>
         </span>
@@ -879,7 +879,7 @@ export default function TripLiveTracking({
           invalidateSize()s on reopen. */}
       <div className={expanded ? 'border-t border-[var(--fs-border-subtle)]' : 'hidden'}>
           {live ? (
-            <div className="relative h-[148px] overflow-hidden bg-[var(--fs-surface-2)]">
+            <div className="relative h-[118px] overflow-hidden bg-[var(--fs-surface-2)]">
               {/* Street-grid fallback (Gemini strong round 5): when tiles
                   fail or are still loading the map must read as a map,
                   not a solid black rectangle. Tiles paint over it. */}
@@ -887,14 +887,14 @@ export default function TripLiveTracking({
                 aria-hidden="true"
                 className="absolute inset-0 h-full w-full"
                 preserveAspectRatio="none"
-                viewBox="0 0 400 148"
+                viewBox="0 0 400 118"
               >
                 <defs>
                   <pattern id="fs-street-grid" width="34" height="34" patternUnits="userSpaceOnUse">
                     <path d="M34 0H0V34" fill="none" stroke="var(--fs-border-strong)" strokeWidth="1" opacity="0.55" />
                   </pattern>
                 </defs>
-                <rect width="400" height="148" fill="url(#fs-street-grid)" />
+                <rect width="400" height="118" fill="url(#fs-street-grid)" />
                 <path d="M-10 118 C 90 96, 180 74, 410 22" fill="none" stroke="var(--fs-border-strong)" strokeWidth="7" opacity="0.5" />
                 <path d="M60 158 C 110 92, 210 60, 330 -12" fill="none" stroke="var(--fs-border-strong)" strokeWidth="5" opacity="0.4" />
                 <path d="M-10 44 C 120 58, 260 96, 410 128" fill="none" stroke="var(--fs-border-strong)" strokeWidth="4" opacity="0.35" />
@@ -903,7 +903,7 @@ export default function TripLiveTracking({
                 ref={mapHostRef}
                 dir="ltr"
                 style={{ backgroundColor: 'transparent' }}
-                className="relative z-[1] h-[148px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
+                className="relative z-[1] h-[118px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
                 aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${destinationLabel}`}
               />
               {etaPill ? (
@@ -939,21 +939,21 @@ export default function TripLiveTracking({
           )}
 
           {/* Driver/car card pinned under the map (Uber pattern). */}
-          <div className="flex items-center gap-3 px-4 py-2.5">
+          <div className="flex items-center gap-2.5 px-3.5 py-1.5">
             <div
               aria-hidden="true"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[image:var(--fs-brand-grad)] text-[16px] font-bold text-[var(--fs-on-brand)]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[image:var(--fs-brand-grad)] text-[13px] font-bold text-[var(--fs-on-brand)]"
             >
               {creatorName.trim().charAt(0) || 'س'}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[16px] font-bold leading-6">
+              <p className="truncate text-[14px] font-bold leading-[18px]">
                 {creatorName || 'السواق'}{' '}
-                <span className="fs-trust-chip fs-trust-chip-verified ms-1 !rounded-full !px-2.5 !py-0.5 !text-[12px] align-middle">
+                <span className="fs-trust-chip fs-trust-chip-verified ms-1 !rounded-full !px-2 !py-0.5 !text-[11px] align-middle">
                   ✓ سواق موثّق
                 </span>
               </p>
-              <p className="text-[14px] font-semibold leading-6 tabular-nums">
+              <p className="truncate text-[13px] font-semibold leading-[18px] tabular-nums">
                 {vehicleLabel ?? 'سائق موثّق من إدارة جامعة هليوبوليس'}
               </p>
             </div>
