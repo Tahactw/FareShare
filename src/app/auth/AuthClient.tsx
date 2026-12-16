@@ -266,7 +266,7 @@ export default function AuthClient({
           <button
             key={m}
             type="button"
-            onClick={() => { setMode(m); setError(null); setNotice(null); }}
+            onClick={() => { setMode(m); setShowPassword(false); setError(null); setNotice(null); }}
             role="tab"
             aria-selected={mode === m}
             className="fs-segmented-btn"
@@ -371,6 +371,7 @@ export default function AuthClient({
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
+              aria-pressed={showPassword}
               aria-label={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
               className="tap absolute inset-y-0 left-1 flex w-10 items-center justify-center text-[#9AA8AE]"
             >
