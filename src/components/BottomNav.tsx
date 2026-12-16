@@ -139,7 +139,7 @@ export default function BottomNav() {
   return (
     <>
       <nav
-        className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-nav)] md:hidden"
+        className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[var(--fs-nav)] md:hidden"
         aria-label="التنقل الرئيسي"
       >
         <div className="relative grid h-16 grid-cols-3 px-1">

@@ -84,6 +84,12 @@ function formatNumber(value: number): string {
   return numberFormatter.format(value);
 }
 
+// Gemini driver batch: meetup names come from the DB with Latin digits
+// («بوابة 3») — display them Arabic-Indic («بوابة ٣») like the rest.
+function arabicDigits(text: string): string {
+  return text.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+}
+
 function formatTime(value: unknown): string {
   const date = validDate(value);
   return date ? timeFormatter.format(date) : 'لسه بيتحدد';
@@ -1450,7 +1456,7 @@ setLeaveError(
                   : 'جروب طلبة'}
               </p>
               <p className="min-w-0 truncate text-xs font-medium text-[var(--fs-text)]">
-                {meetup?.name ? `التجمع عند ${meetup.name}` : 'نقطة التجمع هتتأكد في الشات'}
+                {meetup?.name ? `التجمع عند ${arabicDigits(meetup.name)}` : 'نقطة التجمع هتتأكد في الشات'}
               </p>
             </div>
             <span
@@ -1466,7 +1472,15 @@ setLeaveError(
             </span>
           </div>
 
-          <div className="grid grid-cols-4 gap-2 border-t border-[var(--fs-border)] px-3 py-3.5">
+          {/* Circles = members + seats_available (driver capacity may
+              make the group < 4); columns follow the real total so the
+              row never shows a phantom missing slot. */}
+          <div
+            className="grid gap-2 border-t border-[var(--fs-border)] px-3 py-3.5"
+            style={{
+              gridTemplateColumns: `repeat(${Math.max(1, Math.min(4, memberSlots.length + emptySlots))}, minmax(0, 1fr))`,
+            }}
+          >
             {memberSlots.map((slot, index) => (
               <div key={slot.key} className="flex min-w-0 flex-col items-center gap-1">
                 <div className="relative">
@@ -1567,7 +1581,7 @@ setLeaveError(
                       onClick={() => void saveMeetupPoint(point.id)}
                       className="tap block w-full rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-2.5 text-sm font-bold transition hover:border-[#FF9605] disabled:opacity-60"
                     >
-                      {point.name}
+                      {arabicDigits(point.name)}
                       {point.landmark_hint ? (
                         <span className="block text-xs font-semibold text-[#9BAEB3]">
                           {point.landmark_hint}
@@ -1703,10 +1717,10 @@ setLeaveError(
               className="tap rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 py-1.5 text-[13px] font-bold text-[#F87171] disabled:opacity-60"
             >
               {leavePending
-                ? 'بنلغي حجزك…'
+                ? 'بنخرجك…'
                 : leaveArmed
-                  ? 'متأكد؟ دوس تاني للمغادرة'
-                  : 'مغادرة الرحلة'}
+                  ? 'متأكد إنك عايز تغادر الجروب؟ دوس تاني'
+                  : 'مغادرة الجروب'}
             </button>
             {leaveError && (
               <p role="alert" className="mt-2 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-sm text-[#FCA5A5]">
