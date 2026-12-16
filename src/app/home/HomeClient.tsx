@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, Compass, Plus, Search, ShieldAlert, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -823,6 +823,21 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
             شوف مين مروّح على خطك دلوقتي، أو انشر رحلتك وخلي زمايلك ينضموا ليك.
           </p>
+          {role === "driver_verified" && driverSubscriptionActive !== null ? (
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold">
+              <span className={driverSubscriptionActive ? "text-[var(--fs-success-text)]" : "text-[var(--fs-brand-text)]"}>
+                {driverSubscriptionActive
+                  ? `سائق نشط${driverSubscriptionDays !== null ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم` : ""}`
+                  : "عربيتك موثّقة — اشتراكك مش مفعّل"}
+              </span>
+              <Link
+                href="/driver/subscription"
+                className="tap inline-flex min-h-[36px] items-center font-bold text-[var(--fs-brand-text)] underline underline-offset-[3px]"
+              >
+                {driverSubscriptionActive ? "إدارة الاشتراك" : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
+              </Link>
+            </p>
+          ) : null}
           {activeGroup ? (
             <Link
               href={`/trips/${activeGroup.id}/lobby`}
@@ -888,19 +903,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <Link href="/trips/mine" className="tap fs-card flex items-center gap-2.5 rounded-[20px] p-4">
-              <span className="fs-icon-tile !h-10 !w-10"><Compass className="h-5 w-5" strokeWidth={2} aria-hidden="true" /></span>
-              <span className="text-[14.5px] font-bold text-[var(--fs-text)]">رحلاتي</span>
-            </Link>
-            <Link href="/safety" className="tap fs-card flex items-center gap-2.5 rounded-[20px] p-4">
-              <span className="fs-icon-tile fs-icon-tile-teal !h-10 !w-10"><ShieldAlert className="h-5 w-5" strokeWidth={2} aria-hidden="true" /></span>
-              <span className="text-[14.5px] font-bold text-[var(--fs-text)]">الأمان والطوارئ</span>
-            </Link>
-          </div>
-          <div className="mt-3">
-            <InstallCard variant="home" />
-          </div>
         </section>
       )}
 
@@ -925,49 +927,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </span>
         </Link>
       ) : null}
-      {!browse &&
-      role === "driver_verified" &&
-      driverSubscriptionActive !== null ? (
-        <Link
-          href="/driver/subscription"
-          className="tap fs-pop-in fs-card block rounded-[20px] p-4"
-        >
-          <span className="flex items-center gap-3">
-            <span className="min-w-0 flex-1">
-              <span
-                className={`block text-[11.5px] font-bold leading-4 ${
-                  driverSubscriptionActive
-                    ? "text-[#22C55E]"
-                    : "text-[var(--fs-brand-text)]"
-                }`}
-              >
-                {driverSubscriptionActive
-                  ? `سائق نشط${driverSubscriptionDays !== null ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم` : ""}`
-                  : "حسابك كسائق جاهز"}
-              </span>
-              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[#F2F6F7]">
-                {driverSubscriptionActive
-                  ? "جاهز تطلع من الجامعة؟"
-                  : "عربيتك موثّقة — فاضل التفعيل"}
-              </span>
-              <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
-                {driverSubscriptionActive
-                  ? "انشر رحلة بعربيتك من فوق، أو تابع اشتراكك من هنا."
-                  : "فعّل اشتراكك بـ ٢٠٠ جنيه وابدأ انشر رحلاتك من الجامعة."}
-              </span>
-            </span>
-            <span
-              className={`inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] px-3.5 text-[13px] font-bold ${
-                driverSubscriptionActive
-                  ? "border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
-                  : "bg-[#FF9605] text-[#171717]"
-              }`}
-            >
-              إدارة الاشتراك
-            </span>
-          </span>
-        </Link>
-      ) : null}
       {!browse && role === "driver_pending" ? (
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
@@ -977,6 +936,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </p>
         </section>
       ) : null}
+      {!browse ? <InstallCard variant="home" /> : null}
       {browse ? (
         <section
           aria-label="سونار الرحلات المتاحة"

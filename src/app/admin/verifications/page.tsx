@@ -68,7 +68,7 @@ const MOCK_ITEMS: QueueItem[] = [
     user_profiles: {
       full_name: "مريم أحمد",
       faculty: "كلية الهندسة",
-      university_email: "mariam@example.edu.eg",
+      university_email: "mariam@hu.edu.eg",
     },
   } as QueueItem,
   {
@@ -82,7 +82,7 @@ const MOCK_ITEMS: QueueItem[] = [
     user_profiles: {
       full_name: "عمر خالد",
       faculty: "كلية التجارة",
-      university_email: "omar@example.edu.eg",
+      university_email: "omar@hu.edu.eg",
     },
   } as QueueItem,
   {
@@ -96,7 +96,7 @@ const MOCK_ITEMS: QueueItem[] = [
     user_profiles: {
       full_name: "كريم محمد",
       faculty: "كلية الحاسبات والمعلومات",
-      university_email: "karim@example.edu.eg",
+      university_email: "karim@hu.edu.eg",
     },
     vehicle: {
       driver_id: "preview-user-3",

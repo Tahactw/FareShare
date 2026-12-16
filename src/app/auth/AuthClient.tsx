@@ -457,6 +457,24 @@ export default function AuthClient({
         </button>
       </form>
 
+      {!recovery && (
+        <p className="mt-5 text-center text-[14px] font-medium text-[var(--fs-text-muted)]">
+          {mode === "signin" ? "معندكش حساب؟" : "عندك حساب بالفعل؟"}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "signin" ? "signup" : "signin");
+              setShowPassword(false);
+              setError(null);
+              setNotice(null);
+            }}
+            className="tap inline-flex min-h-[44px] items-center px-1 font-bold text-[var(--fs-brand-text)] underline underline-offset-[3px]"
+          >
+            {mode === "signin" ? "اعمل حساب جديد" : "سجّل دخول"}
+          </button>
+        </p>
+      )}
+
       {mode === "signup" && (
         <p className="mt-4 text-center text-[12.5px] leading-[1.7] text-[var(--fs-text-muted)]">
           بالتسجيل إنت موافق على{" "}
