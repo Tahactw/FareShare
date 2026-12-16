@@ -1665,6 +1665,7 @@ function classifyMatchesLoadError(args: {
               <input
                 inputMode="numeric"
                 dir="ltr"
+                disabled={offering}
                 value={offerSeats}
                 onChange={(event) => { offerSeatsTouchedRef.current = true; setOfferSeats(normalizeDigits(event.target.value)); }}
                 className="fs-field text-center !text-[18px] !font-bold"
@@ -1677,6 +1678,7 @@ function classifyMatchesLoadError(args: {
               <input
                 inputMode="decimal"
                 dir="ltr"
+                disabled={offering}
                 value={offerPrice}
                 onChange={(event) => setOfferPrice(normalizeDigits(event.target.value))}
                 placeholder="مثال: ٤٠"
