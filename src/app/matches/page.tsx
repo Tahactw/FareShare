@@ -1,10 +1,10 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, Check, Clock3, Compass, Radar, Users, Wallet } from 'lucide-react';
+import { Car, Clock3, Compass, GraduationCap, Radar, ShieldCheck, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -53,6 +53,13 @@ type MatchRow = {
   price_per_seat_egp: number | null;
   destination_label: string;
   trip_mode: TripMode;
+  // Enriched after the RPC (find_matching_trips does not return these):
+  // gender badge + seat circles + car make/color for the info sheet.
+  // Plate/phone/docs are NEVER fetched here — plate shows in the lobby
+  // only after joining.
+  gender_policy?: string | null;
+  total_seats?: number | null;
+  vehicle_label?: string | null;
 };
 
 type MeetupPointRow = {
@@ -111,6 +118,9 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       price_per_seat_egp: 55,
       destination_label: intent.destination_label,
       trip_mode: 'driver_carpool',
+      gender_policy: 'any',
+      total_seats: 4,
+      vehicle_label: 'هيونداي إلنترا • أبيض',
     },
     {
       trip_id: 'preview-trip-split',
@@ -122,6 +132,9 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       price_per_seat_egp: 40,
       destination_label: intent.destination_label,
       trip_mode: 'rider_split',
+      gender_policy: 'any',
+      total_seats: 4,
+      vehicle_label: null,
     },
   ];
 }
@@ -141,16 +154,6 @@ function formatDeparture(value: string) {
     hour: 'numeric',
     minute: '2-digit',
   }).format(date);
-}
-
-function matchPercentage(score: number) {
-  const numericScore = Number(score);
-  if (!Number.isFinite(numericScore)) {
-    return 0;
-  }
-
-  const percentage = numericScore <= 1 ? numericScore * 100 : numericScore;
-  return Math.min(100, Math.max(0, Math.round(percentage)));
 }
 
 const arabicNumberFormatter = new Intl.NumberFormat('ar-EG');
@@ -209,6 +212,11 @@ function MatchesContent() {
   // instead of the "no request" section.
   const [sessionExpired, setSessionExpired] = useState(false);
   const [reservingId, setReservingId] = useState<string | null>(null);
+  // Sonar info sheet: store only the id and derive the row from `matches`
+  // so the 20s radar refresh updates seats/price live, and the sheet
+  // closes by itself if the trip disappears from the results.
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
   const [startingLobby, setStartingLobby] = useState(false);
   const { role, profile } = useUserRole();
 
@@ -399,7 +407,68 @@ function MatchesContent() {
         throw matchError;
       }
 
-      setMatches((data ?? []) as unknown as MatchRow[]);
+      const rpcMatches = (data ?? []) as unknown as MatchRow[];
+      // Best-effort enrichment for the sonar sheet (gender badge, seat
+      // circles, car make/color). find_matching_trips returns none of
+      // these; trips rows are readable pre-join (same read /home sonar
+      // does) and vehicles is queried WITHOUT plate_number. Any failure
+      // (e.g. vehicle RLS) just omits those lines — never blocks matches.
+      let enriched = rpcMatches;
+      if (rpcMatches.length > 0) {
+        try {
+          const { data: tripRows } = await db
+            .from('trips')
+            .select('id,gender_policy,total_seats,vehicle_id')
+            .in('id', rpcMatches.map((m) => m.trip_id));
+          if (stale()) return;
+          const tripById = new Map(
+            ((tripRows ?? []) as unknown as Array<{
+              id: string;
+              gender_policy: string | null;
+              total_seats: number | null;
+              vehicle_id: string | null;
+            }>).map((row) => [row.id, row]),
+          );
+          const vehicleIds = [
+            ...new Set(
+              [...tripById.values()]
+                .map((row) => row.vehicle_id)
+                .filter((id): id is string => Boolean(id)),
+            ),
+          ];
+          const vehicleById = new Map<string, string>();
+          if (vehicleIds.length > 0) {
+            const { data: vehicleRows } = await db
+              .from('vehicles')
+              .select('id,make,model,color')
+              .in('id', vehicleIds);
+            if (stale()) return;
+            for (const v of (vehicleRows ?? []) as unknown as Array<{
+              id: string;
+              make: string;
+              model: string;
+              color: string;
+            }>) {
+              vehicleById.set(v.id, `${v.make} ${v.model} • ${v.color}`);
+            }
+          }
+          enriched = rpcMatches.map((m) => {
+            const trip = tripById.get(m.trip_id);
+            return {
+              ...m,
+              gender_policy: trip?.gender_policy ?? null,
+              total_seats: trip?.total_seats ?? null,
+              vehicle_label: trip?.vehicle_id
+                ? (vehicleById.get(trip.vehicle_id) ?? null)
+                : null,
+            };
+          });
+        } catch {
+          enriched = rpcMatches;
+        }
+      }
+      if (stale()) return;
+      setMatches(enriched);
       clearStaleLoadError();
     } catch (caughtError) {
       if (stale()) return;
@@ -478,6 +547,7 @@ function MatchesContent() {
     setRequestExpired(false);
     setSessionExpired(false);
     setReservingId(null);
+    setSelectedTripId(null);
     setStartingLobby(false);
     actionLockRef.current = null;
     offerGateSeqRef.current += 1;
@@ -678,31 +748,6 @@ function MatchesContent() {
   }, [offerGateBlocking, loadOfferGate]);
 
   const showNoRequestState = !intentId || requestMissing;
-  const requestStepComplete =
-    Boolean(intent) &&
-    !showNoRequestState &&
-    !requestEnded &&
-    !requestExpired;
-  const journeySteps = [
-    {
-      number: '١',
-      label: 'اطلب',
-      completed: requestStepComplete,
-      current: !requestStepComplete,
-    },
-    {
-      number: '٢',
-      label: 'اختار',
-      completed: false,
-      current: requestStepComplete,
-    },
-    {
-      number: '٣',
-      label: 'التأكيد والتحرك',
-      completed: false,
-      current: false,
-    },
-  ];
 
   // The trip + participant are already committed when this runs. Consuming the
   // intent is best-effort: a failed update must not block or fail that trip.
@@ -1647,6 +1692,24 @@ function classifyMatchesLoadError(args: {
     </section>
   ) : null;
 
+  const selectedMatch =
+    matches.find((match) => match.trip_id === selectedTripId) ?? null;
+  const genderBadgeLabel = (match: MatchRow) =>
+    match.gender_policy === 'female_only'
+      ? 'بنات بس'
+      : match.gender_policy === 'male_only'
+        ? 'ولاد بس'
+        : null;
+
+  useEffect(() => {
+    if (!selectedTripId) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedTripId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedTripId]);
+
   return (
     <main
       dir="rtl"
@@ -1654,54 +1717,6 @@ function classifyMatchesLoadError(args: {
       className="px-4 pb-28 pt-6 md:pb-10"
     >
       <div className="mx-auto w-full max-w-[560px]">
-        <nav
-          aria-label="مراحل المشوار"
-          className="mb-5 border-b border-[var(--fs-border)] pb-3"
-        >
-          <ol className="flex items-center gap-2">
-            {journeySteps.map((step, stepIndex) => (
-              <li
-                key={step.label}
-                aria-current={step.current ? 'step' : undefined}
-                className={`flex items-center gap-2 ${stepIndex < journeySteps.length - 1 ? 'flex-1' : ''}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold ${
-                    step.completed
-                      ? 'bg-[var(--fs-success)] text-white'
-                      : step.current
-                        ? 'border-2 border-[#FF9605] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
-                        : 'border border-[var(--fs-border)] text-[var(--fs-text-subtle)]'
-                  }`}
-                >
-                  {step.completed ? (
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                  ) : step.current ? (
-                    <span className="h-2 w-2 rounded-full bg-[#FF9605]" />
-                  ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--fs-text-subtle)]" />
-                  )}
-                </span>
-                <span
-                  className={`whitespace-nowrap text-[12px] font-semibold ${
-                    step.completed
-                      ? 'text-[var(--fs-accent-text)]'
-                      : step.current
-                        ? 'text-[var(--fs-text)]'
-                        : 'text-[var(--fs-text-muted)]'
-                  }`}
-                >
-                  {step.label}
-                </span>
-                {stepIndex < journeySteps.length - 1 ? (
-                  <span aria-hidden="true" className="h-px flex-1 bg-[var(--fs-border)]" />
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </nav>
-
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-bold leading-[1.25]">مشاوير على خطك</h1>
@@ -1720,6 +1735,13 @@ function classifyMatchesLoadError(args: {
             </p>
           </div>
           {!showNoRequestState && !requestEnded && !requestExpired && (
+            <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/commute/new"
+              className="tap flex min-h-[44px] items-center rounded-xl bg-[var(--fs-brand)] px-3 text-[13px] font-bold text-[var(--fs-on-brand)] transition active:scale-[0.98]"
+            >
+              إنشاء رحلة
+            </Link>
             <button
               type="button"
               onClick={() => void loadMatches()}
@@ -1728,6 +1750,7 @@ function classifyMatchesLoadError(args: {
             >
               تحديث
             </button>
+            </div>
           )}
         </div>
 
@@ -1888,173 +1911,169 @@ function classifyMatchesLoadError(args: {
             </div>
           </section>
         ) : loading ? (
-          <div className="space-y-3.5" aria-label="بنلف على المشاوير القريبة منك">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="fs-premium-card space-y-3 p-5">
-                <div className="fs-skeleton h-6 w-28" />
-                <div className="fs-skeleton h-8 w-2/3" />
-                <div className="fs-skeleton h-4 w-1/2" />
-                <div className="fs-skeleton h-[52px] w-full" />
-              </div>
-            ))}
-            <p className="pt-1 text-center text-sm font-extrabold text-[#9BAEB3]">
+          <div aria-label="بنلف على المشاوير القريبة منك">
+            <div className="fs-skeleton min-h-[390px] w-full !rounded-[24px]" />
+            <p className="pt-3 text-center text-sm font-extrabold text-[var(--fs-text-muted)]">
               بنلف على المشاوير القريبة منك…
             </p>
           </div>
-        ) : matches.length > 0 ? (
+        ) : intent ? (
           <div className="space-y-4">
             {driverOffer}
-            {matches.map((match, matchIndex) => {
-              const percentage = matchPercentage(match.score);
-              const seats = Number(match.seats_available);
-              const seatsNeeded = Number(intent?.seats_needed ?? 1);
-              const notEnoughSeats =
-                Number.isFinite(seatsNeeded) && seatsNeeded > seats;
 
-              return (
-                <motion.article
-                  key={match.trip_id}
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    type: "spring",
-                    stiffness: 260,
-                    damping: 28,
-                    delay: matchIndex * 0.045,
-                  }}
-                  className="fs-premium-card p-4 transition hover:!border-[rgba(255,150,5,0.5)]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-bold ${
-                        match.trip_mode === 'driver_carpool'
-                          ? 'bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
-                          : 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
-                      }`}
-                    >
-                      {match.trip_mode === 'driver_carpool' ? (
+            <div
+              className="flex flex-wrap items-center justify-center gap-2"
+              aria-label="دليل السونار"
+            >
+              <span className="fs-trust-chip fs-trust-chip-brand">
+                <Car className="h-4 w-4" aria-hidden="true" /> عربية سائق
+                موثّق — بسعر كرسي
+              </span>
+              <span className="fs-trust-chip fs-trust-chip-verified">
+                <Users className="h-4 w-4" aria-hidden="true" /> جروب طلبة
+                بيقسّم الأجرة
+              </span>
+            </div>
+
+            {/* Sonar stage (Taha 2026-12-10): trips float as bubbles
+                around the university beacon; tap = info sheet, never a
+                direct join. Bubbles come only from find_matching_trips
+                (or the existing preview seed when there is no backend). */}
+            <section
+              aria-label="سونار الرحلات المتاحة"
+              className="relative min-h-[390px] overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
+            >
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[64%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[40%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.22)]" />
+              <span aria-hidden="true" className="fs-radar-ping" />
+              <span aria-hidden="true" className="fs-radar-ping" style={{ animationDelay: '1.65s' }} />
+              <span aria-hidden="true" className="fs-radar-sweep" />
+
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 top-1/2 z-[2] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1"
+              >
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-on-brand)] shadow-[var(--fs-brand-shadow)]">
+                  <GraduationCap className="h-8 w-8" strokeWidth={2} />
+                </span>
+                <span className="rounded-full bg-[var(--fs-surface-alt)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--fs-text)]">
+                  الجامعة
+                </span>
+              </div>
+
+              {matches.map((match, matchIndex) => {
+                const isDriver = match.trip_mode === 'driver_carpool';
+                const seats = Number(match.seats_available);
+                const badge = genderBadgeLabel(match);
+                // Golden-angle scatter (same as /home sonar) so bubbles
+                // spread around the beacon and never stack on one ring.
+                const angle = ((matchIndex * 137.5 + 24) * Math.PI) / 180;
+                const radius = matchIndex % 2 === 0 ? 0.8 : 0.56;
+                const inner =
+                  matches.length <= 2
+                    ? [
+                        { left: 70, top: 28 },
+                        { left: 30, top: 72 },
+                      ][matchIndex]
+                    : null;
+                const left =
+                  inner?.left ??
+                  Math.min(80, Math.max(20, 50 + Math.cos(angle) * radius * 50));
+                const top =
+                  inner?.top ??
+                  Math.min(82, Math.max(18, 50 + Math.sin(angle) * radius * 50));
+                return (
+                  <button
+                    key={match.trip_id}
+                    type="button"
+                    onClick={() => setSelectedTripId(match.trip_id)}
+                    className={`fs-radar-bubble tap ${isDriver ? 'fs-radar-bubble-driver' : 'fs-radar-bubble-student'}`}
+                    style={{
+                      left: `${left}%`,
+                      top: `${top}%`,
+                      animationDelay: `${matchIndex * 140}ms`,
+                    }}
+                    aria-label={`${isDriver ? 'رحلة سائق موثّق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
+                  >
+                    {isDriver ? (
+                      <span className="fs-radar-car-badge" aria-hidden="true">
+                        <Car className="h-4 w-4" strokeWidth={2.4} />
+                      </span>
+                    ) : null}
+                    <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
+                      {match.destination_label}
+                    </span>
+                    <span className="mt-0.5 flex items-center justify-center gap-1 text-[10.5px] font-bold leading-3 text-[var(--fs-text-muted)]">
+                      {isDriver ? (
                         <>
-                          <Car className="h-3.5 w-3.5" aria-hidden="true" />
-                          سائق موثّق
+                          <Users className="h-3 w-3" aria-hidden="true" />
+                          {seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}
+                          {match.price_per_seat_egp != null
+                            ? ` · ${formatArabicNumber(Number(match.price_per_seat_egp))} ج`
+                            : ''}
                         </>
                       ) : (
                         <>
-                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                          جروب طلبة
+                          <Users className="h-3 w-3" aria-hidden="true" />
+                          تقسيم · {seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}
                         </>
                       )}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-[rgba(52,211,153,0.25)] bg-[var(--fs-teal-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--fs-accent-text)]">
-                      <span dir="ltr" className="tabular-nums">
-                        {formatArabicNumber(percentage)}٪
+                    {badge ? (
+                      <span className="mt-1 inline-block rounded-full bg-[var(--fs-amber-bg)] px-2 py-px text-[9.5px] font-black text-[var(--fs-amber-text)]">
+                        {badge}
                       </span>
-                      تطابق
-                    </span>
-                  </div>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </section>
 
-                  <div className="mt-3.5 flex gap-3">
-                    <div className="flex flex-col items-center pt-1" aria-hidden="true">
-                      <span className="h-2.5 w-2.5 rounded-full border-2 border-[#FF9605] bg-[var(--fs-surface)]" />
-                      <span className="my-1 w-[1.5px] flex-1 bg-[var(--fs-border)]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[var(--fs-teal)]" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
-                        من جامعة هليوبوليس • التحرك{' '}
-                        <span dir="ltr" className="font-bold text-[var(--fs-text)] tabular-nums">
-                          {formatDeparture(match.departure_window_start)}
-                        </span>
-                      </p>
-                      <h2 className="mt-1.5 text-[18px] font-bold leading-[1.3]">
-                        {match.destination_label}
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--fs-border)] pt-2.5">
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <p className="leading-6">
-                        {match.price_per_seat_egp == null ? (
-                          <span className="text-[16px] font-bold">بعد المشوار</span>
-                        ) : (
-                          <>
-                            <span dir="ltr" className="text-[20px] font-bold tabular-nums">
-                              {formatArabicNumber(Number(match.price_per_seat_egp))} ج.م
-                            </span>{' '}
-                            <span className="text-[12px] text-[var(--fs-text-muted)]">/ كرسي</span>
-                          </>
-                        )}
-                      </p>
-                      <p
-                        className={`text-[12.5px] font-semibold leading-4 ${
-                          seats > 0 ? 'text-[var(--fs-accent-text)]' : 'text-[var(--fs-text-muted)]'
-                        }`}
-                      >
-                        {seats < 1
-                          ? 'المشوار اتملى'
-                          : seats === 1
-                            ? 'متاح مكان واحد بس'
-                            : `متاح ${formatSeatCount(seats)}`}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void reserveSeat(match)}
-                      disabled={
-                        anyActionBusy || seats < 1 || notEnoughSeats
-                      }
-                      className="tap h-[46px] shrink-0 self-center rounded-xl bg-[#FF9605] px-4 text-[14px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {reservingId === match.trip_id
-                        ? 'بنحجز مكانك…'
-                        : seats < 1
-                          ? 'المشوار اتملى'
-                          : notEnoughSeats
-                            ? `مش كفاية — متاح ${formatSeatCount(seats)} بس`
-                            : 'احجز كرسي'}
-                    </button>
-                  </div>
-                </motion.article>
-              );
-            })}
-            <div className="pt-2 text-center">
-              <p className="text-sm font-semibold text-[#9BAEB3]">
-                مش لاقي اللي يناسبك بالظبط؟
-              </p>
-              <button
-                type="button"
-                onClick={() => void startSplitLobby()}
-                disabled={anyActionBusy}
-                className="tap mt-3 min-h-[48px] w-full max-w-md rounded-xl border border-[var(--fs-teal)] bg-[var(--fs-surface)] px-5 text-[14px] font-bold text-[var(--fs-accent-text)] transition hover:bg-[var(--fs-teal-soft)] active:scale-[0.99] disabled:opacity-60"
-              >
-                {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد والناس تنضم ليك'}
-              </button>
-            </div>
-          </div>
-        ) : intent ? (
-          <section className="fs-premium-card px-5 py-8 text-center sm:px-10">
-            <div className="relative mx-auto flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-[var(--fs-teal-soft)]">
-              <div className="absolute h-14 w-14 animate-ping rounded-full border border-[rgba(52,211,153,0.4)] motion-reduce:animate-none" />
-              <div className="absolute h-16 w-16 rounded-full border border-[rgba(52,211,153,0.3)]" />
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fs-teal)] text-white shadow-lg">
-                <Radar className="h-5 w-5" aria-hidden="true" />
+            {matches.length === 0 ? (
+              <section className="fs-premium-card px-5 py-6 text-center">
+                <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)]">
+                  <span aria-hidden="true" className="absolute h-12 w-12 animate-ping rounded-full border border-[rgba(52,211,153,0.4)] motion-reduce:animate-none" />
+                  <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fs-teal)] text-white shadow-lg">
+                    <Radar className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </div>
+                <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
+                <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
+                  الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
+                  مستعجل، افتح لوبي تقسيم جديد والناس تنضم ليك.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void startSplitLobby()}
+                  disabled={anyActionBusy}
+                  className="tap mt-5 min-h-[48px] w-full max-w-md rounded-xl bg-[var(--fs-teal)] px-5 text-[14px] font-bold text-white transition active:scale-[0.99] disabled:opacity-60"
+                >
+                  {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد'}
+                </button>
+              </section>
+            ) : (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => void startSplitLobby()}
+                  disabled={anyActionBusy}
+                  className="tap min-h-[48px] w-full max-w-md rounded-xl border border-[var(--fs-teal)] bg-[var(--fs-surface)] px-5 text-[14px] font-bold text-[var(--fs-accent-text)] transition hover:bg-[var(--fs-teal-soft)] active:scale-[0.99] disabled:opacity-60"
+                >
+                  {startingLobby
+                    ? 'بنجهّز اللوبي…'
+                    : 'ابدأ لوبي تقسيم جديد والناس تنضم ليك'}
+                </button>
               </div>
-            </div>
-            <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
-            <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
-              الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو مستعجل،
-              افتح لوبي تقسيم جديد والناس تنضم ليك.
-            </p>
-            {driverOffer}
-            <button
-              type="button"
-              onClick={() => void startSplitLobby()}
-              disabled={anyActionBusy}
-              className="tap mt-5 min-h-[48px] w-full max-w-md rounded-xl bg-[var(--fs-teal)] px-5 text-[14px] font-bold text-white transition active:scale-[0.99] disabled:opacity-60"
+            )}
+
+            <Link
+              href="/commute/new"
+              className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-[16px] border border-dashed border-[rgba(255,150,5,0.55)] bg-[var(--fs-orange-soft)] px-4 text-center text-[14px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.99]"
             >
-              {startingLobby ? 'بنجهّز اللوبي…' : 'ابدأ لوبي تقسيم جديد'}
-            </button>
-          </section>
+              مش لاقي رحلة على خطك؟ ابدأ رحلة جديدة
+            </Link>
+          </div>
         ) : error ? (
           // The intent SELECT itself failed (network/500): intent is still
           // null, so without this arm the chain rendered nothing under the
@@ -2074,6 +2093,182 @@ function classifyMatchesLoadError(args: {
           </section>
         ) : null}
       </div>
+      <AnimatePresence>
+        {selectedMatch ? (
+          <div className="fixed inset-0 z-50" role="presentation">
+            <motion.button
+              type="button"
+              aria-label="اقفل تفاصيل الرحلة"
+              onClick={() => setSelectedTripId(null)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18 }}
+              className="absolute inset-0 h-full w-full cursor-default bg-black/55"
+            />
+            <motion.section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="sonar-sheet-title"
+              initial={reduceMotion ? { opacity: 0 } : { y: '100%' }}
+              animate={reduceMotion ? { opacity: 1 } : { y: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { y: '100%' }}
+              transition={
+                reduceMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 320, damping: 32 }
+              }
+              className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[560px] rounded-t-[24px] border border-b-0 border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[var(--fs-shadow-elevated)]"
+            >
+              {(() => {
+                const match = selectedMatch;
+                const isDriver = match.trip_mode === 'driver_carpool';
+                const seats = Number(match.seats_available);
+                const seatsNeeded = Number(intent?.seats_needed ?? 1);
+                const notEnoughSeats =
+                  Number.isFinite(seatsNeeded) && seatsNeeded > seats;
+                const badge = genderBadgeLabel(match);
+                const occupied = Math.min(4, Math.max(0, 4 - seats));
+                return (
+                  <>
+                    <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[var(--fs-border)]" />
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-bold ${
+                            isDriver
+                              ? 'bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
+                              : 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
+                          }`}
+                        >
+                          {isDriver ? (
+                            <>
+                              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                              سائق موثّق
+                            </>
+                          ) : (
+                            <>
+                              <Users className="h-4 w-4" aria-hidden="true" />
+                              جروب طلبة — تقسيم
+                            </>
+                          )}
+                        </span>
+                        {badge ? (
+                          <span className="inline-flex rounded-lg bg-[var(--fs-amber-bg)] px-2.5 py-1 text-[12px] font-bold text-[var(--fs-amber-text)]">
+                            {badge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="اقفل"
+                        onClick={() => setSelectedTripId(null)}
+                        className="tap -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)] transition active:scale-[0.97]"
+                      >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <h2 id="sonar-sheet-title" className="mt-2 text-[22px] font-bold leading-[1.3]">
+                      {match.destination_label}
+                    </h2>
+                    <p className="mt-1 text-[13.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+                      من جامعة هليوبوليس • التحرك{' '}
+                      <span className="font-bold text-[var(--fs-text)]">
+                        {formatDeparture(match.departure_window_start)}
+                      </span>
+                    </p>
+
+                    {isDriver ? (
+                      <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
+                        <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
+                        {match.vehicle_label
+                          ? `${match.vehicle_label} — سائق موثّق، ورقم اللوحة بيظهر بعد ما تنضم`
+                          : 'سائق موثّق — بيانات العربية ورقم اللوحة بيظهروا بعد ما تنضم'}
+                      </p>
+                    ) : (
+                      <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
+                        <Users className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" aria-hidden="true" />
+                        جروب طلبة هيتقاسم أجرة المشوار بعد ما يوصلوا
+                      </p>
+                    )}
+
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2" aria-label={`فاضل ${formatSeatCount(Math.max(0, seats))} من ٤`}>
+                        {[0, 1, 2, 3].map((slot) => (
+                          <span
+                            key={slot}
+                            aria-hidden="true"
+                            className={`flex h-10 w-10 items-center justify-center rounded-full border-2 ${
+                              slot < occupied
+                                ? isDriver
+                                  ? 'border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
+                                  : 'border-[var(--fs-teal)] bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
+                                : 'border-dashed border-[var(--fs-border)] text-[var(--fs-text-subtle)]'
+                            }`}
+                          >
+                            <Users className="h-4 w-4" />
+                          </span>
+                        ))}
+                      </div>
+                      <p className={`text-[14px] font-bold ${seats > 0 ? 'text-[var(--fs-accent-text)]' : 'text-[var(--fs-text-muted)]'}`}>
+                        {seats < 1 ? 'المشوار اتملى' : `فاضل ${formatSeatCount(seats)}`}
+                      </p>
+                    </div>
+
+                    <p className="mt-3 leading-6">
+                      {isDriver && match.price_per_seat_egp != null ? (
+                        <>
+                          <span className="text-[20px] font-bold tabular-nums">
+                            {formatArabicNumber(Number(match.price_per_seat_egp))} ج.م
+                          </span>{' '}
+                          <span className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
+                            / كرسي — كاش للسائق لما توصّل
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-[15px] font-bold">
+                          الأجرة بتتقسم على الجروب بعد المشوار
+                        </span>
+                      )}
+                    </p>
+
+                    {verificationBlock ? (
+                      <p role="alert" className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold leading-6 text-sky-950">
+                        حسابك لسه مش موثّق — الحجز بيكمل أول ما التوثيق
+                        يخلص. تابع الحالة من{' '}
+                        <Link href="/profile" className="font-bold underline underline-offset-4">
+                          ملفك الشخصي
+                        </Link>
+                        .
+                      </p>
+                    ) : error ? (
+                      <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-800">
+                        {error}
+                      </p>
+                    ) : null}
+
+                    <button
+                      type="button"
+                      onClick={() => void reserveSeat(match)}
+                      disabled={anyActionBusy || seats < 1 || notEnoughSeats}
+                      className="tap mt-4 h-[52px] w-full rounded-xl bg-[var(--fs-brand)] px-5 text-[15.5px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {reservingId === match.trip_id
+                        ? 'بنحجز مكانك…'
+                        : seats < 1
+                          ? 'المشوار اتملى'
+                          : notEnoughSeats
+                            ? `مش كفاية — متاح ${formatSeatCount(seats)} بس`
+                            : 'انضم للجروب وادخل الشات'}
+                    </button>
+                  </>
+                );
+              })()}
+            </motion.section>
+          </div>
+        ) : null}
+      </AnimatePresence>
     </main>
   );
 }

@@ -268,10 +268,10 @@ export default function AuthClient({
   const labelCls = "fs-field-label";
 
   return (
-    <main className="mx-auto w-full max-w-[460px] px-4 pb-10 pt-3 md:pb-12">
-      <div className="fs-a-auth-card fs-pop-in">
-      <h1 className="mt-2.5 text-[23px] leading-[1.25] text-[#F2F6F7]" style={{ fontWeight: 800 }}>{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
-      <p className="mt-1 text-[13.5px] font-normal leading-[1.5] text-[var(--fs-text-muted)]">
+    <main className="mx-auto w-full max-w-[460px] bg-[var(--fs-bg)] px-5 pb-12 pt-8 md:pt-12">
+      <div className="fs-pop-in">
+      <h1 className="text-[28px] leading-[1.3] text-[var(--fs-text)]" style={{ fontWeight: 800 }}>{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
+      <p className="mt-2 text-[14.5px] font-normal leading-[1.6] text-[var(--fs-text-muted)]">
         {recovery ? (
           "اكتب كلمة سر جديدة لحسابك، وبعدها هتدخل على طول."
         ) : (
@@ -282,13 +282,7 @@ export default function AuthClient({
         )}
       </p>
 
-      {!configured && (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          وضع المعاينة: الخادم لسه بيتربط، تقدر تكمل وتشوف الواجهات.
-        </div>
-      )}
-
-      {!recovery && (<div className="fs-segmented mt-4 grid-cols-2" style={{ height: 48 }} role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
+      {!recovery && (<div className="fs-segmented mt-6 grid-cols-2" style={{ height: 52 }} role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
@@ -296,7 +290,7 @@ export default function AuthClient({
             onClick={() => { setMode(m); setShowPassword(false); setError(null); setNotice(null); }}
             role="tab"
             aria-selected={mode === m}
-            className="fs-segmented-btn"
+            className="fs-segmented-btn h-11"
           >
             {m === "signin" ? "تسجيل الدخول" : "حساب جديد"}
           </button>
@@ -309,18 +303,18 @@ export default function AuthClient({
             type="button"
             onClick={handleGoogleSignIn}
             disabled={busy || googleBusy || forgotBusy}
-            className="tap fs-a-google-btn mt-3.5"
+            className="tap mt-4 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-text)] px-4 text-[15px] font-bold text-[var(--fs-bg)] transition active:scale-[0.985] disabled:opacity-60"
             aria-label="كمّل بحساب الجامعة على Google"
           >
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
-          <p className="fs-field-hint mt-2.5 text-center">
+          <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
             تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع كارنيه
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
-            <span className="text-xs font-medium text-[#9BAEB3]">أو بالإيميل وكلمة السر</span>
+            <span className="text-xs font-medium text-[var(--fs-text-muted)]">أو بالإيميل وكلمة السر</span>
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
           </div>
         </>
@@ -375,13 +369,13 @@ export default function AuthClient({
           <label htmlFor="auth-password" className={labelCls}>
             كلمة السر
           </label>
-          <div className={!recovery && mode === "signup" ? "relative" : undefined}>
+          <div className={!recovery ? "relative" : undefined}>
           <input
             id="auth-password"
             name="password"
             className={inputCls}
-            style={!recovery && mode === "signup" ? { paddingLeft: 44, textAlign: "right" } : undefined}
-            type={!recovery && mode === "signup" && showPassword ? "text" : "password"}
+            style={!recovery ? { paddingLeft: 48 } : undefined}
+            type={!recovery && showPassword ? "text" : "password"}
             autoComplete={
               recovery || mode === "signup"
                 ? "new-password"
@@ -394,15 +388,15 @@ export default function AuthClient({
             required
             minLength={8}
           />
-          {!recovery && mode === "signup" && (
+          {!recovery && (
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-pressed={showPassword}
               aria-label={showPassword ? "إخفاء كلمة السر" : "إظهار كلمة السر"}
-              className="tap absolute inset-y-0 left-1 flex w-10 items-center justify-center text-[#9AA8AE]"
+              className="tap absolute inset-y-0 left-0 flex w-11 items-center justify-center text-[var(--fs-text-muted)]"
             >
-              {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+              {showPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
             </button>
           )}
           </div>
@@ -411,7 +405,7 @@ export default function AuthClient({
               type="button"
               onClick={handleForgotPassword}
               disabled={busy || googleBusy || forgotBusy}
-              className="mt-2 text-[13px] font-semibold text-[#FFB03A] disabled:opacity-50"
+              className="tap mt-1 inline-flex min-h-[40px] items-center text-[13.5px] font-semibold text-[var(--fs-brand-text)] disabled:opacity-50"
             >
               نسيت كلمة السر؟
             </button>
@@ -441,7 +435,7 @@ export default function AuthClient({
         {error && (
           <p
             role="alert"
-            className="rounded-xl bg-red-50 px-4 py-3 text-sm leading-6 text-[#F87171]"
+            className="rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-surface)] px-4 py-3 text-sm leading-6 text-[var(--fs-danger)]"
           >
             {error}
           </p>
@@ -449,7 +443,7 @@ export default function AuthClient({
         {notice && (
           <p
             role="status"
-            className="rounded-xl bg-emerald-50 px-4 py-3 text-sm leading-6 text-[#16A34A]"
+            className="rounded-2xl bg-[var(--fs-teal-soft)] px-4 py-3 text-sm leading-6 text-[var(--fs-accent-text)]"
           >
             {notice}
           </p>
@@ -457,14 +451,14 @@ export default function AuthClient({
         <button
           type="submit"
           disabled={busy || googleBusy || forgotBusy}
-          className="tap fs-a-submit mt-1.5"
+          className="tap fs-a-submit mt-1.5 h-[52px]"
         >
           {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
       {mode === "signup" && (
-        <p className="mt-3.5 text-center text-[12px] leading-[1.6] text-[#9BAEB3]">
+        <p className="mt-4 text-center text-[12.5px] leading-[1.7] text-[var(--fs-text-muted)]">
           بالتسجيل إنت موافق على{" "}
         <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
           شروط الاستخدام
