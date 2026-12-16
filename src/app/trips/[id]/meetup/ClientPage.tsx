@@ -22,7 +22,25 @@ type MeetupTrip = {
   destination_label: string | null;
   boarding_pin: string | null;
   status: string;
+  departure_window_end: string | null;
 };
+
+// Nothing auto-expires a trip: an old matching/locked trip keeps its
+// status forever past departure_window_end, while lobby join and live
+// tracking already treat it as dead. Mirror that here (and in the
+// server gate, migration 20261217015200) so arrival/boarding cannot
+// mint 'boarded' proof days later. boarding/in_progress legitimately
+// run past the window. A missing/unparseable window never blocks
+// client-side (the server still guards); the 10s poll keeps this
+// render-time check fresh.
+function meetupTripExpired(
+  status: string | null | undefined,
+  departureWindowEnd: string | null | undefined,
+): boolean {
+  if (status !== "matching" && status !== "locked") return false;
+  const windowEndMs = Date.parse(departureWindowEnd ?? "");
+  return Number.isFinite(windowEndMs) && windowEndMs < Date.now();
+}
 
 type Participant = {
   id: string;
@@ -342,6 +360,7 @@ export default function MeetupPage() {
           destination_label: "ميدان التحرير",
           boarding_pin: "2468",
           status: "confirmed",
+          departure_window_end: null,
         });
         setMeetupPoint({
           id: "preview-meetup-point",
@@ -502,13 +521,16 @@ export default function MeetupPage() {
   const tripClosed = trip
     ? ['cancelled', 'completed'].includes(trip.status)
     : false;
+  const tripExpired = trip
+    ? meetupTripExpired(trip.status, trip.departure_window_end)
+    : false;
   const leftTrip = Boolean(
     ownParticipant &&
       ['cancelled', 'canceled', 'declined', 'left', 'completed', 'no_show'].includes(
         ownParticipant.status,
       ),
   );
-  const meetupBlocked = tripClosed || leftTrip;
+  const meetupBlocked = tripClosed || tripExpired || leftTrip;
 
   const hasArrived = Boolean(
     ownParticipant &&
@@ -545,7 +567,7 @@ export default function MeetupPage() {
     let tripResult, participantResult;
     try {
       [tripResult, participantResult] = await Promise.all([
-      db.from("trips").select("status").eq("id", currentTrip.id).maybeSingle(),
+      db.from("trips").select("status, departure_window_end").eq("id", currentTrip.id).maybeSingle(),
       db
         .from("trip_participants")
         .select("status, arrived_at, boarded_at")
@@ -566,6 +588,9 @@ export default function MeetupPage() {
     }
 
     const liveTripStatus = (tripResult.data as { status?: string }).status;
+    const liveWindowEnd = (
+      tripResult.data as { departure_window_end?: string | null }
+    ).departure_window_end;
     const liveParticipant = participantResult.data as {
       status?: string;
       arrived_at?: string | null;
@@ -582,6 +607,24 @@ export default function MeetupPage() {
         liveTripStatus === "cancelled"
           ? "الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا."
           : "الرحلة دي خلصت، فمفيش وصول أو ركوب يتسجل هنا.",
+      );
+      return false;
+    }
+
+    if (meetupTripExpired(liveTripStatus, liveWindowEnd)) {
+      if (!stale()) setTrip((current) =>
+        current
+          ? {
+              ...current,
+              status: liveTripStatus ?? current.status,
+              departure_window_end:
+                liveWindowEnd ?? current.departure_window_end,
+            }
+          : current,
+      );
+      if (!stale()) setActionMessage(null);
+      if (!stale()) setActionError(
+        "وقت الرحلة دي خلص، فمفيش وصول أو ركوب يتسجل هنا.",
       );
       return false;
     }
@@ -813,6 +856,10 @@ export default function MeetupPage() {
           if (boardStatus === "locked") {
             if (!stale()) setActionError(
               "جرّبت الرقم غلط كذا مرة، فالركوب مقفول مؤقتًا. استنى ١٥ دقيقة وجرّب تاني.",
+            );
+          } else if (boardStatus === "trip_closed") {
+            if (!stale()) setActionError(
+              "وقت الرحلة دي خلص، فمفيش وصول أو ركوب يتسجل هنا.",
             );
           } else if (boardStatus === "not_authenticated") {
             if (!stale()) setActionError(
@@ -1093,7 +1140,9 @@ export default function MeetupPage() {
                   ? trip?.status === 'cancelled'
                     ? 'الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا.'
                     : 'الرحلة دي خلصت، فمفيش وصول أو ركوب يتسجل هنا.'
-                  : 'إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.'}
+                  : tripExpired
+                    ? 'وقت الرحلة دي خلص، فمفيش وصول أو ركوب يتسجل هنا.'
+                    : 'إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.'}
               </div>
             )}
 
