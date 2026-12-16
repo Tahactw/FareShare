@@ -147,7 +147,7 @@ const previewProfile: ProfileRow = {
   id: "preview-user",
   full_name: "سارة أحمد",
   faculty: "كلية الهندسة",
-  email: "sara@example.edu.eg",
+  email: "sara.ahmed@hu.edu.eg",
   phone: "01000000000",
   rating: 4.8,
   rating_count: 12,
@@ -1307,7 +1307,7 @@ function classifyUnblockZeroRows(args: {
       dir="rtl"
       className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
+      <div className="mx-auto max-w-[430px] px-5 pb-32 pt-6">
         <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
 
         {/* Identity */}
@@ -1383,7 +1383,7 @@ function classifyUnblockZeroRows(args: {
                 <dd
                   dir="ltr"
                   title={profile.university_email ?? sessionEmail ?? profile.email ?? undefined}
-                  className="truncate text-left text-[14px] font-semibold leading-6"
+                  className="truncate text-right text-[14px] font-semibold leading-6"
                 >
                   {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
                 </dd>
@@ -1405,8 +1405,13 @@ function classifyUnblockZeroRows(args: {
           </dl>
         </section>
 
-        {/* Your car + subscription (one car, subscription-only, no commission) */}
-        {profile.driver_status === "verified" ? (
+        {/* Your car + subscription (one car, subscription-only, no commission).
+            Round 11 (Gemini): while the student account itself is not
+            verified, the توثيق الطالب card below is the one job — no
+            driver recruitment card contradicting the account state. */}
+        {profile.student_status !== "verified" &&
+        profile.driver_status !== "verified" &&
+        profile.driver_status !== "pending_review" ? null : profile.driver_status === "verified" ? (
           <section className={cardCls}>
             <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
               <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
