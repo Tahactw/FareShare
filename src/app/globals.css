@@ -119,6 +119,11 @@ a {
   --fs-shadow-elevated: 0 8px 24px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
   --fs-shadow-btn: 0 2px 8px rgba(255, 150, 5, 0.22);
   --fs-shadow-focus: 0 0 0 3px rgba(255, 176, 58, 0.25);
+  /* Dark counterparts for the two shadow tokens #311 missed (light-only
+     since #307, unused yet): without these, var(--fs-card-shadow) is
+     undefined in dark theme and the first use would lose its shadow. */
+  --fs-brand-shadow: 0 8px 20px -4px rgba(255, 150, 5, 0.30);
+  --fs-card-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   /* Theme tokens (2026-12-15 dark/light) */
   --fs-input-bg: #232F33;
   --fs-brand-text: #FFB03A;
