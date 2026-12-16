@@ -1,4 +1,4 @@
-import { getSupabaseClient } from "@/lib/backend";
+import { getSupabaseClient, isBackendConfigured } from "@/lib/backend";
 
 // Supabase Storage (migration 2026-12-11): single private bucket, same keys
 // as the old S3 layout. Policies in supabase/02_storage.sql enforce what the
@@ -35,9 +35,23 @@ export function verificationObjectKey(
   return `verifications/${userId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
 }
 
+// A null client is not always a dead session: getSupabaseClient() also
+// returns null when the backend IS configured but client initialization
+// failed (backend.ts getSupabaseClient). Throwing 401 then makes every
+// caller classify it as "session expired, sign in again" (vehicles,
+// onboarding, profile, admin verifications all match
+// upload_url_failed:(401|403) / download_url_failed:(401|403)), and the
+// admin download path even clears the admin session state. A configured
+// backend with no client is a connection failure (503), so callers show
+// their generic retry message instead; only a truly unconfigured
+// (preview) backend keeps the historical 401.
+function nullClientStatus(): number {
+  return isBackendConfigured() ? 503 : 401;
+}
+
 export async function uploadVerificationFile(file: File, key: string): Promise<void> {
   const supabase = getSupabaseClient();
-  if (!supabase) throw new Error("upload_url_failed:401");
+  if (!supabase) throw new Error(`upload_url_failed:${nullClientStatus()}`);
   const { error } = await supabase.storage.from(BUCKET).upload(key, file, {
     contentType: file.type || "image/jpeg",
     upsert: false,
@@ -47,7 +61,7 @@ export async function uploadVerificationFile(file: File, key: string): Promise<v
 
 export async function getVerificationDownloadUrl(key: string): Promise<string> {
   const supabase = getSupabaseClient();
-  if (!supabase) throw new Error("download_url_failed:401");
+  if (!supabase) throw new Error(`download_url_failed:${nullClientStatus()}`);
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(key, 300);
   if (error || !data?.signedUrl) throw new Error(`download_url_failed:${statusOf(error)}`);
   return data.signedUrl;
