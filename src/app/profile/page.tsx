@@ -1139,7 +1139,17 @@ function classifyUnblockZeroRows(args: {
             </p>
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => {
+                // In-place retry via the existing reload key instead of a
+                // full window reload (which re-fetches every chunk and can
+                // hit the stale-bundle failure). loadProfile's foreground
+                // path never clears loadError on success, so clear it here
+                // or a successful retry would stay on this error screen;
+                // setLoading(true) shows the skeleton while it re-runs.
+                setLoadError(null);
+                setLoading(true);
+                setProfileReloadKey((key) => key + 1);
+              }}
               className="min-h-[48px] w-full rounded-xl border border-[#3B82F6] px-4 py-3 font-bold text-[#FFB03A] transition active:scale-[0.98]"
             >
               جرّب تاني
