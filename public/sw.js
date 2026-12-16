@@ -31,9 +31,20 @@ async function putAndTrim(cacheName, request, response, maxEntries) {
   if (!response || response.status !== 200 || response.type !== "basic") {
     return;
   }
-  const cache = await caches.open(cacheName);
-  await cache.put(request, response);
-  await trimCache(cacheName, maxEntries);
+  // Caching is best-effort and must never break a successful network
+  // response: cache.put rejects with QuotaExceededError on a full
+  // phone, and every caller awaits this before returning the fetched
+  // response — an uncaught rejection failed chunk loads, sent online
+  // navigations to the stale/offline fallback, and broke uncached
+  // icons/lottie. Swallow (with a warning) and let the caller serve
+  // the network response; the next visit simply retries the write.
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response);
+    await trimCache(cacheName, maxEntries);
+  } catch (error) {
+    console.warn("sw cache write failed", cacheName, error);
+  }
 }
 
 self.addEventListener("install", () => {
