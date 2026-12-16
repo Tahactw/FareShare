@@ -139,11 +139,16 @@ export default function LandingPage() {
         </p>
         {/* Live trip preview (Gemini strong redesign): one concrete trip,
             no repeated route line or trust badges. */}
-        <div className="fs-card mt-4 rounded-[20px] p-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <p className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-bold leading-snug text-[var(--fs-text)]">
-              <MapPin className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
-              <span>جامعة هليوبوليس ← مدينة نصر، الحي السابع</span>
+        <div className="fs-card mt-3.5 rounded-[20px] p-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0">
+              <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
+                من جامعة هليوبوليس إلى
+              </span>
+              <span className="mt-0.5 block whitespace-nowrap text-[15px] font-bold leading-snug text-[var(--fs-text)]">
+                مدينة نصر — الحي السابع
+              </span>
             </p>
             <span className="shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
               ٣٥ ج كاش
@@ -163,20 +168,25 @@ export default function LandingPage() {
             </span>
             <Car className="h-5 w-5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2} aria-hidden="true" />
           </div>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            {["ك", "م", "س"].map((initial) => (
-              <span key={initial} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
-                {initial}
+          {/* Seats clustered as one 4-place group (Gemini strong round 5):
+              driver seat orange-ringed, free seat dashed green, remaining
+              count on the opposite side. */}
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pt-3">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-label="مكان السائق">ك</span>
+              {["م", "س"].map((initial) => (
+                <span key={initial} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
+                  {initial}
+                </span>
+              ))}
+              <span className="flex h-9 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+                + مكانك
               </span>
-            ))}
-            <span className="flex h-9 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
-              + مكانك
+            </div>
+            <span className="shrink-0 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+              فاضل مكان واحد
             </span>
           </div>
-          <p className="mt-3 flex items-center justify-between border-t border-[var(--fs-border-subtle)] pt-2.5 text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
-            <span>٤ أماكن</span>
-            <span>مغادرة مرنة</span>
-          </p>
         </div>
         <LandingCtas />
         <p className="mt-3 flex flex-wrap items-center justify-center gap-1.5 px-2 text-center text-[12px] font-medium leading-5 text-[var(--fs-text-subtle)]">
