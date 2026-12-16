@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Chewy, IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav, { HeaderAvatar } from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
+import BrandMark from "@/components/BrandMark";
 import BottomNav from "@/components/BottomNav";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
@@ -143,10 +144,13 @@ export default function RootLayout({
             <div className="flex h-14 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
-                className="fs-mainbtn tap inline-flex items-center rounded-xl px-1"
+                className="tap inline-flex items-center gap-2 rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <Logo className="h-10 w-10 shrink-0" />
+                <BrandMark className="h-7 w-7 shrink-0" />
+                <span dir="ltr" className="text-[16px] font-black tracking-tight text-[var(--fs-text)]">
+                  Fare<span className="text-[var(--fs-brand-text)]">Share</span>
+                </span>
               </Link>
               <HeaderNav />
               <div className="flex items-center gap-2">

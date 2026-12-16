@@ -139,7 +139,7 @@ export default function LandingPage() {
         </p>
         {/* Live trip preview (Gemini strong redesign): one concrete trip,
             no repeated route line or trust badges. */}
-        <div className="fs-card mt-5 rounded-[20px] p-4">
+        <div className="fs-card mt-4 rounded-[20px] p-3.5">
           <div className="flex items-center justify-between gap-3">
             <p className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-bold leading-snug text-[var(--fs-text)]">
               <MapPin className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
@@ -149,13 +149,13 @@ export default function LandingPage() {
               ٣٥ ج كاش
             </span>
           </div>
-          <div className="mt-3.5 flex items-center gap-3">
+          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-[var(--fs-surface-2)] px-3 py-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-3)] text-[15px] font-bold text-[var(--fs-text)]">ك</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
                 كريم سامح
                 <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={2.2} aria-label="سائق موثّق" />
-                <span className="text-[12px] font-semibold text-[var(--fs-success-text)]">سائق موثّق</span>
+                <span className="rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--fs-success-text)]">سائق</span>
               </span>
               <span className="mt-0.5 block truncate text-[12.5px] text-[var(--fs-text-muted)]">
                 هيونداي إلنترا فضي • تتبع مباشر
@@ -163,7 +163,7 @@ export default function LandingPage() {
             </span>
             <Car className="h-5 w-5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2} aria-hidden="true" />
           </div>
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-3 flex items-center justify-between gap-2">
             {["ك", "م", "س"].map((initial) => (
               <span key={initial} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
                 {initial}
@@ -173,14 +173,15 @@ export default function LandingPage() {
               + مكانك
             </span>
           </div>
-          <p className="mt-3.5 border-t border-[var(--fs-border-subtle)] pt-3 text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
-            الجروب ٤ أماكن • مغادرة الجروب متاحة
+          <p className="mt-3 flex items-center justify-between border-t border-[var(--fs-border-subtle)] pt-2.5 text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
+            <span>٤ أماكن</span>
+            <span>مغادرة مرنة</span>
           </p>
         </div>
         <LandingCtas />
-        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12.5px] font-medium text-[var(--fs-text-subtle)]">
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-1.5 px-2 text-center text-[12px] font-medium leading-5 text-[var(--fs-text-subtle)]">
           <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
-          إيميل الجامعة بس — رقمك ومستنداتك مش بيظهروا لحد
+          إيميل ⁦@hu.edu.eg⁩ فقط • رقم موبايلك ومستنداتك مش بيظهروا لحد
         </p>
       </section>
 
