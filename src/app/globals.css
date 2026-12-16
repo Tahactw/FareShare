@@ -127,6 +127,18 @@ a {
   --fs-logo-ink: #ffffff;
   --fs-sonar-bubble-bg: rgba(26, 35, 38, 0.94);
   --fs-sonar-bubble-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  /* Dark counterparts for tokens introduced light-only in #307: without
+     these, var(--fs-success-bg) etc. are undefined in dark theme and the
+     first component to use them would silently lose its background. */
+  --fs-surface-elevated: #232F33;
+  --fs-brand-hover: #F08C00;
+  --fs-on-brand: #121719;
+  --fs-success-bg: rgba(52, 211, 153, 0.14);
+  --fs-success-text: #6EE7B7;
+  --fs-success-border: rgba(52, 211, 153, 0.35);
+  --fs-amber-bg: rgba(255, 176, 58, 0.14);
+  --fs-amber-text: #FFD9A0;
+  --fs-amber-border: rgba(255, 176, 58, 0.35);
 }
 
 /* Light theme (Taha 2026-12-15 «ثيم أبيض، دارك أو لايت»; palette reviewed
