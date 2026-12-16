@@ -700,14 +700,22 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }, [reloadKey, profile?.user_id]);
 
   // Sonar sweep (Taha, 2026-12-10): the search page keeps looking — new
-  // trips pop onto the radar without a manual refresh.
+  // trips pop onto the radar without a manual refresh. Visible-tab
+  // only (hub-refresh / TripLiveTracking #337 pattern): a hidden tab
+  // must not keep querying trips every 20s; refresh immediately when
+  // the tab becomes visible again instead.
   useEffect(() => {
     if (!browse) return;
-    const timer = window.setInterval(
-      () => setReloadKey((value) => value + 1),
-      20000,
-    );
-    return () => window.clearInterval(timer);
+    const sweep = () => {
+      if (document.visibilityState !== "visible") return;
+      setReloadKey((value) => value + 1);
+    };
+    const timer = window.setInterval(sweep, 20000);
+    document.addEventListener("visibilitychange", sweep);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", sweep);
+    };
   }, [browse]);
 
   const visibleTrips = trips.slice(0, 10);
