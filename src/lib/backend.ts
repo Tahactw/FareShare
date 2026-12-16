@@ -351,12 +351,19 @@ export function getAuth(): AuthClientShape | null {
     },
     requestPasswordReset: async ({ email, redirectTo }) => {
       // Same-origin only: never forward an absolute external redirect
-      // into a recovery email (open-redirect/phishing chain).
-      const target = new URL(redirectTo, window.location.origin);
-      const absolute =
-        target.origin === window.location.origin
-          ? target.toString()
-          : `${window.location.origin}/auth?mode=signin`;
+      // into a recovery email (open-redirect/phishing chain). A malformed
+      // redirectTo makes new URL() throw synchronously — fall back to the
+      // sign-in page, same as a cross-origin target, instead of rejecting
+      // the reset request before it is even sent.
+      let absolute = `${window.location.origin}/auth?mode=signin`;
+      try {
+        const target = new URL(redirectTo, window.location.origin);
+        if (target.origin === window.location.origin) {
+          absolute = target.toString();
+        }
+      } catch {
+        // Keep the sign-in fallback.
+      }
       const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: absolute,
       });
