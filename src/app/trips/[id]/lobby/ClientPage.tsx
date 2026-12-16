@@ -318,6 +318,9 @@ export default function TripLobbyPage() {
   const pickerLoadRef = useRef<symbol | null>(null);
   const pickerGenRef = useRef(0);
   const refetchAfterInFlightRef = useRef(false);
+  // Mode of the queued refetch: a queued foreground load keeps its
+  // loading state, a queued visibility-return refresh stays silent.
+  const refetchShowLoadingRef = useRef(false);
   const [identityReloadKey, setIdentityReloadKey] = useState(0);
   const mountedRef = useRef(true);
   // Tracks whether a trip ever loaded successfully; fetchLobby's catch cannot read trip state without a stale closure.
@@ -494,13 +497,19 @@ export default function TripLobbyPage() {
   }
 
   const fetchLobby = useCallback(
-    async (showLoading = false) => {
+    async (showLoading = false, queueIfBusy = false) => {
       if (!db || !routeId) return;
       if (fetchingRef.current) {
         // A foreground (identity-change) fetch blocked by an
         // in-flight poll must not be dropped: the poll's finally
-        // re-runs it under the new epoch.
-        if (showLoading) refetchAfterInFlightRef.current = true;
+        // re-runs it under the new epoch. A visibility-return
+        // refresh queues the same way (silently): the in-flight
+        // fetch may have started before the tab hid, so dropping
+        // the return refresh would leave stale chat on screen.
+        if (showLoading || queueIfBusy) {
+          refetchAfterInFlightRef.current = true;
+          if (showLoading) refetchShowLoadingRef.current = true;
+        }
         return;
       }
       const epoch = identityEpochRef.current;
@@ -645,7 +654,9 @@ export default function TripLobbyPage() {
         }
         if (refetchAfterInFlightRef.current && mountedRef.current) {
           refetchAfterInFlightRef.current = false;
-          void fetchLobby(true);
+          const queuedShowLoading = refetchShowLoadingRef.current;
+          refetchShowLoadingRef.current = false;
+          void fetchLobby(queuedShowLoading);
         }
       }
     },
@@ -675,13 +686,21 @@ export default function TripLobbyPage() {
 
     void fetchLobby(true);
 
+    // Visible-tab only, mirroring every other poller in the app
+    // (tracking #337, sonar #338): this 2s poll is the heaviest in
+    // the app (trip + participants + latest 200 messages), and a
+    // hidden/backgrounded tab must not keep querying it forever.
+    // Returning to the tab refreshes immediately (queued if a
+    // pre-hide fetch is still in flight) instead of waiting out
+    // the interval with stale chat.
     const pollTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       void fetchLobby(false);
     }, 2000);
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
-        void fetchLobby(false);
+        void fetchLobby(false, true);
       }
     };
 
