@@ -165,13 +165,13 @@ export default function DriverSubscriptionPage() {
             </p>
           </section>
         ) : (
-          <section className="fs-card rounded-[20px] p-4" aria-labelledby="plan-title">
-            <div className="flex items-baseline justify-between gap-3">
+          <section className="fs-card rounded-[20px] p-4 pb-6" aria-labelledby="plan-title">
+            <div className="flex items-center justify-between gap-3">
               <h2 id="plan-title" className="flex flex-wrap items-center gap-2 text-[16px] font-bold leading-6">
                 اشتراك السائق
                 <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
               </h2>
-              <p className="flex shrink-0 items-baseline gap-1.5">
+              <p className="flex shrink-0 items-center gap-1.5">
                 <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
                 <span className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / شهر</span>
               </p>

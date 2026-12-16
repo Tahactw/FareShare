@@ -695,7 +695,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   ) : null;
 
   return (
-    <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4">
+    <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
       <div className="px-1 pt-1">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -703,7 +703,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
               اشتراك السائق الشهري
               <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
             </p>
-            <p className="mt-1 flex items-baseline gap-1.5 leading-none">
+            <p className="mt-1 flex items-center gap-1.5 leading-none">
               <span className="text-[32px] font-bold leading-none tabular-nums">٢٠٠</span>
               <span className="text-sm font-medium leading-none text-[var(--fs-text-muted)]">جنيه / شهر</span>
             </p>

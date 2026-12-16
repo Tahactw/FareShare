@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshCw, ShieldCheck, Users, Wallet, X } from 'lucide-react';
+import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshCw, ShieldCheck, User, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -122,7 +122,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       trip_mode: 'driver_carpool',
       gender_policy: 'any',
       total_seats: 4,
-      vehicle_label: 'هيونداي إلنترا • فضي',
+      vehicle_label: 'هيونداي إلنترا فضي',
       driver_name: 'كريم سامح',
       driver_faculty: 'هندسة',
     },
@@ -456,7 +456,7 @@ function MatchesContent() {
               model: string;
               color: string;
             }>) {
-              vehicleById.set(v.id, `${v.make} ${v.model} • ${v.color}`);
+              vehicleById.set(v.id, `${v.make} ${v.model} ${v.color}`);
             }
           }
           const creatorIds = [...new Set([...tripById.values()].map((r) => r.creator_id).filter((id): id is string => Boolean(id)))];
@@ -1969,13 +1969,13 @@ function classifyMatchesLoadError(args: {
                 const inner =
                   matches.length <= 2
                     ? [
-                        { left: 70, top: 28 },
-                        { left: 30, top: 72 },
+                        { left: 68, top: 28 },
+                        { left: 32, top: 72 },
                       ][matchIndex]
                     : null;
                 const left =
                   inner?.left ??
-                  Math.min(80, Math.max(20, 50 + Math.cos(angle) * radius * 50));
+                  Math.min(68, Math.max(32, 50 + Math.cos(angle) * radius * 50));
                 const top =
                   inner?.top ??
                   Math.min(82, Math.max(18, 50 + Math.sin(angle) * radius * 50));
@@ -1992,9 +1992,9 @@ function classifyMatchesLoadError(args: {
                     }}
                     aria-label={`${isDriver ? 'رحلة سائق موثّق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
                   >
-                    <span className="flex items-center gap-2 text-start">
+                    <span className="flex items-center gap-1 text-start">
                       <span
-                        className={`fs-radar-icon-box ${isDriver ? 'fs-radar-icon-box-driver' : 'fs-radar-icon-box-student'}`}
+                        className={`fs-radar-icon-box !h-7 !w-7 ${isDriver ? 'fs-radar-icon-box-driver' : 'fs-radar-icon-box-student'}`}
                         aria-hidden="true"
                       >
                         {isDriver ? (
@@ -2004,10 +2004,10 @@ function classifyMatchesLoadError(args: {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block whitespace-nowrap text-[12.5px] font-black leading-4 text-[var(--fs-text)]">
+                        <span className="block truncate text-[12px] font-black leading-4 text-[var(--fs-text)]">
                           {match.destination_label.replace(/\s+-\s+/g, ' — ')}
                         </span>
-                        <span className="mt-0.5 block whitespace-nowrap text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
+                        <span className="mt-0.5 block truncate text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
                           {isDriver && match.price_per_seat_egp != null ? (
                             <>
                               <span className="font-black text-[#FF9605]">
@@ -2023,7 +2023,7 @@ function classifyMatchesLoadError(args: {
                             : `تقسيم مشوار • ${seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}`}
                         </span>
                       </span>
-                      <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+                      <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
                     </span>
                     {badge ? (
                       <span className="mt-1.5 inline-block rounded-full bg-[var(--fs-amber-bg)] px-2 py-px text-[9.5px] font-black text-[var(--fs-amber-text)]">
@@ -2203,7 +2203,7 @@ function classifyMatchesLoadError(args: {
                                 : 'border-dashed border-[var(--fs-border)] text-[var(--fs-text-subtle)]'
                             }`}
                           >
-                            {slot < occupied ? <span className="text-[13px] font-black">{slot === 0 && match.driver_name ? match.driver_name.trim().charAt(0) : '•'}</span> : <span className="text-[13px] font-black">+</span>}
+                            {slot < occupied ? (slot === 0 && match.driver_name ? <span className="text-[13px] font-black">{match.driver_name.trim().charAt(0)}</span> : <User className="h-4 w-4" strokeWidth={2.6} />) : <span className="text-[13px] font-black">+</span>}
                           </span>
                         ))}
                       </div>
