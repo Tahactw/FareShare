@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
-import { getDb, getSessionUser } from "@/lib/backend";
+import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
@@ -210,6 +210,20 @@ export default function AdminVerificationsPage() {
 
       if (!db) {
         if (silent) return;
+        // Preview seed is only for a genuinely unconfigured backend.
+        // getDb() is also null when a configured backend failed to
+        // initialise — seeding MOCK_ITEMS then would show fake pending
+        // submissions (with review actions) to a real admin instead
+        // of the load error. Same gate as AdminDriverSubscriptions.
+        if (isBackendConfigured()) {
+          setPreview(false);
+          setAdminId("");
+          setItems([]);
+          setPendingCount(null);
+          setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
+          setPhase("error");
+          return;
+        }
         setPreview(true);
         setAdminId(userId ?? "preview-admin");
         setItems(MOCK_ITEMS);
