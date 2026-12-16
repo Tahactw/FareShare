@@ -1674,6 +1674,15 @@ function classifyUnblockZeroRows(args: {
         <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="mb-2 text-lg font-extrabold">الخصوصية والحساب</h2>
           <div className="space-y-2">
+            {isAdmin ? (
+              <Link href="/admin/verifications" className="fs-row-link tap">
+                <span className="fs-icon-tile !h-10 !w-10">
+                  <BadgeCheck className="h-5 w-5" strokeWidth={2.2} />
+                </span>
+                <span className="flex-1">مراجعة التوثيقات (أدمن)</span>
+                <ChevronLeft className="h-4 w-4 opacity-50" strokeWidth={2.4} />
+              </Link>
+            ) : null}
             <Link href="/safety" className="fs-row-link tap">
               <span className="fs-icon-tile !h-10 !w-10">
                 <ShieldAlert className="h-5 w-5" strokeWidth={2.2} />

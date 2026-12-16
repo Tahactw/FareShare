@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Car, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Car, Compass, Plus, Search, ShieldAlert, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -782,7 +782,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100svh-10rem)] w-full max-w-[560px] flex-col space-y-4 px-4 pb-6 pt-5 md:min-h-0 md:pb-10">
+    <main className="mx-auto flex w-full max-w-[560px] flex-col space-y-4 px-4 pb-24 pt-5 md:pb-10">
       {browse ? (
         <section className="flex items-center justify-between">
           <Link
@@ -806,15 +806,19 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </Link>
         </section>
       ) : (
-        <section className="flex flex-1 flex-col justify-start pt-6">
-          <p className="text-[13px] font-semibold text-[var(--fs-brand-text)]">
-            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}
+        <section className="flex flex-col justify-start">
+          <p className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+            </span>
+            طلبة جامعة هليوبوليس • من الجامعة للبيت
           </p>
-          <h1 className="mt-1 text-[24px] font-extrabold leading-[1.3] text-[#F2F6F7]">
-            خلصت يومك في الجامعة؟
+          <h1 className="mt-2 text-[24px] font-bold leading-[1.3] text-[var(--fs-text)]">
+            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
           </h1>
-          <p className="fs-subtitle mt-1.5 !text-sm">
-            شوف مين مروّح على خطك دلوقتي، أو ابدأ جروبك.
+          <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
+            شوف مين مروّح على خطك دلوقتي، أو انشر رحلتك وخلي زمايلك ينضموا ليك.
           </p>
           {activeGroup ? (
             <Link
@@ -874,15 +878,25 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </span>
                 <span className="fs-action-sub">
                   {role === "driver_verified"
-                    ? "حدّد منطقتك وسعر الكرسي"
+                    ? "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
                     : "ابدأ جروب وزمايلك هينضموا ليك"}
                 </span>
               </span>
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>
-        <div className="mt-auto pt-4">
-                <InstallCard variant="home" />
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <Link href="/trips/mine" className="tap fs-card flex items-center gap-2.5 rounded-[20px] p-4">
+              <span className="fs-icon-tile !h-10 !w-10"><Compass className="h-5 w-5" strokeWidth={2} aria-hidden="true" /></span>
+              <span className="text-[14.5px] font-bold text-[var(--fs-text)]">رحلاتي</span>
+            </Link>
+            <Link href="/safety" className="tap fs-card flex items-center gap-2.5 rounded-[20px] p-4">
+              <span className="fs-icon-tile fs-icon-tile-teal !h-10 !w-10"><ShieldAlert className="h-5 w-5" strokeWidth={2} aria-hidden="true" /></span>
+              <span className="text-[14.5px] font-bold text-[var(--fs-text)]">الأمان والطوارئ</span>
+            </Link>
+          </div>
+          <div className="mt-3">
+            <InstallCard variant="home" />
           </div>
         </section>
       )}
@@ -890,7 +904,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse && (role === "rider" || role === "guest") ? (
         <Link
           href="/driver/vehicles"
-          className="tap fs-pop-in fs-a-card block p-3.5"
+          className="tap fs-pop-in fs-card block rounded-[20px] p-4"
         >
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
@@ -913,7 +927,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       driverSubscriptionActive !== null ? (
         <Link
           href="/driver/subscription"
-          className="tap fs-pop-in fs-a-card block p-3.5"
+          className="tap fs-pop-in fs-card block rounded-[20px] p-4"
         >
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
@@ -935,7 +949,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
                 {driverSubscriptionActive
-                  ? "انشر رحلتك من زرار «إنشاء رحلة» فوق أو تابع اشتراكك."
+                  ? "انشر رحلة بعربيتك من فوق، أو تابع اشتراكك من هنا."
                   : "فعّل اشتراكك بـ ٢٠٠ جنيه وابدأ انشر رحلاتك من الجامعة."}
               </span>
             </span>
@@ -946,7 +960,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   : "bg-[#FF9605] text-[#171717]"
               }`}
             >
-              {driverSubscriptionActive ? "إدارة الاشتراك" : "فعّل الاشتراك"}
+              إدارة الاشتراك
             </span>
           </span>
         </Link>

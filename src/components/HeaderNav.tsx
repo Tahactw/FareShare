@@ -105,7 +105,7 @@ export function HeaderAvatar() {
     <Link
       href="/profile"
       aria-label="حسابي"
-      className="tap flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.14)] text-[15px] font-bold text-[#FF9605] transition active:scale-[0.97]"
+      className="tap flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[15px] font-bold text-[var(--fs-text)] ring-2 ring-[#34D399] transition active:scale-[0.985]"
     >
       {initial}
     </Link>

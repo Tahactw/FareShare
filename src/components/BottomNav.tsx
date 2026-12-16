@@ -6,10 +6,10 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   Car,
   Compass,
+  Home,
   FileText,
 
   Lock,
-  Menu,
   Plus,
   Search,
   ShieldAlert,
@@ -59,12 +59,10 @@ export default function BottomNav() {
     return null;
   }
 
-  // Taha (2026-12-10): the bottom bar is THREE buttons only. The middle
-  // one is the centre of attention — raised — and it is «الرئيسية», shown
-  // as Taha's own Main Button design (the logo as a tactile push-button:
-  // the face sinks into its charcoal lip when pressed). «القائمة» moved
-  // to the side and still opens the main menu sheet; everything that
-  // used to crowd the bar (رحلاتي, driver surfaces, create) lives there.
+  // Design System v2 (Gemini strong redesign 2026-12-16): tabs
+  // الرئيسية | رحلاتي | حسابي with Taha's brand medallion flat 40x40
+  // INSIDE the bar height (no overflow); the medallion opens «القائمة»
+  // so اشتراك/عربيتي/أمان/أدمن stay reachable.
   // BAR NEVER JUMPS (Taha, 2026-12-10: «البار الي تحت بيتنطط», labels
   // clipped under the system nav): the bar is NOT position:fixed any
   // more. The app shell is a 100svh flex column and <main> scrolls
@@ -120,7 +118,7 @@ export default function BottomNav() {
         href={href}
         aria-current={active ? "page" : undefined}
         className={`tap relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold transition-colors ${
-          active ? "text-[#FFB03A]" : "text-[#9BAEB3]"
+          active ? "text-[var(--fs-brand-text)]" : "text-[var(--fs-text-subtle)]"
         }`}
       >
         {active ? (
@@ -142,39 +140,22 @@ export default function BottomNav() {
         className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[var(--fs-nav)] md:hidden"
         aria-label="التنقل الرئيسي"
       >
-        <div className="relative grid h-16 grid-cols-3 px-1">
+        <div className="relative grid h-16 grid-cols-4 px-1">
+          {renderSideItem({ href: "/home", label: "الرئيسية", Icon: Home })}
+          {renderSideItem({ href: "/trips/mine", label: "رحلاتي", Icon: Compass })}
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            className="tap relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold text-[#9BAEB3]"
+            aria-label="القائمة"
+            className="tap relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-bold text-[var(--fs-text-subtle)]"
           >
-            <Menu className="relative h-5 w-5" strokeWidth={2} />
-            <span className="relative">القائمة</span>
+            <span className="block h-10 w-10 shrink-0">
+              <MainButton className="h-full w-full" />
+            </span>
+            <span className="relative leading-none">القائمة</span>
           </button>
-          <Link
-            href="/home"
-            aria-label="الرئيسية"
-            aria-current={pathname === "/home" ? "page" : undefined}
-            className="fs-mainbtn tap relative block h-full"
-          >
-            <span className="absolute -top-[30px] left-1/2 block h-[88px] w-[88px] -translate-x-1/2">
-              <motion.span
-                whileTap={{ scale: 0.9 }}
-                transition={{ type: "spring", stiffness: 480, damping: 17 }}
-                className="block h-full w-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.55)]"
-              >
-                <MainButton className="h-full w-full" />
-              </motion.span>
-            </span>
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-1 text-center text-[11px] font-bold text-[#9BAEB3]"
-            >
-              الرئيسية
-            </span>
-          </Link>
           {renderSideItem(profileItem)}
         </div>
       </nav>
@@ -208,14 +189,14 @@ export default function BottomNav() {
             >
               <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-[var(--fs-border)]" />
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-base font-black text-[#F2F6F7]">
+                <p className="text-base font-black text-[var(--fs-text)]">
                   القائمة الرئيسية
                 </p>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="اقفل القائمة"
-                  className="tap flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[#F2F6F7]"
+                  className="tap flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -231,7 +212,7 @@ export default function BottomNav() {
                     <span className="fs-icon-tile !h-10 !w-10">
                       <Icon className="h-5 w-5" strokeWidth={2} />
                     </span>
-                    <span className="text-[15px] font-bold text-[#F2F6F7]">
+                    <span className="text-[15px] font-bold text-[var(--fs-text)]">
                       {label}
                     </span>
                   </Link>

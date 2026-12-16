@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chewy, Playpen_Sans_Arabic } from "next/font/google";
+import { Chewy, IBM_Plex_Sans_Arabic } from "next/font/google";
 import HeaderNav, { HeaderAvatar } from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BottomNav from "@/components/BottomNav";
@@ -24,16 +24,14 @@ const chewy = Chewy({
   display: "swap",
 });
 
-// Playpen Sans Arabic is the site font (Taha, 2026-12-10: «استخدم الفونت
-// ده في الموقع كله») — body, headings, and his ink-edged CTA buttons.
-const playpen = Playpen_Sans_Arabic({
-  // Only the Arabic subset is preloaded (79KB): the Latin subset file is
-  // 151KB and was competing with the Arabic text for early bandwidth on
-  // every page. Its @font-face stays in the CSS, so Latin glyphs/digits
-  // still render in Playpen — fetched on demand via unicode-range.
+// Design System v2 (Gemini Hydrogen strong redesign, Taha 2026-12-16
+// «لسة مش مبسوط من الفرونت ايند… تعديلات قوية»): IBM Plex Sans Arabic
+// is the whole UI font. Playpen is gone from the UI — the logo wordmark
+// is Chewy (MainButton), so nothing keeps Playpen.
+const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-playpen",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-plex",
   display: "swap",
 });
 
@@ -116,7 +114,7 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       suppressHydrationWarning
-      className={`${chewy.variable} ${playpen.variable}`}
+      className={`${chewy.variable} ${plex.variable}`}
     >
       <head>
         {/* Apply the saved/system theme before first paint — no flash. */}
@@ -148,16 +146,16 @@ export default function RootLayout({
                 className="fs-mainbtn tap inline-flex items-center rounded-xl px-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
-                <Logo className="h-12 w-12 shrink-0" />
+                <Logo className="h-10 w-10 shrink-0" />
               </Link>
               <HeaderNav />
               <div className="flex items-center gap-2">
-                <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-text-muted)] md:hidden">
-                  طلبة هليوبوليس
+                <span className="fs-uni-badge rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-text-muted)] md:hidden">
+                  جامعة هليوبوليس
                 </span>
-                <HeaderAvatar />
                 <ThemeToggleButton />
                 <NotificationsBell />
+                <HeaderAvatar />
               </div>
             </div>
           </header>

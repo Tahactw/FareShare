@@ -509,7 +509,7 @@ export function InstallCard({
           whileTap={reduceMotion ? undefined : { scale: 0.97 }}
           transition={{ type: "spring", stiffness: 500, damping: 28 }}
           onClick={() => void requestInstall()}
-          className="tap relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#FF9605] px-3.5 text-[13.5px] font-semibold text-[#171717] shadow-[var(--fs-shadow-btn)] transition hover:bg-[#F08C00]"
+          className="tap relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-3)] px-3.5 text-[13.5px] font-semibold text-[var(--fs-text)] transition"
         >
           <Download className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
           تثبيت

@@ -63,57 +63,21 @@ export default function LandingCtas() {
   // Signed-in: the redirect above is already taking them to /home.
   if (signedIn) return null;
 
-  // Taha's ink CTA, quality pass #2 (2026-12-15): the hand-drawn frame
-  // stays as the signature, but as ONE static thin line (no boil
-  // wobble), 56px tall, 17/700 ink lettering with no text-stroke.
-  // Styles: globals.css (.fs-ink-*).
   const vibrate = () => navigator.vibrate?.(12);
 
-  // Thin hand frame: outer + inner path as an even-odd ring (~2.4 units
-  // on a 340x60 viewBox), slightly irregular so it still reads as ink.
-  const frame =
-    "M 22 3.6 C 110 2.8 230 3.2 318 3.6 C 330 3.8 337 11 337 22 L 337 38 C 337 49 330 56.2 318 56.4 C 230 57.2 110 56.8 22 56.4 C 10 56.2 3 49 3 38 L 3 22 C 3 11 10 3.8 22 3.6 Z " +
-    "M 22.4 5.2 C 110 4.4 230 4.8 317.6 5.2 C 328.6 5.4 335.4 12 335.4 22 L 335.4 38 C 335.4 48 328.6 54.6 317.6 54.8 C 230 55.6 110 55.2 22.4 54.8 C 11.4 54.6 4.6 48 4.6 38 L 4.6 22 C 4.6 12 11.4 5.4 22.4 5.2 Z";
-  const fill =
-    "M 22.4 4.9 C 110 4.1 230 4.5 317.6 4.9 C 328.9 5.1 335.7 11.8 335.7 22 L 335.7 38 C 335.7 48.2 328.9 54.9 317.6 55.1 C 230 55.9 110 55.5 22.4 55.1 C 11.1 54.9 4.3 48.2 4.3 38 L 4.3 22 C 4.3 11.8 11.1 5.1 22.4 4.9 Z";
-
   return (
-    <div className="fs-ink-stack mt-5" style={{ gap: 6 }}>
-      <svg
-        width="0"
-        height="0"
-        style={{ position: "absolute", pointerEvents: "none" }}
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id="fsCitrusGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFB03A" />
-            <stop offset="100%" stopColor="#FF9605" />
-          </linearGradient>
-        </defs>
-      </svg>
+    <div className="mt-5 space-y-2.5">
       <Link
         href="/auth?mode=signup"
-        className="fs-ink-btn fs-ink-primary" style={{ height: 52, borderRadius: 14 }}
+        className="fs-btn-primary tap w-full"
         onClick={vibrate}
       >
-        <svg
-          className="fs-ink-svg"
-          preserveAspectRatio="none"
-          viewBox="0 0 340 60"
-          aria-hidden="true"
-        >
-          <path fill="url(#fsCitrusGrad)" d={fill} />
-          <path className="fs-ink-path-dark" fillRule="evenodd" d={frame} />
-        </svg>
-        <span className="fs-ink-content">
-          <span>ابدأ بحساب الجامعة</span>
-          <ArrowLeft className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-        </span>
+        ابدأ بإيميل الجامعة
+        <ArrowLeft className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
       </Link>
       <Link
         href="/auth?mode=signin"
-        className="tap flex h-12 w-full items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 font-semibold text-[var(--fs-text)] transition active:scale-[0.98]"
+        className="fs-btn-secondary tap w-full"
         onClick={vibrate}
       >
         عندي حساب بالفعل — تسجيل الدخول

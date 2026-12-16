@@ -10,7 +10,6 @@ import {
   MessagesSquare,
   AtSign,
   BadgeCheck,
-  Wallet,
 } from "lucide-react";
 import LandingCtas from "@/components/LandingCtas";
 import Reveal from "@/components/Reveal";
@@ -124,73 +123,65 @@ export default function LandingPage() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <section className="fs-hero-glow relative">
-        <h1 className="mt-3 max-w-xl text-right text-[28px] font-extrabold leading-[1.25] tracking-[-0.01em] text-[var(--fs-text)]">
-          مروّح فين
-          <br />
-          من الجامعة النهاردة؟
+      <section className="relative pt-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(52,211,153,0.35)] bg-[var(--fs-success-bg)] px-3 py-1.5 text-[12px] font-bold text-[var(--fs-success-text)]">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+          </span>
+          خاص بطلبة جامعة هليوبوليس فقط
+        </span>
+        <h1 className="mt-4 text-right text-[28px] font-bold leading-[1.3] text-[var(--fs-text)]">
+          مروّح من الجامعة؟ طريقك أسهل مع طلبة زيك.
         </h1>
-        <p className="mt-3 max-w-[34ch] text-right text-[15px] leading-[1.55] text-[var(--fs-text-muted)]">
-          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار، أو اركب مع طالب سائق موثّق بسعر واضح وكاش لما توصل.
+        <p className="mt-2.5 max-w-[36ch] text-right text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
+          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار، أو اركب مع سائق موثّق بسعر واضح وكاش لما توصل.
         </p>
-        <div className="fs-route-line mt-4" aria-hidden="true">
-          <span className="fs-route-dot" />
-          <span className="text-[12.5px] font-semibold text-[#F2F6F7]">الجامعة</span>
-          <span className="fs-a-route-track" />
-          <span className="fs-a-route-car"><Car className="h-4 w-4" strokeWidth={2.2} /></span>
-          <span className="fs-a-route-track" />
-          <span className="text-[12.5px] font-semibold text-[#F2F6F7]">البيت</span>
-          <span className="fs-route-dot fs-route-dot-end" />
+        {/* Live trip preview (Gemini strong redesign): one concrete trip,
+            no repeated route line or trust badges. */}
+        <div className="fs-card mt-5 rounded-[20px] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-bold leading-snug text-[var(--fs-text)]">
+              <MapPin className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
+              <span>جامعة هليوبوليس ← مدينة نصر، الحي السابع</span>
+            </p>
+            <span className="shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
+              ٣٥ ج كاش
+            </span>
+          </div>
+          <div className="mt-3.5 flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-3)] text-[15px] font-bold text-[var(--fs-text)]">ك</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
+                كريم سامح
+                <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={2.2} aria-label="سائق موثّق" />
+                <span className="text-[12px] font-semibold text-[var(--fs-success-text)]">سائق موثّق</span>
+              </span>
+              <span className="mt-0.5 block truncate text-[12.5px] text-[var(--fs-text-muted)]">
+                هيونداي إلنترا فضي • تتبع مباشر
+              </span>
+            </span>
+            <Car className="h-5 w-5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2} aria-hidden="true" />
+          </div>
+          <div className="mt-4 flex items-center gap-2">
+            {["ك", "م", "س"].map((initial) => (
+              <span key={initial} className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
+                {initial}
+              </span>
+            ))}
+            <span className="flex h-9 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+              + مكانك
+            </span>
+          </div>
+          <p className="mt-3.5 border-t border-[var(--fs-border-subtle)] pt-3 text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
+            الجروب ٤ أماكن • مغادرة الجروب متاحة
+          </p>
         </div>
         <LandingCtas />
-        <div className="fs-a-trust-strip mt-3.5">
-          <span className="fs-a-trust-badge">
-            <ShieldCheck className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2} aria-hidden="true" />
-            سائقين موثّقين
-          </span>
-          <span className="fs-a-trust-badge">
-            <Wallet className="h-5 w-5 text-[var(--fs-info)]" strokeWidth={2} aria-hidden="true" />
-            كاش لما توصل
-          </span>
-        </div>
-        {/* Gemini Hydrogen round 2: live UI preview card in the app
-            palette replaces the purple taxi illustration. */}
-        <div className="mt-4 rounded-[20px] border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[15px] font-bold text-[var(--fs-text)]">
-              مشوار واحد من الجامعة للبيت
-            </p>
-            <span className="shrink-0 rounded-full bg-[rgba(34,197,94,0.14)] px-2.5 py-1 text-[11px] font-bold text-[#22C55E]">
-              جامعة هليوبوليس
-            </span>
-          </div>
-          {/* Gemini round 3: no duplicated route line inside the card;
-              four separated seats, no overlap. */}
-          <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-            <div className="flex flex-col items-center gap-1.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#FF9605] bg-[rgba(255,150,5,0.15)] text-[#FF9605]">
-                <ShieldCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-              </span>
-              <span className="text-[11px] font-bold text-[var(--fs-text)]">سائق موثّق</span>
-            </div>
-            {[0, 1, 2].map((seat) => (
-              <div key={seat} className="flex flex-col items-center gap-1.5">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-[rgba(34,197,94,0.6)] bg-[rgba(34,197,94,0.10)] text-[#22C55E]">
-                  <Users className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                </span>
-                <span className="text-[11px] text-[var(--fs-text-muted)]">مكان طالب</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="rounded-full bg-[rgba(255,150,5,0.14)] px-2.5 py-1 text-[11.5px] font-bold text-[#FF9605]">
-              كاش عند الوصول
-            </span>
-            <span className="rounded-full bg-[rgba(34,197,94,0.14)] px-2.5 py-1 text-[11.5px] font-bold text-[#22C55E]">
-              الجروب ٤ أماكن بالكتير
-            </span>
-          </div>
-        </div>
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12.5px] font-medium text-[var(--fs-text-subtle)]">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
+          إيميل الجامعة بس — رقمك ومستنداتك مش بيظهروا لحد
+        </p>
       </section>
 
       <Reveal>
