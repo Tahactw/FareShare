@@ -243,7 +243,6 @@ export default function AuthClient({
   return (
     <main className="mx-auto w-full max-w-[460px] px-4 pb-10 pt-3 md:pb-12">
       <div className="fs-a-auth-card fs-pop-in">
-      <span className="fs-a-eyebrow">طلبة جامعة هليوبوليس بس</span>
       <h1 className="mt-2.5 text-[23px] leading-[1.25] text-[#F2F6F7]" style={{ fontWeight: 800 }}>{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
       <p className="mt-1 text-[13.5px] font-normal leading-[1.5] text-[var(--fs-text-muted)]">
         {recovery ? (
@@ -289,11 +288,11 @@ export default function AuthClient({
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
+          <p className="fs-field-hint mt-2.5 text-center">
+            تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع كارنيه
+          </p>
           {mode === "signup" && (
             <>
-              <p className="fs-field-hint mt-2.5 text-center">
-                حسابك الجامعي على Google بيتفعّل فورًا بدون صورة كارنيه.
-              </p>
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
                 <span className="fs-trust-chip fs-trust-chip-verified">تفعيل فوري بإيميل الجامعة</span>
                 <span className="fs-trust-chip">رقمك مش بيظهر لحد</span>
@@ -348,7 +347,7 @@ export default function AuthClient({
           />
           {mode === "signup" && (
             <p className="fs-field-hint">
-              بالإيميل وكلمة السر، إثبات الطالب بيتراجع يدويًا قبل التفعيل.
+              التسجيل بالإيميل وكلمة السر بيحتاج رفع صورة كارنيه الجامعة ومراجعة يدوية (الأسرع تدخل بحساب Google الجامعي فوق).
             </p>
           )}
         </div>)}

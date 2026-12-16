@@ -3,10 +3,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser } from "@/lib/backend";
 import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
-import { FsGuestGate } from "@/components/FsPolishC";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
@@ -16,7 +16,6 @@ import {
   Eye,
   FileCheck2,
   RefreshCw,
-  ShieldAlert,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -130,7 +129,12 @@ function formatDate(value: string): string {
 }
 
 export default function AdminVerificationsPage() {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("loading");
+  // Gemini Hydrogen P0: non-admins must never see admin UI. Denied
+  // renders only a skeleton while this redirect fires — guest to
+  // /auth (returns here after sign-in), signed-in non-admin to /home.
+  const [deniedHref, setDeniedHref] = useState<string | null>(null);
   const [items, setItems] = useState<QueueItem[]>([]);
   // Exact pending backlog (null = unknown: preview, or the count query
   // failed). The queue itself loads only the oldest 100, so
@@ -219,6 +223,8 @@ export default function AdminVerificationsPage() {
         setAdminId("");
         setItems([]);
         setPendingCount(null);
+        setDeniedHref("/auth?next=/admin/verifications");
+        setDeniedHref("/auth?next=/admin/verifications");
         setPhase("denied");
         return;
       }
@@ -243,6 +249,8 @@ export default function AdminVerificationsPage() {
         setAdminId("");
         setItems([]);
         setPendingCount(null);
+        setDeniedHref("/home");
+        setDeniedHref("/auth?next=/admin/verifications");
         setPhase("denied");
         return;
       }
@@ -347,6 +355,7 @@ export default function AdminVerificationsPage() {
     // left that queue mounted for the next identity until load()
     // resolved — or indefinitely if it hung.
     setPhase("loading");
+    setDeniedHref(null);
     setItems([]);
     setPendingCount(null);
     setAdminId("");
@@ -457,6 +466,7 @@ export default function AdminVerificationsPage() {
       if (!liveAdmin || liveAdmin.id !== adminId) {
         setAdminId("");
         setItems([]);
+        setDeniedHref("/auth?next=/admin/verifications");
         setPhase("denied");
         setActionError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
         return;
@@ -593,7 +603,8 @@ export default function AdminVerificationsPage() {
         if (!oracleError && !oracle) {
           setAdminId("");
           setNotice("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
-          setPhase("denied");
+          setDeniedHref("/auth?next=/admin/verifications");
+        setPhase("denied");
           return;
         }
         if (!oracleError && oracle && oracle.status !== "pending") {
@@ -796,6 +807,31 @@ export default function AdminVerificationsPage() {
     }
   }
 
+  useEffect(() => {
+    if (phase === "denied" && deniedHref) router.replace(deniedHref);
+  }, [phase, deniedHref, router]);
+
+  // Loading/denied: skeleton only — no admin header, queue, or gate
+  // copy may render before the admin check passes (Gemini P0).
+  if (phase === "loading" || phase === "denied") {
+    return (
+      <main
+        dir="rtl"
+        className="min-h-screen bg-[#12181A] px-4 py-6 text-[15px] leading-relaxed text-[#F2F6F7]"
+      >
+        <div
+          aria-busy="true"
+          aria-label="بنحمّل"
+          className="mx-auto max-w-[430px] space-y-4"
+        >
+          <div className="fs-skel h-40" />
+          <div className="fs-skel h-40" />
+          <div className="fs-skel h-40" />
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main
       dir="rtl"
@@ -823,41 +859,7 @@ export default function AdminVerificationsPage() {
 
         {phase === "ready" && <AdminDriverSubscriptions />}
 
-        {phase === "loading" && (
-          <div aria-busy="true" aria-label="بنحمّل طلبات التوثيق" className="space-y-4">
-            <div className="fs-skel h-40" />
-            <div className="fs-skel h-40" />
-            <div className="fs-skel h-40" />
-          </div>
-        )}
 
-        {phase === "denied" && (
-          <div className="space-y-3">
-            {notice && (
-              <p
-                role="status"
-                className="rounded-2xl border border-[#BBF7D0] bg-[#F0FDF4] p-4 font-bold text-[#16A34A]"
-              >
-                {notice}
-              </p>
-            )}
-            <FsGuestGate
-              icon={ShieldAlert}
-              title="منطقة خاصة بالإدارة"
-              sub="لازم تسجّل دخول بحساب أدمن مصرح ليه عشان تراجع طلبات توثيق الطلبة والسوّاقين وإثباتات الاشتراك."
-              ctaLabel="تسجيل الدخول كأدمن"
-              ctaHref="/auth?mode=signin&redirect=/admin/verifications"
-              secondary={{ label: "الرجوع للرئيسية", href: "/" }}
-            />
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="tap fs-c-btn-outline w-full"
-            >
-              حاول تاني
-            </button>
-          </div>
-        )}
 
         {phase === "error" && (
           <section className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
@@ -1061,7 +1063,8 @@ export default function AdminVerificationsPage() {
                                   if (/download_url_failed:(401|403)/.test(message)) {
                                     setAdminId("");
                                     setNotice("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
-                                    setPhase("denied");
+                                    setDeniedHref("/auth?next=/admin/verifications");
+        setPhase("denied");
                                     return;
                                   }
                                   setActionError("مش قادرين نجيب صورة المستند دلوقتي، جرّب تاني.");

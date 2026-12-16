@@ -1098,7 +1098,7 @@ function classifyUnblockZeroRows(args: {
           <FsGuestGate
             icon={User}
             title="حسابك في فير شير"
-            sub="سجّل دخول عشان توثّق كارنيه الجامعة، تتابع رحلاتك، وتتحكم في بياناتك."
+            sub="سجّل دخول بإيميل الجامعة عشان تفعّل حسابك، تتابع رحلاتك، وتتحكم في بياناتك."
             ctaLabel="تسجيل الدخول"
             ctaHref="/auth?mode=signin&redirect=/profile"
             previewTitle="ليه توثّق حسابك؟"
