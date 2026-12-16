@@ -9,6 +9,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import { normalizeDigits } from '@/lib/normalize-digits';
 import {
   coveringSubscription,
   subscriptionIsActive,
@@ -1190,7 +1191,7 @@ function classifyMatchesLoadError(args: {
       return;
     }
 
-    const seats = Number(offerSeats);
+    const seats = Number(normalizeDigits(offerSeats));
     if (
       !Number.isFinite(seats) ||
       !Number.isInteger(seats) ||
@@ -1204,7 +1205,7 @@ function classifyMatchesLoadError(args: {
       return;
     }
 
-    const price = Number(offerPrice);
+    const price = Number(normalizeDigits(offerPrice));
     if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
       setOfferError('اكتب سعر كرسي أكبر من صفر بالجنيه.');
       releaseActionLock(lockToken);
@@ -1586,14 +1587,14 @@ function classifyMatchesLoadError(args: {
               <span className="mb-1.5 block text-sm font-bold text-[#9BAEB3]">
                 المقاعد الفاضية
               </span>
+              {/* Text + inputMode, not type="number": number inputs sanitize
+                  Arabic-Indic digits (٣) to empty before onChange sees them.
+                  Same pattern as the meetup PIN; range checked in JS above. */}
               <input
-                type="number"
                 inputMode="numeric"
                 dir="ltr"
-                min={1}
-                max={selectedOfferVehicle?.max_passenger_seats ?? 6}
                 value={offerSeats}
-                onChange={(event) => { offerSeatsTouchedRef.current = true; setOfferSeats(event.target.value); }}
+                onChange={(event) => { offerSeatsTouchedRef.current = true; setOfferSeats(normalizeDigits(event.target.value)); }}
                 className="fs-field text-center !text-[18px] !font-bold"
               />
             </label>
@@ -1602,13 +1603,10 @@ function classifyMatchesLoadError(args: {
                 سعر المقعد (ج.م)
               </span>
               <input
-                type="number"
                 inputMode="decimal"
                 dir="ltr"
-                min={0}
-                max={5000}
                 value={offerPrice}
-                onChange={(event) => setOfferPrice(event.target.value)}
+                onChange={(event) => setOfferPrice(normalizeDigits(event.target.value))}
                 placeholder="مثال: ٤٠"
                 className="fs-field text-center !text-[18px] !font-bold"
               />
@@ -1621,8 +1619,8 @@ function classifyMatchesLoadError(args: {
               <span className="block text-[12px] font-bold text-[#9BAEB3]">كاش كله ليك — من غير نسبة</span>
             </span>
             <span className="shrink-0 text-[24px] font-bold leading-none text-[#34D399]">
-              {Number.isFinite(Number(offerSeats)) && Number.isFinite(Number(offerPrice)) && offerPrice.trim() !== ''
-                ? `${formatArabicNumber(Number(offerSeats) * Number(offerPrice))} ج`
+              {Number.isFinite(Number(normalizeDigits(offerSeats))) && Number.isFinite(Number(normalizeDigits(offerPrice))) && offerPrice.trim() !== ''
+                ? `${formatArabicNumber(Number(normalizeDigits(offerSeats)) * Number(normalizeDigits(offerPrice)))} ج`
                 : '— ج'}
             </span>
           </div>

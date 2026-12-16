@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
+import { normalizeDigits } from '@/lib/normalize-digits';
 import {
   coveringSubscription,
   subscriptionIsActive,
@@ -916,7 +917,7 @@ export default function NewCommutePage() {
       // + price here, insert the driver_carpool trip, land in its lobby.
       // The DB guard re-checks verified vehicle + active subscription
       // (verified_vehicle_required / driver_subscription_required).
-      const price = Number(offerPrice);
+      const price = Number(normalizeDigits(offerPrice));
       if (offerPrice.trim() === '' || !Number.isFinite(price) || price <= 0) {
         setPriceError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
         setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
@@ -1510,18 +1511,18 @@ export default function NewCommutePage() {
                   سعر الكرسي الواحد
                 </label>
                 <div className="relative">
+                  {/* Text + inputMode, not type="number": number inputs sanitize
+                      Arabic-Indic digits (٤٠) to empty before onChange sees them.
+                      Same pattern as the meetup PIN; range checked in JS above. */}
                   <input
                     id="seat-price"
-                    type="number"
                     inputMode="decimal"
                     dir="ltr"
-                    min={1}
-                    max={5000}
                     value={offerPrice}
                     aria-invalid={priceError ? true : undefined}
                     aria-describedby={priceError ? 'seat-price-error' : undefined}
                     onChange={(event) => {
-                      setOfferPrice(event.target.value);
+                      setOfferPrice(normalizeDigits(event.target.value));
                       setPriceError(null);
                     }}
                     placeholder="40"
@@ -1565,8 +1566,8 @@ export default function NewCommutePage() {
                       offerPrice.trim() === '' ? 'text-[14px]' : 'text-[20px]'
                     }`}
                   >
-                    {Number.isFinite(Number(offerPrice)) && offerPrice.trim() !== ''
-                      ? `${moneyFmt.format(offerSeats * Number(offerPrice))} جنيه كاش`
+                    {Number.isFinite(Number(normalizeDigits(offerPrice))) && offerPrice.trim() !== ''
+                      ? `${moneyFmt.format(offerSeats * Number(normalizeDigits(offerPrice)))} جنيه كاش`
                       : 'اختار سعر الكرسي'}
                   </span>
                 </div>

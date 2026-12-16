@@ -29,6 +29,7 @@ import {
   type DriverSubscription,
 } from "@/lib/driver-subscription";
 import { FsGuestGate } from "@/components/FsPolishC";
+import { normalizeDigits } from "@/lib/normalize-digits";
 import {
   Car,
   Check,
@@ -692,7 +693,7 @@ export default function DriverVehiclesPage() {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
 
-    const modelYear = Number(form.modelYear);
+    const modelYear = Number(normalizeDigits(form.modelYear));
     const seats = Number(form.seats);
     const maximumYear = new Date().getFullYear() + 1;
 
@@ -1319,17 +1320,17 @@ export default function DriverVehiclesPage() {
                   <div className="grid grid-cols-2 gap-2">
                     <label className="flex flex-col gap-2 font-bold">
                       سنة الصنع
+                      {/* Text + inputMode, not type="number": number inputs sanitize
+                          Arabic-Indic digits (٢٠٢٢) to empty before onChange sees
+                          them. Same pattern as the meetup PIN; range checked in JS. */}
                       <input
                         className={inputClassName}
-                        type="number"
                         inputMode="numeric"
-                        min={1980}
-                        max={new Date().getFullYear() + 1}
                         value={form.modelYear}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
-                            modelYear: event.target.value,
+                            modelYear: normalizeDigits(event.target.value),
                           }))
                         }
                       />
