@@ -553,9 +553,9 @@ body {
   position: absolute;
   z-index: 3;
   transform: translate(-50%, -50%);
-  width: 184px;
+  width: 216px;
   min-height: 60px;
-  padding: 9px;
+  padding: 8px 9px;
   border-radius: 16px;
   background: var(--fs-sonar-bubble-bg);
   border: 1.5px solid rgba(255, 150, 5, 0.45);

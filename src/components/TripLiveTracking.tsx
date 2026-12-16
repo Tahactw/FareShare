@@ -282,7 +282,7 @@ export default function TripLiveTracking({
         const rows = data as Array<Record<string, unknown>>;
         const row = Array.isArray(rows) ? rows[0] : undefined;
         if (!row) return;
-        const parts = [row.color, row.make, row.model]
+        const parts = [row.make, row.model, row.color]
           .map((value) => (typeof value === 'string' ? value.trim() : ''))
           .filter(Boolean)
           .join(' ');

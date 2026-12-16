@@ -1024,8 +1024,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 const left =
                   inner?.left ??
                   Math.min(
-                    79,
-                    Math.max(21, 50 + Math.cos(angle) * radius * 50),
+                    68,
+                    Math.max(32, 50 + Math.cos(angle) * radius * 50),
                   );
                 const top =
                   inner?.top ??
@@ -1047,9 +1047,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     }}
                     aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
                   >
-                    <span className="flex items-center gap-2 text-start">
+                    <span className="flex items-center gap-1 text-start">
                       <span
-                        className={`fs-radar-icon-box ${isDriverTrip ? "fs-radar-icon-box-driver" : "fs-radar-icon-box-student"}`}
+                        className={`fs-radar-icon-box !h-7 !w-7 ${isDriverTrip ? "fs-radar-icon-box-driver" : "fs-radar-icon-box-student"}`}
                         aria-hidden="true"
                       >
                         {isDriverTrip ? (
@@ -1059,10 +1059,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[12.5px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
+                        <span className="block text-[12px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
                           {trip.destination_label ?? "مشوار من الجامعة"}
                         </span>
-                        <span className="mt-0.5 block whitespace-nowrap text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
+                        <span className="mt-0.5 block truncate text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
                           {isDriverTrip && trip.price_per_seat_egp ? (
                             <>
                               <span className="font-black text-[#FF9605]">
@@ -1076,7 +1076,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                             : `تقسيم مشوار • ${compactSeatsLabel(trip.seats_available)}`}
                         </span>
                       </span>
-                      <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
+                      <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
                     </span>
                   </button>
                 );
