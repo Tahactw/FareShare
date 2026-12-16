@@ -121,8 +121,8 @@ function createPreviewTrips(userId: string): TripRow[] {
     {
       id: "preview-created-trip",
       creator_id: userId,
-      origin_label: "مدينة نصر",
-      destination_label: "الجامعة - البوابة الرئيسية",
+      origin_label: "جامعة هليوبوليس - البوابة الرئيسية",
+      destination_label: "مدينة نصر",
       status: "open",
       departure_window_start: new Date(now + 60 * 60 * 1000).toISOString(),
       departure_window_end: new Date(now + 90 * 60 * 1000).toISOString(),
@@ -131,8 +131,8 @@ function createPreviewTrips(userId: string): TripRow[] {
     {
       id: "preview-joined-trip",
       creator_id: "another-driver",
-      origin_label: "مصر الجديدة",
-      destination_label: "الجامعة - مبنى الهندسة",
+      origin_label: "جامعة هليوبوليس - مبنى الهندسة",
+      destination_label: "مصر الجديدة",
       status: "completed",
       departure_window_start: new Date(now - 24 * 60 * 60 * 1000).toISOString(),
       departure_window_end: new Date(
@@ -513,7 +513,7 @@ export default function MyTripsPage() {
               {(
                 [
                   { value: "upcoming", label: "القادمة" },
-                  { value: "past", label: "السابقة والملغاة" },
+                  { value: "past", label: "السابقة" },
                 ] as const
               ).map((tab) => (
                 <button

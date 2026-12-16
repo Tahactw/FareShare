@@ -87,7 +87,30 @@ export default function AdminDriverSubscriptions() {
       silent && actionLockRef.current !== null;
     const db = getDb();
     if (!db) {
-      if (!silent) setLoading(false);
+      // Preview (no backend): seed one pending InstaPay proof so the
+      // admin queue card + approve/reject actions are reviewable.
+      // Handlers already no-op without a db.
+      if (!silent) {
+        setRows([
+          {
+            id: "preview-subscription-1",
+            user_id: "preview-driver-1",
+            driverName: "كريم محمد",
+            amount_egp: 200,
+            status: "proof_submitted",
+            proof_s3_key: "subscriptions/preview-driver-1/proof.jpg",
+            rejection_reason: null,
+            submitted_at: new Date().toISOString(),
+            reviewed_at: null,
+            starts_at: null,
+            expires_at: null,
+            coverage_month: null,
+            created_at: new Date().toISOString(),
+          } as SubscriptionRow,
+        ]);
+        setPendingCount(1);
+        setLoading(false);
+      }
       return;
     }
     // Actionable rows only, oldest first (FIFO): reviewing clears rows

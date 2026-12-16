@@ -159,7 +159,7 @@ export default function BottomNav() {
             aria-current={pathname === "/home" ? "page" : undefined}
             className="fs-mainbtn tap relative block h-full"
           >
-            <span className="absolute -top-[42px] left-1/2 block h-[104px] w-[104px] -translate-x-1/2">
+            <span className="absolute -top-[30px] left-1/2 block h-[88px] w-[88px] -translate-x-1/2">
               <motion.span
                 whileTap={{ scale: 0.9 }}
                 transition={{ type: "spring", stiffness: 480, damping: 17 }}
@@ -167,6 +167,12 @@ export default function BottomNav() {
               >
                 <MainButton className="h-full w-full" />
               </motion.span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-1 text-center text-[11px] font-bold text-[#9BAEB3]"
+            >
+              الرئيسية
             </span>
           </Link>
           {renderSideItem(profileItem)}

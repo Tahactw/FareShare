@@ -1452,7 +1452,7 @@ function classifyUnblockZeroRows(args: {
                   ) : null}
                   {["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"].map((faculty) => (
                     <option key={faculty} value={faculty}>
-                      {faculty}
+                      {faculty === "علاج" ? "علاج طبيعي" : faculty}
                     </option>
                   ))}
                 </select>

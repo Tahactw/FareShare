@@ -53,6 +53,15 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
 const FACULTIES = ["هندسة", "صيدلة", "علاج", "بزنس", "زراعة"] as const;
+// Gemini logged-in review: display the full faculty name; the stored
+// value stays «علاج» so existing profiles/filters keep matching.
+const FACULTY_LABELS: Record<(typeof FACULTIES)[number], string> = {
+  "هندسة": "هندسة",
+  "صيدلة": "صيدلة",
+  "علاج": "علاج طبيعي",
+  "بزنس": "بزنس",
+  "زراعة": "زراعة",
+};
 
 const GENDERS: ReadonlyArray<{ value: Gender; label: string }> = [
   { value: "male", label: "ذكر" },
@@ -1308,7 +1317,14 @@ export default function OnboardingPage() {
             ))}
           </div>
           <span className="shrink-0 text-[12px] font-bold leading-4 text-[var(--fs-brand-text)]">
-            خطوة {arNum(step + 1)} من {arNum(totalSteps)}
+            خطوة{" "}
+            <span style={{ fontFamily: "system-ui, sans-serif" }}>
+              {arNum(step + 1)}
+            </span>{" "}
+            من{" "}
+            <span style={{ fontFamily: "system-ui, sans-serif" }}>
+              {arNum(totalSteps)}
+            </span>
           </span>
         </div>
 
@@ -1417,8 +1433,8 @@ export default function OnboardingPage() {
                         >
                           <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                         </span>
-                        <span className="text-[15px] font-semibold text-[var(--fs-text)]">
-                          {item}
+                        <span className="whitespace-nowrap text-[15px] font-semibold text-[var(--fs-text)]">
+                          {FACULTY_LABELS[item]}
                         </span>
                         {selected ? (
                           <span className="absolute left-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[var(--fs-ink)]">
