@@ -47,6 +47,29 @@ type CommuteDraft = {
 
 const DRAFT_STORAGE_KEY = 'fareshare_commute_draft';
 
+// localStorage can throw synchronously (private mode, quota, storage
+// blocked). The campus/user ids stored here are hints only — the live
+// session and the profile lookup below are authoritative — so a failed
+// hint read/write must never abort this mount effect before preview
+// resolution, draft restore, deep links, and setStorageChecked(true)
+// run, nor swallow a campus id the backend already resolved. Same
+// pattern as AuthClient's storeHint (#346).
+function readHint(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function storeHint(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Hint only; state and the session proceed without it.
+  }
+}
+
 // The two driver-gate notices (role-gate effect below). They are constants
 // so the effect can tell which notice is on screen when the role moves on
 // while the tab stays open.
@@ -214,8 +237,8 @@ export default function NewCommutePage() {
     MODE_OPTIONS.find((option) => option.value === mode)?.description ?? '';
 
   useEffect(() => {
-    setCampusId(window.localStorage.getItem('fareshare_campus_id'));
-    setUserId(window.localStorage.getItem('fareshare_user_id'));
+    setCampusId(readHint('fareshare_campus_id'));
+    setUserId(readHint('fareshare_user_id'));
     // Preview only when no backend is configured at all. A configured
     // backend whose client failed to initialize (getDb() null) is an
     // outage, not preview: faking trips then would strand the user in
@@ -241,13 +264,13 @@ export default function NewCommutePage() {
       }
 
       if (resolvedUserId) {
-        window.localStorage.setItem('fareshare_user_id', resolvedUserId);
+        storeHint('fareshare_user_id', resolvedUserId);
         setUserId(resolvedUserId);
       } else {
         setUserId(null);
       }
 
-      if (!window.localStorage.getItem('fareshare_campus_id')) {
+      if (!readHint('fareshare_campus_id')) {
         try {
           if (resolvedUserId) {
             const prof = await db
@@ -259,10 +282,7 @@ export default function NewCommutePage() {
               prof.data as { campus_id?: string | null } | null
             )?.campus_id;
             if (campusFromProfile) {
-              window.localStorage.setItem(
-                'fareshare_campus_id',
-                campusFromProfile,
-              );
+              storeHint('fareshare_campus_id', campusFromProfile);
               setCampusId(campusFromProfile);
               return;
             }
@@ -277,7 +297,7 @@ export default function NewCommutePage() {
             campuses.data as Array<{ id?: string }> | null
           )?.[0];
           if (campusRow?.id) {
-            window.localStorage.setItem('fareshare_campus_id', campusRow.id);
+            storeHint('fareshare_campus_id', campusRow.id);
             setCampusId(campusRow.id);
           }
         } catch {
