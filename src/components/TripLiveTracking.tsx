@@ -114,6 +114,7 @@ export default function TripLiveTracking({
   const lastSentRef = useRef<{ at: number; point: LatLng } | null>(null);
   const stateRef = useRef<TrackingState>('en_route');
   const routeFromRef = useRef<LatLng | null>(null);
+  const routeDestinationRef = useRef<LatLng | null>(null);
   // Route fetch sequence + in-flight flag: position updates arrive every
   // few seconds, so effect cleanup must not cancel a fetch that is still
   // the latest request — only a newer fetch supersedes it.
@@ -288,7 +289,16 @@ export default function TripLiveTracking({
   useEffect(() => {
     if (!position || !destination) return;
     const from = { lat: position.lat, lng: position.lng };
+    // The 300m guard only applies to the same destination: if the
+    // destination changed (even mid-flight, car barely moved), the
+    // old fetch/route points at the wrong place and must be
+    // superseded now, not after the car moves 300m.
+    const sameDestination =
+      routeDestinationRef.current !== null &&
+      routeDestinationRef.current.lat === destination.lat &&
+      routeDestinationRef.current.lng === destination.lng;
     if (
+      sameDestination &&
       routeFromRef.current &&
       haversineMeters(routeFromRef.current, from) < 300 &&
       (route || routeInFlightRef.current)
@@ -296,6 +306,7 @@ export default function TripLiveTracking({
       return;
     }
     routeFromRef.current = from;
+    routeDestinationRef.current = destination;
     routeInFlightRef.current = true;
     const seq = ++routeSeqRef.current;
     void fetchRoute(from, destination).then((estimate) => {
