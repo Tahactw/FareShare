@@ -1543,7 +1543,10 @@ export default function DriverVehiclesPage() {
                       id={`driver-doc-${document.type}`}
                       type="file"
                       accept={DOCUMENT_ACCEPT}
-                      capture="environment"
+                      // No capture="environment": on phones it forces the
+                      // live camera and blocks choosing an existing gallery
+                      // photo or a PDF scan, which accept (and manual admin
+                      // review) explicitly allow.
                       disabled={uploadingType !== null || savingVehicle || pendingLocked}
                       onChange={(event) =>
                         void handleDocumentSelected(document.type, event)
