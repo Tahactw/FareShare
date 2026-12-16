@@ -438,7 +438,7 @@ export default function AuthClient({
 
       {mode === "signup" && (
         <p className="mt-3.5 text-center text-[12px] leading-[1.6] text-[#9BAEB3]">
-          بالتسجيل انت موافق على{" "}
+          بالتسجيل إنت موافق على{" "}
         <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
           شروط الاستخدام
         </Link>{" "}
@@ -447,8 +447,8 @@ export default function AuthClient({
           <Link href="/privacy" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
             سياسة الخصوصية
           </Link>
-        </span>
           .
+        </span>
         </p>
       )}
       </div>

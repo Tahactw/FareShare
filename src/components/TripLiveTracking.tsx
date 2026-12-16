@@ -792,6 +792,24 @@ export default function TripLiveTracking({
         </span>
       </button>
 
+      {/* Gemini round 4: the compact driver-idle strip must expose the
+          start CTA itself; previously it only existed inside the expanded
+          section, so a collapsed strip showed just «افتح الخريطة». */}
+      {!expanded && isDriver && !sharing ? (
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={() => {
+              setConsentShown(true);
+              setExpanded(true);
+            }}
+            className="tap w-full min-h-[52px] rounded-xl bg-[#FF9605] px-4 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99]"
+          >
+            ابدأ مشاركة الموقع
+          </button>
+        </div>
+      ) : null}
+
       {/* Kept mounted while closed (hidden, not unmounted): unmounting
           destroyed the Leaflet host div while mapRef kept pointing at
           the detached node, so an explicit reopen showed a blank map.
