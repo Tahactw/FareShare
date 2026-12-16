@@ -30,6 +30,12 @@ function coverageMonthLabel(row: DriverSubscription): string {
   return monthFormatter.format(new Date(Date.UTC(year, month - 1, 15)));
 }
 
+/** «شهر ديسمبر ٢٠٢٦» — or just «الشهر الحالي» for the fallback label. */
+function coverageMonthPhrase(row: DriverSubscription): string {
+  const label = coverageMonthLabel(row);
+  return label.startsWith("الشهر") ? label : `شهر ${label}`;
+}
+
 /**
  * Admin queue for driver subscription payments (Taha, 2026-12-15):
  * proof submitted -> view screenshot -> confirm receipt (activates for
@@ -353,7 +359,7 @@ export default function AdminDriverSubscriptions() {
     setFeedback(
       approve
         ? isFutureCoverage(row)
-          ? `اتأكد تجديد ${row.driverName} لشهر ${coverageMonthLabel(row)} — هيشتغل من أول الشهر.`
+          ? `اتأكد تجديد ${row.driverName} ل${coverageMonthPhrase(row)} — هيشتغل من أول الشهر.`
           : `اتفعّل اشتراك ${row.driverName}.`
         : `اترفض إثبات دفع ${row.driverName} واتسجّل السبب.`,
     );
@@ -457,7 +463,7 @@ export default function AdminDriverSubscriptions() {
             </h3>
             {Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key ? (
               <p className="mt-1 text-sm leading-7 text-amber-900">
-                ده إثبات تجديد شهر {coverageMonthLabel(row)} اتقفل مع
+                ده إثبات تجديد {coverageMonthPhrase(row)} اتقفل مع
                 إلغاء الاشتراك قبل ما يتأكد. شوف صورة التحويل: لو الـ٢٠٠
                 جنيه وصلت فعلًا، رجّعها له على إنستاباي{" "}
                 <span dir="ltr" className="font-black">
@@ -472,7 +478,7 @@ export default function AdminDriverSubscriptions() {
                 <span dir="ltr" className="font-black">
                   {row.refund_instapay}
                 </span>{" "}
-                — ده باقي شهر {coverageMonthLabel(row)} (
+                — ده باقي {coverageMonthPhrase(row)} (
                 {Number(row.refund_days_remaining ?? 0)} يوم). بعد ما
                 تبعت، دوس الزرار عشان الاشتراك يتقفل والسائق يشوف
                 التأكيد.
@@ -523,8 +529,8 @@ export default function AdminDriverSubscriptions() {
                 </h3>
                 <p className="mt-1 text-sm text-[#9BAEB3]">
                   {isFutureCoverage(row)
-                    ? `تجديد شهر ${coverageMonthLabel(row)}`
-                    : `اشتراك شهر ${coverageMonthLabel(row)}`}{" "}
+                    ? `تجديد ${coverageMonthPhrase(row)}`
+                    : `اشتراك ${coverageMonthPhrase(row)}`}{" "}
                   · {row.amount_egp} جنيه
                   {row.submitted_at
                     ? ` · اتبعت ${dateFormatter.format(new Date(row.submitted_at))}`
