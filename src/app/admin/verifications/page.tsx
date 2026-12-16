@@ -172,14 +172,28 @@ export default function AdminVerificationsPage() {
   // synchronously, released only by its owner, and dropped on identity
   // invalidation so a stale finally cannot clear the new admin's lock.
   const actionLockRef = useRef<symbol | null>(null);
+  // Mirror for the silent-refresh commit guard: load() is a stable
+  // callback, so it reads the drawer state through this ref.
+  const rejectingIdRef = useRef<string | null>(null);
+  rejectingIdRef.current = rejectingId;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
-    setPhase("loading");
-    setLoadError("");
-    setActionError("");
-    setNotice("");
+    // Silent auto-refresh (below) must never flip the page to its
+    // loading skeleton or wipe the admin's notice/action feedback,
+    // and its payload is discarded if a review started or the reject
+    // drawer opened while the request was in flight — committing
+    // then could drop/reorder the row being decided.
+    const silentBlocked = () =>
+      silent &&
+      (actionLockRef.current !== null || rejectingIdRef.current !== null);
+    if (!silent) {
+      setPhase("loading");
+      setLoadError("");
+      setActionError("");
+      setNotice("");
+    }
 
     try {
       const db = getDb();
@@ -191,6 +205,7 @@ export default function AdminVerificationsPage() {
       const userId = sessionUser?.id ?? null;
 
       if (!db) {
+        if (silent) return;
         setPreview(true);
         setAdminId(userId ?? "preview-admin");
         setItems(MOCK_ITEMS);
@@ -199,8 +214,8 @@ export default function AdminVerificationsPage() {
         return;
       }
 
-      setPreview(false);
       if (!userId) {
+        if (silent) return;
         setAdminId("");
         setItems([]);
         setPendingCount(null);
@@ -208,6 +223,7 @@ export default function AdminVerificationsPage() {
         return;
       }
 
+      setPreview(false);
       const { data: profileData, error: profileError } = await db
         .from("user_profiles")
         .select("user_id, role_flags")
@@ -223,6 +239,7 @@ export default function AdminVerificationsPage() {
       const isAdmin = Array.isArray(flags) && flags.includes("admin");
 
       if (!profile || !isAdmin) {
+        if (silent) return;
         setAdminId("");
         setItems([]);
         setPendingCount(null);
@@ -255,7 +272,7 @@ export default function AdminVerificationsPage() {
       ]);
       const { data: queueData, error: queueError } = queueResult;
 
-      if (stale()) return;
+      if (stale() || silentBlocked()) return;
       if (queueError) throw queueError;
       // A failed count never blocks the queue itself: pendingCount
       // stays null (unknown) and the UI says so instead of guessing.
@@ -288,7 +305,7 @@ export default function AdminVerificationsPage() {
           }
         }
       }
-      if (stale()) return;
+      if (stale() || silentBlocked()) return;
       const loadedVehiclesByDriver = vehiclesByDriver;
       setItems(
         queueItems.map((item) => {
@@ -306,7 +323,9 @@ export default function AdminVerificationsPage() {
       );
       setPhase("ready");
     } catch (error) {
-      if (stale()) return;
+      // Silent failure keeps the current queue + feedback intact; the
+      // next poll retries. Never graft a blocking error over it.
+      if (stale() || silent) return;
       console.error("Failed to load verification queue:", error);
       setItems([]);
       setPendingCount(null);
@@ -345,6 +364,43 @@ export default function AdminVerificationsPage() {
     void load();
   }, [load]);
 
+  // New driver documents / student IDs must appear without a manual
+  // reload: this queue loaded once on mount, so an admin tab left
+  // open never saw new submissions and its empty-state all-clear
+  // went stale. Silent refresh on a 30s visible-tab poll (heavier
+  // multi-query load than the driver-side 10s cards) plus
+  // focus/visibility return; only in the ready, non-preview phase,
+  // skipped while a review or the reject drawer owns the page.
+  useEffect(() => {
+    if (phase !== "ready" || preview) return;
+    let refreshInFlight = false;
+    const refreshSilently = () => {
+      if (
+        refreshInFlight ||
+        document.visibilityState !== "visible" ||
+        actionLockRef.current !== null ||
+        rejectingIdRef.current !== null
+      ) {
+        return;
+      }
+      refreshInFlight = true;
+      void load(true).finally(() => {
+        refreshInFlight = false;
+      });
+    };
+    const intervalId = window.setInterval(refreshSilently, 30_000);
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") refreshSilently();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, [load, phase, preview]);
+
   async function review(
     item: QueueItem,
     decision: Decision,
@@ -370,6 +426,10 @@ export default function AdminVerificationsPage() {
     }
     const lockToken = Symbol();
     actionLockRef.current = lockToken;
+    // Invalidate any silent refresh already in flight: its snapshot
+    // predates this decision and committing it after review() filters
+    // the row locally would resurrect the reviewed item.
+    loadSeqRef.current += 1;
     setRejectingId(null);
     setRejectReason("");
 
