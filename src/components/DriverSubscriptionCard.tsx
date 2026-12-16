@@ -1,7 +1,7 @@
 "use client";
 
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
-import { getDb } from "@/lib/backend";
+import { getDb, isBackendConfigured } from "@/lib/backend";
 import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import { uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
@@ -119,7 +119,17 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
       const stale = () => seq !== loadSeqRef.current;
       const db = getDb();
       if (!db) {
-        if (!stale()) setLoading(false);
+        // getDb() is also null when the backend IS configured but
+        // client initialization failed. Falling through with rows=[]
+        // would render «لسه ما اتفعّلش» + the pay prompt on an unknown
+        // state — the double-pay risk guarded below for query errors.
+        // Only a truly unconfigured backend is preview; a configured
+        // failure gets the honest load error + retry. Silent refresh
+        // keeps current rows, matching the query-failure path.
+        if (!stale()) {
+          if (isBackendConfigured() && !silent) setLoadFailed(true);
+          setLoading(false);
+        }
         return;
       }
       // Latest few rows: current month + next month's renewal can
