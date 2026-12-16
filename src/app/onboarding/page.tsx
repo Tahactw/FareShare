@@ -137,6 +137,12 @@ export default function OnboardingPage() {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
   const [doneInstant, setDoneInstant] = useState(false);
+  // Admin decision observed while the pending done screen stays open
+  // (2026-12-16): verified/rejected flip the screen in place instead of
+  // leaving a stale «قيد المراجعة» claim until manual reload.
+  const [doneDecision, setDoneDecision] = useState<
+    "pending" | "verified" | "rejected"
+  >("pending");
   const [error, setError] = useState<string | null>(null);
   const [duplicateProfile, setDuplicateProfile] = useState(false);
   const [googleInstant, setGoogleInstant] = useState(false);
@@ -311,6 +317,7 @@ export default function OnboardingPage() {
     setGoogleInstant(false);
     setDone(false);
     setDoneInstant(false);
+    setDoneDecision("pending");
     setSaving(false);
     setStep(0);
     setDirection("fwd");
@@ -319,6 +326,66 @@ export default function OnboardingPage() {
     setPassShared(false);
     void checkAuth();
   });
+
+  // Pending done-screen decision refresh (2026-12-16, Gemini GO-WITH-
+  // EDITS): the email-path done screen promised activation once the
+  // admin approves, but never re-read student_status — approval or
+  // rejection while the user stays on it left «قيد المراجعة» / «هستنى
+  // التفعيل» stale until manual reload. Every other pending surface
+  // already refreshes silently; this was the last one. Visible-tab
+  // 15s poll + focus/visibility/pageshow return (burst-coalesced),
+  // session-strict, identity-epoch + sequence guarded so a poll that
+  // started before a cross-tab account switch can never flip the new
+  // identity's screen; silent failure/session loss keeps the pending
+  // screen untouched; polling stops on a terminal decision.
+  useEffect(() => {
+    if (!done || doneInstant || previewMode || doneDecision !== "pending") {
+      return;
+    }
+    let seq = 0;
+    let lastRunAt = 0;
+    const checkDecision = async () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastRunAt < 2_000) return;
+      lastRunAt = now;
+      const runSeq = ++seq;
+      const epoch = identityEpochRef.current;
+      const isCurrent = () =>
+        seq === runSeq && identityEpochRef.current === epoch;
+      try {
+        const sessionUser = await getSessionUser();
+        if (!isCurrent() || !sessionUser?.id) return;
+        const db = getDb();
+        if (!db) return;
+        const { data, error: queryError } = await db
+          .from("user_profiles")
+          .select("student_status")
+          .eq("user_id", sessionUser.id)
+          .maybeSingle();
+        if (!isCurrent() || queryError || !data) return;
+        if (data.student_status === "verified") {
+          setDoneDecision("verified");
+        } else if (data.student_status === "rejected") {
+          setDoneDecision("rejected");
+        }
+      } catch {
+        // Silent: keep the pending screen; the next tick retries.
+      }
+    };
+    const timer = window.setInterval(() => void checkDecision(), 15_000);
+    const onReturn = () => void checkDecision();
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    return () => {
+      seq += 1;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+    };
+  }, [done, doneInstant, previewMode, doneDecision]);
 
   const loadCampus = useCallback(async () => {
     // A retry invalidates any older request; cleanup invalidates the latest
@@ -860,19 +927,22 @@ export default function OnboardingPage() {
 
   if (done) {
     const instant = doneInstant && !previewMode;
+    const approved = !instant && !previewMode && doneDecision === "verified";
+    const rejected = !instant && !previewMode && doneDecision === "rejected";
+    const arrived = instant || approved;
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col">
-        {journey(instant ? "instant" : "pending", instant ? 1 : 0.88)}
+        {journey(arrived ? "instant" : "pending", arrived ? 1 : 0.88)}
         <section className="relative z-10 -mt-4 flex-1 fs-ob-sheet rounded-t-[24px] border-t border-[var(--fs-border)] px-5 pb-6 pt-3">
           <div className="relative mx-auto w-fit">
             <div
               className={`flex h-14 w-14 items-center justify-center rounded-full ${
-                instant
+                arrived
                   ? "bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]"
                   : "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
               }`}
             >
-              {instant ? (
+              {arrived ? (
                 <House className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
               ) : (
                 <IdCard className="h-8 w-8" strokeWidth={2} aria-hidden="true" />
@@ -882,22 +952,38 @@ export default function OnboardingPage() {
           <p className="mt-3 text-center">
             <span
               className={`inline-block rounded-full px-3 py-1 text-[12px] font-semibold ${
-                instant
+                arrived
                   ? "bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]"
                   : "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
               }`}
             >
-              {instant ? "جاهز للانطلاق" : "قيد المراجعة"}
+              {approved
+                ? "تم التفعيل"
+                : rejected
+                  ? "محتاج مراجعة البطاقة"
+                  : instant
+                    ? "جاهز للانطلاق"
+                    : "قيد المراجعة"}
             </span>
           </p>
           <h1 className="mt-3 text-center text-[25px] font-bold leading-[1.35] text-[var(--fs-text)]">
-            {instant ? `وصلنا يا ${firstName}!` : `تمام يا ${firstName}`}
+            {approved
+              ? `مبروك يا ${firstName}، حسابك اتفعّل!`
+              : rejected
+                ? `في مشكلة في تفعيل البطاقة يا ${firstName}`
+                : instant
+                  ? `وصلنا يا ${firstName}!`
+                  : `تمام يا ${firstName}`}
           </h1>
           <p className="mx-auto mt-2 max-w-[330px] text-center text-[14px] font-normal leading-[1.7] text-[var(--fs-text-muted)]">
             {previewMode
               ? "دي كانت محاكاة في وضع المعاينة، فمفيش بيانات اتحفظت على السيرفر. تقدر تكمّل وتجرب باقي التطبيق."
-              : doneInstant
-                ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات وتنضم لمجموعات زمايلك دلوقتي."
+              : approved
+                ? "الإدارة راجعت بطاقة الجامعة ووافقت عليها. حسابك بقى مفعّل وجاهز تبدأ مشاويرك."
+                : rejected
+                  ? "الإدارة رفضت تفعيل حسابك بالبطاقة الحالية. ادخل على البروفايل عشان تشوف السبب وترفع صورة أوضح للبطاقة."
+                  : doneInstant
+                    ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات وتنضم لمجموعات زمايلك دلوقتي."
                 : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل، أول ما الإدارة تراجع البطاقة وتوافق هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
           </p>
           {/* Personal commuter pass: the screenshot-worthy artifact. */}
@@ -924,7 +1010,13 @@ export default function OnboardingPage() {
               <p className="flex justify-between">
                 <span className="text-[var(--fs-text-muted)]">الحالة</span>
                 <span className="font-semibold">
-                  {instant ? "جاهز للانطلاق" : "قيد المراجعة"}
+                  {approved
+                    ? "مفعّل"
+                    : rejected
+                      ? "مرفوض"
+                      : instant
+                        ? "جاهز للانطلاق"
+                        : "قيد المراجعة"}
                 </span>
               </p>
             </div>
@@ -967,10 +1059,14 @@ export default function OnboardingPage() {
             {passShared ? "اتنسخ، ابعته لزمايلك" : "شير التصريح مع زمايلك"}
           </button>
           <Link
-            href="/home"
+            href={rejected ? "/profile" : "/home"}
             className="tap mt-4 flex h-[52px] w-full items-center justify-center gap-2 fs-ob-cta rounded-[14px] px-5 text-[16px] font-semibold text-[var(--fs-ink)]"
           >
-            {doneInstant ? "يلا بينا على المشاوير" : "فهمت، هستنى التفعيل"}
+            {rejected
+              ? "افتح البروفايل وراجع السبب"
+              : arrived
+                ? "يلا بينا على المشاوير"
+                : "فهمت، هستنى التفعيل"}
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
           </Link>
         </section>
