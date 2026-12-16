@@ -282,7 +282,7 @@ export default function NewCommutePage() {
               prof.data as { campus_id?: string | null } | null
             )?.campus_id;
             if (campusFromProfile) {
-storeHint('fareshare_campus_id', campusFromProfile);
+              storeHint('fareshare_campus_id', campusFromProfile);
               setCampusId(campusFromProfile);
               return;
             }
