@@ -214,8 +214,27 @@ export default function NewCommutePage() {
     MODE_OPTIONS.find((option) => option.value === mode)?.description ?? '';
 
   useEffect(() => {
-    setCampusId(window.localStorage.getItem('fareshare_campus_id'));
-    setUserId(window.localStorage.getItem('fareshare_user_id'));
+    // localStorage can throw synchronously when storage is blocked
+    // (restricted browser contexts). These ids are only hints — the
+    // session/backend resolution below is authoritative — so a throw
+    // must not abort the mount effect (preview mode, draft restore,
+    // deep links, setStorageChecked).
+    const readHint = (key: string): string | null => {
+      try {
+        return window.localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    };
+    const storeHint = (key: string, value: string) => {
+      try {
+        window.localStorage.setItem(key, value);
+      } catch {
+        // Hint only; state below still carries the resolved id.
+      }
+    };
+    setCampusId(readHint('fareshare_campus_id'));
+    setUserId(readHint('fareshare_user_id'));
     // Preview only when no backend is configured at all. A configured
     // backend whose client failed to initialize (getDb() null) is an
     // outage, not preview: faking trips then would strand the user in
@@ -241,13 +260,13 @@ export default function NewCommutePage() {
       }
 
       if (resolvedUserId) {
-        window.localStorage.setItem('fareshare_user_id', resolvedUserId);
+        storeHint('fareshare_user_id', resolvedUserId);
         setUserId(resolvedUserId);
       } else {
         setUserId(null);
       }
 
-      if (!window.localStorage.getItem('fareshare_campus_id')) {
+      if (!readHint('fareshare_campus_id')) {
         try {
           if (resolvedUserId) {
             const prof = await db
@@ -259,10 +278,7 @@ export default function NewCommutePage() {
               prof.data as { campus_id?: string | null } | null
             )?.campus_id;
             if (campusFromProfile) {
-              window.localStorage.setItem(
-                'fareshare_campus_id',
-                campusFromProfile,
-              );
+              storeHint('fareshare_campus_id', campusFromProfile);
               setCampusId(campusFromProfile);
               return;
             }
@@ -277,7 +293,7 @@ export default function NewCommutePage() {
             campuses.data as Array<{ id?: string }> | null
           )?.[0];
           if (campusRow?.id) {
-            window.localStorage.setItem('fareshare_campus_id', campusRow.id);
+            storeHint('fareshare_campus_id', campusRow.id);
             setCampusId(campusRow.id);
           }
         } catch {
