@@ -1362,6 +1362,18 @@ setLeaveError(
   const tripRow = asRecord(trip);
 
   const status = asText(tripRow.status) || 'matching';
+  // Nothing auto-expires a trip: an old matching/locked trip keeps its
+  // status forever past departure_window_end, while Home/mine already
+  // treat it as past and reserve_trip_seat rejects the join server-side
+  // ('Trip departure window has ended'). Mirror that here so the lobby
+  // never offers a join (or a live-tracking share) that cannot work.
+  // boarding/in_progress legitimately run past the window. A missing or
+  // unparseable window never blocks (the server still guards). The 2s
+  // visible-tab poll keeps this render-time check fresh.
+  const windowEndMs = Date.parse(asText(tripRow.departure_window_end));
+  const windowEnded = Number.isFinite(windowEndMs) && windowEndMs < Date.now();
+  const tripExpired =
+    windowEnded && (status === 'matching' || status === 'locked');
   const destination = asText(tripRow.destination_label) || 'الوجهة لسه بتتحدد';
   const creatorId = asText(tripRow.creator_id);
   // Round 16: the trip-owner controls (lock / start boarding) are only
@@ -1428,6 +1440,7 @@ setLeaveError(
     currentUserId !== '' &&
     ownActiveParticipant === null &&
     status === 'matching' &&
+    !windowEnded &&
     availableSeats > 0;
 
   // Member slots (Taha, 2026-12-10): every group is at most 4 seats —
@@ -1696,7 +1709,9 @@ setLeaveError(
             («التراكينج ده بس لو هو راكب مع سواق») — student ride-splits
             never render it. Members only; RLS gates the position rows. */}
         {asText(tripRow.trip_mode) === 'driver_carpool' &&
-        (isPreview || isCreator || ownActiveParticipant !== null) ? (
+        (isPreview || isCreator || ownActiveParticipant !== null) &&
+        (isPreview ||
+          (!tripExpired && status !== 'cancelled' && status !== 'completed')) ? (
           <TripLiveTracking
             tripId={asText(tripRow.id) || routeId}
             currentUserId={currentUserId}
@@ -1839,7 +1854,7 @@ setLeaveError(
           {!canChat && !loading && (
             <p className="mt-4 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
               {currentUserId === ''
-                ? status === 'matching' && availableSeats > 0
+                ? status === 'matching' && availableSeats > 0 && !windowEnded
                   ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
                   : 'الشات للأعضاء النشطين بس.'
                 : canJoin
