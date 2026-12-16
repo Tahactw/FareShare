@@ -9,7 +9,7 @@ import {
   isBackendConfigured,
   TRIP_PUBLIC_COLUMNS,
 } from '@/lib/backend';
-import { getAvatarUrl } from '@/lib/upload';
+import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
@@ -271,28 +271,66 @@ export default function TripLobbyPage() {
   const [meetupMsg, setMeetupMsg] = useState<string | null>(null);
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
+  // Avatar signed URLs expire after 300s (upload.ts) and the lobby is
+  // long-lived (waiting/tracking, 2s poll): caching the first URL per
+  // user forever left member avatars broken from minute five until a
+  // manual reload, and a member changing their photo kept the stale
+  // (then expired) URL. Track key + fetch time per user and re-sign
+  // on key change or before expiry; the poll re-runs this effect, so
+  // the age check is the timer. Failures back off 30s instead of
+  // hammering storage every poll, and keep the current URL meanwhile.
+  const avatarFetchRef = useRef<
+    Record<
+      string,
+      { key: string; fetchedAt: number; lastAttemptAt: number; inFlight: boolean }
+    >
+  >({});
   useEffect(() => {
-    let active = true;
+    const now = Date.now();
     for (const participant of participants.filter(
         (row) => !['cancelled', 'canceled', 'declined', 'left'].includes(asText(asRecord(row).status)),
       )) {
       const row = asRecord(participant);
       const userId = asText(row.user_id);
       const key = asText(participantProfile(participant).avatar_key);
-      if (userId && key && !avatarUrls[userId]) {
-        void getAvatarUrl(key)
-          .then((url) => {
-            if (active && url) {
-              setAvatarUrls((prev) => (prev[userId] ? prev : { ...prev, [userId]: url }));
-            }
-          })
-          .catch(() => undefined);
+      if (!userId || !key) continue;
+      const entry = avatarFetchRef.current[userId];
+      const fresh =
+        entry &&
+        entry.key === key &&
+        now - entry.fetchedAt < AVATAR_URL_REFRESH_MS;
+      if (fresh || entry?.inFlight) continue;
+      if (entry && entry.key === key && now - entry.lastAttemptAt < 30_000) {
+        continue;
       }
+      const attempt = {
+        key,
+        fetchedAt: entry?.key === key ? entry.fetchedAt : 0,
+        lastAttemptAt: now,
+        inFlight: true,
+      };
+      avatarFetchRef.current[userId] = attempt;
+      void getAvatarUrl(key)
+        .then((url) => {
+          // A newer attempt (key change / identity reset) superseded
+          // this one: never let its result overwrite the cache.
+          if (avatarFetchRef.current[userId] !== attempt) return;
+          attempt.inFlight = false;
+          if (url) {
+            attempt.fetchedAt = Date.now();
+            // No effect-cleanup gate here: the 2s poll re-runs this
+            // effect, so a cleanup flag would drop any fetch slower
+            // than one poll while fetchedAt above marked it fresh.
+            // The attempt-identity check is the stale guard.
+            setAvatarUrls((prev) => ({ ...prev, [userId]: url }));
+          }
+        })
+        .catch(() => {
+          if (avatarFetchRef.current[userId] === attempt) {
+            attempt.inFlight = false;
+          }
+        });
     }
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [participants]);
 
   const [blockPendingId, setBlockPendingId] = useState<string | null>(null);
@@ -730,6 +768,7 @@ export default function TripLobbyPage() {
     setMessages([]);
     setMeetup(null);
     setAvatarUrls({});
+    avatarFetchRef.current = {};
     setDraft('');
     setChatError(null);
     setJoinError(null);
