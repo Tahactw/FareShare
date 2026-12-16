@@ -27,6 +27,17 @@ function oauthErrorCode(): string | null {
   return "google_failed";
 }
 
+// Best-effort read of the saved post-login destination. Storage can throw
+// synchronously (blocked cookies/storage, private-mode quotas); a hint
+// read must never abort sign-in completion or its failure redirects.
+function savedRedirectHint(): string | null {
+  try {
+    return window.localStorage.getItem("fareshare_auth_redirect");
+  } catch {
+    return null;
+  }
+}
+
 export default function AuthCallbackPage() {
   const router = useRouter();
   const startedAttemptRef = useRef(-1);
@@ -53,9 +64,7 @@ export default function AuthCallbackPage() {
       // redirect below, so the retry round-trip lands where the user was
       // headed instead of /home (same pattern as the profileError branch).
       // Pure read — the key is still consumed (removed) only on success.
-      const savedRedirect = safeInternalPath(
-        window.localStorage.getItem("fareshare_auth_redirect"),
-      );
+      const savedRedirect = safeInternalPath(savedRedirectHint());
       const redirectSuffix = savedRedirect
         ? `&redirect=${encodeURIComponent(savedRedirect)}`
         : "";
@@ -134,9 +143,7 @@ export default function AuthCallbackPage() {
         // Session storage is authoritative; hints are only for shell UI.
       }
 
-      const intendedRedirect = safeInternalPath(
-        window.localStorage.getItem("fareshare_auth_redirect"),
-      );
+      const intendedRedirect = safeInternalPath(savedRedirectHint());
 
       const { data: profile, error: profileError } = await db
         .from("user_profiles")
@@ -159,7 +166,11 @@ export default function AuthCallbackPage() {
       }
 
       // Consume the saved destination only once the profile read succeeded.
-      window.localStorage.removeItem("fareshare_auth_redirect");
+      try {
+        window.localStorage.removeItem("fareshare_auth_redirect");
+      } catch {
+        // Best-effort cleanup; navigation below must still happen.
+      }
 
       if (!profile) {
         // New Google account (or a password account that never finished):
