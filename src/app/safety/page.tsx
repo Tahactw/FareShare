@@ -400,7 +400,7 @@ export default function SafetyPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+      className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto max-w-[430px] px-4 py-6">
         <Link
@@ -433,7 +433,7 @@ export default function SafetyPage() {
             </span>
             <div>
               <h2 className="text-lg font-extrabold">خطر دلوقتي؟</h2>
-              <p className="text-sm text-[#9BAEB3]">
+              <p className="text-sm text-[var(--fs-text-muted)]">
                 متستناش تملا فورم؛ اتصل بالطوارئ على طول.
               </p>
             </div>
@@ -461,18 +461,18 @@ export default function SafetyPage() {
             <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
             إزاي بنحافظ على أمانك؟
           </h2>
-          <ul className="space-y-2.5 text-sm leading-6 text-[#9BAEB3]">
+          <ul className="space-y-2.5 text-sm leading-6 text-[var(--fs-text-muted)]">
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[#F2F6F7]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> أو كارنيه متراجع.</span>
+              <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> أو كارنيه متراجع.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[#F2F6F7]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية قبل السماح بأي رحلة.</span>
+              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية قبل السماح بأي رحلة.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[#F2F6F7]">خصوصية كاملة:</strong> رقم موبايلك ومستنداتك مش بيظهروا لحد، والتتبع المباشر لأعضاء الرحلة بس.</span>
+              <span><strong className="text-[var(--fs-text)]">خصوصية كاملة:</strong> رقم موبايلك ومستنداتك مش بيظهروا لحد، والتتبع المباشر لأعضاء الرحلة بس.</span>
             </li>
           </ul>
         </section>
@@ -483,7 +483,7 @@ export default function SafetyPage() {
         >
           <div className="mb-4">
             <h2 className="text-lg font-extrabold">اعمل بلاغ عن رحلة</h2>
-            <p className="text-sm text-[#9BAEB3]">
+            <p className="text-sm text-[var(--fs-text-muted)]">
               اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
               بطاقات الدفع.
             </p>
@@ -586,7 +586,7 @@ export default function SafetyPage() {
                 placeholder="مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
                 className="fs-input resize-y placeholder:text-gray-400"
               />
-              <p className="mt-2 text-left text-xs text-[#9BAEB3]" dir="ltr">
+              <p className="mt-2 text-left text-xs text-[var(--fs-text-muted)]" dir="ltr">
                 {description.length}/2000
               </p>
             </div>
@@ -639,7 +639,7 @@ export default function SafetyPage() {
             <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
             إزاي بنتعامل مع البلاغات؟
           </h2>
-          <p className="text-[#9BAEB3]">
+          <p className="text-[var(--fs-text-muted)]">
             كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، بنقيّد
             حساب المخالف أو بنوقفه خالص، حسب خطورة اللي عمله. وكمان تكرار
             عدم الحضور للرحلات من غير ما تغادر الجروب قبلها بيأثر على حسابك.
