@@ -412,13 +412,13 @@ export default function AdminDriverSubscriptions() {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+    <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
       <div className="flex items-start gap-3">
         <span className="fs-icon-tile">
           <Wallet className="h-5 w-5" strokeWidth={2.2} />
         </span>
         <div>
-        <h2 className="text-xl font-extrabold text-[#F2F6F7]">
+        <h2 className="text-[20px] font-bold leading-[1.4] tabular-nums text-[var(--fs-text)]">
           اشتراكات السائقين
           {(pendingCount ?? pending.length) > 0 ? (
             <span className="fs-pill fs-pill-wait ms-2">
@@ -437,7 +437,7 @@ export default function AdminDriverSubscriptions() {
           ) : null}
         </h2>
         {pending.length > 0 || cancellations.length > 0 ? (
-          <p className="mt-2 text-[#9BAEB3]">
+          <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
             إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
             تأكيدك. التأكيد بيفعّل السائق لآخر شهر الاشتراك المكتوب على
             كل طلب — التجديد المبكر بيشتغل من أول الشهر الجاي لوحده.
@@ -447,12 +447,12 @@ export default function AdminDriverSubscriptions() {
       </div>
 
       {error ? (
-        <p className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm font-bold text-[#F87171]">
+        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p className="rounded-xl border border-green-100 bg-green-50 p-4 text-sm font-bold text-[#16A34A]">
+        <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
           {feedback}
         </p>
       ) : null}
@@ -460,27 +460,27 @@ export default function AdminDriverSubscriptions() {
       {cancellations.map((row) => (
         <article
           key={row.id}
-          className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4"
+          className="flex flex-col gap-3 rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4"
         >
           <div>
-            <h3 className="font-extrabold text-amber-900">
+            <h3 className="text-[16px] font-bold text-[var(--fs-amber-text)]">
               {row.driverName} لغى الاشتراك
             </h3>
             {Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key ? (
-              <p className="mt-1 text-sm leading-7 text-amber-900">
+              <p className="mt-1 text-sm leading-6 tabular-nums text-[var(--fs-amber-text)]">
                 ده إثبات تجديد {coverageMonthPhrase(row)} اتقفل مع
                 إلغاء الاشتراك قبل ما يتأكد. شوف صورة التحويل: لو الـ٢٠٠
                 جنيه وصلت فعلًا، رجّعها له على إنستاباي{" "}
-                <span dir="ltr" className="font-black">
+                <span dir="ltr" className="font-black tabular-nums">
                   {row.refund_instapay}
                 </span>
                 ، وبعدين اقفل الاسترداد من هنا.
               </p>
             ) : (
-              <p className="mt-1 text-sm leading-7 text-amber-900">
+              <p className="mt-1 text-sm leading-6 tabular-nums text-[var(--fs-amber-text)]">
                 ابعت له {Number(row.refund_amount_egp ?? 0)} جنيه على
                 إنستاباي{" "}
-                <span dir="ltr" className="font-black">
+                <span dir="ltr" className="font-black tabular-nums">
                   {row.refund_instapay}
                 </span>{" "}
                 — ده باقي {coverageMonthPhrase(row)} (
@@ -494,7 +494,7 @@ export default function AdminDriverSubscriptions() {
             <button
               type="button"
               onClick={() => void viewProof(row)}
-              className="tap flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-white px-4 py-3 font-extrabold text-amber-900 transition active:scale-[0.98]"
+              className="tap flex h-[52px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
             >
               <Eye className="h-4 w-4" strokeWidth={2.4} />
               شوف صورة التحويل
@@ -504,7 +504,7 @@ export default function AdminDriverSubscriptions() {
             type="button"
             disabled={busyId !== null}
             onClick={() => void markRefundSent(row)}
-            className="tap flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#B45309] px-4 py-3 font-bold text-white transition active:scale-[0.98] disabled:opacity-50"
+            className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-50"
           >
             {busyId === row.id ? "بنسجّل..." : "بعتّ الفلوس، اقفل الاشتراك"}
           </button>
@@ -525,14 +525,14 @@ export default function AdminDriverSubscriptions() {
         pending.map((row) => (
           <article
             key={row.id}
-            className="flex flex-col gap-3 rounded-xl border border-gray-100 bg-[#232F33] p-4"
+            className="flex flex-col gap-3 rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4"
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-extrabold text-[#F2F6F7]">
+                <h3 className="text-[16px] font-bold text-[var(--fs-text)]">
                   {row.driverName}
                 </h3>
-                <p className="mt-1 text-sm text-[#9BAEB3]">
+                <p className="mt-1 text-sm tabular-nums text-[var(--fs-text-muted)]">
                   {isFutureCoverage(row)
                     ? `تجديد ${coverageMonthPhrase(row)}`
                     : `اشتراك ${coverageMonthPhrase(row)}`}{" "}
@@ -550,7 +550,7 @@ export default function AdminDriverSubscriptions() {
               <button
                 type="button"
                 onClick={() => void viewProof(row)}
-                className="tap flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-gray-100 bg-white px-4 py-3 font-extrabold text-[#FFB03A] shadow-sm transition active:scale-[0.98]"
+                className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-1)] px-4 font-bold text-[var(--fs-brand-text)] transition active:scale-[0.985]"
               >
                 <Eye className="h-4 w-4" strokeWidth={2.4} />
                 شوف صورة التحويل
@@ -559,7 +559,7 @@ export default function AdminDriverSubscriptions() {
                 type="button"
                 disabled={busyId !== null}
                 onClick={() => void review(row, true)}
-                className="tap flex min-h-[48px] flex-[1.4] items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-4 py-3 font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:opacity-50"
+                className="tap flex h-[52px] flex-[1.4] items-center justify-center gap-1.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 font-bold text-[var(--fs-success-text)] transition active:scale-[0.985] disabled:opacity-50"
               >
                 <Check className="h-5 w-5" strokeWidth={2.6} />
                 {busyId === row.id ? "بنسجّل..." : "أكّد الاستلام وفعّل"}
@@ -568,7 +568,7 @@ export default function AdminDriverSubscriptions() {
                 type="button"
                 disabled={busyId !== null}
                 onClick={() => void review(row, false)}
-                className="tap flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-extrabold text-[#F87171] transition active:scale-[0.97] disabled:opacity-50"
+                className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >
                 <X className="h-5 w-5" strokeWidth={2.6} />
                 ارفض

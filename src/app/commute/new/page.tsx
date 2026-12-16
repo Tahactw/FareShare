@@ -1235,38 +1235,31 @@ export default function NewCommutePage() {
       !subscriptionIsActive(driverSub));
 
   return (
-    <main dir="rtl" lang="ar" className="px-4 pb-28 pt-5 text-[#F2F6F7]">
-      <div className="mx-auto w-full max-w-[560px]">
-        <div className="mb-5">
+    <main dir="rtl" lang="ar" className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
+      <div className="mx-auto w-full max-w-[430px]">
+        <div className="mb-6 px-1">
           <span className="fs-eyebrow">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
             من الجامعة للبيت
           </span>
-          <h1 className="mt-3 text-[22px] font-bold leading-[1.3]">
+          <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">
             {role === 'driver_verified' && mode === 'driver_carpool'
               ? 'انشر رحلتك بعربيتك'
               : 'مشوار جديد'}
           </h1>
-          <p className="fs-subtitle mt-1.5 !text-[13.5px]">
+          <p className="mt-1.5 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
             {role === 'driver_verified' && mode === 'driver_carpool'
-              ? 'كل حاجة في صفحة واحدة: منطقتك، كراسيك، وسعرك — وبعدها رحلتك بتظهر على السونار على طول.'
+              ? 'انشر رحلتك بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة. منطقتك وكراسيك وسعرك في صفحة واحدة، ورحلتك بتظهر على السونار على طول.'
               : 'اختار منطقتك وهنفتح لك جروب على خطك تستنى فيه زمايلك.'}
           </p>
         </div>
 
-        {previewMode && (
-          <div className="fs-pop-in mb-3 rounded-lg border-s-2 border-[rgba(255,150,5,0.7)] bg-[rgba(255,150,5,0.06)] px-3 py-2 text-xs leading-[1.5] text-[var(--fs-text)]">
-            وضع المعاينة شغّال: مفيش اتصال بالسيرفر دلوقتي، فهنكمّل ببيانات
-            تجريبية محفوظة على جهازك من غير ما أي حاجة تضيع أو تبوظ.
-          </div>
-        )}
-
         {driverNotice && (
-          <div className="mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#FFB03A]">
+          <div className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
             <p>{driverNotice}</p>
             <Link
               href="/driver/vehicles"
-              className="mt-2 inline-block font-semibold text-[#FFB03A] underline underline-offset-4"
+              className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
               سجّل كسائق من هنا
             </Link>
@@ -1276,7 +1269,7 @@ export default function NewCommutePage() {
         {!missingOnboarding &&
         profile &&
         profile.student_status !== 'verified' ? (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#F2F6F7]">
+          <div className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p>
               {profile.student_status === 'pending_review'
                 ? 'كارنيهك لسه بيتراجع — أول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
@@ -1286,7 +1279,7 @@ export default function NewCommutePage() {
             </p>
             <Link
               href="/profile"
-              className="mt-2 inline-block font-semibold text-[#FFB03A] underline underline-offset-4"
+              className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
               افتح ملفك الشخصي
             </Link>
@@ -1294,11 +1287,11 @@ export default function NewCommutePage() {
         ) : null}
 
         {missingOnboarding && (
-          <div className="mb-3 rounded-lg border-s-2 border-[rgba(255,150,5,0.7)] bg-[rgba(255,150,5,0.06)] px-3 py-2 text-xs leading-[1.5] text-[var(--fs-text)]">
+          <div className="mb-3 rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
-              className="mt-2 inline-block font-semibold text-[#FFB03A] underline underline-offset-4"
+              className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
               كمّل التعريف من هنا
             </Link>
@@ -1306,7 +1299,7 @@ export default function NewCommutePage() {
         )}
 
         {existingIntent && (
-          <div className="fs-pop-in mb-4 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-sm leading-6 text-[#FFB03A]">
+          <div className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
             <p className="font-bold">عندك طلب تنقّل شغال بالفعل</p>
             <p className="mt-1">
               {existingIntent.destination_label}
@@ -1317,7 +1310,7 @@ export default function NewCommutePage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Link
                 href={`/matches?intent=${encodeURIComponent(existingIntent.id)}`}
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FF9605] px-4 py-2 font-bold text-[#171717]"
+                className="tap inline-flex h-[52px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
               >
                 كمّل على طلبك الحالي
               </Link>
@@ -1325,7 +1318,7 @@ export default function NewCommutePage() {
                 type="button"
                 onClick={() => void retireAndResubmit()}
                 disabled={cancellingIntent || submitting}
-                className="inline-flex min-h-[44px] items-center rounded-xl border border-[#2F3F44] bg-[#232F33] px-4 py-2 font-bold text-[#F2F6F7] transition disabled:opacity-60"
+                className="tap inline-flex h-[52px] items-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
               >
                 {cancellingIntent ? 'بنلغي الطلب القديم…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
               </button>
@@ -1336,12 +1329,12 @@ export default function NewCommutePage() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-3"
+          className="space-y-6"
         >
           {role === 'driver_verified' ? (
-            <section className="fs-pop-in fs-premium-card p-4 sm:p-5">
+            <section className="fs-pop-in">
               <div
-                className="fs-segmented grid-cols-2 !gap-1 !rounded-xl !bg-[var(--fs-surface-alt)] !p-1"
+                className="fs-segmented grid-cols-2 !gap-1 !rounded-2xl !bg-[var(--fs-surface-2)] !p-1"
                 role="group"
                 aria-label="نوع المشوار"
               >
@@ -1351,13 +1344,13 @@ export default function NewCommutePage() {
                     type="button"
                     onClick={() => setMode(option.value)}
                     aria-pressed={mode === option.value}
-                    className="fs-segmented-btn !min-h-[44px] !rounded-lg !text-[14px]"
+                    className="fs-segmented-btn !min-h-[48px] !rounded-xl !text-[14px]"
                   >
                     {option.label}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-sm font-semibold leading-7 text-[#9BAEB3]">
+              <p className="mt-3 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
                 {selectedModeDescription}
               </p>
             </section>
@@ -1365,25 +1358,25 @@ export default function NewCommutePage() {
 
           {role === 'driver_verified' && mode === 'driver_carpool' ? (
             <section
-              className="fs-pop-in fs-premium-card space-y-4 p-4 sm:p-5"
+              className="fs-pop-in fs-card space-y-4 rounded-[20px] p-5"
               aria-label="بيانات رحلتك كسائق"
             >
               {/* One car + subscription state, up front — never a surprise
                   error after filling the form. */}
               {driverGateLoading ? (
                 <div className="space-y-3" aria-label="بنجهّز عربيتك واشتراكك">
-                  <div className="fs-skeleton h-[68px] w-full" />
-                  <div className="fs-skeleton h-[52px] w-full" />
+                  <div className="fs-skeleton h-[68px] w-full rounded-[20px]" />
+                  <div className="fs-skeleton h-[52px] w-full rounded-[20px]" />
                 </div>
               ) : driverGateError ? (
-                <div role="alert" className="rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.1)] p-4 text-sm font-bold leading-7 text-[#F87171]">
+                <div role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                   معرفناش نحمّل عربيتك واشتراكك دلوقتي. حدّث الصفحة وجرّب تاني.
                 </div>
               ) : (
                 <>
                   {driverVehicle ? (
-                    <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5">
-                      <span className="fs-icon-tile border border-[var(--fs-border)] !bg-[var(--fs-surface)]">
+                    <div className="flex items-center gap-3 rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4">
+                      <span className="fs-icon-tile border border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-1)]">
                         <Car className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -1391,7 +1384,7 @@ export default function NewCommutePage() {
                           {driverVehicle.make} {driverVehicle.model}
                           {driverVehicle.color ? ` • ${driverVehicle.color}` : ''}
                         </span>
-                        <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
+                        <span className="mt-0.5 block text-[12px] font-medium text-[var(--fs-text-muted)]">
                           عربيتك الوحيدة على فير شير •{' '}
                           <span dir="ltr" className="tabular-nums">{driverVehicle.plate_number}</span>
                         </span>
@@ -1407,37 +1400,37 @@ export default function NewCommutePage() {
                       )}
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.08)] p-4">
+                    <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
                       <p className="font-bold">لسه مفيش عربية على حسابك</p>
-                      <p className="mt-1 text-sm font-semibold leading-7 text-[#9BAEB3]">
+                      <p className="mt-1 text-sm leading-6 text-[var(--fs-text-muted)]">
                         سجّل عربيتك وارفع رخصتها، وبعد ما الإدارة توثّقها
                         هتقدر تنشر رحلاتك من هنا.
                       </p>
-                      <Link href="/driver/vehicles" className="tap mt-3 inline-flex min-h-[46px] items-center rounded-xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]">
+                      <Link href="/driver/vehicles" className="tap mt-3 inline-flex h-[52px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]">
                         سجّل عربيتك
                       </Link>
                     </div>
                   )}
 
                   {subscriptionIsActive(driverSub) ? (
-                    <p className="flex items-center gap-2 rounded-xl border border-[rgba(52,211,153,0.25)] bg-[var(--fs-teal-soft)] px-3.5 py-2.5 text-[12.5px] font-semibold text-[var(--fs-accent-text)]">
+                    <p className="flex items-center gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 py-3 text-[12px] font-semibold text-[var(--fs-success-text)]">
                       <ShieldCheck className="h-4.5 w-4.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                      اشتراكك الشهري شغال — الأجرة كلها ليك، ما فيش نسبة.
+                      اشتراكك شغال — ١٠٠٪ ليك، من غير أي نسبة، والأجرة كاش لما توصّلهم.
                     </p>
                   ) : (
-                    <div className="rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[rgba(255,150,5,0.08)] p-4">
+                    <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
                       <p className="flex items-center gap-2 font-bold">
-                        <Wallet className="h-5 w-5 text-[#FFB03A]" aria-hidden="true" />
+                        <Wallet className="h-5 w-5 text-[var(--fs-brand-text)]" aria-hidden="true" />
                         {driverSub?.status === 'proof_submitted'
                           ? 'إثبات دفع الاشتراك بيتراجع'
                           : 'فعّل اشتراكك عشان تنشر رحلاتك'}
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold leading-7 text-[#9BAEB3]">
+                      <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
                         {driverSub?.status === 'proof_submitted'
                           ? 'أول ما الإدارة تأكد الدفع هتقدر تنشر رحلتك من هنا على طول.'
-                          : '٢٠٠ جنيه في الشهر بس، وهي دي الحاجة الوحيدة اللي بنكسب منها. أجرة كل مشوار بتاخدها كاملة كاش من الركاب لما توصّلهم.'}
+                          : '٢٠٠ جنيه/شهر بس، انشر رحلات بعربيتك واكسب كاش. ١٠٠٪ ليك — من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم. وتقدر تلغي في أي وقت وتسترد الباقي.'}
                       </p>
-                      <Link href="/driver/subscription" className="tap mt-3 inline-flex min-h-[46px] items-center rounded-xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]">
+                      <Link href="/driver/subscription" className="tap mt-3 inline-flex h-[52px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]">
                         {driverSub?.status === 'proof_submitted' ? 'شوف حالة الاشتراك' : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
                       </Link>
                     </div>
@@ -1458,7 +1451,7 @@ export default function NewCommutePage() {
                       type="button"
                       aria-pressed={selectedCorridor === corridor.label}
                       onClick={() => chooseCorridor(corridor)}
-                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-xl !px-3 text-start aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       <span className="min-w-0 leading-[1.25] line-clamp-2">{corridor.label}</span>
@@ -1469,8 +1462,8 @@ export default function NewCommutePage() {
 
               <div className="flex items-center justify-between gap-3">
                 <span>
-                  <span className="block text-[15px] font-semibold">كراسي فاضية للركاب</span>
-                  <span className="mt-0.5 block text-[12.5px] font-bold text-[#9BAEB3]">
+                  <span className="block text-[16px] font-bold">كراسي فاضية للركاب</span>
+                  <span className="mt-0.5 block text-[12px] font-medium text-[var(--fs-text-muted)]">
                     {driverVehicle
                       ? `عربيتك تشيل لحد ${numFmt.format(driverVehicle.max_passenger_seats)} ركاب`
                       : 'اختار عدد الكراسي اللي هتعرضها'}
@@ -1482,11 +1475,11 @@ export default function NewCommutePage() {
                     aria-label="قلّل كرسي"
                     disabled={offerSeats <= 1}
                     onClick={() => { offerSeatsTouchedRef.current = true; setOfferSeats((v) => Math.max(1, v - 1)); }}
-                    className="fs-stepper-btn tap"
+                    className="fs-stepper-btn tap !rounded-full"
                   >
                     <Minus className="h-5 w-5" aria-hidden="true" />
                   </button>
-                  <span className="min-w-[64px] text-center text-[16px] font-semibold" aria-live="polite">
+                  <span className="min-w-[64px] text-center text-[16px] font-bold tabular-nums" aria-live="polite">
                     {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : `${numFmt.format(offerSeats)} كراسي`}
                   </span>
                   <button
@@ -1499,7 +1492,7 @@ export default function NewCommutePage() {
                         Math.min(driverVehicle?.max_passenger_seats ?? 6, v + 1),
                       );
                     }}
-                    className="fs-stepper-btn tap"
+                    className="fs-stepper-btn tap !rounded-full"
                   >
                     <Plus className="h-5 w-5" aria-hidden="true" />
                   </button>
@@ -1526,9 +1519,9 @@ export default function NewCommutePage() {
                       setPriceError(null);
                     }}
                     placeholder="40"
-                    className="fs-field !min-h-[52px] !rounded-xl !ps-24 text-center !text-[20px] !font-bold tabular-nums"
+                    className="fs-field !h-12 !min-h-12 !rounded-xl !border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-2)] !ps-24 text-center !text-[20px] !font-bold tabular-nums"
                   />
-                  <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[12.5px] font-semibold text-[#9BAEB3]">
+                  <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[12px] font-medium text-[var(--fs-text-muted)]">
                     جنيه / راكب
                   </span>
                 </div>
@@ -1542,7 +1535,7 @@ export default function NewCommutePage() {
                         setOfferPrice(String(quick));
                         setPriceError(null);
                       }}
-                      className="fs-choice-chip tap !min-h-[44px] !rounded-xl !px-4 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !min-h-[44px] !rounded-full !px-4 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       <span style={{ fontFamily: 'system-ui, sans-serif' }}>{numFmt.format(quick)}</span> ج
                     </button>
@@ -1553,16 +1546,16 @@ export default function NewCommutePage() {
                     {priceError}
                   </p>
                 ) : null}
-                <div className="fs-fare-preview mt-4 flex items-center justify-between gap-3" style={offerPrice.trim() === '' ? { borderStyle: 'dashed' } : undefined} aria-live="polite">
-                  <span className="text-[13.5px] font-bold leading-6">
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4" style={offerPrice.trim() === '' ? { borderStyle: 'dashed' } : undefined} aria-live="polite">
+                  <span className="text-[16px] font-bold leading-6">
                     صافي اللي هيدخل جيبك كاش
-                    <span className="block text-[12px] font-bold text-[#9BAEB3]">
-                      لو الكراسي اتملت — عمولة المنصة ٠ جنيه، كله ليك من الركاب لما توصّلهم
+                    <span className="mt-0.5 block text-[12px] font-medium leading-5 text-[var(--fs-text-muted)]">
+                      لو الكراسي اتملت — ١٠٠٪ ليك، من غير أي نسبة، كاش من الركاب لما توصّلهم
                     </span>
                   </span>
                   <span
                     dir="ltr"
-                    className={`shrink-0 font-bold leading-none tabular-nums ${offerPrice.trim() === '' ? 'text-[#9BAEB3]' : 'text-[var(--fs-accent-text)]'} ${
+                    className={`shrink-0 font-bold leading-none tabular-nums ${offerPrice.trim() === '' ? 'text-[var(--fs-text-muted)]' : 'text-[var(--fs-accent-text)]'} ${
                       offerPrice.trim() === '' ? 'text-[14px]' : 'text-[20px]'
                     }`}
                   >
@@ -1578,9 +1571,9 @@ export default function NewCommutePage() {
           ) : null}
 
           {!driverFormLocked ? (
-          <section className="fs-pop-in fs-premium-card space-y-4 p-4 sm:p-5">
-            <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-              <Users className="h-5 w-5 text-[#9BAEB3]" aria-hidden="true" />
+          <section className="fs-pop-in fs-card space-y-4 rounded-[20px] p-5">
+            <h2 className="flex items-center gap-2 text-[20px] font-bold leading-[1.4]">
+              <Users className="h-5 w-5 text-[var(--fs-text-muted)]" aria-hidden="true" />
               {role === 'driver_verified' && mode === 'driver_carpool'
                 ? 'مين يركب معاك وتستنى قد إيه؟'
                 : 'تفاصيل الجروب'}
@@ -1598,7 +1591,7 @@ export default function NewCommutePage() {
                       type="button"
                       aria-pressed={selectedCorridor === corridor.label}
                       onClick={() => chooseCorridor(corridor)}
-                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-xl !px-3 text-start aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       <span className="min-w-0 leading-[1.25] line-clamp-2">{corridor.label}</span>
@@ -1624,7 +1617,7 @@ export default function NewCommutePage() {
                       type="button"
                       aria-pressed={seatsNeeded === option.value}
                       onClick={() => setSeatsNeeded(option.value)}
-                      className="fs-choice-chip tap !min-h-[46px] !rounded-xl aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !min-h-[46px] !rounded-full aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       {option.label}
                     </button>
@@ -1645,7 +1638,7 @@ export default function NewCommutePage() {
                   type="button"
                   aria-pressed={genderPolicy === 'any'}
                   onClick={() => setGenderPolicy('any')}
-                  className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-xl flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                  className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                 >
                   أي حد
                 </button>
@@ -1654,7 +1647,7 @@ export default function NewCommutePage() {
                     type="button"
                     aria-pressed={genderPolicy === 'female_only'}
                     onClick={() => setGenderPolicy('female_only')}
-                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-xl flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                   >
                     بنات بس
                   </button>
@@ -1664,7 +1657,7 @@ export default function NewCommutePage() {
                     type="button"
                     aria-pressed={genderPolicy === 'male_only'}
                     onClick={() => setGenderPolicy('male_only')}
-                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-xl flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                   >
                     ولاد بس
                   </button>
@@ -1675,7 +1668,7 @@ export default function NewCommutePage() {
             <div>
               <span className="fs-field-label" id="wait-label">
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock3 className="h-4 w-4 text-[#FFB03A]" aria-hidden="true" />
+                  <Clock3 className="h-4 w-4 text-[var(--fs-brand-text)]" aria-hidden="true" />
                   هتتحرك دلوقتي — تستنى الناس قد إيه؟
                 </span>
               </span>
@@ -1686,7 +1679,7 @@ export default function NewCommutePage() {
                     type="button"
                     aria-pressed={maxWaitMinutes === minutes}
                     onClick={() => setMaxWaitMinutes(minutes)}
-                    className="fs-choice-chip tap !min-h-[44px] !rounded-xl !px-1 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[#FF9605] aria-pressed:!text-[var(--fs-text)]"
+                    className="fs-choice-chip tap !min-h-[44px] !rounded-full !px-1 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                   >
                     <span style={{ fontFamily: 'system-ui, sans-serif' }}>{numFmt.format(minutes)}</span> د
                   </button>
@@ -1699,7 +1692,7 @@ export default function NewCommutePage() {
           {error && (
             <div
               role="alert"
-              className="rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.1)] p-4 text-sm font-bold leading-6 text-[#F87171]"
+              className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]"
             >
               {error}
             </div>
@@ -1711,7 +1704,7 @@ export default function NewCommutePage() {
             <button
               type="submit"
               disabled={submitting || cancellingIntent}
-              className="tap mx-auto block min-h-[52px] w-full max-w-[520px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] shadow-sm transition hover:bg-[#E68600] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
+              className="tap block h-[52px] w-full rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-wait disabled:opacity-60"
             >
             {submitting
               ? role === 'driver_verified' && mode === 'driver_carpool'

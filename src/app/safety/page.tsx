@@ -428,68 +428,68 @@ export default function SafetyPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
+      className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto max-w-[430px] px-4 py-6">
+      <div className="mx-auto w-full max-w-[430px] space-y-6 px-4 pb-28 pt-6">
         <Link
           href="/"
-          className="tap mb-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-bold text-[var(--fs-brand-text)]"
+          className="tap inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--fs-brand-text)]"
         >
           <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
           ارجع للرئيسية
         </Link>
-        <header className="fs-hero fs-rise mb-4">
-          <p className="fs-eyebrow">فير شير</p>
-          <h1 className="fs-page-title mt-1.5">الأمان والمساعدة</h1>
-          <p className="fs-page-sub mt-1.5 max-w-[300px]">
+        <header className="fs-rise">
+          <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">فير شير</p>
+          <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">الأمان والمساعدة</h1>
+          <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             لو في خطر دلوقتي، كلم الطوارئ فورًا. للمشاكل المتعلقة برحلة،
             ابعتلنا بلاغ بالتفاصيل وإحنا بنراجعه بنفسنا.
           </p>
         </header>
 
         {preview && (
-          <div className="mb-4 rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#FFB03A]">
-            <strong>وضع المعاينة:</strong> تقدر تجرب الفورم ببيانات وهمية، لكن
+          <div className="rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+            <strong className="text-[var(--fs-text)]">وضع المعاينة:</strong> تقدر تجرب الفورم ببيانات وهمية، لكن
             مفيش بلاغ حقيقي بيتسجل أو بيتبعت للمراجعة.
           </div>
         )}
 
-        <section className="fs-rise fs-rise-1 mb-4 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]">
-          <div className="mb-3 flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-[rgba(248,113,113,0.14)] text-[#F87171]">
+        <section className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-1)] p-5 shadow-[var(--fs-shadow-card)]">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(220,38,38,0.12)] text-[var(--fs-danger)]">
               <Siren className="h-5 w-5" strokeWidth={2.2} />
             </span>
             <div>
-              <h2 className="text-lg font-extrabold">خطر دلوقتي؟</h2>
-              <p className="text-sm text-[var(--fs-text-muted)]">
+              <h2 className="text-[20px] font-bold leading-snug">خطر دلوقتي؟</h2>
+              <p className="mt-0.5 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
                 متستناش تملا فورم؛ اتصل بالطوارئ على طول.
               </p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <a href="tel:122" className="fs-emergency tap transition active:scale-[0.97]">
+            <a href="tel:122" className="fs-emergency tap min-h-[96px] justify-between rounded-[20px] p-4 transition active:scale-[0.97]">
               <span className="flex items-center justify-between">
                 <PhoneCall className="h-5 w-5" strokeWidth={2.2} />
-                <span dir="ltr" className="text-[28px] font-extrabold leading-none">122</span>
+                <span dir="ltr" className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">122</span>
               </span>
-              <span className="text-sm font-extrabold">النجدة · الشرطة</span>
+              <span className="text-[14px] font-bold">النجدة · الشرطة</span>
             </a>
-            <a href="tel:123" className="fs-emergency tap transition active:scale-[0.97]">
+            <a href="tel:123" className="fs-emergency tap min-h-[96px] justify-between rounded-[20px] p-4 transition active:scale-[0.97]">
               <span className="flex items-center justify-between">
                 <PhoneCall className="h-5 w-5" strokeWidth={2.2} />
-                <span dir="ltr" className="text-[28px] font-extrabold leading-none">123</span>
+                <span dir="ltr" className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">123</span>
               </span>
-              <span className="text-sm font-extrabold">الإسعاف</span>
+              <span className="text-[14px] font-bold">الإسعاف</span>
             </a>
           </div>
         </section>
 
-        <section className="mb-4 rounded-[20px] border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold">
+        <section className="fs-card rounded-[20px] p-5">
+          <h2 className="mb-4 flex items-center gap-2.5 text-[20px] font-bold leading-snug">
             <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
             إزاي بنحافظ على أمانك؟
           </h2>
-          <ul className="space-y-2.5 text-sm leading-6 text-[var(--fs-text-muted)]">
+          <ul className="space-y-3 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
               <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> أو كارنيه متراجع.</span>
@@ -507,32 +507,32 @@ export default function SafetyPage() {
 
         <form
           onSubmit={submitReport}
-          className="mb-4 rounded-t-3xl rounded-b-2xl border border-gray-100 bg-white p-4 shadow-sm"
+          className="fs-card rounded-[20px] p-5"
         >
-          <div className="mb-4">
-            <h2 className="text-lg font-extrabold">اعمل بلاغ عن رحلة</h2>
-            <p className="text-sm text-[var(--fs-text-muted)]">
+          <div className="mb-5">
+            <h2 className="text-[20px] font-bold leading-snug">اعمل بلاغ عن رحلة</h2>
+            <p className="mt-1 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
               اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
               بطاقات الدفع.
             </p>
           </div>
 
           {!preview && ready && !reporterId && (
-            <div className="mb-4 rounded-2xl bg-[var(--fs-c-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-c-amber-text)]">
+            <div className="mb-5 rounded-[20px] border border-[var(--fs-amber-border,var(--fs-border-subtle))] bg-[var(--fs-c-amber-bg)] p-4 text-[14px] leading-relaxed text-[var(--fs-c-amber-text)]">
               <p>لازم تسجّل دخول عشان نربط البلاغ برحلتك ونتابع معاك.</p>
               <Link
                 href="/auth?mode=signin&redirect=/safety"
-                className="tap mt-2.5 inline-flex min-h-[40px] items-center rounded-[10px] bg-[#FF9605] px-3.5 text-[13px] font-extrabold text-[#171717] transition active:scale-[0.98]"
+                className="tap mt-3 inline-flex min-h-[48px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
               >
                 سجّل دخول دلوقتي
               </Link>
             </div>
           )}
 
-          <div className={!preview && reporterId === null ? "space-y-4 opacity-50" : "space-y-4"}>
+          <div className={!preview && reporterId === null ? "space-y-5 opacity-50" : "space-y-5"}>
             <div>
               {tripId ? (
-                <p className="mb-3 rounded-2xl bg-blue-50 p-3 text-sm font-bold text-[#FFB03A]">
+                <p className="mb-4 rounded-xl bg-[var(--fs-surface-2)] p-3.5 text-[13px] font-semibold leading-relaxed text-[var(--fs-text-muted)]">
                   {tripSummary
                     ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
                     : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}{" "}
@@ -544,7 +544,7 @@ export default function SafetyPage() {
                   </Link>
                 </p>
               ) : null}
-              <label htmlFor="report-category" className="mb-2 block font-bold">
+              <label htmlFor="report-category" className="mb-2 block text-[14px] font-semibold">
                 نوع المشكلة
               </label>
               <select
@@ -563,7 +563,7 @@ export default function SafetyPage() {
                     setSeverity("high");
                   }
                 }}
-                className="fs-input"
+                className="h-12 w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3.5 text-[14px] font-medium text-[var(--fs-text)] outline-none transition focus:border-[var(--fs-border-focus)] disabled:opacity-60"
               >
                 {categoryOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -575,7 +575,7 @@ export default function SafetyPage() {
 
             {category !== "data_request" && (
             <div>
-              <label htmlFor="report-severity" className="mb-2 block font-bold">
+              <label htmlFor="report-severity" className="mb-2 block text-[14px] font-semibold">
                 درجة الخطورة
               </label>
               <select
@@ -586,7 +586,7 @@ export default function SafetyPage() {
                   setSeverityTouched(true);
                   setSeverity(event.target.value as ReportSeverity);
                 }}
-                className="fs-input"
+                className="h-12 w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3.5 text-[14px] font-medium text-[var(--fs-text)] outline-none transition focus:border-[var(--fs-border-focus)] disabled:opacity-60"
               >
                 {severityOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -600,7 +600,7 @@ export default function SafetyPage() {
             <div>
               <label
                 htmlFor="report-description"
-                className="mb-2 block font-bold"
+                className="mb-2 block text-[14px] font-semibold"
               >
                 إيه اللي حصل؟
               </label>
@@ -612,16 +612,16 @@ export default function SafetyPage() {
                 rows={6}
                 maxLength={2000}
                 placeholder="مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
-                className="fs-input resize-y placeholder:text-gray-400"
+                className="min-h-[160px] w-full resize-y rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-3.5 text-[14px] leading-relaxed text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-border-focus)] disabled:opacity-60"
               />
-              <p className="mt-2 text-left text-xs text-[var(--fs-text-muted)]" dir="ltr">
+              <p className="mt-1.5 text-left text-[12px] tabular-nums text-[var(--fs-text-muted)]" dir="ltr">
                 {description.length}/2000
               </p>
             </div>
           </div>
 
           {!preview && needsOnboarding && (
-            <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-[#D97706]">
+            <div className="mt-5 rounded-[20px] bg-[var(--fs-c-amber-bg)] p-4 text-[14px] leading-relaxed text-[var(--fs-c-amber-text)]">
               كمّل بيانات حسابك عشان نقدر نربط البلاغ بحسابك.{" "}
               <Link href="/onboarding" className="font-bold underline">
                 كمّل التسجيل
@@ -630,7 +630,7 @@ export default function SafetyPage() {
           )}
 
           {formError && (
-            <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-[#F87171]">
+            <p role="alert" className="mt-5 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-medium leading-relaxed text-[var(--fs-danger)]">
               {formError}
             </p>
           )}
@@ -638,11 +638,11 @@ export default function SafetyPage() {
           {successMessage && (
             <div
               aria-live="polite"
-              className="mt-4 rounded-2xl bg-green-50 p-4 text-[#16A34A]"
+              className="mt-5 rounded-[20px] border border-[var(--fs-success-border,var(--fs-border-subtle))] bg-[var(--fs-success-bg)] p-4 text-[14px] font-medium leading-relaxed text-[var(--fs-success-text)]"
             >
               <p>{successMessage}</p>
               {previewReport && (
-                <p className="mt-2 text-sm">البلاغ التجريبي: {previewReport}</p>
+                <p className="mt-2 text-[13px]">البلاغ التجريبي: {previewReport}</p>
               )}
             </div>
           )}
@@ -652,7 +652,7 @@ export default function SafetyPage() {
             disabled={
               !ready || submitting || (!preview && reporterId === null)
             }
-            className="tap fs-c-btn-primary mt-4"
+            className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100 mt-5"
           >
             {submitting
               ? "بنبعت البلاغ..."
@@ -662,12 +662,12 @@ export default function SafetyPage() {
           </button>
         </form>
 
-        <section className="rounded-[22px] border border-gray-100 bg-white p-5 shadow-sm">
-          <h2 className="mb-2 flex items-center gap-2 font-extrabold">
+        <section className="fs-card rounded-[20px] p-5">
+          <h2 className="mb-3 flex items-center gap-2.5 text-[16px] font-bold leading-snug">
             <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
             إزاي بنتعامل مع البلاغات؟
           </h2>
-          <p className="text-[var(--fs-text-muted)]">
+          <p className="text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             كل بلاغ بيتراجع يدويًا من إدارة المنصة. لو البلاغ ثبت، بنقيّد
             حساب المخالف أو بنوقفه خالص، حسب خطورة اللي عمله. وكمان تكرار
             عدم الحضور للرحلات من غير ما تغادر الجروب قبلها بيأثر على حسابك.

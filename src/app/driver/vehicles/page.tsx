@@ -110,11 +110,12 @@ const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
   useGrouping: false,
 });
-const inputClassName = "fs-input placeholder:text-gray-400";
+const inputClassName =
+  "fs-input !h-12 !min-h-12 !rounded-xl !border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-2)] !px-3 !text-sm tabular-nums placeholder:text-[var(--fs-text-subtle)]";
 const primaryButtonClassName =
-  "flex min-h-[48px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "tap flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClassName =
-  "flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--fs-border)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "tap flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50";
 
 // Taha (2026-12-10): «مفيش عربياتي هي عربية واحده» — one car per driver,
 // enforced by a unique index + guard trigger (migration 20261210124500).
@@ -153,18 +154,6 @@ function createEmptyVehicleForm(): VehicleForm {
     seats: "3",
     hasAc: true,
   };
-}
-
-function PreviewNotice() {
-  return (
-    <aside className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-[#F2F6F7]">
-      <p className="font-extrabold text-[#FFB03A]">وضع المعاينة</p>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">
-        مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي تعديل
-        هنا مش هيتحفظ.
-      </p>
-    </aside>
-  );
 }
 
 function VehicleStatusBadge({ status }: { status: string }) {
@@ -261,7 +250,7 @@ function DriverJourney({
       label: "الاشتراك الشهري",
       hint:
         subscriptionActive === true
-          ? "مفعّل — الأجرة كلها ليك"
+          ? "مفعّل — ١٠٠٪ ليك كاش"
           : driverStatus === "verified"
             ? "٢٠٠ جنيه إنستاباي كل شهر"
             : "بيتفتح بعد موافقة الإدارة",
@@ -279,10 +268,10 @@ function DriverJourney({
   return (
     <section
       aria-label="خطوات تفعيل حساب السائق"
-      className="fs-rise fs-rise-1 rounded-[22px] border border-gray-100 bg-white p-4 shadow-sm"
+      className="fs-rise fs-rise-1 fs-card rounded-[20px] p-5"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-extrabold text-[#F2F6F7]">
+        <h2 className="text-[16px] font-bold text-[var(--fs-text)]">
           {driverStatus === "verified" && subscriptionActive === true
             ? "حسابك جاهز تنزّل رحلاتك"
             : driverStatus === "verified"
@@ -326,10 +315,10 @@ function DriverJourney({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-extrabold text-[#F2F6F7]">
+              <span className="block text-sm font-bold text-[var(--fs-text)]">
                 {step.label}
               </span>
-              <span className="block text-xs text-[#9BAEB3]">{step.hint}</span>
+              <span className="block text-[12px] text-[var(--fs-text-muted)]">{step.hint}</span>
             </span>
             {step.state === "wait" ? (
               <span className="fs-pill fs-pill-wait">قيد المراجعة</span>
@@ -1136,59 +1125,57 @@ export default function DriverVehiclesPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[#12181A] text-[15px] leading-relaxed text-[#F2F6F7]"
+      className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
       data-campus-id={identity.campusId ?? ""}
     >
-      <div className="mx-auto flex max-w-[430px] flex-col gap-4 px-4 pb-10 pt-6">
-        <header className="fs-hero fs-rise">
+      <div className="mx-auto flex max-w-[430px] flex-col gap-6 px-4 pb-28 pt-6">
+        <header className="fs-rise px-1">
           <p className="fs-eyebrow">فير شير للسائقين</p>
-          <h1 className="fs-page-title mt-1.5">عربيتي وتوثيقي</h1>
-          <p className="fs-page-sub mt-1.5 max-w-[300px]">
-            كمّل الخطوات دي مرة واحدة، وبعدها نزّل رحلتك وقت ما تكون طالع
-            من الجامعة وخد أجرتك كاش — من غير أي نسبة.
+          <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">عربيتي وتوثيقي</h1>
+          <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
+            كمّل الخطوات دي مرة واحدة، وبعدها انشر رحلات بعربيتك واكسب
+            كاش — ١٠٠٪ ليك، من غير أي نسبة.
           </p>
         </header>
 
-        {isPreview ? <PreviewNotice /> : null}
-
         {driverStatus === "none" ? (
-          <div className="rounded-2xl border border-sky-100 bg-sky-50 p-4 text-sm leading-7 text-[#1E3A5F]">
-            <p className="font-bold">دي صفحة التقديم كسائق — مش إدارة سائقين بس</p>
+          <div className="fs-card rounded-[20px] p-5 text-sm leading-6 text-[var(--fs-text)]">
+            <p className="text-[16px] font-bold">دي صفحة التقديم كسائق — مش إدارة سائقين بس</p>
             <p className="mt-1">
               لو عندك عربية وعايز توصّل زمايلك وتكسب: ضيف عربيتك وارفع رخصة
               القيادة ورخصة العربية، وطلبك هيروح لمراجعة الإدارة شخصيًا.
-              بعد الموافقة هتدفع اشتراك ٢٠٠ جنيه إنستاباي كل شهر وترفع
-              صورة التحويل، وأول ما يتأكد الاستلام حسابك هيتفعّل وتنزّل
-              رحلات وقت ما تكون طالع من الجامعة. والفلوس كلها ليك:
-              بتاخد أجرتك كاش من الركاب لما توصلهم، وإحنا ما بناخدش
-              نسبة من رحلاتك — الاشتراك الشهري هو كل اللي بتدفعه.
+              بعد الموافقة اشترك بـ٢٠٠ جنيه/شهر إنستاباي وارفع صورة
+              التحويل، وأول ما يتأكد الاستلام حسابك هيتفعّل وتنشر رحلات
+              بعربيتك وقت ما تكون طالع من الجامعة وتكسب كاش. ١٠٠٪ ليك —
+              من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصلهم.
+              وتقدر تلغي الاشتراك في أي وقت وتسترد باقي الشهر.
             </p>
           </div>
         ) : null}
 
         {error ? (
-          <div className="rounded-2xl border border-red-100 bg-red-50 p-4 font-bold text-[#F87171]">
+          <div className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
             {error}
           </div>
         ) : null}
 
         {feedback ? (
-          <div className="rounded-2xl border border-green-100 bg-green-50 p-4 font-bold text-[#16A34A]">
+          <div className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
             {feedback}
           </div>
         ) : null}
 
         {loading ? (
-          <div aria-busy="true" aria-label="بنحمّل بياناتك" className="space-y-4">
-            <div className="fs-skel h-36" />
-            <div className="fs-skel h-44" />
-            <div className="fs-skel h-28" />
+          <div aria-busy="true" aria-label="بنحمّل بياناتك" className="space-y-3">
+            <div className="fs-skel h-36 rounded-[20px]" />
+            <div className="fs-skel h-44 rounded-[20px]" />
+            <div className="fs-skel h-28 rounded-[20px]" />
           </div>
         ) : !userId ? (
           <FsGuestGate
             icon={Car}
             title="سجّل دخول عشان تضيف عربيتك"
-            sub="وثّق عربيتك ورخصتك مرة واحدة، وبعدها نزّل رحلاتك وقت ما تكون طالع من الجامعة وخد أجرتك كاش من الركاب."
+            sub="وثّق عربيتك ورخصتك مرة واحدة، وبعدها انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة."
             ctaLabel="تسجيل الدخول أو إنشاء حساب"
             ctaHref="/auth?mode=signin&redirect=/driver/vehicles"
             previewTitle="إيه اللي محتاجه عشان تبدأ؟"
@@ -1206,7 +1193,7 @@ export default function DriverVehiclesPage() {
               {
                 icon: Wallet,
                 title: "الأجرة كلها ليك، من غير نسبة",
-                sub: "اشتراك ثابت ٢٠٠ جنيه في الشهر بس، وأجرة رحلاتك كاش في جيبك.",
+                sub: "اشتراك ثابت ٢٠٠ جنيه/شهر بس، انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك.",
               },
             ]}
           />
@@ -1224,35 +1211,35 @@ export default function DriverVehiclesPage() {
             {driverStatus === "verified" &&
             !isPreview &&
             subscriptionActive === false ? (
-              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <section className="fs-card rounded-[20px] p-5">
                 <div className="flex items-center gap-3">
                   <span className="fs-icon-tile">
                     <Wallet className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-extrabold text-[#F2F6F7]">
+                    <span className="block text-[16px] font-bold text-[var(--fs-text)]">
                       فعّل اشتراكك عشان تنزّل رحلاتك
                     </span>
-                    <span className="mt-0.5 block text-sm leading-6 text-[#9BAEB3]">
-                      ٢٠٠ جنيه في الشهر بس — والأجرة كلها ليك كاش، من غير نسبة.
+                    <span className="mt-0.5 block text-sm leading-6 text-[var(--fs-text-muted)]">
+                      ٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
                     </span>
                   </span>
                 </div>
                 <Link
                   href="/driver/subscription"
-                  className="tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl bg-[#FF9605] px-4 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+                  className="tap mt-4 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-4 font-bold text-[var(--fs-on-brand)] transition active:scale-[0.985]"
                 >
                   فعّل الاشتراك بـ ٢٠٠ جنيه
                 </Link>
               </section>
             ) : null}
-            <section className="fs-rise fs-rise-2 flex flex-col gap-4">
+            <section className="fs-rise fs-rise-2 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-[#F2F6F7]">
+                  <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
                     عربيتي
                   </h2>
-                  <p className="text-[#9BAEB3]">
+                  <p className="mt-0.5 text-[12px] text-[var(--fs-text-muted)]">
                     {vehicle
                       ? "دي العربية اللي بتشتغل بيها في مشاويرك"
                       : "ضيف عربيتك عشان تبدأ"}
@@ -1279,13 +1266,13 @@ export default function DriverVehiclesPage() {
               {showVehicleForm ? (
                 <form
                   onSubmit={handleSaveVehicle}
-                  className="flex flex-col gap-4 rounded-b-2xl rounded-t-3xl border border-gray-100 bg-white p-4 shadow-sm"
+                  className="fs-card flex flex-col gap-3 rounded-[20px] p-5"
                 >
                   <div>
-                    <h3 className="text-lg font-extrabold text-[#F2F6F7]">
+                    <h3 className="text-[16px] font-bold text-[var(--fs-text)]">
                       {vehicle ? "عدّل بيانات عربيتك" : "بيانات عربيتك"}
                     </h3>
-                    <p className="text-[#9BAEB3]">
+                    <p className="mt-0.5 text-sm leading-6 text-[var(--fs-text-muted)]">
                       اكتب البيانات زي ما هي في الرخصة.
                       {vehicle?.verification_status === "verified"
                         ? " لو غيّرت الماركة أو الموديل أو اللوحة، أو زوّدت عدد الأماكن، العربية هترجع قيد المراجعة."
@@ -1293,8 +1280,8 @@ export default function DriverVehiclesPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-2 font-bold">
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1.5 text-sm font-bold">
                       الماركة
                       <input
                         className={inputClassName}
@@ -1310,7 +1297,7 @@ export default function DriverVehiclesPage() {
                         autoComplete="off"
                       />
                     </label>
-                    <label className="flex flex-col gap-2 font-bold">
+                    <label className="flex flex-col gap-1.5 text-sm font-bold">
                       الموديل
                       <input
                         className={inputClassName}
@@ -1328,8 +1315,8 @@ export default function DriverVehiclesPage() {
                     </label>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-2 font-bold">
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1.5 text-sm font-bold">
                       سنة الصنع
                       {/* Text + inputMode, not type="number": number inputs sanitize
                           Arabic-Indic digits (٢٠٢٢) to empty before onChange sees
@@ -1346,7 +1333,7 @@ export default function DriverVehiclesPage() {
                         }
                       />
                     </label>
-                    <label className="flex flex-col gap-2 font-bold">
+                    <label className="flex flex-col gap-1.5 text-sm font-bold">
                       اللون
                       <input
                         className={inputClassName}
@@ -1363,7 +1350,7 @@ export default function DriverVehiclesPage() {
                     </label>
                   </div>
 
-                  <label className="flex flex-col gap-2 font-bold">
+                  <label className="flex flex-col gap-1.5 text-sm font-bold">
                     رقم اللوحة
                     <input
                       className={inputClassName}
@@ -1379,7 +1366,7 @@ export default function DriverVehiclesPage() {
                     />
                   </label>
 
-                  <label className="flex flex-col gap-2 font-bold">
+                  <label className="flex flex-col gap-1.5 text-sm font-bold">
                     أماكن الركاب المتاحة
                     <select
                       className={inputClassName}
@@ -1399,11 +1386,11 @@ export default function DriverVehiclesPage() {
                     </select>
                   </label>
 
-                  <label className="flex min-h-[48px] items-center justify-between gap-4 rounded-xl bg-[#232F33] px-4 py-3 font-bold">
+                  <label className="flex h-12 items-center justify-between gap-4 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-sm font-bold">
                     <span>العربية فيها تكييف</span>
                     <input
                       type="checkbox"
-                      className="h-5 w-5 accent-[#3B82F6]"
+                      className="h-5 w-5 accent-[#FF9605]"
                       checked={form.hasAc}
                       onChange={(event) =>
                         setForm((current) => ({
@@ -1425,22 +1412,22 @@ export default function DriverVehiclesPage() {
               ) : null}
 
               {!vehicle ? (
-                <div className="rounded-2xl border border-gray-100 bg-white p-4 text-center shadow-sm">
-                  <p className="font-extrabold text-[#F2F6F7]">
+                <div className="fs-card rounded-[20px] p-5 text-center">
+                  <p className="text-[16px] font-bold text-[var(--fs-text)]">
                     لسه مضفتش عربيتك
                   </p>
-                  <p className="mt-2 text-[#9BAEB3]">
+                  <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
                     دوس على «+ ضيف عربيتك» وابدأ جهّز حسابك كسائق.
                   </p>
                 </div>
               ) : (
-                <article className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+                <article className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="text-lg font-extrabold text-[#F2F6F7]">
+                      <h3 className="text-[16px] font-bold text-[var(--fs-text)]">
                         {vehicle.make} {vehicle.model}
                       </h3>
-                      <p className="mt-2 text-[#9BAEB3]">
+                      <p className="mt-1 text-[12px] tabular-nums text-[var(--fs-text-muted)]">
                         موديل {numberFormatter.format(vehicle.model_year)} · {vehicle.color}
                       </p>
                     </div>
@@ -1485,7 +1472,7 @@ export default function DriverVehiclesPage() {
                 return null;
               }
               return (
-                <div className="rounded-2xl border border-[#FED7AA] bg-[#FFF7ED] p-4 text-[#D97706]">
+                <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-[var(--fs-amber-text)]">
                   <p className="font-bold">
                     رخصة العربية اتوافق عليها قبل كده، لكن العربية نفسها لسه
                     مش موثّقة.
@@ -1498,13 +1485,13 @@ export default function DriverVehiclesPage() {
               );
             })()}
 
-            <section className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <section className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-xl font-extrabold text-[#F2F6F7]">
+                  <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
                     توثيق السائق
                   </h2>
-                  <p className="mt-2 text-[#9BAEB3]">
+                  <p className="mt-0.5 text-[12px] text-[var(--fs-text-muted)]">
                     صوّر المستندين بكاميرا الموبايل عشان نراجع حسابك.
                   </p>
                 </div>
@@ -1529,15 +1516,15 @@ export default function DriverVehiclesPage() {
                 return (
                   <div
                     key={document.type}
-                    className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-[#232F33] p-4"
+                    className="fs-card flex flex-col gap-3 rounded-[20px] p-4"
                   >
                     {latest?.status !== "approved" ? (
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h3 className="font-extrabold text-[#F2F6F7]">
+                        <h3 className="text-[16px] font-bold text-[var(--fs-text)]">
                           {document.title}
                         </h3>
-                        <p className="mt-2 text-sm text-[#9BAEB3]">
+                        <p className="mt-1 text-sm leading-6 text-[var(--fs-text-muted)]">
                           {document.description}
                         </p>
                       </div>
@@ -1580,13 +1567,13 @@ export default function DriverVehiclesPage() {
                       }}
                       className={`tap flex w-full ${
                         latest?.status === "approved"
-                          ? "min-h-[52px] flex-row items-center justify-between gap-3 rounded-xl border border-[rgba(52,211,153,0.35)] bg-[var(--fs-teal-soft)] px-4 py-2.5 text-sm font-bold text-[var(--fs-accent-text)]"
+                          ? "min-h-[52px] flex-row items-center justify-between gap-3 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 py-2.5 text-sm font-bold text-[var(--fs-success-text)]"
                           : "fs-doc-drop min-h-[76px] flex-col"
                       } ${
                         pendingLocked || savingVehicle || uploadingType !== null
                           ? "pointer-events-none cursor-not-allowed opacity-50"
                           : "cursor-pointer"
-                      } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[#FFB03A] active:scale-[0.98]`}
+                      } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[var(--fs-brand-text)] active:scale-[0.985]`}
                     >
                       {latest?.status === "approved" ? (
                         <>
@@ -1594,7 +1581,7 @@ export default function DriverVehiclesPage() {
                             <Check className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
                             {document.title} — مقبول
                           </span>
-                          <span className="shrink-0 rounded-lg border border-[rgba(52,211,153,0.4)] px-3 py-1.5 text-[12px] font-bold">
+                          <span className="shrink-0 rounded-full border border-[var(--fs-success-border)] px-3 py-1.5 text-[12px] font-bold">
                             تحديث
                           </span>
                         </>
@@ -1608,7 +1595,7 @@ export default function DriverVehiclesPage() {
                                 : "تم الرفع — دوس لاختيار ملف جديد"
                               : "صوّر المستند أو اختار ملف PDF"}
                           </span>
-                          <span className="text-[11px] font-semibold text-[#9BAEB3]">
+                          <span className="text-[12px] font-semibold text-[var(--fs-text-muted)]">
                             صورة واضحة من غير انعكاس إضاءة · لحد ١٠ ميجا · بتتشاف
                             من الإدارة بس
                           </span>
@@ -1617,13 +1604,13 @@ export default function DriverVehiclesPage() {
                     </label>
 
                     {isUploading ? (
-                      <p className="font-bold text-[#FFB03A]">
+                      <p className="font-bold text-[var(--fs-brand-text)]">
                         بنسجّل المستند...
                       </p>
                     ) : null}
 
                     {latest?.status === "rejected" ? (
-                      <div className="rounded-xl bg-red-50 p-3 text-sm text-[#F87171]">
+                      <div className="rounded-2xl bg-[rgba(248,113,113,0.10)] p-3 text-sm leading-6 text-[var(--fs-danger)]">
                         <p className="font-bold">
                           {latest.rejection_reason
                             ? `سبب الرفض: ${latest.rejection_reason}`
@@ -1634,7 +1621,7 @@ export default function DriverVehiclesPage() {
                         </p>
                       </div>
                     ) : latest?.status === "pending" ? (
-                      <p className="text-xs text-[#9BAEB3]">
+                      <p className="text-[12px] text-[var(--fs-text-muted)]">
                         المستند وصلنا وهو قيد المراجعة.
                       </p>
                     ) : null}
@@ -1642,7 +1629,7 @@ export default function DriverVehiclesPage() {
                 );
               })}
 
-              <p className="text-sm text-[#9BAEB3]">
+              <p className="px-1 text-[12px] leading-5 text-[var(--fs-text-muted)]">
                 بإرسال مستند جديد، المستند بيروح للمراجعة؛ ولو حسابك لسه مش
                 موثّق، حالته بترجع «قيد المراجعة» لحد ما الأدمن يخلص
                 المراجعة.
@@ -1650,28 +1637,28 @@ export default function DriverVehiclesPage() {
             </section>
 
             {driverStatus === "verified" && !isPreview && subscriptionActive !== false ? (
-              <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+              <section className="fs-card rounded-[20px] p-5">
                 <div className="flex items-center gap-3">
                   <span className="fs-icon-tile">
                     <Wallet className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-extrabold text-[#F2F6F7]">
+                    <span className="block text-[16px] font-bold text-[var(--fs-text)]">
                       {subscriptionActive === true
                         ? "اشتراكك الشهري شغال"
                         : "فعّل اشتراكك عشان تنزّل رحلاتك"}
                     </span>
-                    <span className="mt-0.5 block text-sm leading-6 text-[#9BAEB3]">
-                      ٢٠٠ جنيه في الشهر بس — والأجرة كلها ليك كاش، من غير نسبة.
+                    <span className="mt-0.5 block text-sm leading-6 text-[var(--fs-text-muted)]">
+                      ٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
                     </span>
                   </span>
                 </div>
                 <Link
                   href="/driver/subscription"
-                  className={`tap mt-4 flex min-h-[52px] items-center justify-center rounded-xl px-4 py-3 font-bold transition active:scale-[0.98] ${
+                  className={`tap mt-4 flex h-[52px] items-center justify-center rounded-2xl px-4 font-bold transition active:scale-[0.985] ${
                     subscriptionActive === true
-                      ? "border border-[var(--fs-border)] text-[var(--fs-text)]"
-                      : "bg-[#FF9605] text-[#171717]"
+                      ? "bg-[var(--fs-surface-2)] text-[var(--fs-text)]"
+                      : "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
                   }`}
                 >
                   {subscriptionActive === true
