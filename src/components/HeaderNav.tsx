@@ -93,7 +93,7 @@ export default function HeaderNav() {
 }
 
 /**
- * Signed-in avatar chip (Gemini Hydrogen round 1): 36px initial-letter
+ * Signed-in avatar chip (Gemini Hydrogen round 1/2): 38px initial-letter
  * circle beside the theme toggle, opening the account page. Guests
  * and unresolved sessions render nothing.
  */
@@ -105,7 +105,7 @@ export function HeaderAvatar() {
     <Link
       href="/profile"
       aria-label="حسابي"
-      className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] text-[15px] font-bold text-[#FF9605] transition active:scale-[0.97]"
+      className="tap flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.14)] text-[15px] font-bold text-[#FF9605] transition active:scale-[0.97]"
     >
       {initial}
     </Link>

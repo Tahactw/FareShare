@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { loadBackend } from "@/lib/backend-lazy";
 
 /**
@@ -107,12 +108,7 @@ export default function LandingCtas() {
         </svg>
         <span className="fs-ink-content">
           <span>ابدأ بحساب الجامعة</span>
-          <svg className="fs-ink-arrow" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-            <path
-              fill="#171717"
-              d="M 23.5 11.6 C 18.4 11.2 13.8 11.5 11.6 11.6 C 12.6 10.3 13.8 9 14.5 8 C 15.6 6.5 13.4 4.4 11.7 5.5 C 8.8 7.4 5.5 10.6 3.6 12.7 C 2.6 13.8 2.7 15.5 3.8 16.5 C 6.1 18.5 9.1 21.1 11.8 22.8 C 13.5 23.9 15.8 21.7 14.5 20.1 C 13.8 19.2 12.7 18.1 11.7 17 C 14.3 17.2 18.8 17.3 23.4 16.6 C 25.7 16.3 25.8 11.8 23.5 11.6 Z"
-            />
-          </svg>
+          <ArrowLeft className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
         </span>
       </Link>
       <Link
