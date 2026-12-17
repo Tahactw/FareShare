@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Camera, Car, ChevronLeft, GraduationCap, Lock, LogOut, Mail, Pencil, Phone, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
+import { BadgeCheck, Camera, Car, ChevronLeft, FileText, GraduationCap, Lock, LogOut, Mail, Pencil, Phone, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
 import { FsGuestGate } from "@/components/FsPolishC";
 
 
@@ -1172,7 +1172,7 @@ function classifyUnblockZeroRows(args: {
       >
         <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
           <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
-          <div aria-busy="true" aria-label="بنحمّل حسابك" className="space-y-4">
+          <div role="status" aria-busy="true" aria-label="بنحمّل حسابك" className="space-y-4">
             <div className="fs-skel h-44 rounded-[20px]" />
             <div className="fs-skel h-32 rounded-[20px]" />
             <div className="fs-skel h-64 rounded-[20px]" />
@@ -1366,6 +1366,8 @@ function classifyUnblockZeroRows(args: {
     loggingOut;
   const displayName =
     profile.full_name ?? profile.name ?? "طالب في FareShare";
+  const profileEmail =
+    profile.university_email ?? sessionEmail ?? profile.email ?? null;
   const studentStatus = studentStatusMeta(profile.student_status);
   const driverStatus = driverStatusMeta(profile.driver_status);
   const isAdmin = profile.role_flags?.includes("admin") ?? false;
@@ -1412,7 +1414,8 @@ function classifyUnblockZeroRows(args: {
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={anyBusy}
-              aria-label={avatarBusy ? "بنرفع صورة البروفايل" : avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
+              aria-busy={avatarBusy}
+              aria-label={avatarBusy ? "بنرفع صورة البروفايل" : anyBusy ? "صورة البروفايل (استنّى العملية الحالية تخلص)" : avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
               className="tap relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-visible rounded-2xl bg-[var(--fs-orange-soft)] text-[28px] font-bold text-[var(--fs-brand-text)] disabled:opacity-60"
             >
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl">
@@ -1428,9 +1431,6 @@ function classifyUnblockZeroRows(args: {
                 className="absolute -bottom-1.5 -left-1.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--fs-surface-1,var(--fs-surface))] bg-[var(--fs-brand)] text-[var(--fs-on-brand)]"
               >
                 <Camera className="h-3.5 w-3.5" strokeWidth={2.4} />
-              </span>
-              <span className="sr-only">
-                {avatarBusy ? "بنرفع الصورة" : avatarUrl ? "غيّر الصورة" : "حط صورة"}
               </span>
             </button>
             <input
@@ -1476,11 +1476,11 @@ function classifyUnblockZeroRows(args: {
               <div className="min-w-0 flex-1">
                 <dt className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">{profile.university_email ? "الإيميل الجامعي" : "الإيميل"}</dt>
                 <dd
-                  dir="ltr"
-                  title={profile.university_email ?? sessionEmail ?? profile.email ?? undefined}
+                  dir={profileEmail ? "ltr" : undefined}
+                  title={profileEmail ?? undefined}
                   className="truncate text-right text-[14px] font-semibold leading-6"
                 >
-                  {profile.university_email ?? sessionEmail ?? profile.email ?? "مش مضاف"}
+                  {profileEmail ?? "مش مضاف"}
                 </dd>
               </div>
             </div>
@@ -1492,7 +1492,7 @@ function classifyUnblockZeroRows(args: {
                 <dt className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">
                   رقم الموبايل (اختياري وخاص، مش بيظهر لباقي الطلبة — الإدارة بس بتشوفه)
                 </dt>
-                <dd dir="ltr" className="text-right text-[14px] font-semibold leading-6">
+                <dd dir={profile.phone_e164 ? "ltr" : undefined} className="text-right text-[14px] font-semibold leading-6">
                   {profile.phone_e164 ?? "مش مضاف"}
                 </dd>
               </div>
@@ -1640,7 +1640,7 @@ function classifyUnblockZeroRows(args: {
               type="button"
               onClick={() => (editing ? setEditing(false) : openEditor())}
               aria-expanded={editing}
-              aria-controls="profile-edit-form"
+              aria-controls={editing ? "profile-edit-form" : undefined}
               className={rowCls}
             >
               <span className={rowIconCls}>
@@ -1756,14 +1756,14 @@ function classifyUnblockZeroRows(args: {
             </Link>
             <Link href="/terms" className={rowCls}>
               <span className={rowIconCls}>
-                <BadgeCheck className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+                <FileText className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="flex-1">الشروط والأحكام</span>
               <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
             </Link>
             <Link href="/privacy" className={rowCls}>
               <span className={rowIconCls}>
-                <Lock className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
+                <ShieldCheck className="h-5 w-5" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="flex-1">سياسة الخصوصية</span>
               <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
@@ -1893,11 +1893,11 @@ function classifyUnblockZeroRows(args: {
                 // promises («اختار صورة الكارنيه أو ملف PDF»).
                 onChange={handleFileChange}
                 disabled={anyBusy}
-                className="hidden"
+                className="peer sr-only"
               />
               <label
                 htmlFor="student-id-photo"
-                className="tap flex min-h-[56px] w-full cursor-pointer items-center justify-center rounded-2xl border-2 border-dashed border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4 text-center text-sm font-bold text-[var(--fs-brand-text)] transition active:scale-[0.99]"
+                className={`tap flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-dashed border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4 text-center text-sm font-bold text-[var(--fs-brand-text)] transition peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 ${anyBusy ? "cursor-not-allowed opacity-60" : "cursor-pointer active:scale-[0.99]"}`}
               >
                 <span className="break-all">
                   {selectedFile
@@ -1923,9 +1923,10 @@ function classifyUnblockZeroRows(args: {
               <button
                 type="submit"
                 disabled={anyBusy || !selectedFile}
+                aria-busy={uploading}
                 className="tap fs-c-btn-primary mt-4"
               >
-                {uploading ? "بنرفع الصورة وبنبعت الطلب..." : "ابعت طلب التوثيق"}
+                {uploading ? "بنرفع الصورة وبنبعت الطلب..." : anyBusy && selectedFile ? "استنّى العملية الحالية تخلص" : "ابعت طلب التوثيق"}
               </button>
               {!selectedFile && !uploading && (
                 <p className="mt-2 text-[13px] text-[var(--fs-text-muted)]">
@@ -1969,7 +1970,10 @@ function classifyUnblockZeroRows(args: {
         <section className={cardCls}>
           <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
             المستخدمون المحظورون
-            <span className="fs-pill fs-pill-mute">
+            <span
+              className="fs-pill fs-pill-mute"
+              aria-label={blockListError && blockedUsers.length === 0 ? "عدد المحظورين غير معروف دلوقتي" : `عدد المحظورين ${blockedUsers.length.toLocaleString("ar-EG")}`}
+            >
               {blockListError && blockedUsers.length === 0 ? "؟" : blockedUsers.length.toLocaleString("ar-EG")}
             </span>
           </h2>
@@ -2023,10 +2027,13 @@ function classifyUnblockZeroRows(args: {
                   <button
                     type="button"
                     disabled={anyBusy}
+                    aria-busy={unblockPendingId === row.blocked_id}
                     aria-label={
                       unblockPendingId === row.blocked_id
                         ? `بنلغي حظر ${row.full_name ?? "المستخدم المحظور"}`
-                        : `إلغاء حظر ${row.full_name ?? "المستخدم المحظور"}`
+                        : anyBusy
+                          ? `إلغاء حظر ${row.full_name ?? "المستخدم المحظور"} (استنّى العملية الحالية تخلص)`
+                          : `إلغاء حظر ${row.full_name ?? "المستخدم المحظور"}`
                     }
                     onClick={() => void handleUnblock(row.blocked_id)}
                     className="tap shrink-0 rounded-full border border-[var(--fs-danger)] px-3.5 py-1.5 text-xs font-bold text-[var(--fs-danger)] transition disabled:opacity-60"
