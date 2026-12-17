@@ -1340,7 +1340,7 @@ export default function NewCommutePage() {
         </div>
 
         {previewMode && (
-          <div className="fs-card mb-3 rounded-[20px] border border-dashed p-4 text-sm leading-6 text-[var(--fs-text)]">
+          <div role="status" className="fs-card mb-3 rounded-[20px] border border-dashed p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p className="font-bold">وضع تجريبي — مفيش رحلة حقيقية هتتنشئ</p>
             <p className="mt-1">
               اللي هتعمله هنا بيتحفظ على جهازك بس للتجربة: الرحلة مش هتظهر
@@ -1350,7 +1350,7 @@ export default function NewCommutePage() {
         )}
 
         {!previewMode && role === 'guest' && (
-          <div className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
+          <div role="status" className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p>
               تقدر تختار تفاصيل مشوارك دلوقتي، بس إنشاء الرحلة محتاج تسجيل
               دخول الأول — اختياراتك هتفضل محفوظة في التبويب ده وترجع لها
@@ -1606,7 +1606,7 @@ export default function NewCommutePage() {
                 <span className="fs-field-label" id="driver-zone-label">
                   رايح فين من الجامعة؟
                 </span>
-                <div className="grid grid-cols-2 gap-2.5" role="group" aria-labelledby="driver-zone-label">
+                <div className="grid grid-cols-2 gap-2.5" role="group" aria-labelledby="driver-zone-label" aria-describedby="driver-zone-hint">
                   {CORRIDORS.map((corridor) => (
                     <button
                       key={corridor.label}
@@ -1620,19 +1620,19 @@ export default function NewCommutePage() {
                     </button>
                   ))}
                 </div>
-                <p className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
+                <p id="driver-zone-hint" className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
               </div>
 
               <div className="flex items-center justify-between gap-3">
                 <span>
-                  <span className="block text-[16px] font-bold">كراسي فاضية للركاب</span>
+                  <span id="offer-seats-label" className="block text-[16px] font-bold">كراسي فاضية للركاب</span>
                   <span className="mt-0.5 block text-[12px] font-medium text-[var(--fs-text-muted)]">
                     {driverVehicle
                       ? `عربيتك تشيل لحد ${driverVehicle.max_passenger_seats === 1 ? 'راكب واحد' : driverVehicle.max_passenger_seats === 2 ? 'راكبين' : `${numFmt.format(driverVehicle.max_passenger_seats)} ${driverVehicle.max_passenger_seats <= 10 ? 'ركاب' : 'راكب'}`}`
                       : 'اختار عدد الكراسي اللي هتعرضها'}
                   </span>
                 </span>
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-2.5" role="group" aria-labelledby="offer-seats-label">
                   <button
                     type="button"
                     aria-label="قلّل كرسي"
@@ -1691,7 +1691,7 @@ export default function NewCommutePage() {
                     جنيه / راكب
                   </span>
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
+                <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="أسعار سريعة لسعر الكرسي">
                   {[25, 35, 40, 50].map((quick) => (
                     <button
                       key={quick}
@@ -1752,8 +1752,8 @@ export default function NewCommutePage() {
           ) : null}
 
           {!driverFormLocked ? (
-          <section className="fs-pop-in fs-card space-y-4 rounded-[20px] p-5">
-            <h2 className="flex items-center gap-2 text-[20px] font-bold leading-[1.4]">
+          <section className="fs-pop-in fs-card space-y-4 rounded-[20px] p-5" aria-labelledby="group-details-title">
+            <h2 id="group-details-title" className="flex items-center gap-2 text-[20px] font-bold leading-[1.4]">
               <Users className="h-5 w-5 text-[var(--fs-text-muted)]" aria-hidden="true" />
               {role === 'driver_verified' && mode === 'driver_carpool'
                 ? 'مين يركب معاك وتستنى قد إيه؟'
@@ -1765,7 +1765,7 @@ export default function NewCommutePage() {
                 <span className="fs-field-label" id="zone-label">
                   رايح فين من الجامعة؟
                 </span>
-                <div className="grid grid-cols-2 gap-2.5" role="group" aria-labelledby="zone-label">
+                <div className="grid grid-cols-2 gap-2.5" role="group" aria-labelledby="zone-label" aria-describedby="zone-hint">
                   {CORRIDORS.map((corridor) => (
                     <button
                       key={corridor.label}
@@ -1779,7 +1779,7 @@ export default function NewCommutePage() {
                     </button>
                   ))}
                 </div>
-                <p className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
+                <p id="zone-hint" className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
               </div>
             ) : null}
 
