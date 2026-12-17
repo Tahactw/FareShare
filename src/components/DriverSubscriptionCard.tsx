@@ -781,7 +781,7 @@ export default function DriverSubscriptionCard({
             </button>
           </div>
           <p className="mt-3 border-t border-[var(--fs-border-subtle)] pt-2.5 text-[15px] font-bold">
-            ٢ · ارفع صورة التحويل
+            ٢ · ارفع إثبات التحويل (صورة أو PDF)
           </p>
           <p className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">التفعيل بعد تأكيد الإدارة.</p>
         </div>
@@ -820,7 +820,7 @@ export default function DriverSubscriptionCard({
         </span>
         <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--fs-text-muted)]">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-          الصورة بتتشاف من الإدارة بس
+          الإثبات مش بيظهر لحد غيرك والإدارة
         </span>
       </label>
     </>
@@ -1092,7 +1092,7 @@ export default function DriverSubscriptionCard({
               <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                 تجديد شهر {coverageMonthLabel(rejected)} ما اتقبلش
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
-                ارفع صورة أوضح وهنراجعها تاني.
+                لو التحويل وصل فعلاً ارفع إثبات أوضح لنفس التحويل وهنراجعه تاني، وما تحوّلش تاني غير لو الفلوس موصلتش.
               </p>
               {paySection("حوّل تجديد الشهر الجاي", rejected, "ارفع صورة تحويل جديدة", "rejected", "renewal")}
             </>
@@ -1102,8 +1102,8 @@ export default function DriverSubscriptionCard({
             </>
           ) : (
             <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
-              التجديد للشهر الجاي بيفتح في آخر ١٠ أيام من الشهر، وهنفكّرك
-              هنا قبل ما الشهر يخلص.
+              التجديد للشهر الجاي بيفتح في آخر ١٠ أيام من الشهر، وخطوة
+              الدفع هتظهر هنا وقتها — مفيش تجديد تلقائي.
             </p>
           )}
 
@@ -1111,10 +1111,10 @@ export default function DriverSubscriptionCard({
               publish action as the primary CTA; cancel stays a quiet
               secondary below it. */}
           <Link
-            href="/commute/new?mode=drive"
+            href={!publishable && blockedCopy ? blockedCopy.href : "/commute/new?mode=drive"}
             className="tap flex h-12 w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
           >
-            انشر رحلة بعربيتك دلوقتي ←
+            {!publishable && blockedCopy ? blockedCopy.cta : "انشر رحلة بعربيتك دلوقتي ←"}
           </Link>
           {cancelSection}
         </>
@@ -1204,8 +1204,8 @@ export default function DriverSubscriptionCard({
             pending.status === "proof_submitted" ? (
               <>
                 <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
-                  إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد هتقدر
-                  تنزّل رحلات على طول.
+                  إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد الاشتراك
+                  هيتفعّل، وتنزيل الرحلات محتاج كمان توثيقك كطالب وعربية موثّقة.
                 </p>
                 {paySection(
                   "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
@@ -1249,7 +1249,7 @@ export default function DriverSubscriptionCard({
               {latest.refund_sent_at
                 ? ` وباقي الشهر (${formatMoney(Number(latest.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(latest.refund_sent_at)}`
                 : ""}
-              . لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع صورة
+              . لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع إثبات
               التحويل هنا.
             </p>
           ) : null}
@@ -1269,7 +1269,7 @@ export default function DriverSubscriptionCard({
             <>
               <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
                 إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
-                وقت — أول ما يتأكد هتقدر تنزّل رحلات.
+                وقت — أول ما يتأكد الاشتراك هيتفعّل، وتنزيل الرحلات محتاج كمان توثيقك كطالب وعربية موثّقة.
               </p>
               {paySection(
                 "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
