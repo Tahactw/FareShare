@@ -512,7 +512,7 @@ export default function SafetyPage() {
           <ul className="space-y-3 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> التفعيل يا إما بدخول جوجل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> مع تأكيد الاسم والكلية والنوع، يا إما بإثبات طالب بيتراجع يدويًا من الإدارة.</span>
+              <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> التصفح ممكن من غير حساب، لكن الانضمام أو بدء رحلة محتاج حساب طالب موثّق. التفعيل يا إما بدخول جوجل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> مع تأكيد الاسم والكلية والنوع، يا إما بإثبات طالب بيتراجع يدويًا من الإدارة.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
@@ -520,7 +520,7 @@ export default function SafetyPage() {
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">خصوصية بياناتك:</strong> رقم موبايلك الخاص مش بيظهر لأي طالب، ومستنداتك بتتراجع من الإدارة بس ومش بتظهر لأي طالب. والتتبع المباشر للسواق بس: بيبدأ لما السواق يفعّله بنفسه، وساعتها بيظهر لأعضاء الرحلة بس.</span>
+              <span><strong className="text-[var(--fs-text)]">خصوصية بياناتك:</strong> رقم موبايلك الخاص مش بيظهر لأي طالب، ومستنداتك بتتراجع من الإدارة بس ومش بتظهر لأي طالب. والتتبع المباشر للسواق بس: بيبدأ لما السواق يفعّله بنفسه، وساعتها بيظهر لأعضاء الرحلة بس، والموقع المقرّب (في حدود ١٠٠ متر) بيتبعت لخدمة خرايط خارجية لحساب وقت الوصول.</span>
             </li>
           </ul>
         </section>
