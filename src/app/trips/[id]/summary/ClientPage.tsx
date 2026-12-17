@@ -1364,7 +1364,7 @@ export default function TripSummaryPage() {
             <button
               type="button"
               onClick={() => void load()}
-              className="rounded-xl bg-slate-900 px-5 py-2.5 font-bold text-white"
+              className="min-h-[44px] rounded-xl bg-slate-900 px-5 py-2.5 font-bold text-white"
             >
               جرّب تاني
             </button>
@@ -1382,7 +1382,7 @@ export default function TripSummaryPage() {
         <header>
           <Link
             href="/trips/mine"
-            className="text-sm font-bold text-emerald-700 hover:underline"
+            className="inline-flex min-h-[44px] items-center text-sm font-bold text-emerald-700 hover:underline"
           >
             → رجوع لرحلاتي
           </Link>
@@ -1412,11 +1412,11 @@ export default function TripSummaryPage() {
           </div>
         )}
 
-        <section className={CARD}>
+        <section className={CARD} aria-labelledby="summary-account-type">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-sm text-slate-500">نوع الحساب</p>
-              <h2 className="mt-1 text-lg font-black">
+              <h2 id="summary-account-type" className="mt-1 text-lg font-black">
                 {trip.trip_mode === "driver_carpool"
                   ? "مقاعد مع كابتن"
                   : "مشوار تقاسم"}
@@ -1491,10 +1491,10 @@ export default function TripSummaryPage() {
         )}
 
         {trip.trip_mode === "driver_carpool" && canPay && (
-          <section className={CARD}>
+          <section className={CARD} aria-labelledby="summary-pay-share">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-black">ادفع نصيبك</h2>
+                <h2 id="summary-pay-share" className="text-xl font-black">ادفع نصيبك</h2>
                 <p className="mt-1 text-sm text-slate-500">المستلم: {nameOf(payeeId)}</p>
               </div>
               <p className="text-2xl font-black text-emerald-700">{money(myShare)}</p>
@@ -1556,8 +1556,8 @@ export default function TripSummaryPage() {
         )}
 
         {trip.trip_mode === "driver_carpool" && isPayee && (
-          <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950">
-            <h2 className="font-black">إنت مستلم فلوس المشوار</h2>
+          <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950" aria-labelledby="summary-payee">
+            <h2 id="summary-payee" className="font-black">إنت مستلم فلوس المشوار</h2>
             <p className="mt-1">
               راجع كل عملية تحت، ودوس «استلمت» بس بعد ما تتأكد إن المبلغ وصلك فعلًا.
             </p>
@@ -1565,8 +1565,8 @@ export default function TripSummaryPage() {
         )}
 
         {trip.trip_mode === "driver_carpool" && (
-        <section className={CARD}>
-          <h2 className="text-xl font-black">المدفوعات والتسويات</h2>
+        <section className={CARD} aria-labelledby="summary-settlements">
+          <h2 id="summary-settlements" className="text-xl font-black">المدفوعات والتسويات</h2>
           <div className="mt-4 space-y-3">
             {settlements.length === 0 ? (
               <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
@@ -1622,7 +1622,7 @@ export default function TripSummaryPage() {
                         aria-label={`استلمت ${money(settlement.gross_amount_egp)} من ${nameOf(settlement.payer_id)}`}
                         onClick={() => void handleReceived(settlement)}
                         disabled={actionPending !== null}
-                        className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
+                        className="mt-4 min-h-[44px] w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
                       >
                         {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
                       </button>
@@ -1635,8 +1635,8 @@ export default function TripSummaryPage() {
         </section>
         )}
 
-        <section className={CARD}>
-          <h2 className="text-xl font-black">قيّم صاحب الرحلة</h2>
+        <section className={CARD} aria-labelledby="summary-rating">
+          <h2 id="summary-rating" className="text-xl font-black">قيّم صاحب الرحلة</h2>
           <p className="mt-1 text-sm text-slate-500">نجوم بس، من غير تعليق مكتوب — والتقييم لصاحب الرحلة مش للمشوار نفسه.</p>
           {isPayee ? (
             <p className="mt-4 text-center text-sm font-bold text-slate-500">
@@ -1644,7 +1644,7 @@ export default function TripSummaryPage() {
             </p>
           ) : canRate ? (
             <>
-          <div dir="ltr" className="mt-4 flex justify-center gap-1">
+          <div dir="ltr" role="group" aria-label="اختر تقييمك بالنجوم" className="mt-4 flex justify-center gap-1">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 key={star}
@@ -1679,7 +1679,7 @@ export default function TripSummaryPage() {
               }
               void submitRating();
             }}
-            className="mx-auto mt-4 block rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="mx-auto mt-4 block min-h-[44px] rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
             {existingRating !== null
               ? "اتسجّل تقييمك — مش قابل للتعديل"
@@ -1704,7 +1704,7 @@ export default function TripSummaryPage() {
 
         <Link
           href={`/trips/${tripId}/lobby`}
-          className="block py-1 text-center text-sm font-semibold text-slate-500 underline-offset-4 transition hover:text-emerald-700 hover:underline"
+          className="flex min-h-[44px] items-center justify-center text-center text-sm font-semibold text-slate-500 underline-offset-4 transition hover:text-emerald-700 hover:underline"
         >
           عرض شات وتفاصيل الرحلة
         </Link>
