@@ -49,7 +49,11 @@ export default function HeaderNav() {
   // guest sign-in buttons at a signed-in user.
   if (role === "loading" || (role === "guest" && sessionHint)) {
     return (
-      <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي" />
+      <nav
+        className="hidden items-center gap-1 md:flex"
+        aria-label="التنقل الرئيسي (بيتحمّل)"
+        aria-busy="true"
+      />
     );
   }
 
@@ -74,20 +78,31 @@ export default function HeaderNav() {
 
   return (
     <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
-      {items.map(({ href, label }) => (
-        <Link
-          key={href + label}
-          href={href}
-          aria-current={pathname === href ? "page" : undefined}
-          className={`flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-sm font-extrabold transition hover:bg-[var(--fs-orange-soft)] hover:text-[#FFB03A] ${
-            pathname === href
-              ? "bg-[var(--fs-orange-soft)] text-[#FFB03A]"
-              : "text-slate-600"
-          }`}
-        >
-          {label}
-        </Link>
-      ))}
+      {items.map(({ href, label }) => {
+        // Sub-routes keep their section lit (mirrors BottomNav): exact
+        // match only left /profile/… and /driver/… pages with no current
+        // item. Query hrefs (guest /auth?mode=…) never equal pathname, so
+        // they stay unmarked rather than marking both auth modes current.
+        const hrefPath = href.split("?")[0];
+        const active =
+          !href.includes("?") &&
+          (pathname === hrefPath ||
+            (hrefPath !== "/home" && pathname?.startsWith(`${hrefPath}/`)));
+        return (
+          <Link
+            key={href + label}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-sm font-extrabold transition hover:bg-[var(--fs-orange-soft)] hover:text-[#FFB03A] ${
+              active
+                ? "bg-[var(--fs-orange-soft)] text-[#FFB03A]"
+                : "text-slate-600"
+            }`}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -104,7 +119,11 @@ export function HeaderAvatar() {
   return (
     <Link
       href="/profile"
-      aria-label="حسابي"
+      aria-label={
+        profile?.full_name?.trim()
+          ? `حسابي: ${profile.full_name.trim()}`
+          : "حسابي"
+      }
       className="tap flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[15px] font-bold text-[var(--fs-text)] ring-2 ring-[#34D399] transition active:scale-[0.985]"
     >
       {initial}

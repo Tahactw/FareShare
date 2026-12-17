@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = "https://fare-share.me";
   return [
     { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/auth/`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/auth/`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/safety/`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/terms/`, changeFrequency: "yearly", priority: 0.4 },
     { url: `${base}/privacy/`, changeFrequency: "yearly", priority: 0.4 },

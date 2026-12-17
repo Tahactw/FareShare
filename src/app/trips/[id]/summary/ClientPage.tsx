@@ -1347,7 +1347,7 @@ export default function TripSummaryPage() {
         <div className="mx-auto max-w-3xl space-y-4 py-8">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} text-center`}>
-            <p className="font-bold">بنجهّز ملخص المشوار والحساب…</p>
+            <p role="status" aria-live="polite" className="font-bold">بنجهّز ملخص المشوار والحساب…</p>
           </div>
         </div>
       </main>
@@ -1360,7 +1360,7 @@ export default function TripSummaryPage() {
         <div className="mx-auto max-w-3xl space-y-4 py-8">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} space-y-4 text-center`}>
-            <p>{loadError ?? "ملخص المشوار ده مش متاح."}</p>
+            <p role="alert">{loadError ?? "ملخص المشوار ده مش متاح."}</p>
             <button
               type="button"
               onClick={() => void load()}
@@ -1388,20 +1388,20 @@ export default function TripSummaryPage() {
           </Link>
           <h1 className="mt-3 text-2xl font-black sm:text-3xl">حساب المشوار</h1>
           <p className="mt-1 text-sm leading-6 text-slate-600">
-            {trip.destination_label || "من غير وجهة محددة"} — كل واحد يعرف عليه كام،
+            {trip.destination_label || "وجهة المشوار غير محددة"} — كل واحد يعرف عليه كام،
             والدفع واستلامه متسجّلين في مكان واحد.
           </p>
         </header>
 
         {loadError && (
-          <div className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <div role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
             {loadError}
           </div>
         )}
 
         {feedback && (
           <div
-            role="status"
+            role={feedback.type === "success" ? "status" : "alert"}
             className={`rounded-2xl px-4 py-3 text-sm font-medium ${
               feedback.type === "success"
                 ? "bg-emerald-50 text-emerald-800"
@@ -1462,7 +1462,15 @@ export default function TripSummaryPage() {
                       )}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {seatsOf(participant)} مقعد
+                      {seatsOf(participant) === 0
+                        ? "من غير مقاعد محجوزة"
+                        : seatsOf(participant) === 1
+                          ? "مقعد واحد"
+                          : seatsOf(participant) === 2
+                            ? "مقعدين"
+                            : seatsOf(participant) <= 10
+                              ? `${seatsOf(participant)} مقاعد`
+                              : `${seatsOf(participant)} مقعد`}
                       {participant.user_id === trip.creator_id ? " • منظّم المشوار" : ""}
                     </p>
                   </div>
@@ -1493,7 +1501,7 @@ export default function TripSummaryPage() {
             </div>
 
             <fieldset className="mt-5">
-              <legend className="mb-3 text-sm font-bold">اختار طريقة الدفع</legend>
+              <legend className="mb-3 text-sm font-bold">{PAYMENT_METHODS.length > 1 ? "اختار طريقة الدفع" : "طريقة الدفع المتاحة"}</legend>
               <div className="grid grid-cols-3 gap-2">
                 {PAYMENT_METHODS.map((method) => (
                   <button
@@ -1535,6 +1543,7 @@ export default function TripSummaryPage() {
               ) : (
                 <button
                   type="button"
+                  aria-label={`دفعت ${money(myShare)} كاش إلى ${nameOf(payeeId)}`}
                   onClick={() => void handlePaid()}
                   disabled={actionPending !== null}
                   className="w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white hover:bg-emerald-700 disabled:opacity-60"
@@ -1610,6 +1619,7 @@ export default function TripSummaryPage() {
                     {canConfirm && (
                       <button
                         type="button"
+                        aria-label={`استلمت ${money(settlement.gross_amount_egp)} من ${nameOf(settlement.payer_id)}`}
                         onClick={() => void handleReceived(settlement)}
                         disabled={actionPending !== null}
                         className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"

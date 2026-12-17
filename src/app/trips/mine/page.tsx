@@ -566,9 +566,9 @@ export default function MyTripsPage() {
         </header>
 
         {loading ? (
-          <div className="space-y-3" aria-label="جاري تحميل الرحلات">
-            <div className="fs-skel h-48 rounded-[20px]" />
-            <div className="fs-skel h-48 rounded-[20px]" />
+          <div className="space-y-3" role="status" aria-live="polite" aria-label="جاري تحميل الرحلات">
+            <div className="fs-skel h-48 rounded-[20px]" aria-hidden="true" />
+            <div className="fs-skel h-48 rounded-[20px]" aria-hidden="true" />
           </div>
         ) : needsAuth ? (
           <section className="fs-card rounded-[20px] p-6 text-center">
@@ -586,7 +586,7 @@ export default function MyTripsPage() {
           </section>
         ) : loadError ? (
           <section className="fs-card rounded-[20px] p-6 text-center">
-            <p className="mb-5 text-[14px] font-semibold text-[var(--fs-danger)]">{loadError}</p>
+            <p role="alert" className="mb-5 text-[14px] font-semibold text-[var(--fs-danger)]">{loadError}</p>
             <button
               type="button"
               onClick={() => setReloadKey((current) => current + 1)}
@@ -823,16 +823,19 @@ export default function MyTripsPage() {
                         <dd className="inline">
                           {trip.seats_available <= 0
                             ? "اكتملت"
-                            : trip.status === "locked"
-                              ? `أماكن فاضية: ${trip.seats_available} (التجمع اتأكد)`
-                              : trip.seats_available === 1
-                                ? "فاضل مكان واحد"
-                                : trip.seats_available === 2
-                                  ? "فاضل مكانين"
-                                  : `فاضل ${trip.seats_available} أماكن`}
+                            : trip.seats_available === 1
+                              ? "فاضل مكان واحد"
+                              : trip.seats_available === 2
+                                ? "فاضل مكانين"
+                                : trip.seats_available <= 10
+                                  ? `فاضل ${trip.seats_available} أماكن`
+                                  : `فاضل ${trip.seats_available} مكان`}
+                          {trip.status === "locked" && trip.seats_available > 0
+                            ? " (التجمع اتأكد)"
+                            : ""}
                           {trip.trip_mode === "driver_carpool" &&
                           trip.price_per_seat_egp
-                            ? ` · المقعد بـ ${trip.price_per_seat_egp} ج.م`
+                            ? ` · المقعد بـ ${new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 }).format(trip.price_per_seat_egp)} ج.م`
                             : ""}
                         </dd>
                       </div>
@@ -859,6 +862,7 @@ export default function MyTripsPage() {
 
                   <Link
                     href={primary.href}
+                    aria-label={`${primary.label} — رحلة ${trip.destination_label ?? "وجهتها غير محددة"}`}
                     className={`tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition active:scale-[0.985] ${
                       primary.neutral
                         ? "bg-[var(--fs-surface-2)] text-[var(--fs-text)]"
@@ -878,6 +882,7 @@ export default function MyTripsPage() {
                     <div className="mt-3 flex items-center justify-between px-1">
                       <Link
                         href={lobbyHref}
+                        aria-label={`${trip.status === "completed" ? "شوف شات" : "ارجع لشات"} رحلة ${trip.destination_label ?? "وجهتها غير محددة"}`}
                         className="tap py-1 text-[14px] font-semibold text-[var(--fs-brand-text)] underline-offset-4 transition hover:underline"
                       >
                         {trip.status === "completed" ? "💬 شوف الشات" : "💬 ارجع للشات"}

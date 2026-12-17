@@ -28,6 +28,7 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
               <motion.span
                 animate={{ rotate: isOpen ? 180 : 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 24 }}
+                aria-hidden="true"
                 className={`shrink-0 ${isOpen ? "text-[#FF9605]" : "text-[var(--fs-text-subtle)]"}`}
               >
                 <ChevronDown className="h-5 w-5" strokeWidth={2} />

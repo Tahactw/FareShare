@@ -52,12 +52,13 @@ export const metadata: Metadata = {
     siteName: "فير شير | FareShare",
     title: "فير شير | مشاوير طلبة جامعة هليوبوليس",
     description:
-      "اتجمّع مع طلبة جامعة هليوبوليس رايحين نفس منطقتك، أو اركب مع سائق موثّق من الجامعة — بتكلفة أقل وصحبة أحلى.",
+      "اتجمّع مع طلبة جامعة هليوبوليس رايحين نفس منطقتك، أو اركب مع سائق طالب موثّق — بتكلفة أقل وصحبة أحلى، والدفع كاش عند الوصول.",
     images: [
       {
         url: "/icons/icon-512.png",
         width: 512,
         height: 512,
+        type: "image/png",
         alt: "فير شير | FareShare",
       },
     ],
@@ -68,6 +69,10 @@ export const metadata: Metadata = {
     description: "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
     images: ["/icons/icon-512.png"],
   },
+  category: "travel",
+  // iOS Safari auto-links number strings (prices, IDs) as tel: links
+  // unless told not to; real phone links in the UI are explicit <a>.
+  formatDetection: { telephone: false },
   robots: { index: true, follow: true },
   appleWebApp: {
     capable: true,
@@ -112,7 +117,7 @@ export default function RootLayout({
 }: Readonly<{ children: ReactNode }>) {
   return (
     <html
-      lang="ar"
+      lang="ar-EG"
       dir="rtl"
       suppressHydrationWarning
       className={`${chewy.variable} ${plex.variable}`}

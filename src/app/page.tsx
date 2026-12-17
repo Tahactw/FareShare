@@ -24,7 +24,7 @@ const steps = [
   {
     Icon: MapPin,
     title: "دوّر على رحلة أو اعمل جروب",
-    text: "دوّر على رحلة شغالة دلوقتي بالسونار أو اعمل جروب واستنى الناس تنضم.",
+    text: "دوّر على رحلة شغالة دلوقتي بالسونار، والانضمام أو إنشاء جروب بعد توثيق حسابك. ونشر رحلات السائق محتاج كمان اعتماد سواق وعربية واشتراك شهر مفعّل.",
   },
   {
     Icon: MessagesSquare,
@@ -48,7 +48,7 @@ const faqs = [
   },
   {
     q: "إزاي بيتم توثيق الطالب؟",
-    a: "أسهل طريقة: سجّل بـ\u2066Google\u2069 بإيميل الجامعة وأكّد اسمك وكليتك ونوعك وحسابك هيتفعّل من غير صورة بطاقة. ولو سجلت بالإيميل وكلمة السر، هترفع صورة بطاقة الجامعة والإدارة هتراجعها يدويًا. توثيق السائق والعربية بيتراجع يدويًا في الحالتين، ونشر الرحلات محتاج طالب موثّق واعتماد سواق وعربية معتمدة واشتراك مفعّل مع بعض. بعد الموافقة السائق بيحوّل ٢٠٠ جنيه إنستاباي عن الشهر الميلادي الحالي ويرفع صورة الإيصال، وبعد تأكيد الاستلام اشتراكه بيتفعّل ويقدر ينزّل رحلات، والأجرة كلها ليه من غير أي نسبة. مفيش تجديد تلقائي، وتجديد الشهر اللي بعده بيفتح في آخر ١٠ أيام من الاشتراك الشغال.",
+    a: "أسهل طريقة: سجّل بـ\u2066Google\u2069 بإيميل الجامعة وأكّد اسمك وكليتك ونوعك وحسابك هيتفعّل من غير صورة بطاقة. ولو سجلت بالإيميل وكلمة السر، هترفع صورة بطاقة الجامعة والإدارة هتراجعها يدويًا. توثيق السائق والعربية بيتراجع يدويًا في الحالتين، ونشر الرحلات محتاج طالب موثّق واعتماد سواق وعربية معتمدة واشتراك مفعّل مع بعض. بعد الموافقة السائق بيحوّل ٢٠٠ جنيه إنستاباي عن الشهر الميلادي الحالي ويرفع صورة الإيصال، وبعد تأكيد الاستلام اشتراكه بيتفعّل ويقدر ينزّل رحلات، والأجرة كلها ليه من غير أي نسبة. مفيش تجديد تلقائي، وتجديد الشهر اللي بعده بيفتح في آخر ١٠ أيام من الشهر.",
   },
   {
     q: "بنتقابل فين؟",
@@ -64,7 +64,7 @@ const faqs = [
 export const metadata: Metadata = {
   title: "فير شير | مشاوير طلبة جامعة هليوبوليس",
   description:
-    "اتجمّع مع طلبة جامعة هليوبوليس رايحين نفس منطقتك في غرفة واحدة، أو اركب مع سائق موثّق من الجامعة — بتكلفة أقل وصحبة أحلى.",
+    "اتجمّع مع طلبة جامعة هليوبوليس رايحين نفس منطقتك في غرفة واحدة، أو اركب مع سائق طالب موثّق يدويًا من إدارة المنصة — واقسموا تكلفة المشوار.",
   alternates: { canonical: "/" },
 };
 
@@ -92,7 +92,7 @@ export default function LandingPage() {
         inLanguage: "ar-EG",
         publisher: { "@id": "https://fare-share.me/#organization" },
         description:
-          "مشاوير طلبة جامعة هليوبوليس، بتكلفة أقل وصحبة أحلى.",
+          "مشاوير طلبة جامعة هليوبوليس: تجمّع واقسموا المشوار، أو اركب مع سائق طالب موثّق يدويًا من إدارة المنصة.",
       },
       {
         "@type": "WebApplication",
@@ -129,13 +129,13 @@ export default function LandingPage() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
           </span>
-          خاص بطلبة جامعة هليوبوليس فقط
+          الانضمام والرحلات لطلبة جامعة هليوبوليس بس
         </span>
         <h1 className="mt-2.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
           مروّح من الجامعة؟ طريقك أسهل مع طلبة زيك.
         </h1>
         <p className="mt-2 max-w-[36ch] text-right text-[14px] leading-[1.55] text-[var(--fs-text-muted)]">
-          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار، أو اركب مع سائق موثّق بسعر واضح وكاش لما توصل.
+          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار باتفاق الجروب، أو اركب مع سائق طالب موثّق يدويًا بسعر كرسي بيحدده السائق وكاش لما توصل.
         </p>
         {/* Live trip preview (Gemini strong redesign): one concrete trip,
             no repeated route line or trust badges. */}
@@ -151,7 +151,7 @@ export default function LandingPage() {
               </span>
             </p>
             <span className="shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
-              ٣٥ ج كاش
+              ٣٥ ج للكرسي كاش
             </span>
           </div>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-[var(--fs-surface-2)] px-3 py-1.5">
@@ -171,17 +171,17 @@ export default function LandingPage() {
               driver seat orange-ringed, free seat dashed green, remaining
               count on the opposite side. */}
           <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pb-1 pt-2">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-label="مكان السائق">
+            <div className="flex items-center gap-2" role="img" aria-label="مثال: سائق وراكبين ومكان واحد فاضي">
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-hidden="true">
                 ك
                 <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--fs-brand)] px-1.5 py-px text-[9px] font-black leading-3 text-[var(--fs-on-brand)]">سائق</span>
               </span>
               {["م", "س"].map((initial) => (
-                <span key={initial} className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
+                <span key={initial} aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
                   {initial}
                 </span>
               ))}
-              <span className="flex h-8 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+              <span aria-hidden="true" className="flex h-8 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
                 + مكانك
               </span>
             </div>
@@ -194,7 +194,7 @@ export default function LandingPage() {
         <p className="mt-2 flex justify-center px-1 text-center">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-5 text-[var(--fs-text-subtle)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
-            طلبة هليوبوليس بس • مستنداتك للمراجعة ومش بتظهر للطلبة التانيين
+            الانضمام للموثّقين بس • مستنداتك مش بتظهر للطلبة التانيين
           </span>
         </p>
       </section>
@@ -206,14 +206,14 @@ export default function LandingPage() {
           فير شير بيوفّر عليك إزاي؟
         </h2>
         <p className="fs-subtitle mt-2 !text-sm">
-          سواء معاك عربية أو بتدور على توصيلة مريحة، الكل كسبان.
+          سواء معاك عربية أو بتدور على توصيلة مريحة، تقسيم المشوار ممكن يقلّل تكلفته على الكل.
         </p>
 
         <div className="fs-stagger mt-4 grid gap-3.5 md:grid-cols-2">
           <article className="fs-a-card p-3.5">
             <div className="flex items-center gap-3">
               <span className="fs-icon-tile">
-                <Users className="h-6 w-6" strokeWidth={2} />
+                <Users className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
               </span>
               <h3 className="fs-a-card-title">اتجمّع مع طلبة على خطك</h3>
             </div>
@@ -230,16 +230,17 @@ export default function LandingPage() {
           <article className="fs-a-card p-4">
             <div className="flex items-center gap-3">
               <span className="fs-icon-tile fs-icon-tile-teal">
-                <Car className="h-6 w-6" strokeWidth={2} />
+                <Car className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
               </span>
               <h3 className="fs-a-card-title">سوق واكسب</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              لو معاك عربية وراجع من الجامعة أصلًا، بعد ما توثّق حسابك وعربيتك وتفعّل الاشتراك، اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
+              لو معاك عربية وراجع من الجامعة أصلًا، بعد توثيق حسابك واعتماد عربيتك يدويًا وتأكيد استلام اشتراك الشهر، انشر الكراسي الفاضية والأجرة كلها ليك كاش — من غير أي نسبة للمنصة.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر ميلادي • ٠٪ عمولة</span>
-              <span className="fs-trust-chip">غطي مصاريف البنزين</span>
+              <span className="fs-trust-chip">من غير تجديد تلقائي</span>
+              <span className="fs-trust-chip">ساعد في تغطية مصاريف البنزين</span>
             </div>
           </article>
         </div>
@@ -261,7 +262,7 @@ export default function LandingPage() {
             >
               <div className="flex items-center gap-3">
                 <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
-                  <Icon className="h-5 w-5" strokeWidth={2} />
+                  <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                 </span>
                 <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-semibold text-[#9BAEB3]">
                   خطوة {new Intl.NumberFormat("ar-EG").format(i + 1)}
@@ -279,24 +280,23 @@ export default function LandingPage() {
       <Reveal>
       <section className="fs-a-card mt-10 p-5 text-center sm:p-6">
         <p className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#9BAEB3]">
-          <ShieldCheck className="h-[18px] w-[18px] text-[#34D399]" strokeWidth={2} />
+          <ShieldCheck className="h-[18px] w-[18px] text-[#34D399]" strokeWidth={2} aria-hidden="true" />
           أمانك أولويتنا
         </p>
         <p className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</p>
         <p className="fs-subtitle mx-auto mt-2 max-w-md !text-sm">
-          التسجيل بـGoogle بإيميل الجامعة مع تأكيد الاسم والكلية والنوع بيتفعّل من غير صورة بطاقة، أو بالإيميل وكلمة السر مع رفع إثبات طالب للمراجعة اليدوية، ونقطة التجمّع
-          والتكلفة والمقاعد باينة قبل ما تتفق على أي مشوار.
+          التسجيل بـGoogle بإيميل الجامعة مع تأكيد الاسم والكلية والنوع بيتفعّل من غير صورة بطاقة، أو بالإيميل وكلمة السر مع رفع إثبات طالب للمراجعة اليدوية، ونقطة التجمّع لما تتحدد والمقاعد باينة في لوبي الرحلة قبل ما تتفق على أي مشوار، وسعر كرسي السائق معروض من الأول أما نصيب تقسيم الطلبة فبيتفق عليه الجروب في الشات.
         </p>
         <div className="mx-auto mt-5 grid max-w-md gap-3 text-start">
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
-              <AtSign className="h-5 w-5" strokeWidth={2} />
+              <AtSign className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
-            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة مع تأكيد الاسم والكلية والنوع، أو بطاقة جامعة بتتراجع يدويًا — والشبكة مقتصرة على طلبة الجامعة الموثّقين</p></div>
+            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة مع تأكيد الاسم والكلية والنوع، أو بطاقة جامعة بتتراجع يدويًا — والانضمام للرحلات مقتصر على طلبة الجامعة الموثّقين (التصفح من غير حساب متاح)</p></div>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile fs-icon-tile-teal !h-11 !w-11 !rounded-[14px]">
-              <BadgeCheck className="h-5 w-5" strokeWidth={2} />
+              <BadgeCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
             <div><p className="text-[15px] font-semibold text-[#F2F6F7]">سائقين موثّقين يدويًا</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">رخصة السائق ورخصة العربية بيتراجعوا من الإدارة قبل أول رحلة</p></div>
           </div>
