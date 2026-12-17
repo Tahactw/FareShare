@@ -562,7 +562,7 @@ export default function DriverSubscriptionCard({
     }
   }
 
-  if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="fs-skel h-52 rounded-[20px]" />;
+  if (loading) return <div role="status" aria-busy="true" aria-label="بنحمّل اشتراكك" className="fs-skel h-52 rounded-[20px]" />;
 
   if (loadFailed) {
     return (

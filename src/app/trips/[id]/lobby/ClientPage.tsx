@@ -1452,7 +1452,7 @@ setLeaveError(
       <main dir="rtl" aria-labelledby={loading ? undefined : "lobby-empty-heading"} className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
         <div className="mx-auto max-w-[430px]">
           {loading ? (
-            <div className="space-y-3" aria-label="بنجهّز الرحلة">
+            <div className="space-y-3" role="status" aria-busy="true" aria-label="بنجهّز الرحلة">
               <div className="fs-card space-y-3 rounded-[20px] p-5">
                 <div className="fs-skeleton h-7 w-2/3" />
                 <div className="fs-skeleton h-4 w-1/2" />
