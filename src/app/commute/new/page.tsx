@@ -83,7 +83,7 @@ function storeHint(key: string, value: string) {
 const DRIVER_PENDING_NOTICE =
   'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.';
 const DRIVER_ONLY_NOTICE =
-  'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من ملفك الشخصي.';
+  'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من صفحة عربيتي.';
 
 const CORRIDORS: Corridor[] = [
   { label: 'مدينة نصر', lat: 30.0566, lng: 31.326 },
@@ -1022,7 +1022,7 @@ export default function NewCommutePage() {
       }
       if (driverGate === 'not-driver') {
         setError(
-          'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من هنا.',
+          'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من صفحة عربيتي.',
         );
         return;
       }
@@ -1038,7 +1038,16 @@ export default function NewCommutePage() {
         return;
       }
       if (db && driverVehicle && driverVehicle.verification_status !== 'verified') {
-        setError('عربيتك لسه قيد المراجعة — أول ما تتوثّق هتقدر تنشر رحلات بيها.');
+        // Only a pending car is "قيد المراجعة": a rejected or inactive
+        // car will not unlock by waiting (vehicles page statuses:
+        // verified / rejected / inactive / pending).
+        setError(
+          driverVehicle.verification_status === 'rejected'
+            ? 'توثيق عربيتك مرفوض، فمش هتقدر تنشر رحلات بيها — راجع سبب الرفض وحدّث مستنداتها من صفحة عربيتي.'
+            : driverVehicle.verification_status === 'inactive'
+              ? 'عربيتك غير نشطة حاليًا، فمش هتقدر تنشر رحلات بيها — فعّلها من صفحة عربيتي الأول.'
+              : 'عربيتك لسه قيد المراجعة — أول ما تتوثّق هتقدر تنشر رحلات بيها.',
+        );
         return;
       }
       if (db && !subscriptionIsActive(driverSub)) {
@@ -1193,13 +1202,13 @@ export default function NewCommutePage() {
       } else if (/seats_exceed_vehicle_capacity/i.test(message)) {
         setError('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
       } else if (/verified_driver_required/i.test(message)) {
-        setError('حسابك كسائق لسه مش موثّق — أول ما يتوثّق هتقدر تنشر رحلات.');
+        setError('حسابك كسائق مش موثّق حاليًا، فمش هتقدر تنشر رحلة — راجع حالة توثيق السائق من صفحة عربيتي.');
       } else if (/verified_vehicle_required/i.test(message)) {
-        setError('عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تنشر رحلات بيها.');
+        setError('عربيتك مش موثّقة حاليًا، فمش هتقدر تنشر رحلات بيها — راجع حالة توثيقها من صفحة عربيتي.');
       } else if (/trip_creation_rate_limited/i.test(message)) {
-        setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
+        setError('وصلت لحد إنشاء الرحلات: ١٠ رحلات في الساعة — استنى لما تعدي ساعة من أول رحلة فيهم وبعدين جرب تاني.');
       } else if (/intent_creation_rate_limited/i.test(message)) {
-        setError('عملت طلبات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
+        setError('وصلت لحد إنشاء الطلبات: ١٠ طلبات في الساعة — استنى لما تعدي ساعة من أول طلب فيهم وبعدين جرب تاني.');
       } else if (/gender policy does not match/i.test(message)) {
         setError('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
@@ -1351,7 +1360,7 @@ export default function NewCommutePage() {
                 ? 'كارنيهك لسه بيتراجع — أول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
                 : profile.student_status === 'suspended'
                   ? 'حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.'
-                  : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تكمل حجز مشاويرك.'}
+                  : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تعمل رحلة أو تنضم لجروبات.'}
             </p>
             <Link
               href="/profile"
@@ -1829,7 +1838,11 @@ export default function NewCommutePage() {
                   : !previewMode &&
                       !driverGateLoading &&
                       driverVehicle?.verification_status !== 'verified'
-                    ? 'عربيتك قيد المراجعة — النشر هيفتح بعد التوثيق'
+                    ? driverVehicle?.verification_status === 'rejected'
+                      ? 'توثيق عربيتك مرفوض — راجعه من صفحة عربيتي'
+                      : driverVehicle?.verification_status === 'inactive'
+                        ? 'عربيتك غير نشطة — فعّلها من صفحة عربيتي'
+                        : 'عربيتك قيد المراجعة — النشر هيفتح بعد التوثيق'
                     : !previewMode &&
                         !driverGateLoading &&
                         !subscriptionIsActive(driverSub)
