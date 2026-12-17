@@ -29,7 +29,7 @@ const steps = [
   {
     Icon: MessagesSquare,
     title: "اتكلموا واتقابلوا",
-    text: "اتكلموا في غرفة الرحلة، اختاروا من نقاط التجمع الثابتة عند الجامعة اللي تناسبكم، واتقابلوا هناك واتحركوا مع بعض.",
+    text: "اتكلموا في لوبي الرحلة، اختاروا من نقاط التجمع الثابتة عند الجامعة اللي تناسبكم، واتقابلوا هناك واتحركوا مع بعض.",
   },
 ] as const;
 
@@ -52,7 +52,7 @@ const faqs = [
   },
   {
     q: "بنتقابل فين؟",
-    a: "في نقاط تجمّع ثابتة جوّه الجامعة، وبتتفقوا على التفاصيل الأخيرة في لوبي الرحلة قبل ما تتحركوا.",
+    a: "في نقاط تجمّع ثابتة عند الجامعة، وبتتفقوا على التفاصيل الأخيرة في لوبي الرحلة قبل ما تتحركوا.",
   },
   {
     q: "أعمل إيه لو حصلت مشكلة في مشوار؟",
@@ -163,7 +163,7 @@ export default function LandingPage() {
                 <span className="rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--fs-success-text)]">سائق موثّق</span>
               </span>
               <span className="mt-0.5 block truncate text-[12.5px] text-[var(--fs-text-muted)]">
-                هيونداي إلنترا فضي • تتبع مباشر
+                هيونداي إلنترا فضي • تتبع مباشر لما السائق يفعّله
               </span>
             </span>
           </div>
@@ -194,7 +194,7 @@ export default function LandingPage() {
         <p className="mt-2 flex justify-center px-1 text-center">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-5 text-[var(--fs-text-subtle)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
-            طلبة هليوبوليس بس • رقم موبايلك ومستنداتك مش بيظهروا لحد
+            طلبة هليوبوليس بس • مستنداتك للمراجعة ومش بتظهر للطلبة التانيين
           </span>
         </p>
       </section>
@@ -218,11 +218,11 @@ export default function LandingPage() {
               <h3 className="fs-a-card-title">اتجمّع مع طلبة على خطك</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              اختار منطقتك، ادخل غرفة طلبة رايحين نفس الاتجاه، واتفقوا في
+              اختار منطقتك، ادخل جروب طلبة رايحين نفس الاتجاه، واتفقوا في
               الشات على نقطة التجمع والميعاد.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <span className="fs-trust-chip">غرف تجمع فورية</span>
+              <span className="fs-trust-chip">جروبات تجمع على خطك</span>
               <span className="fs-trust-chip">نقاط تجمع عند الجامعة</span>
             </div>
           </article>
@@ -235,7 +235,7 @@ export default function LandingPage() {
               <h3 className="fs-a-card-title">سوق واكسب</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              لو معاك عربية وراجع من الجامعة أصلًا، اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
+              لو معاك عربية وراجع من الجامعة أصلًا، بعد توثيقك وتوثيق العربية وتفعيل الاشتراك اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر ميلادي • ٠٪ عمولة</span>
@@ -292,7 +292,7 @@ export default function LandingPage() {
             <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
               <AtSign className="h-5 w-5" strokeWidth={2} />
             </span>
-            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة فورًا، أو بطاقة جامعة بتتراجع يدويًا — مفيش حد من بره الجامعة بيقدر يدخل الشبكة</p></div>
+            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة فورًا، أو بطاقة جامعة بتتراجع يدويًا — والشبكة مقصورة على طلبة الجامعة الموثّقين</p></div>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile fs-icon-tile-teal !h-11 !w-11 !rounded-[14px]">
