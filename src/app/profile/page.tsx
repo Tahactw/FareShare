@@ -4,7 +4,7 @@ import { BadgeCheck, Camera, Car, ChevronLeft, FileText, GraduationCap, Lock, Lo
 import { FsGuestGate } from "@/components/FsPolishC";
 
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -176,6 +176,10 @@ const previewProfile: ProfileRow = {
 export default function ProfilePage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const driverSectionTitleId = useId();
+  const verificationSectionTitleId = useId();
+  const appearanceSectionTitleId = useId();
+  const blockedSectionTitleId = useId();
 
   const [loading, setLoading] = useState(true);
   const [preview, setPreview] = useState(false);
@@ -1507,8 +1511,8 @@ function classifyUnblockZeroRows(args: {
         {profile.student_status !== "verified" &&
         profile.driver_status !== "verified" &&
         profile.driver_status !== "pending_review" ? null : profile.driver_status === "verified" ? (
-          <section className={cardCls}>
-            <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+          <section className={cardCls} aria-labelledby={driverSectionTitleId}>
+            <h2 id={driverSectionTitleId} className="mb-1 flex items-center gap-2 text-[17px] font-bold">
               <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
               عربيتك والاشتراك
             </h2>
@@ -1587,8 +1591,8 @@ function classifyUnblockZeroRows(args: {
             </Link>
           </section>
         ) : profile.driver_status === "pending_review" ? (
-          <section className={cardCls}>
-            <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+          <section className={cardCls} aria-labelledby={driverSectionTitleId}>
+            <h2 id={driverSectionTitleId} className="mb-1 flex items-center gap-2 text-[17px] font-bold">
               <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
               عربيتك والاشتراك
             </h2>
@@ -1599,8 +1603,8 @@ function classifyUnblockZeroRows(args: {
             </p>
           </section>
         ) : (
-          <section className={cardCls}>
-            <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+          <section className={cardCls} aria-labelledby={driverSectionTitleId}>
+            <h2 id={driverSectionTitleId} className="mb-1 flex items-center gap-2 text-[17px] font-bold">
               <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
               {profile.driver_status === "rejected"
                 ? "طلب التسجيل كسوّاق اترفض"
@@ -1792,8 +1796,8 @@ function classifyUnblockZeroRows(args: {
         </section>
 
         {/* Student verification */}
-        <section id="student-verification" className={`${cardCls} scroll-mt-6`}>
-          <h2 className="mb-3 text-[17px] font-bold">توثيق الطالب</h2>
+        <section id="student-verification" className={`${cardCls} scroll-mt-6`} aria-labelledby={verificationSectionTitleId}>
+          <h2 id={verificationSectionTitleId} className="mb-3 text-[17px] font-bold">توثيق الطالب</h2>
 
           {profile.student_status === "suspended" ||
           profile.driver_status === "suspended" ? (
@@ -1833,14 +1837,14 @@ function classifyUnblockZeroRows(args: {
           new Date(profile.restricted_until).getTime() > Date.now() ? (
             <div className="mt-4 rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]">
               حسابك مقيّد مؤقتًا لحد{" "}
-              {new Date(profile.restricted_until).toLocaleString("ar-EG", {
+              <time dateTime={profile.restricted_until}>{new Date(profile.restricted_until).toLocaleString("ar-EG", {
                 day: "numeric",
                 month: "long",
                 year: "numeric",
                 hour: "numeric",
                 minute: "2-digit",
                 timeZone: "Africa/Cairo",
-              })}
+              })}</time>
               .
             </div>
           ) : null}
@@ -1958,8 +1962,8 @@ function classifyUnblockZeroRows(args: {
         </section>
 
         {/* Appearance */}
-        <section className={cardCls}>
-          <h2 className="mb-1 text-[17px] font-bold">المظهر</h2>
+        <section className={cardCls} aria-labelledby={appearanceSectionTitleId}>
+          <h2 id={appearanceSectionTitleId} className="mb-1 text-[17px] font-bold">المظهر</h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
             اختار ثيم التطبيق: نهاري أبيض أو ليلي غامق. لحد ما تختار،
             التطبيق بيتبع إعداد جهازك، واختيارك بيتحفظ في المتصفح ده بس —
@@ -1969,8 +1973,8 @@ function classifyUnblockZeroRows(args: {
         </section>
 
         {/* Blocked users */}
-        <section className={cardCls}>
-          <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
+        <section className={cardCls} aria-labelledby={blockedSectionTitleId}>
+          <h2 id={blockedSectionTitleId} className="mb-1 flex items-center gap-2 text-[17px] font-bold">
             المستخدمون المحظورون
             <span className="fs-pill fs-pill-mute" aria-hidden="true">
               {blockListError && blockedUsers.length === 0 ? "؟" : blockedUsers.length.toLocaleString("ar-EG")}
@@ -2014,7 +2018,7 @@ function classifyUnblockZeroRows(args: {
                     {row.created_at && (
                       <p className="text-xs text-[var(--fs-text-muted)]">
                         اتحظر في{" "}
-                        {new Date(row.created_at).toLocaleDateString(
+                        <time dateTime={row.created_at}>{new Date(row.created_at).toLocaleDateString(
                           "ar-EG",
                           {
                             day: "numeric",
@@ -2022,7 +2026,7 @@ function classifyUnblockZeroRows(args: {
                             year: "numeric",
                             timeZone: "Africa/Cairo",
                           },
-                        )}
+                        )}</time>
                       </p>
                     )}
                   </div>
