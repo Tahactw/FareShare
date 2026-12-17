@@ -123,9 +123,17 @@ export async function fetchRoute(
     };
   };
   try {
+    // Privacy (tracking-privacy audit 2026-12-17): never send the
+    // driver's exact live position to the third-party OSRM demo
+    // server. Round both endpoints to 3 decimals (~111 m) for the
+    // request only — the caller already refetches only after 300 m
+    // of movement, so route/ETA quality is unaffected, and the exact
+    // coordinates stay inside FareShare (RLS-scoped table + members'
+    // browsers). The local fallback below keeps exact points.
+    const round3 = (value: number) => Math.round(value * 1000) / 1000;
     const url =
       `https://router.project-osrm.org/route/v1/driving/` +
-      `${from.lng},${from.lat};${to.lng},${to.lat}` +
+      `${round3(from.lng)},${round3(from.lat)};${round3(to.lng)},${round3(to.lat)}` +
       `?overview=full&geometries=geojson`;
     const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
     if (!response.ok) return fallback();
