@@ -834,6 +834,12 @@ export default function DriverVehiclesPage() {
             : "";
       if (/vehicle update matched 0 rows/.test(rawMessage)) {
         setError("انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.");
+      } else if (/seats_below_active_trip/.test(rawMessage)) {
+        // guard_vehicle_write (20261217050000): a live trip already
+        // offers more rider seats than the reduced count.
+        setError(
+          "عندك رحلة شغالة بعدد أماكن أكبر من اللي اخترته. خلّي عدد الأماكن زي ما هو لحد ما الرحلة تخلص، أو قلّله بعدها.",
+        );
       } else {
         setError("بيانات العربية مااتحفظتش. اتأكد من البيانات وجرّب تاني.");
       }
