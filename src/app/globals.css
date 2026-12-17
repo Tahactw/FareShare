@@ -1603,3 +1603,41 @@ html[data-theme="light"] .fs-a-action-secondary { border: 1px solid var(--fs-bor
 }
 
 header:has(a[aria-label="حسابي"]) .fs-uni-badge { display: none; }
+
+/* ——— Reduced motion: component transitions (a11y audit 2026-12-17) ———
+   The motion system above is gated (base transitions, pop-in, onboarding,
+   skeleton/stagger inside no-preference; logo, radar, ink, fs-btn/fs-a-action
+   have reduce overrides), but these component classes define transitions
+   outside any media query, so reduced-motion users still got animated
+   transform/colour changes on press and hover. Disable the transitions and
+   the ungated active/hover transforms; no-preference rendering is unchanged. */
+@media (prefers-reduced-motion: reduce) {
+  .fs-ride-card,
+  .fs-logo-ink,
+  .fs-radar-bubble,
+  .fs-sec-fill,
+  .fs-seg,
+  .fs-doc-drop,
+  .fs-row-link,
+  .fs-input,
+  .fs-field,
+  .fs-segmented-btn,
+  .fs-choice-chip,
+  .fs-action-card,
+  .fs-stepper-btn,
+  .fs-c-btn-primary,
+  .fs-c-btn-outline,
+  .fs-c-legal-nav a,
+  .fs-a-google-btn,
+  .fs-a-field,
+  .fs-a-submit {
+    transition: none;
+  }
+  .fs-ride-card:active,
+  .fs-mainbtn:hover .fs-logo-svg,
+  .fs-mainbtn:active .fs-logo-svg,
+  .fs-a-google-btn:active,
+  .fs-a-submit:active {
+    transform: none;
+  }
+}
