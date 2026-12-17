@@ -1619,4 +1619,15 @@ header:has(a[aria-label="حسابي"]) .fs-uni-badge { display: none; }
     transition-delay: 0ms;
     scroll-behavior: auto;
   }
+  /* Agent 4 #795 (same audit): these ungated press/hover transforms
+     would still jump instantly under reduce — remove the transform
+     itself, not just its transition. Targeted list only: a universal
+     transform:none would break layout transforms. */
+  .fs-ride-card:active,
+  .fs-mainbtn:hover .fs-logo-svg,
+  .fs-mainbtn:active .fs-logo-svg,
+  .fs-a-google-btn:active,
+  .fs-a-submit:active {
+    transform: none;
+  }
 }

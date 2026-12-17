@@ -516,7 +516,13 @@ export default function NewCommutePage() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (error || !data) return null;
+      // A read error is NOT "no searching intent": in replace mode
+      // (#799) conflating them falsely told the user his old request
+      // had changed state and cleared the banner. Throw so the submit
+      // catch reports a generic failure (old request untouched); the
+      // mount effect below catches and simply shows no banner.
+      if (error) throw error;
+      if (!data) return null;
       const row = data as ExistingIntent & {
         departure_window_end?: string | null;
         expires_at?: string | null;
@@ -540,8 +546,9 @@ export default function NewCommutePage() {
         return null;
       }
       return row;
-    } catch {
-      return null;
+    } catch (caught) {
+      // See above: never report a failed read as "no intent".
+      throw caught;
     }
   }
 
@@ -549,8 +556,14 @@ export default function NewCommutePage() {
     if (!userId) return;
     let active = true;
     void (async () => {
-      const found = await loadExistingIntent(userId);
-      if (active) setExistingIntent(found);
+      try {
+        const found = await loadExistingIntent(userId);
+        if (active) setExistingIntent(found);
+      } catch {
+        // Mount-time banner load: a failed read just shows no banner;
+        // the submit path re-reads and surfaces the failure there.
+        if (active) setExistingIntent(null);
+      }
     })();
     return () => { active = false; };
   }, [userId]);
