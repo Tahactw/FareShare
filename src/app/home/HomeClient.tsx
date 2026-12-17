@@ -548,8 +548,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           ? "عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني."
           : /not verified|temporarily restricted/i.test(message)
           ? "حسابك لسه مش موثّق أو موقوف مؤقتًا عن الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص."
-          : /no longer accepting|Insufficient seats/i.test(message)
-            ? "الرحلة دي اكتملت أو قفلت خلاص."
+          : /Insufficient seats/i.test(message)
+            ? "المقاعد اكتملت خلاص — مفيش مكان فاضي في الرحلة دي."
+            : /no longer accepting/i.test(message)
+              ? "الرحلة دي قفلت ومبقتش بتقبل انضمام."
             : /departure window has ended/i.test(message)
               ? "وقت الانضمام للمشوار ده خلص."
               : /own trip/i.test(message)
@@ -1518,12 +1520,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <button
                   type="button"
                   onClick={() => void joinFromCard()}
-                  disabled={cardJoining}
+                  disabled={cardJoining || cardTrip.seats_available <= 0}
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
                 >
                   {cardJoining
                     ? "بنضمّك…"
-                    : cardTrip.trip_mode === "driver_carpool"
+                    : cardTrip.seats_available <= 0
+                      ? "اكتملت — مفيش مقاعد فاضية"
+                      : cardTrip.trip_mode === "driver_carpool"
                       ? cardTrip.price_per_seat_egp
                         ? `انضم للرحلة (${moneyFormatter.format(cardTrip.price_per_seat_egp)} ج كاش عند الوصول)`
                         : "انضم للرحلة"
@@ -1534,7 +1538,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   href="/auth?mode=signin&redirect=%2Fhome%3Fbrowse%3D1"
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
                 >
-                  سجّل دخول وانضم
+                  سجّل دخول بحساب طالب موثّق وانضم
                 </Link>
               )}
               </div>
