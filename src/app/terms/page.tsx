@@ -98,7 +98,7 @@ export default function TermsPage() {
         })}
       </div>
       <FsLegalCrossNav current="terms" />
-      <Footer />
+      <Footer current="terms" />
     </main>
   );
 }
