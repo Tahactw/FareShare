@@ -9,7 +9,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, resolvedUploadMimeType, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
-import { getAuth, getDb, getSessionUser, getLiveSessionUserId } from "@/lib/backend";
+import { getAuth, getDb, getSessionUser, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { normalizeDigits } from "@/lib/normalize-digits";
@@ -455,6 +455,11 @@ export default function ProfilePage() {
 
       if (!db) {
         if (!commit()) return;
+        if (isBackendConfigured()) {
+          setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
+          setLoading(false);
+          return;
+        }
         const previewUserId = liveUserId ?? "preview-user";
         setPreview(true);
         setUserId(previewUserId);
