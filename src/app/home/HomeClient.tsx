@@ -121,6 +121,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     destination: string;
     seatsAvailable: number;
     totalSeats: number;
+    status: string;
+    isCreator: boolean;
   } | null>(null);
   const activeGroupSeqRef = useRef(0);
   const [driverSubscriptionActive, setDriverSubscriptionActive] =
@@ -154,12 +156,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         if (!silent) setActiveGroup(null);
         return;
       }
-      const activeStatuses = ["matching", "locked", "boarding", "in_progress"];
+      const activeStatuses = ["matching", "locked", "boarding", "in_progress", "completed"];
       const [ownTrip, joined] = await Promise.all([
         db
           .from("trips")
           .select(
-            "id,destination_label,seats_available,total_seats,status,departure_window_end",
+            "id,creator_id,destination_label,seats_available,total_seats,status,departure_window_end,updated_at",
           )
           .eq("creator_id", userId)
           .in("status", activeStatuses)
@@ -168,7 +170,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         db
           .from("trip_participants")
           .select(
-            "trip_id,trips(id,destination_label,seats_available,total_seats,status,departure_window_end,created_at)",
+            "trip_id,trips(id,creator_id,destination_label,seats_available,total_seats,status,departure_window_end,created_at,updated_at)",
           )
           .eq("user_id", userId)
           .neq("status", "cancelled")
@@ -184,11 +186,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         destination_label?: string | null;
         seats_available?: number | null;
         total_seats?: number | null;
+        creator_id?: string | null;
         status?: string | null;
         departure_window_end?: string | null;
         created_at?: string | null;
+        updated_at?: string | null;
       };
       let found: TripRow | null = null;
+      const isStaleCompleted = (trip: TripRow): boolean => {
+        // Gemini nav spec: the completed banner («احسب نصيبك وقيّم»)
+        // lives at most 24h after completion so cash/rating are not
+        // forgotten at drop-off, then رحلاتي owns it.
+        if (trip.status !== "completed") return false;
+        const updated = trip.updated_at
+          ? new Date(trip.updated_at).getTime()
+          : Number.NaN;
+        return Number.isNaN(updated) || Date.now() - updated > 24 * 60 * 60 * 1000;
+      };
       const hasEndedDepartureWindow = (trip: TripRow): boolean => {
         // Boarding and in-progress groups stay available after pickup time.
         if (trip.status !== "matching" && trip.status !== "locked") {
@@ -201,8 +215,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       };
       if (!ownTrip.error && Array.isArray(ownTrip.data)) {
         found =
-          (ownTrip.data as TripRow[]).find(
-            (trip) => !hasEndedDepartureWindow(trip),
+          [...(ownTrip.data as TripRow[])]
+            .sort(
+              (a, b) =>
+                Number(a.status === "completed") -
+                Number(b.status === "completed"),
+            )
+            .find(
+            (trip) => !hasEndedDepartureWindow(trip) && !isStaleCompleted(trip),
           ) ?? null;
       }
       if (!found && !joined.error && Array.isArray(joined.data)) {
@@ -220,7 +240,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           if (
             trip &&
             activeStatuses.includes(trip.status ?? "") &&
-            !hasEndedDepartureWindow(trip)
+            !hasEndedDepartureWindow(trip) &&
+            !isStaleCompleted(trip)
           ) {
             found = trip;
             break;
@@ -241,6 +262,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               destination: found.destination_label || "رحلتك",
               seatsAvailable: found.seats_available ?? 0,
               totalSeats: found.total_seats ?? 4,
+              status: found.status ?? "matching",
+              isCreator: found.creator_id === userId,
             }
           : null,
       );
@@ -913,7 +936,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           ) : null}
           {activeGroup ? (
             <Link
-              href={`/trips/${activeGroup.id}/lobby`}
+              href={`/trips/${activeGroup.id}/${
+                activeGroup.status === "boarding" ||
+                activeGroup.status === "in_progress"
+                  ? "meetup"
+                  : activeGroup.status === "completed"
+                    ? "summary"
+                    : "lobby"
+              }`}
               className="tap fs-pop-in mt-5 flex items-center gap-3 rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
             >
               <span className="relative flex h-3.5 w-3.5 shrink-0">
@@ -922,16 +952,38 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-semibold text-[#F2F6F7]">
-                  إنت في جروب رايح {activeGroup.destination}
+                  {activeGroup.status === "locked"
+                    ? `رحلتك لـ ${activeGroup.destination} اتأكدت ✓`
+                    : activeGroup.status === "boarding"
+                      ? `التجمع بدأ لـ ${activeGroup.destination}`
+                      : activeGroup.status === "in_progress"
+                        ? activeGroup.isCreator
+                          ? `رحلتك لـ ${activeGroup.destination} شغّالة`
+                          : `إنت في الطريق لـ ${activeGroup.destination}`
+                        : activeGroup.status === "completed"
+                          ? `مشوار ${activeGroup.destination} خلص`
+                          : `إنت في جروب رايح ${activeGroup.destination}`}
                 </span>
                 <span className="mt-0.5 block text-[13px] leading-5 text-[#9BAEB3]">
-                  {activeGroup.seatsAvailable > 0
-                    ? activeGroup.seatsAvailable === 1
-                      ? "لسه فاضل مكان واحد — دوس وارجع للشات"
-                      : activeGroup.seatsAvailable === 2
-                        ? "لسه فاضل مكانين — دوس وارجع للشات"
-                        : `لسه فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} أماكن — دوس وارجع للشات`
-                    : "الجروب اكتمل — دوس وارجع للشات"}
+                  {activeGroup.status === "locked"
+                    ? "دوس افتح اللوبي"
+                    : activeGroup.status === "boarding"
+                      ? activeGroup.isCreator
+                        ? "دوس اعرض كود الركوب"
+                        : "دوس أكّد وصولك والكود"
+                      : activeGroup.status === "in_progress"
+                        ? activeGroup.isCreator
+                          ? "دوس لمتابعة الركاب"
+                          : "دوس لمتابعة الرحلة"
+                        : activeGroup.status === "completed"
+                          ? "دوس احسب نصيبك وقيّم"
+                          : activeGroup.seatsAvailable > 0
+                            ? activeGroup.seatsAvailable === 1
+                              ? "لسه بنتجمّع — فاضل مكان واحد، دوس للشات"
+                              : activeGroup.seatsAvailable === 2
+                                ? "لسه بنتجمّع — فاضل مكانين، دوس للشات"
+                                : `لسه بنتجمّع — فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} أماكن، دوس للشات`
+                            : "الجروب اكتمل — دوس للشات"}
                 </span>
               </span>
               <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
