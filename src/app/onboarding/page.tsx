@@ -1097,8 +1097,8 @@ export default function OnboardingPage() {
                 : rejected
                   ? "الإدارة رفضت تفعيل حسابك بالبطاقة الحالية. ادخل على البروفايل عشان تشوف السبب وترفع صورة أوضح للبطاقة."
                   : doneInstant
-                    ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات وتنضم لمجموعات زمايلك دلوقتي."
-                : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل، أول ما الإدارة تراجع البطاقة وتوافق هيتفتح لك التطبيق وتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."}
+                    ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات زمايلك وتحجز دلوقتي."
+                : "بياناتك وصورة بطاقة الجامعة اتبعتوا. حسابك دلوقتي بانتظار التفعيل، أول ما الإدارة تراجع البطاقة وتوافق هيتفعّل حسابك وتقدر تدوّر على رحلات زمايلك وتحجز."}
           </p>
           <div className="fs-ob-rise mx-auto mt-6 w-full max-w-[340px] rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-4 text-start shadow-[var(--fs-shadow-card)]">
             <div className="flex items-center gap-3">
@@ -1558,7 +1558,7 @@ export default function OnboardingPage() {
                         <span className="text-center text-[12px] font-normal leading-5 text-[var(--fs-text-muted)]">
                           اتأكد إن الاسم والكلية واضحين في الصورة
                           <br />
-                          JPG أو PNG أو WebP أو HEIC — ١٠ ميجا أو أقل
+                          JPG أو PNG أو WebP أو HEIC/HEIF — ١٠ ميجا أو أقل
                         </span>
                       </span>
                     )}
