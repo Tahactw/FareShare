@@ -230,7 +230,11 @@ function DriverJourney({
   const steps = [
     {
       label: "بيانات العربية",
-      hint: vehicle ? `${vehicle.make} ${vehicle.model}` : "ضيف عربيتك الأول",
+      hint: vehicle
+        ? vehicle.verification_status === "rejected"
+          ? "اترفضت — عدّل البيانات وارفع رخصة العربية تاني"
+          : `${vehicle.make} ${vehicle.model}`
+        : "ضيف عربيتك الأول",
       state: vehicle ? ("done" as const) : ("todo" as const),
       Icon: Car,
     },
@@ -281,7 +285,7 @@ function DriverJourney({
             : subscriptionCancelRequested
               ? "طلب الإلغاء والاسترداد قيد المراجعة"
               : subGate === "open"
-                ? "٢٠٠ جنيه إنستاباي كل شهر"
+                ? "٢٠٠ جنيه إنستاباي للشهر الميلادي الحالي"
                 : subGate === "locked_student"
                   ? "لازم توثّق حسابك الجامعي الأول"
                   : subGate === "locked_vehicle_rejected"
@@ -1211,7 +1215,7 @@ export default function DriverVehiclesPage() {
           <p className="fs-eyebrow">فير شير للسائقين</p>
           <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">عربيتي وتوثيقي</h1>
           <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
-            وثّق عربيتك ورخصتك مرة واحدة، وفعّل الاشتراك الشهري، وبعدها
+            وثّق عربيتك ورخصتك وفعّل الاشتراك الشهري، وبعدها
             انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة.
           </p>
         </header>
@@ -1222,7 +1226,7 @@ export default function DriverVehiclesPage() {
             <p className="mt-1">
               لو عندك عربية وعايز توصّل زمايلك وتكسب: ضيف عربيتك وارفع رخصة
               القيادة ورخصة العربية، وطلبك هيروح لمراجعة الإدارة شخصيًا.
-              بعد الموافقة اشترك بـ٢٠٠ جنيه للشهر الميلادي إنستاباي وارفع صورة
+              بعد موافقة الإدارة على توثيقك كسائق وتوثيق عربيتك، ومع حساب طالب موثّق، اشترك بـ٢٠٠ جنيه للشهر الميلادي إنستاباي وارفع صورة
               التحويل، وأول ما يتأكد الاستلام حسابك هيتفعّل وتنشر رحلات
               بعربيتك وقت ما تكون طالع من الجامعة وتكسب كاش. ١٠٠٪ ليك —
               من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصلهم.
@@ -1253,7 +1257,7 @@ export default function DriverVehiclesPage() {
           <FsGuestGate
             icon={Car}
             title="سجّل دخول عشان تضيف عربيتك"
-            sub="وثّق عربيتك ورخصتك مرة واحدة وفعّل الاشتراك الشهري، وبعدها انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة."
+            sub="وثّق عربيتك ورخصتك وفعّل الاشتراك الشهري، وبعدها انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة."
             ctaLabel="تسجيل الدخول أو إنشاء حساب"
             ctaHref="/auth?mode=signin&redirect=/driver/vehicles"
             previewTitle="إيه اللي محتاجه عشان تبدأ؟"
@@ -1261,17 +1265,17 @@ export default function DriverVehiclesPage() {
               {
                 icon: IdCard,
                 title: "حساب طالب موثّق",
-                sub: "بحساب Google الجامعي (@hu.edu.eg) بيتفعّل فورًا، أو بإيميل وكلمة سر مع رفع كارنيه الجامعة ومراجعة يدوية.",
+                sub: "بحساب Google الجامعي (@hu.edu.eg) بيتفعّل فورًا، أو بإيميل وكلمة سر مع رفع إثبات طالب ومراجعة يدوية.",
               },
               {
                 icon: BadgeCheck,
                 title: "رخصة القيادة ورخصة العربية",
-                sub: "بترفع صورهم هنا، والإدارة بتراجعهم يدويًا قبل التفعيل.",
+                sub: "بترفعهم هنا صورة واضحة أو ملف PDF، والإدارة بتراجعهم يدويًا قبل التفعيل.",
               },
               {
                 icon: Wallet,
                 title: "الأجرة كلها ليك، من غير نسبة",
-                sub: "اشتراك ثابت ٢٠٠ جنيه/شهر بس، انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك.",
+                sub: "اشتراك ثابت ٢٠٠ جنيه للشهر الميلادي بس، انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك.",
               },
             ]}
           />
@@ -1341,7 +1345,11 @@ export default function DriverVehiclesPage() {
                   </h2>
                   <p className="mt-0.5 text-[12px] text-[var(--fs-text-muted)]">
                     {vehicle
-                      ? "دي العربية اللي بتشتغل بيها في مشاويرك"
+                      ? vehicle.verification_status === "verified"
+                        ? "دي العربية اللي بتشتغل بيها في مشاويرك"
+                        : vehicle.verification_status === "rejected"
+                          ? "دي العربية المسجلة على حسابك — عدّل بياناتها وارفع رخصتها تاني عشان تتفعّل"
+                          : "دي العربية المسجلة على حسابك — نشر الرحلات بيفتح بعد توثيقها"
                       : "ضيف عربيتك عشان تبدأ"}
                   </p>
                 </div>
@@ -1376,6 +1384,9 @@ export default function DriverVehiclesPage() {
                       اكتب البيانات زي ما هي في الرخصة.
                       {vehicle?.verification_status === "verified"
                         ? " لو غيّرت الماركة أو الموديل أو سنة الصنع أو اللون أو اللوحة، أو زوّدت عدد الأماكن، العربية هترجع قيد المراجعة — وارفع رخصة العربية من جديد بعدها."
+                        : ""}
+                      {vehicle
+                        ? " ومش هينفع تقلّل عدد الأماكن عن إجمالي أماكن رحلة شغالة حاليًا، ومش هيتحفظ طول ما الرحلة شغالة."
                         : ""}
                     </p>
                   </div>
@@ -1599,7 +1610,7 @@ export default function DriverVehiclesPage() {
                     توثيق السائق
                   </h2>
                   <p className="mt-0.5 text-[12px] text-[var(--fs-text-muted)]">
-                    صوّر المستندين بكاميرا الموبايل عشان نراجع حسابك.
+                    ارفع المستندين صورة واضحة أو ملف PDF عشان نراجع حسابك.
                   </p>
                 </div>
                 <span className={`fs-c-pill shrink-0 ${driverStatus === "verified" ? "fs-c-pill-teal" : driverStatus === "rejected" ? "fs-c-pill-danger" : "fs-c-pill-amber"}`}>

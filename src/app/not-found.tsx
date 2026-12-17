@@ -16,14 +16,21 @@ export default function NotFound() {
         الصفحة دي مش موجودة
       </h1>
       <p className="mt-2 max-w-sm text-sm font-bold leading-6 text-[#9BAEB3]">
-        يمكن الرابط اتغيّر أو الصفحة اتشالت. ارجع للرئيسية وكمّل مشوارك من
-        هناك.
+        يمكن الرابط قديم أو اتغيّر، أو الرحلة خلصت أو اتشالت. ارجع
+        للرئيسية وكمّل مشوارك من هناك، ولو محتاج مساعدة افتح صفحة
+        الأمان والمساعدة.
       </p>
       <Link
         href="/"
         className="tap mt-6 flex items-center justify-center rounded-2xl bg-[#FF9605] px-6 py-3.5 font-extrabold text-[#171717]"
       >
         ارجع للرئيسية
+      </Link>
+      <Link
+        href="/safety"
+        className="tap mt-3 flex items-center justify-center rounded-2xl border border-[#2F3F44] px-6 py-3 font-extrabold text-[#F2F6F7]"
+      >
+        الأمان والمساعدة
       </Link>
     </main>
   );

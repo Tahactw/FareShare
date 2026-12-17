@@ -69,13 +69,10 @@ export default function ErrorPage({
             ? "ثواني والصفحة هتتفتح لوحدها."
             : isChunkError
               ? "التحديث التلقائي اتعمل من شوية ولسه الصفحة مافتحتش. جرّب تاني، ولو المشكلة فضلت موجودة اقفل التبويب وافتحه من الأول."
-              : "الصفحة ماتفتحتش. جرّب تاني، ولو المشكلة فضلت موجودة اقفل التبويب وافتحه من الأول."}
+              : "الصفحة ماتفتحتش. اتأكد إن النت شغال وجرّب تاني، ولو المشكلة فضلت موجودة اقفل التبويب وافتحه من الأول."}
         </p>
-        {!isChunkError && error.message ? (
-          <p dir="ltr" className="mt-3 break-words text-[11px] font-semibold text-[#9BAEB3]">
-            {error.message}
-          </p>
-        ) : null}
+        {/* Raw error.message is developer English (and can carry
+            internal detail) — never show it to students. */}
         {(!isChunkError || reloadSuppressed) ? (
           <button
             type="button"
