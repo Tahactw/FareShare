@@ -9,6 +9,7 @@ import Link from "next/link";
 import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { FsLegalCrossNav } from "@/components/FsPolishC";
+import { useToast } from "@/components/Toast";
 
 type ReportCategory =
   | "no_show"
@@ -66,8 +67,7 @@ export default function SafetyPage() {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [previewReport, setPreviewReport] = useState<string | null>(null);
+  const toast = useToast();
   const [tripId, setTripId] = useState<string | null>(null);
   const [tripSummary, setTripSummary] = useState<{
     destination_label: string | null;
@@ -272,8 +272,6 @@ export default function SafetyPage() {
     setDescription("");
     setSubmitting(false);
     setFormError(null);
-    setSuccessMessage(null);
-    setPreviewReport(null);
     setNeedsOnboarding(false);
     setTripSummary(null);
     void load();
@@ -285,8 +283,6 @@ export default function SafetyPage() {
     // clearing the shared error/success slots below.
     if (submitLockRef.current) return;
     setFormError(null);
-    setSuccessMessage(null);
-    setPreviewReport(null);
     setNeedsOnboarding(false);
 
     const cleanDescription = description.trim();
@@ -332,7 +328,7 @@ export default function SafetyPage() {
         if (error) throw error;
         if (stale()) return;
 
-        setSuccessMessage(
+        toast.success(
           category === "data_request"
             ? "طلبك وصل. فريق المراجعة هيبص عليه يدويًا، فالتنفيذ مش فوري؛ ولو محتاجين تأكيد أو تفاصيل ممكن نتواصل معاك على بيانات حسابك."
             : "بلاغك وصل. فريق المراجعة هيبص عليه يدويًا، ولو محتاجين تفاصيل ممكن نتواصل معاك على بيانات حسابك.",
@@ -349,9 +345,8 @@ export default function SafetyPage() {
           categoryOptions.find((option) => option.value === category)?.label ??
           "بلاغ تجريبي";
 
-        setPreviewReport(categoryLabel);
-        setSuccessMessage(
-          "البلاغ التجريبي اتجهّز بنجاح. وضع المعاينة مش بيسجّل بلاغات حقيقية.",
+        toast.success(
+          `البلاغ التجريبي (${categoryLabel}) اتجهّز بنجاح. وضع المعاينة مش بيسجّل بلاغات حقيقية.`,
         );
       }
 
@@ -671,17 +666,6 @@ export default function SafetyPage() {
             </p>
           )}
 
-          {successMessage && (
-            <div
-              aria-live="polite"
-              className="mt-5 rounded-[20px] border border-[var(--fs-success-border,var(--fs-border-subtle))] bg-[var(--fs-success-bg)] p-4 text-[14px] font-medium leading-relaxed text-[var(--fs-success-text)]"
-            >
-              <p>{successMessage}</p>
-              {previewReport && (
-                <p className="mt-2 text-[13px]">البلاغ التجريبي: {previewReport}</p>
-              )}
-            </div>
-          )}
 
           <button
             type="submit"

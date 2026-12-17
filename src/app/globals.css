@@ -1631,3 +1631,16 @@ header:has(a[aria-label="حسابي"]) .fs-uni-badge { display: none; }
     transform: none;
   }
 }
+
+/* Global toast (issue #936): soft rise-in above the BottomNav,
+   fade/slide out. Fully still under prefers-reduced-motion. */
+@keyframes fs-toast-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.fs-toast { animation: fs-toast-in 0.32s cubic-bezier(0.22, 1.2, 0.36, 1); transition: opacity 0.22s ease, transform 0.22s ease; }
+.fs-toast-leaving { opacity: 0; transform: translateY(10px); }
+@media (prefers-reduced-motion: reduce) {
+  .fs-toast { animation: none; transition: none; }
+  .fs-toast-leaving { opacity: 1; transform: none; }
+}
