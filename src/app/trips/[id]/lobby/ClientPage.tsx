@@ -2274,7 +2274,7 @@ setLeaveError(
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
-                      className="tap min-h-[32px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
+                      className="tap min-h-[44px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
                     >
                       {quickReply}
                     </button>
