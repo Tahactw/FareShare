@@ -1219,7 +1219,10 @@ function classifySendMessageWriteConflict(args: {
       // DB guard (migration 20261211193500): 20 messages/60s per sender
       // raises message_rate_limited (23514) — honest wait message, not the
       // generic retry.
-      if (/message_rate_limited/i.test(message)) {
+      if (/trip_chat_closed/i.test(message)) {
+        setChatError('الشات اتقفل عشان الرحلة خلصت.');
+        void fetchLobby(false);
+      } else if (/message_rate_limited/i.test(message)) {
         setChatError('بتبعت رسايل بسرعة أوي. استنى دقيقة وجرّب تاني.');
       } else if (code === "WRITE_CONFLICT") {
         // Session expiry / account switch after mount fails the same RLS
@@ -1508,9 +1511,18 @@ setLeaveError(
       : null;
   // Chat RLS only allows confirmed/arrived_meetup/boarded; completed/no_show
   // passed isActiveParticipantRow and left a composer that always failed.
+  // The DB guard (20261217093000) also closes chat once the trip ends:
+  // boarding/in_progress always open, matching/locked only while the
+  // departure window is open, cancelled/completed/expired closed --
+  // mirror it here so the composer never invites a doomed send.
+  const chatTripOpen =
+    status === 'boarding' ||
+    status === 'in_progress' ||
+    ((status === 'matching' || status === 'locked') && !tripExpired);
   const canChat =
     isPreview ||
-    (currentUserId !== '' &&
+    (chatTripOpen &&
+      currentUserId !== '' &&
       ownParticipant !== null &&
       ['confirmed', 'arrived_meetup', 'boarded'].includes(
         asText(asRecord(ownParticipant).status),
@@ -1987,9 +1999,11 @@ setLeaveError(
                 ? status === 'matching' && availableSeats > 0 && !windowEnded
                   ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
                   : 'الشات للأعضاء النشطين بس.'
-                : canJoin
-                  ? 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'
-                  : 'الشات للأعضاء النشطين بس.'}
+                : !chatTripOpen && ownActiveParticipant !== null
+                  ? 'الشات اتقفل عشان الرحلة خلصت.'
+                  : canJoin
+                    ? 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'
+                    : 'الشات للأعضاء النشطين بس.'}
             </p>
           )}
 
