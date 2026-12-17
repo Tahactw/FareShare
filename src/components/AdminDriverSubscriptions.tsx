@@ -364,7 +364,16 @@ export default function AdminDriverSubscriptions() {
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
     if (updateError) {
-      setError("مقدرناش نسجّل القرار. حدّث الصفحة وجرّب تاني.");
+      const message = updateError.message ?? "";
+      setError(
+        message.includes("verified_vehicle_required")
+          ? "مش هينفع تفعّل الاشتراك دلوقتي؛ العربية لسه تحت المراجعة. الإثبات هيفضل مستني، وأيام الاشتراك مش هتتحسب غير بعد التوثيق والتفعيل."
+          : message.includes("driver_not_verified") ||
+              message.includes("student_not_verified")
+            ? "مش هينفع تفعّل الاشتراك دلوقتي؛ حساب السائق لسه مش موثّق بالكامل. الإثبات هيفضل مستني لحد ما التوثيق يخلص."
+            : "مقدرناش نسجّل القرار. حدّث الصفحة وجرّب تاني.",
+      );
+      void load();
       return;
     }
     if (!updated || updated.status !== (approve ? "active" : "rejected")) {
