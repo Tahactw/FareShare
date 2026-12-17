@@ -187,7 +187,18 @@ export function isBackendConfigured(): boolean {
 export const UNIVERSITY_EMAIL_DOMAIN = "hu.edu.eg";
 
 export function isUniversityEmail(email: string | null | undefined): boolean {
-  return Boolean(email?.trim().toLowerCase().endsWith(`@${UNIVERSITY_EMAIL_DOMAIN}`));
+  // Exact match, mirroring public.is_university_email() in the database
+  // (#948): exactly one "@", non-empty local part, no whitespace anywhere,
+  // domain literally hu.edu.eg. A plain endsWith("@hu.edu.eg") also
+  // accepted "a@b@hu.edu.eg".
+  const normalized = email?.trim().toLowerCase();
+  if (!normalized || /\s/.test(normalized)) return false;
+  const parts = normalized.split("@");
+  return (
+    parts.length === 2 &&
+    parts[0].length > 0 &&
+    parts[1] === UNIVERSITY_EMAIL_DOMAIN
+  );
 }
 
 // Taha (2026-12-11): university Google accounts have no photo, and the
