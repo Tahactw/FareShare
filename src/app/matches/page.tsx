@@ -2234,7 +2234,7 @@ function classifyMatchesLoadError(args: {
                       {match.destination_label}
                     </h2>
                     <p className="mt-1 text-[13.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
-                      من جامعة هليوبوليس • التحرك{' '}
+                      من جامعة هليوبوليس • فتح الانضمام{' '}
                       <span className="font-bold text-[var(--fs-text)]">
                         {formatDeparture(match.departure_window_start)}
                       </span>
@@ -2322,15 +2322,21 @@ function classifyMatchesLoadError(args: {
                     >
                       {reservingId === match.trip_id
                         ? isDriver
-                          ? 'بنحجز مكانك…'
+                          ? seatsNeeded > 1
+                            ? `بنحجز ${formatSeatCount(seatsNeeded)}…`
+                            : 'بنحجز مكانك…'
                           : 'بنضمّك للجروب…'
                         : seats < 1
                           ? 'المشوار اتملى'
                           : notEnoughSeats
                             ? `مش كفاية — متاح ${formatSeatCount(seats)} بس`
                             : isDriver
-                              ? 'احجز مكانك وادخل الشات'
-                              : 'انضم للجروب وادخل الشات'}
+                              ? seatsNeeded > 1
+                                ? `احجز ${formatSeatCount(seatsNeeded)} وادخل الشات`
+                                : 'احجز مكانك وادخل الشات'
+                              : seatsNeeded > 1
+                                ? `انضم بـ ${formatSeatCount(seatsNeeded)} وادخل الشات`
+                                : 'انضم للجروب وادخل الشات'}
                     </button>
                   </>
                 );

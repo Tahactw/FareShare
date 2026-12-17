@@ -847,11 +847,16 @@ export default function AdminVerificationsPage() {
             }. حدّث الصفحة عشان تشوف آخر حالة.`
           : effectiveDecision === "approved"
             ? shouldVerifyDriver
-              ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا."
+              ? item.submission_type === "vehicle_registration" &&
+                item.vehicle === null
+                ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا — بس لسه مفيش عربية متسجّلة، فمش هيقدر ينشر رحلات غير لما يضيف عربية وتتوثّق ويكون اشتراكه مفعّل."
+                : "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا. نشر الرحلات لسه محتاج عربية موثّقة واشتراك مفعّل وتوثيق طالب."
               : item.submission_type === "driver_license" ||
                   item.submission_type === "vehicle_registration"
-                ? "تمت الموافقة على المستند ده بس. حساب السواق مش هيبقى موثّق غير لما المستند التاني كمان يتقبل."
-                : "تمت الموافقة على الطلب بنجاح."
+                ? "تمت الموافقة على المستند ده بس. حساب السواق مش هيبقى موثّق غير لما المستند التاني كمان يبقى مقبول."
+                : item.submission_type === "student_id"
+                  ? "تمت الموافقة، وحالة الطالب بقت موثّقة."
+                  : "تمت الموافقة على الطلب بنجاح."
             : "تم رفض الطلب وتسجيل سبب الرفض. اللي كان قيد المراجعة بيبقى مرفوض ويقدر يرفع من جديد، والحساب الموثّق قبل كده بيحتفظ بتوثيقه.",
       );
     } catch (error) {
@@ -912,16 +917,18 @@ export default function AdminVerificationsPage() {
             {phase === "ready" && (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-                مستندات: {pendingLabel(pendingCount ?? items.length)}
+                قايمة التوثيق: {pendingLabel(pendingCount ?? items.length)}
                 {pendingCount === null && items.length >= 100 ? "+" : ""}
               </span>
             )}
           </div>
           <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">مراجعة التوثيقات</h1>
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-            راجع مستندات الطلبة والسواقين وإثباتات الاشتراك. موافقة
-            الطالب بتفعّل حسابه، وحساب السواق بيبقى موثّق بس لما
-            رخصة القيادة ورخصة العربية يتقبلوا.
+            راجع إثباتات الاشتراك وبلاغات السلامة ومستندات التوثيق
+            من هنا. موافقة بطاقة الطالب بتوثّق حالة الطالب بس، وحالة
+            السواق بتبقى موثّقة لما رخصة القيادة ورخصة العربية
+            يتقبلوا — ونشر الرحلات لسه محتاج عربية موثّقة واشتراك
+            مفعّل.
           </p>
         </header>
 
@@ -1055,7 +1062,7 @@ export default function AdminVerificationsPage() {
                   <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
                     {preview
                       ? "دي كانت بيانات تجريبية، ومراجعتها هنا ما حفظتش أي قرار. حدّث الصفحة عشان تعيد المعاينة."
-                      : "قايمة مستندات التوثيق فاضية دلوقتي — ده ما يشملش إثباتات الاشتراك أو بلاغات السلامة اللي فوق. الصفحة بتتحدّث لوحدها كل ٣٠ ثانية وهي ظاهرة، أو حدّثها يدويًا."}
+                      : "قايمة مستندات التوثيق فاضية دلوقتي — ده ما يشملش إثباتات الاشتراك أو بلاغات السلامة اللي فوق. قايمة التوثيقات بتتحدّث لوحدها كل ٣٠ ثانية والصفحة ظاهرة، أو حدّثها يدويًا."}
                   </p>
                 </section>
               )
@@ -1113,7 +1120,7 @@ export default function AdminVerificationsPage() {
                           <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                             {item.s3_object_key
                               ? "فيه ملف مربوط بالطلب — افتحه وراجعه قبل أي قرار"
-                              : "مفيش ملف مرفوع مع الطلب ده — ما توافقش أو ترفض من غير مستند ظاهر"}
+                              : "مفيش ملف مرفوع مع الطلب ده — أي موافقة أو رفض هنا هيتسجّل من غير مستند ظاهر، فراجع مصدر الطلب الأول"}
                           </dd>
                           {item.s3_object_key ? (
                             <button
@@ -1151,7 +1158,7 @@ export default function AdminVerificationsPage() {
         setPhase("denied");
                                     return;
                                   }
-                                  setActionError("مش قادرين نجيب صورة المستند دلوقتي، جرّب تاني.");
+                                  setActionError("مش قادرين نجيب المستند دلوقتي، جرّب تاني.");
                                 }
                               }}
                               className="tap mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
@@ -1194,9 +1201,9 @@ export default function AdminVerificationsPage() {
                                         : "حالة غير معروفة"}
                                 </>
                               ) : item.vehicle === null ? (
-                                "السائق لسه مضافش عربية، فالموافقة هنا مش هتوثّق عربية — ولو رخصة القيادة مقبولة أصلًا، حساب السائق هيبقى موثّق رغم كده. عشان ينشر رحلات، لسه محتاج يضيف عربية ويرفع مستندها وتتوثّق."
+                                "السائق لسه مضافش عربية، فالموافقة هنا مش هتوثّق عربية — ولو رخصة القيادة مقبولة أصلًا، حساب السائق هيبقى موثّق رغم كده. عشان ينشر رحلات، لسه محتاج يضيف عربية ويرفع مستندها وتتوثّق، ويكون توثيق الطالب ساري واشتراكه مفعّل."
                               ) : (
-                                "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة."
+                                "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة أو الرفض، لأن القرارين واقفين لحد ما البيانات تتحمّل."
                               )}
                             </dd>
                           </div>
@@ -1241,11 +1248,11 @@ export default function AdminVerificationsPage() {
                       {rejectingId === item.id ? (
                         <div className="rounded-[20px] border border-[rgba(220,38,38,0.3)] bg-[var(--fs-surface-2)] p-4">
                           <p className="text-[14px] font-bold text-[var(--fs-text)]">
-                            سبب الرفض — هيظهر للمستخدم
+                            سبب الرفض — هيظهر للمستخدم زي ما هو بعد حذف المسافات من الطرفين
                           </p>
                           <div className="mt-2.5 flex flex-wrap gap-2">
                             {[
-                              "الصورة مش واضحة",
+                              "المستند مش واضح",
                               "المستند منتهي الصلاحية",
                               "البيانات مش مطابقة للحساب",
                             ].map((chip) => (

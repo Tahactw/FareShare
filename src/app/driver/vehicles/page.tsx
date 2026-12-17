@@ -96,12 +96,12 @@ const DOCUMENT_TYPES = [
   {
     type: "driver_license",
     title: "رخصة القيادة",
-    description: "صوّر رخصة سارية وواضحة من قدام.",
+    description: "ارفع صورة واضحة لرخصة سارية من قدام، أو ملف PDF.",
   },
   {
     type: "vehicle_registration",
     title: "رخصة العربية",
-    description: "صوّر رخصة العربية، وتأكد إن البيانات واضحة.",
+    description: "ارفع صورة واضحة لرخصة العربية أو ملف PDF، وتأكد إن البيانات مقروءة.",
   },
 ] as const;
 
@@ -233,7 +233,9 @@ function DriverJourney({
       hint: vehicle
         ? vehicle.verification_status === "rejected"
           ? "اترفضت — عدّل البيانات وارفع رخصة العربية تاني"
-          : `${vehicle.make} ${vehicle.model}`
+          : vehicle.verification_status === "verified"
+            ? `${vehicle.make} ${vehicle.model} — موثّقة`
+            : `${vehicle.make} ${vehicle.model} — لسه مش موثّقة`
         : "ضيف عربيتك الأول",
       state: vehicle ? ("done" as const) : ("todo" as const),
       Icon: Car,
@@ -245,7 +247,7 @@ function DriverJourney({
           ? "اتقبلت"
           : docState("driver_license") === "wait"
             ? "قيد المراجعة"
-            : "ارفع صورة واضحة",
+            : "ارفع صورة واضحة أو ملف PDF",
       state: docState("driver_license"),
       Icon: ShieldCheck,
     },
@@ -262,7 +264,7 @@ function DriverJourney({
             ? "قيد المراجعة"
             : latest("vehicle_registration")?.status === "approved"
               ? "ارفع رخصة العربية تاني عشان نراجعها على بيانات العربية الحالية"
-              : "ارفع صورة الرخصة",
+              : "ارفع صورة الرخصة أو ملف PDF",
       state:
         vehicle?.verification_status === "verified"
           ? ("done" as const)
@@ -781,7 +783,7 @@ export default function DriverVehiclesPage() {
       modelYear < 1980 ||
       modelYear > maximumYear
     ) {
-      setError("اكتب موديل سنة صحيح.");
+      setError("اكتب سنة صنع صحيحة، من ١٩٨٠ لحد موديل السنة الجاية.");
       releaseLock();
       return;
     }
@@ -879,10 +881,12 @@ export default function DriverVehiclesPage() {
       setShowVehicleForm(false);
       setFeedback(
         !vehicle
-          ? "اتضافت عربيتك وهنراجع بياناتها. خليك قريب!"
+          ? "اتضافت عربيتك. ارفع رخصة العربية تحت عشان نراجعها على البيانات دي ونوثّقها."
           : identityChanged && wasVerified
             ? "اتحفظت التعديلات. عشان غيّرت بيانات العربية الأساسية، رجعت قيد المراجعة — ارفع رخصة العربية من جديد تحت عشان تتأكد."
-            : "اتحفظت بيانات عربيتك.",
+            : wasVerified
+              ? "اتحفظت بيانات عربيتك، وحالة توثيقها زي ما هي."
+              : "اتحفظت بيانات عربيتك.",
       );
     } catch (caughtError) {
       console.error(caughtError);
@@ -978,7 +982,7 @@ export default function DriverVehiclesPage() {
 
     // Round 13: same 10MB guard as the student-ID upload (was unchecked here).
     if (file.size > 10 * 1024 * 1024) {
-      setError("الملف كبير. اختار ملف أقل من ١٠ ميجا.");
+      setError("الملف كبير. اختار ملف ١٠ ميجا أو أقل.");
       input.value = "";
       releaseLock();
       return;
@@ -1713,8 +1717,12 @@ export default function DriverVehiclesPage() {
                             {latest
                               ? pendingLocked
                                 ? "المستند قيد المراجعة — استنى النتيجة"
-                                : "تم الرفع — دوس لاختيار ملف جديد"
-                              : "صوّر المستند أو اختار ملف PDF"}
+                                : latest.status === "rejected"
+                                  ? "ارفع مستند جديد بعد الرفض"
+                                  : latest.status === "expired"
+                                    ? "المستند منتهي — ارفع واحد جديد"
+                                    : "دوس لاختيار ملف جديد"
+                              : "صوّر المستند أو اختار صورة أو ملف PDF"}
                           </span>
                           <span className="text-[12px] font-semibold text-[var(--fs-text-muted)]">
                             صورة واضحة من غير انعكاس إضاءة · لحد ١٠ ميجا · بتتشاف
@@ -1738,7 +1746,7 @@ export default function DriverVehiclesPage() {
                             : "المستند ده اترفض."}
                         </p>
                         <p className="mt-1">
-                          ارفع صورة أوضح من جديد وهنراجعها تاني.
+                          ارفع صورة أوضح أو ملف PDF من جديد وهنراجعه تاني.
                         </p>
                       </div>
                     ) : latest?.status === "pending" ? (
@@ -1752,8 +1760,8 @@ export default function DriverVehiclesPage() {
 
               <p className="px-1 text-[12px] leading-5 text-[var(--fs-text-muted)]">
                 بإرسال مستند جديد، المستند بيروح للمراجعة؛ ولو حسابك لسه مش
-                موثّق، حالته بترجع «قيد المراجعة» لحد ما الأدمن يخلص
-                المراجعة.
+                موثّق، حالته بتتحول «قيد المراجعة» لحد ما الأدمن يخلص
+                المراجعة، ولو موثّق بيضل موثّق.
               </p>
             </section>
 
