@@ -1216,6 +1216,7 @@ export default function OnboardingPage() {
               }
               setPassShareError(true);
             }}
+            aria-live="polite"
             className="tap mx-auto mt-3 flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
           >
             <Share2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
@@ -1287,7 +1288,7 @@ export default function OnboardingPage() {
         aria-label="بنتحقق من حسابك"
       >
         <div className="flex-1 px-5 pt-14">
-          <div className="animate-pulse space-y-4" aria-hidden="true">
+          <div className="animate-pulse motion-reduce:animate-none space-y-4" aria-hidden="true">
             <div className="h-8 w-2/3 rounded-xl bg-[var(--fs-surface-alt)]" />
             <div className="h-4 w-1/2 rounded bg-[var(--fs-surface-alt)]" />
             <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />

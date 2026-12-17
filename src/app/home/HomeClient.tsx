@@ -946,7 +946,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         <section aria-labelledby="home-heading" className="flex flex-col justify-start">
           <p className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
             </span>
             طلبة جامعة هليوبوليس • من الجامعة للبيت
@@ -1035,7 +1035,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <span className="relative flex h-3.5 w-3.5 shrink-0">
                 {/* A completed trip is not live — no ping on it. */}
                 {activeGroup.status !== "completed" ? (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
                 ) : null}
                 <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[#34D399]" />
               </span>

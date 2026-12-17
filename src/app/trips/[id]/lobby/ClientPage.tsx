@@ -1452,7 +1452,7 @@ setLeaveError(
       <main dir="rtl" aria-labelledby={loading ? undefined : "lobby-empty-heading"} className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
         <div className="mx-auto max-w-[430px]">
           {loading ? (
-            <div className="space-y-3" aria-label="بنجهّز الرحلة">
+            <div className="space-y-3" role="status" aria-busy="true" aria-label="بنجهّز الرحلة">
               <div className="fs-card space-y-3 rounded-[20px] p-5">
                 <div className="fs-skeleton h-7 w-2/3" />
                 <div className="fs-skeleton h-4 w-1/2" />
@@ -2159,6 +2159,7 @@ setLeaveError(
                 type="button"
                 onClick={() => setShowAllMessages((value) => !value)}
                 aria-expanded={showAllMessages}
+                aria-controls="lobby-chat-messages"
                 className="tap shrink-0 rounded-full px-2 py-1 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-95"
               >
                 {showAllMessages
@@ -2169,7 +2170,7 @@ setLeaveError(
               </button>
             ) : null}
           </div>
-          <div className="space-y-1.5 px-0.5" aria-live="polite">
+          <div id="lobby-chat-messages" className="space-y-1.5 px-0.5" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
