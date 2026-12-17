@@ -1141,7 +1141,7 @@ export default function MeetupPage() {
         </div>
 
         {isPreview && (
-          <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
+          <div role="status" className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
             <strong className="block font-extrabold">
               إنت في وضع المعاينة
             </strong>
@@ -1233,21 +1233,21 @@ export default function MeetupPage() {
             </section>
 
             {!actorId && !isPreview && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-900">
+              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-900">
                 مش قادرين نحدد حسابك على الجهاز ده. افتح الرحلة من حسابك الأول
                 علشان نقدر نسجل وصولك وركوبك.
               </div>
             )}
 
             {actorId && !ownParticipant && (
-              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
+              <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
                 حسابك مش ظاهر ضمن المشاركين المؤكدين في الرحلة دي، فمفيش سجل
                 مشاركة نقدر نحدثه.
               </div>
             )}
 
             {meetupBlocked && (
-              <div className="rounded-2xl border border-slate-200 bg-slate-100 p-4 text-sm leading-7 text-slate-700">
+              <div role="status" className="rounded-2xl border border-slate-200 bg-slate-100 p-4 text-sm leading-7 text-slate-700">
                 {tripClosed
                   ? trip?.status === 'cancelled'
                     ? 'الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا.'
@@ -1306,7 +1306,7 @@ export default function MeetupPage() {
 
               {ownParticipant?.arrived_at && (
                 <p className="mt-3 text-center text-xs font-semibold text-slate-500">
-                  اتسجل {formatDateTime(ownParticipant.arrived_at)}
+                  اتسجل <time dateTime={ownParticipant.arrived_at}>{formatDateTime(ownParticipant.arrived_at)}</time>
                 </p>
               )}
             </section>
