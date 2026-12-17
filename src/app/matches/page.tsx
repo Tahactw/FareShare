@@ -245,6 +245,14 @@ function MatchesContent() {
   // single verified car — there is no vehicle picker.
   const [offerVehicle, setOfferVehicle] = useState<OfferVehicle | null>(null);
   const [offerVehicleError, setOfferVehicleError] = useState(false);
+  // Publishability truth for the gate remedy: the verified-only query
+  // made pending/rejected/inactive cars all read as "no verified car",
+  // and student_status was never checked, so the gate pitched the
+  // 200 EGP subscription (and opened the form) for a driver who
+  // cannot publish. null = not loaded yet / no car (status only).
+  const [offerCarStatus, setOfferCarStatus] = useState<string | null>(null);
+  const [offerStudentStatus, setOfferStudentStatus] =
+    useState<string>('unknown');
   // Subscription gate (mirrors /commute/new): the offer form only opens
   // with an active monthly subscription — an unsubscribed driver used to
   // fill seats/price and hit the DB guard's generic rejection.
@@ -558,6 +566,8 @@ function MatchesContent() {
     offerSeatsTouchedRef.current = false;
     setOfferVehicle(null);
     setOfferVehicleError(false);
+    setOfferCarStatus(null);
+    setOfferStudentStatus('unknown');
     setOfferSub(null);
     setOfferGateState('inactive');
     setOfferSubError(false);
@@ -613,6 +623,8 @@ function MatchesContent() {
           offerGateVehicleRef.current = null;
           setOfferVehicle(null);
           setOfferVehicleError(false);
+          setOfferCarStatus(null);
+          setOfferStudentStatus('unknown');
           setOfferSub(null);
           setOfferGateState('inactive');
           setOfferSubError(false);
@@ -655,14 +667,13 @@ function MatchesContent() {
         setOfferSubError(false);
       }
       try {
-        const [vehicleRes, subRes] = await Promise.all([
+        const [vehicleRes, subRes, profileRes] = await Promise.all([
           db
             .from('vehicles')
             .select(
-              'id,driver_id,make,model,model_year,color,plate_number,max_passenger_seats',
+              'id,driver_id,make,model,model_year,color,plate_number,max_passenger_seats,verification_status',
             )
             .eq('driver_id', offerIntentUserId)
-            .eq('verification_status', 'verified')
             .order('created_at', { ascending: false })
             .limit(1),
           db
@@ -671,14 +682,28 @@ function MatchesContent() {
             .eq('user_id', offerIntentUserId)
             .order('created_at', { ascending: false })
             .limit(8),
+          db
+            .from('user_profiles')
+            .select('student_status')
+            .eq('user_id', offerIntentUserId)
+            .maybeSingle(),
         ]);
         if (!current()) return;
         if (silent && actionLockRef.current !== null) return;
-        if (vehicleRes.error || subRes.error) {
-          throw vehicleRes.error ?? subRes.error;
+        if (vehicleRes.error || subRes.error || profileRes.error) {
+          throw vehicleRes.error ?? subRes.error ?? profileRes.error;
         }
+        const anyCar =
+          ((vehicleRes.data ?? [])[0] as
+            | (OfferVehicle & { verification_status: string })
+            | undefined) ?? null;
+        setOfferCarStatus(anyCar?.verification_status ?? null);
+        setOfferStudentStatus(
+          (profileRes.data as { student_status?: string | null } | null)
+            ?.student_status ?? 'missing',
+        );
         const car =
-          ((vehicleRes.data ?? [])[0] as unknown as OfferVehicle) ?? null;
+          anyCar?.verification_status === 'verified' ? anyCar : null;
         const hadVehicle = offerGateVehicleRef.current !== null;
         offerGateVehicleRef.current = car;
         setOfferVehicle(car);
@@ -701,6 +726,8 @@ function MatchesContent() {
         if (!silent && current()) {
           setOfferVehicle(null);
           setOfferVehicleError(true);
+          setOfferCarStatus(null);
+          setOfferStudentStatus('unknown');
           setOfferSub(null);
           setOfferGateState('inactive');
           setOfferSubError(true);
@@ -728,7 +755,9 @@ function MatchesContent() {
     role === 'driver_verified' &&
     !previewMode &&
     !offerLoading &&
-    (!subscriptionIsActive(offerSub) || !offerVehicle);
+    (!subscriptionIsActive(offerSub) ||
+      !offerVehicle ||
+      offerStudentStatus !== 'verified');
   useEffect(() => {
     if (!offerGateBlocking) return;
     const refreshSilently = () => {
@@ -1542,7 +1571,7 @@ function classifyMatchesLoadError(args: {
       {/* Intro pitch only in the unlocked form state — in the gated
           state the gate body carries the same value line, so showing
           both would repeat it twice in one card (Gemini spec). */}
-      {offerSubActive && offerVehicle && !offerLoading ? (
+      {offerSubActive && offerVehicle && offerStudentStatus === 'verified' && !offerLoading ? (
         <p className="mt-2 text-sm font-semibold leading-7 text-[#9BAEB3]">
           اعرض الكراسي الفاضية في عربيتك على خطك. سعر الكرسي اللي هتكتبه هو
           اللي كل راكب هيدفعه كاش لما توصّله — وكله ليك، من غير نسبة.
@@ -1576,18 +1605,80 @@ function classifyMatchesLoadError(args: {
             حاول تاني
           </button>
         </div>
-      ) : !offerVehicle ? (
+      ) : offerStudentStatus !== 'unknown' &&
+        offerStudentStatus !== 'verified' ? (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
-          <p>
-            لسه مفيش عربية موثّقة جاهزة على حسابك عشان تعرض رحلة. لو
-            سجّلت عربية قبل كده، تابع حالة توثيقها.
+          <p className="font-bold">لازم توثّق حسابك كطالب الأول</p>
+          <p className="mt-1">
+            تفعيل اشتراك السواق ونشر المشاوير متاحين لطلبة جامعة
+            هليوبوليس الموثّقين بس. كمّل توثيق حسابك كطالب الأول.
           </p>
+          {offerSubActive ? (
+            <p className="mt-1 font-bold">
+              اشتراكك شغال، بس مش هتقدر تنزل مشاوير غير لما توثّق
+              حسابك كطالب.
+            </p>
+          ) : offerGateWaiting ? (
+            <p className="mt-1 font-bold">
+              {offerProofPending
+                ? 'إثبات دفع الاشتراك بيتراجع'
+                : offerGateState === 'cancel_requested'
+                  ? 'طلب إلغاء اشتراكك قيد المراجعة'
+                  : 'إثبات تجديد الشهر الجاي بيتراجع'}
+            </p>
+          ) : null}
           <Link
-            href="/driver/vehicles"
+            href="/profile"
             className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
           >
-            شوف حالة عربيتك
+            توثيق حساب الطالب
           </Link>
+        </div>
+      ) : !offerVehicle ? (
+        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
+          {offerCarStatus === null ? (
+            <>
+              <p className="font-bold">لسه مفيش عربية على حسابك</p>
+              <p className="mt-1">
+                سجّل عربيتك وارفع رخصتها، وبعد ما الإدارة توثّقها
+                هتقدر تنشر رحلاتك من هنا.
+              </p>
+            </>
+          ) : (
+            <p>
+              {offerCarStatus === 'rejected'
+                ? 'العربية مرفوضة دلوقتي وده بيمنع نشر رحلات السواق. راجع سبب الرفض وعدّل البيانات من صفحة عربيتي.'
+                : offerCarStatus === 'inactive'
+                  ? 'العربية غير نشطة حالياً ومش متاحة لنشر الرحلات. فعّلها أو راجع حالتها من صفحة عربيتي.'
+                  : 'العربية قيد المراجعة دلوقتي، وهتقدر تنشر الرحلة أول ما تتوثق.'}
+            </p>
+          )}
+          {offerSubActive ? (
+            <p className="mt-1 font-bold">
+              اشتراكك شغال وبيعدّ، بس مش هتقدر تنزل مشاوير غير لما
+              عربيتك تتوثّق.
+            </p>
+          ) : offerGateWaiting ? (
+            <p className="mt-1 font-bold">
+              {offerProofPending
+                ? 'إثبات دفع الاشتراك بيتراجع'
+                : offerGateState === 'cancel_requested'
+                  ? 'طلب إلغاء اشتراكك قيد المراجعة'
+                  : 'إثبات تجديد الشهر الجاي بيتراجع'}
+            </p>
+          ) : null}
+          {offerCarStatus !== 'pending' ? (
+            <Link
+              href="/driver/vehicles"
+              className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+            >
+              {offerCarStatus === null
+                ? 'سجّل عربيتك'
+                : offerCarStatus === 'rejected'
+                  ? 'راجع سبب الرفض من صفحة عربيتي'
+                  : 'فعّلها من صفحة عربيتي'}
+            </Link>
+          ) : null}
         </div>
       ) : !offerSubActive ? (
         <div className="mt-4 space-y-3">
