@@ -29,7 +29,7 @@ const steps = [
   {
     Icon: MessagesSquare,
     title: "اتكلموا واتقابلوا",
-    text: "اتكلموا في غرفة الرحلة، اختاروا نقطة التجمع اللي تناسبكم، واتقابلوا هناك واتحركوا مع بعض.",
+    text: "اتكلموا في غرفة الرحلة، اختاروا من نقاط التجمع الثابتة عند الجامعة اللي تناسبكم، واتقابلوا هناك واتحركوا مع بعض.",
   },
 ] as const;
 
@@ -40,15 +40,15 @@ const faqs = [
   },
   {
     q: "بدفع إزاي؟",
-    a: "كاش مباشرة للسائق لما يوصّلك. السعر المعروض هو سعر الكرسي اللي بيحدده السائق، وهو كل اللي بتدفعه — ما فيش أي زيادة عليك، والفلوس كلها بتروح للسائق.",
+    a: "في رحلات السائق: كاش مباشرة للسائق لما يوصّلك، والسعر المعروض هو سعر الكرسي اللي بيحدده السائق، وهو كل اللي بتدفعه — ما فيش أي زيادة عليك، والفلوس كلها بتروح للسائق. وفي رحلات التجمع بتتقسم تكلفة المشوار بين الطلبة زي ما باين في الرحلة قبل ما تنضم.",
   },
   {
     q: "أقدر ألغي اشتراك السائق؟",
-    a: "أيوه، في أي وقت من صفحة الاشتراك. الاشتراك بيتحسب على الشهر، فبيرجع لك باقي الشهر على إنستاباي على قد الأيام الباقية. بعد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة هتكمل عادي.",
+    a: "أيوه، في أي وقت من صفحة الاشتراك. الاشتراك بيتحسب على الشهر الميلادي، فبيرجع لك على إنستاباي (٢٠٠ × الأيام الباقية شاملة يوم الإلغاء) ÷ عدد أيام الشهر، ولو دافع عن شهر قادم بيرجع بالكامل. الاسترداد بيتبعت يدويًا، وبعد الإلغاء مش هتقدر تنزّل رحلات جديدة، وهتقدر تشترك تاني بعد إتمام الاسترداد.",
   },
   {
     q: "إزاي بيتم توثيق الطالب؟",
-    a: "أسهل طريقة: سجّل بـ\u2066Google\u2069 بإيميل الجامعة وحسابك هيتفعّل فورًا من غير صورة بطاقة. ولو سجلت بالإيميل وكلمة السر، هترفع صورة بطاقة الجامعة والإدارة هتراجعها يدويًا. توثيق السائق والعربية بيتراجع يدويًا في الحالتين، وبعد الموافقة السائق بيدفع اشتراك ٢٠٠ جنيه كل شهر إنستاباي عشان حسابه يتفعّل وينزّل رحلات، والأجرة كلها ليه من غير أي نسبة.",
+    a: "أسهل طريقة: سجّل بـ\u2066Google\u2069 بإيميل الجامعة وحسابك هيتفعّل فورًا من غير صورة بطاقة. ولو سجلت بالإيميل وكلمة السر، هترفع صورة بطاقة الجامعة والإدارة هتراجعها يدويًا. توثيق السائق والعربية بيتراجع يدويًا في الحالتين، وبعد الموافقة السائق بيدفع اشتراك ٢٠٠ جنيه عن كل شهر ميلادي على إنستاباي عشان اشتراكه يتفعّل ويقدر ينزّل رحلات، والأجرة كلها ليه من غير أي نسبة.",
   },
   {
     q: "بنتقابل فين؟",
@@ -144,7 +144,7 @@ export default function LandingPage() {
             <p className="min-w-0">
               <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--fs-text-muted)]">
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
-                من جامعة هليوبوليس إلى
+                مثال توضيحي — من جامعة هليوبوليس إلى
               </span>
               <span className="mt-0.5 block whitespace-nowrap text-[15px] font-bold leading-snug text-[var(--fs-text)]">
                 مدينة نصر — الحي السابع
@@ -194,7 +194,7 @@ export default function LandingPage() {
         <p className="mt-2 flex justify-center px-1 text-center">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-5 text-[var(--fs-text-subtle)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
-            إيميل ⁦@hu.edu.eg⁩ فقط • رقم موبايلك ومستنداتك مش بيظهروا لحد
+            طلبة هليوبوليس بس • رقم موبايلك ومستنداتك مش بيظهروا لحد
           </span>
         </p>
       </section>
@@ -238,7 +238,7 @@ export default function LandingPage() {
               لو معاك عربية وراجع من الجامعة أصلًا، اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر • ٠٪ عمولة</span>
+              <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر ميلادي • ٠٪ عمولة</span>
               <span className="fs-trust-chip">غطي مصاريف البنزين</span>
             </div>
           </article>
@@ -284,7 +284,7 @@ export default function LandingPage() {
         </p>
         <p className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</p>
         <p className="fs-subtitle mx-auto mt-2 max-w-md !text-sm">
-          الحساب بإيميل الجامعة وإثبات طالب بيتراجع يدويًا، ونقطة التجمّع
+          التسجيل بـGoogle بإيميل الجامعة بيتفعّل فورًا، أو بالإيميل وكلمة السر مع رفع إثبات طالب للمراجعة اليدوية، ونقطة التجمّع
           والتكلفة والمقاعد باينة قبل ما تتفق على أي مشوار.
         </p>
         <div className="mx-auto mt-5 grid max-w-md gap-3 text-start">
@@ -292,7 +292,7 @@ export default function LandingPage() {
             <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
               <AtSign className="h-5 w-5" strokeWidth={2} />
             </span>
-            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">إيميل الجامعة بس</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">مفيش حد من برّه الجامعة يدخل الشبكة</p></div>
+            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة فورًا، أو بطاقة جامعة بتتراجع يدويًا — مفيش حد من بره الجامعة بيقدر يدخل الشبكة</p></div>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile fs-icon-tile-teal !h-11 !w-11 !rounded-[14px]">
