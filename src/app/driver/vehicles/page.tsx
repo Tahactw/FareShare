@@ -170,7 +170,7 @@ function VehicleStatusBadge({ status }: { status: string }) {
   const { Icon } = config;
   return (
     <span className={`fs-pill ${config.className}`}>
-      <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
+      <Icon className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
       {config.label}
     </span>
   );
@@ -188,7 +188,7 @@ function SubmissionStatusBadge({ status }: { status: string }) {
   const { Icon } = config;
   return (
     <span className={`fs-pill ${config.className}`}>
-      <Icon className="h-3.5 w-3.5" strokeWidth={2.4} />
+      <Icon className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
       {config.label}
     </span>
   );
@@ -331,7 +331,12 @@ function DriverJourney({
               ? "عربيتك موثّقة — فاضل تفعيل الاشتراك (بيغطي الشهر الميلادي الحالي لحد آخر يوم في الشهر)"
               : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
         </h2>
-        <span className="fs-pill fs-pill-wait">{"٠١٢٣٤"[doneCount]}/٤ خلصت</span>
+        <span
+          className="fs-pill fs-pill-wait"
+          aria-label={`خلصت ${"٠١٢٣٤"[doneCount]} من ٤ خطوات`}
+        >
+          {"٠١٢٣٤"[doneCount]}/٤ خلصت
+        </span>
       </div>
       <div className="fs-seg-track mt-3" aria-hidden="true">
         {steps.map((step, index) => (
@@ -349,7 +354,11 @@ function DriverJourney({
       </div>
       <ol className="mt-4 space-y-3">
         {steps.map((step, index) => (
-          <li key={step.label} className="flex items-center gap-3">
+          <li
+            key={step.label}
+            className="flex items-center gap-3"
+            aria-current={index === currentIndex ? "step" : undefined}
+          >
             <span
               className={`fs-step-dot ${
                 step.state === "done"
@@ -360,12 +369,21 @@ function DriverJourney({
               }`}
             >
               {step.state === "done" ? (
-                <Check className="h-5 w-5" strokeWidth={2.6} />
+                <Check className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
               ) : step.state === "locked" ? (
-                <Lock className="h-4 w-4" strokeWidth={2.4} />
+                <Lock className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
               ) : (
-                <step.Icon className="h-5 w-5" strokeWidth={2.2} />
+                <step.Icon className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
               )}
+              <span className="sr-only">
+                {step.state === "done"
+                  ? "خلصت: "
+                  : step.state === "locked"
+                    ? "لسه مقفولة: "
+                    : step.state === "wait"
+                      ? "قيد المراجعة: "
+                      : "الخطوة الجاية: "}
+              </span>
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold text-[var(--fs-text)]">
@@ -1244,8 +1262,9 @@ export default function DriverVehiclesPage() {
           <p className="fs-eyebrow">فير شير للسائقين</p>
           <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">عربيتي وتوثيقي</h1>
           <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
-            وثّق عربيتك ورخصتك وفعّل الاشتراك الشهري، وبعدها
-            انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة.
+            {driverStatus === "verified" && subscriptionActive === true
+              ? "حسابك مفعّل — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة. من هنا تدير بيانات عربيتك ومستنداتك."
+              : "وثّق عربيتك ورخصتك وفعّل الاشتراك الشهري، وبعدها انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة."}
           </p>
         </header>
 
@@ -1265,19 +1284,30 @@ export default function DriverVehiclesPage() {
         ) : null}
 
         {error ? (
-          <div className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
+          <div
+            role="alert"
+            className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]"
+          >
             {error}
           </div>
         ) : null}
 
         {feedback ? (
-          <div className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
+          <div
+            role="status"
+            className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]"
+          >
             {feedback}
           </div>
         ) : null}
 
         {loading ? (
-          <div aria-busy="true" aria-label="بنحمّل بياناتك" className="space-y-3">
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label="بنحمّل بياناتك"
+            className="space-y-3"
+          >
             <div className="fs-skel h-36 rounded-[20px]" />
             <div className="fs-skel h-44 rounded-[20px]" />
             <div className="fs-skel h-28 rounded-[20px]" />
@@ -1352,7 +1382,7 @@ export default function DriverVehiclesPage() {
                         ? "دفعت ورفعت الإيصال — أول ما الإدارة تأكد الاستلام اشتراكك هيشتغل وتنزّل رحلاتك. متدفعش تاني."
                         : subscriptionCancelRequested
                           ? "هنرجّع لك باقي الشهر على إنستاباي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص."
-                          : "٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة."}
+                          : "٢٠٠ جنيه للشهر الميلادي بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة."}
                     </span>
                   </span>
                 </div>
@@ -1385,6 +1415,8 @@ export default function DriverVehiclesPage() {
                 <button
                   type="button"
                   disabled={vehicleLoadFailed && !vehicle}
+                  aria-expanded={showVehicleForm}
+                  aria-controls={showVehicleForm ? "vehicle-form" : undefined}
                   className={secondaryButtonClassName}
                   onClick={() =>
                     showVehicleForm
@@ -1393,7 +1425,7 @@ export default function DriverVehiclesPage() {
                   }
                 >
                   {showVehicleForm
-                    ? "قفل"
+                    ? "اقفل"
                     : vehicle
                       ? "تعديل البيانات"
                       : "+ ضيف عربيتك"}
@@ -1402,6 +1434,7 @@ export default function DriverVehiclesPage() {
 
               {showVehicleForm ? (
                 <form
+                  id="vehicle-form"
                   onSubmit={handleSaveVehicle}
                   className="fs-card flex flex-col gap-3 rounded-[20px] p-5"
                 >
@@ -1435,6 +1468,7 @@ export default function DriverVehiclesPage() {
                           }))
                         }
                         placeholder="Hyundai"
+                        dir="auto"
                         autoComplete="off"
                       />
                     </label>
@@ -1452,6 +1486,7 @@ export default function DriverVehiclesPage() {
                           }))
                         }
                         placeholder="Elantra"
+                        dir="auto"
                         autoComplete="off"
                       />
                     </label>
@@ -1526,7 +1561,11 @@ export default function DriverVehiclesPage() {
                     >
                       {[1, 2, 3, 4, 5, 6].map((seats) => (
                         <option key={seats} value={seats}>
-                          {seats} {seats === 1 ? "مكان" : "أماكن"}
+                          {seats === 1
+                            ? "مكان واحد"
+                            : seats === 2
+                              ? "مكانين"
+                              : `${numberFormatter.format(seats)} أماكن`}
                         </option>
                       ))}
                     </select>
@@ -1536,7 +1575,7 @@ export default function DriverVehiclesPage() {
                     <span>العربية فيها تكييف</span>
                     <input
                       type="checkbox"
-                      className="h-5 w-5 accent-[#FF9605]"
+                      className="h-5 w-5 accent-[var(--fs-brand)]"
                       disabled={savingVehicle}
                       checked={form.hasAc}
                       onChange={(event) =>
@@ -1552,8 +1591,9 @@ export default function DriverVehiclesPage() {
                     type="submit"
                     className={`${primaryButtonClassName} w-full`}
                     disabled={savingVehicle || uploadingType !== null}
+                    aria-busy={savingVehicle || undefined}
                   >
-                    {savingVehicle ? "بنحفظ..." : vehicle ? "احفظ التعديلات" : "ضيف العربية"}
+                    {savingVehicle ? "بنحفظ…" : vehicle ? "احفظ التعديلات" : "ضيف العربية"}
                   </button>
                 </form>
               ) : null}
@@ -1564,7 +1604,9 @@ export default function DriverVehiclesPage() {
                     لسه مضفتش عربيتك
                   </p>
                   <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-                    دوس على «+ ضيف عربيتك» وابدأ جهّز حسابك كسائق.
+                    {vehicleLoadFailed
+                      ? "بيانات عربيتك ما اتحمّلتش، فمش هنقدر نضيف أو نعدّل دلوقتي. حدّث الصفحة وجرّب تاني."
+                      : "دوس على «+ ضيف عربيتك» وابدأ جهّز حسابك كسائق."}
                   </p>
                 </div>
               ) : (
@@ -1584,7 +1626,11 @@ export default function DriverVehiclesPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="fs-plate" aria-label={`لوحة ${vehicle.plate_number}`}>
+                    <span
+                      className="fs-plate"
+                      role="img"
+                      aria-label={`لوحة ${vehicle.plate_number}`}
+                    >
                       <span className="fs-plate-top">
                         <span>مصر</span>
                         <span dir="ltr">EGYPT</span>
@@ -1592,11 +1638,15 @@ export default function DriverVehiclesPage() {
                       <span dir="ltr" className="fs-plate-body tabular-nums">{vehicle.plate_number}</span>
                     </span>
                     <span className="fs-pill fs-pill-mute">
-                      <Users className="h-3.5 w-3.5" strokeWidth={2.4} />
-                      {numberFormatter.format(vehicle.max_passenger_seats)} أماكن للركاب
+                      <Users className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
+                      {vehicle.max_passenger_seats === 1
+                        ? "مكان واحد للركاب"
+                        : vehicle.max_passenger_seats === 2
+                          ? "مكانين للركاب"
+                          : `${numberFormatter.format(vehicle.max_passenger_seats)} أماكن للركاب`}
                     </span>
                     <span className="fs-pill fs-pill-mute">
-                      <Snowflake className="h-3.5 w-3.5" strokeWidth={2.4} />
+                      <Snowflake className="h-3.5 w-3.5" strokeWidth={2.4} aria-hidden="true" />
                       {vehicle.has_ac ? "تكييف شغال" : "من غير تكييف"}
                     </span>
                   </div>
@@ -1698,7 +1748,7 @@ export default function DriverVehiclesPage() {
                       onChange={(event) =>
                         void handleDocumentSelected(document.type, event)
                       }
-                      className="hidden"
+                      className="peer sr-only"
                     />
                     <label
                       htmlFor={`driver-doc-${document.type}`}
@@ -1723,7 +1773,7 @@ export default function DriverVehiclesPage() {
                         pendingLocked || savingVehicle || uploadingType !== null
                           ? "pointer-events-none cursor-not-allowed opacity-50"
                           : "cursor-pointer"
-                      } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[var(--fs-brand-text)] active:scale-[0.985]`}
+                      } items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold text-[var(--fs-brand-text)] peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand-text)] active:scale-[0.985]`}
                     >
                       {latest?.status === "approved" ? (
                         <>
@@ -1758,8 +1808,11 @@ export default function DriverVehiclesPage() {
                     </label>
 
                     {isUploading ? (
-                      <p className="font-bold text-[var(--fs-brand-text)]">
-                        بنسجّل المستند...
+                      <p
+                        role="status"
+                        className="font-bold text-[var(--fs-brand-text)]"
+                      >
+                        بنسجّل المستند…
                       </p>
                     ) : null}
 
@@ -1801,7 +1854,7 @@ export default function DriverVehiclesPage() {
                       اشتراكك الشهري شغال
                     </span>
                     <span className="mt-0.5 block text-sm leading-6 text-[var(--fs-text-muted)]">
-                      ٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
+                      ٢٠٠ جنيه للشهر الميلادي بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
                     </span>
                   </span>
                 </div>
