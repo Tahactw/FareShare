@@ -107,9 +107,12 @@ function relativeTime(iso: string): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return "امبارح";
   if (days < 7) return days === 2 ? "من يومين" : `من ${days} أيام`;
-  return new Date(iso).toLocaleDateString("ar-EG", {
+  const date = new Date(iso);
+  return date.toLocaleDateString("ar-EG", {
     day: "numeric",
     month: "long",
+    year:
+      date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
   });
 }
 
@@ -214,7 +217,9 @@ export default function NotificationsBell() {
   const load = useCallback(async () => {
     const seq = ++loadSeqRef.current;
     const failInitialLoad = () => {
-      if (rowsRef.current === null) setLoadFailed(true);
+      // Flag refresh failures too, not just the first load: with rows
+      // already shown, a silent failure presents a stale list as current.
+      setLoadFailed(true);
     };
     try {
       const { getDb, getSessionUser } = await loadBackend();
@@ -603,6 +608,7 @@ export default function NotificationsBell() {
               {unread > 0 ? (
                 <button
                   type="button"
+                  aria-label="علّم كل إشعاراتك كمقروء، حتى اللي مش ظاهرة هنا"
                   onClick={() => void markAllRead()}
                   className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605]"
                 >
@@ -616,6 +622,16 @@ export default function NotificationsBell() {
                   className="mt-1 shrink-0 text-[13px] font-bold text-[var(--fs-danger)]"
                 >
                   مقدرناش نعلّم الكل كمقروء — جرّب تاني.
+                </p>
+              ) : null}
+
+              {rows !== null && loadFailed ? (
+                <p
+                  role="alert"
+                  className="mt-1 shrink-0 text-[13px] font-bold text-[#FFB03A]"
+                >
+                  مقدرناش نحدّث الإشعارات دلوقتي — اللي ظاهر ممكن يكون
+                  قديم، جرّب تقفل وتفتح تاني.
                 </p>
               ) : null}
 
@@ -661,7 +677,8 @@ export default function NotificationsBell() {
                       لما حد ينضم لرحلتك أو يسيبها، أو رحلة تتملي مقاعدها
                       أو تتلغي، أو توصلك رسالة، أو يحصل تغيير في إدارة
                       رحلتك، أو يتحدّث توثيقك أو اشتراكك، هيظهر الإشعار
-                      هنا عادةً.
+                      هنا عادةً. ولو إنت أدمن، طلبات التوثيق والاشتراك
+                      اللي مستنية مراجعة هتظهر هنا كمان.
                     </p>
                   </div>
                 ) : (
@@ -675,6 +692,7 @@ export default function NotificationsBell() {
                         <li key={row.id}>
                           <button
                             type="button"
+                            aria-label={`${row.is_read ? "" : "إشعار غير مقروء: "}${row.title} — ${row.body} (${relativeTime(row.created_at)})`}
                             onClick={() => void openRow(row)}
                             className={`tap relative flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-start transition hover:bg-[var(--fs-surface-alt)] ${
                               row.is_read ? "" : "bg-[var(--fs-c-unread-bg)]"
@@ -725,10 +743,13 @@ export default function NotificationsBell() {
                 {rows !== null && rows.length >= 50
                   ? "بنعرض أحدث ٥٠ إشعار. "
                   : ""}
-                التنبيهات الفورية اختيارية؛ لو ظهر زرار التفعيل فوق تقدر
-                تشغّلها على الجهاز ده، ولو مفيش زرار ممكن لسه بيتحمّل أو
-                جهازك أو متصفحك مش بيدعمها. ومن غيرها هتلاقي إشعاراتك هنا
-                لما تفتح الموقع. الإشعارات القديمة ممكن تتمسح تلقائيًا مع
+                التنبيهات الفورية اختيارية؛ زرار التنبيهات فوق بيوريك
+                حالتها على الجهاز ده وتقدر تفعّلها أو توقفها منه، ولو
+                مش ظاهر ممكن لسه بيتحمّل أو جهازك أو متصفحك مش بيدعمها.
+                ومن غيرها هتلاقي إشعاراتك هنا لما تفتح الموقع. إشعارات
+                الانضمام والمغادرة والاكتمال لنفس الرحلة ممكن تتجمّع في
+                إشعار واحد بيتحدّث، ورسايل نفس الرحلة بتتجمّع في إشعار
+                واحد غير مقروء. الإشعارات القديمة ممكن تتمسح تلقائيًا مع
                 وصول إشعارات جديدة: المقروءة بعد ٣٠ يوم، وكلها بعد ٩٠
                 يوم.
               </p>
