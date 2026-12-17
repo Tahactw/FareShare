@@ -186,6 +186,11 @@ export default function NewCommutePage() {
   const [driverNotice, setDriverNotice] = useState<string | null>(null);
   const [existingIntent, setExistingIntent] = useState<ExistingIntent | null>(null);
   const [cancellingIntent, setCancellingIntent] = useState(false);
+  // Issue #799: replacement trip published but retiring the old searching
+  // intent afterwards could not be confirmed. Keep the trip id so the
+  // banner button retries ONLY the retirement — never a second publish.
+  const [publishedReplacementTripId, setPublishedReplacementTripId] =
+    useState<string | null>(null);
   // Driver publish (Taha 2026-12-15: create-trip «كلها غلط وليس متظبطة»):
   // the whole driver flow lives on THIS page — one car, seats, price,
   // subscription state — and publishes straight to the sonar/lobby.
@@ -511,7 +516,13 @@ export default function NewCommutePage() {
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
-      if (error || !data) return null;
+      // A read error is NOT "no searching intent": in replace mode
+      // (#799) conflating them falsely told the user his old request
+      // had changed state and cleared the banner. Throw so the submit
+      // catch reports a generic failure (old request untouched); the
+      // mount effect below catches and simply shows no banner.
+      if (error) throw error;
+      if (!data) return null;
       const row = data as ExistingIntent & {
         departure_window_end?: string | null;
         expires_at?: string | null;
@@ -535,8 +546,9 @@ export default function NewCommutePage() {
         return null;
       }
       return row;
-    } catch {
-      return null;
+    } catch (caught) {
+      // See above: never report a failed read as "no intent".
+      throw caught;
     }
   }
 
@@ -544,8 +556,14 @@ export default function NewCommutePage() {
     if (!userId) return;
     let active = true;
     void (async () => {
-      const found = await loadExistingIntent(userId);
-      if (active) setExistingIntent(found);
+      try {
+        const found = await loadExistingIntent(userId);
+        if (active) setExistingIntent(found);
+      } catch {
+        // Mount-time banner load: a failed read just shows no banner;
+        // the submit path re-reads and surfaces the failure there.
+        if (active) setExistingIntent(null);
+      }
     })();
     return () => { active = false; };
   }, [userId]);
@@ -677,6 +695,7 @@ export default function NewCommutePage() {
     setError(null);
     setSubmitting(false);
     setCancellingIntent(false);
+    setPublishedReplacementTripId(null);
     actionLockRef.current = null;
     setPriceError(null);
     // The driver gate (car + plate, subscription status) is the previous
@@ -704,7 +723,10 @@ export default function NewCommutePage() {
     })();
   });
 
-  async function handleSubmit(event?: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event?: FormEvent<HTMLFormElement>,
+    replace?: { intentId: string; ownerId: string },
+  ) {
     event?.preventDefault();
     const lockToken = acquireActionLock();
     if (!lockToken) return;
@@ -721,6 +743,69 @@ export default function NewCommutePage() {
     // path from the rider (trips-insert) path when classifying a
     // WRITE_CONFLICT — see the catch below.
     const isDriverOffer = role === 'driver_verified' && mode === 'driver_carpool';
+    // Issue #799: the old searching intent is retired only AFTER the
+    // replacement trip is published, so every validation/publish failure
+    // below leaves it active — say so plainly instead of implying loss.
+    const fail = (message: string) =>
+      setError(replace ? `${message} طلبك القديم لسه شغال زي ما هو.` : message);
+    // Retire the old intent after a successful publish, then land in the
+    // lobby. A concurrent match/cancel means it is already gone from
+    // searching — that is the wanted end state, so proceed. Only an
+    // unconfirmable retirement (session/account trouble) stays on this
+    // page, with the banner button retrying retirement alone.
+    const finishReplacement = async (tripId: string) => {
+      if (!replace || !db) {
+        if (!stale()) router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
+        return;
+      }
+      // Gemini Pro review (Taha 2026-12-17): re-check the live session
+      // right before retiring — it may have expired/switched during the
+      // publish. Keep the published trip id so recovery retries only the
+      // retirement and can never publish a second trip.
+      const liveId = await getLiveSessionUserId().catch(() => null);
+      if (stale()) return;
+      if (!liveId || liveId !== replace.ownerId) {
+        setPublishedReplacementTripId(tripId);
+        setError(
+          'رحلتك الجديدة اتنشرت خلاص، بس جلستك انتهت أو الحساب اتغيّر قبل ما نلغي طلبك القديم. سجّل دخول بنفس الحساب ودوس زرار إلغاء الطلب القديم اللي فوق — متعملش رحلة تانية.',
+        );
+        return;
+      }
+      let retired = false;
+      try {
+        const { data, error } = await db
+          .from("commute_intents")
+          .update({ status: "cancelled" })
+          .eq("id", replace.intentId)
+          .eq("user_id", replace.ownerId)
+          .eq("status", "searching")
+          .select("id");
+        if (!error && data && data.length > 0) {
+          retired = true;
+        } else if (!error) {
+          const oracle = await db
+            .from("commute_intents")
+            .select("id,status")
+            .eq("id", replace.intentId)
+            .maybeSingle();
+          const row = oracle.data as { status?: string } | null;
+          retired = Boolean(!oracle.error && row && row.status !== "searching");
+        }
+      } catch {
+        retired = false;
+      }
+      if (stale()) return;
+      if (retired) {
+        setExistingIntent(null);
+        setPublishedReplacementTripId(null);
+        router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
+      } else {
+        setPublishedReplacementTripId(tripId);
+        setError(
+          'رحلتك الجديدة اتنشرت خلاص، بس مقدرناش نأكد إلغاء طلبك القديم. دوس زرار إلغاء الطلب القديم اللي فوق عشان نكمّل وندخّلك رحلتك — متعملش رحلة تانية.',
+        );
+      }
+    };
     // undefined = القراءة الحية لم تتم أو فشلت ونرجع لبروفايل التحميل؛
     // null = القراءة نجحت ومفيش صف؛ string = قيمة student_status الحية.
     let liveStudentStatus: string | null | undefined;
@@ -730,14 +815,14 @@ export default function NewCommutePage() {
       // trip (rider preview-split / driver preview-offer below) or bounce
       // to /auth as if signed out. Surface the outage and let them retry.
       if (backendConfigured && !db) {
-        setError('مفيش اتصال بالسيرفر دلوقتي، فمش هنقدر ننشئ مشوارك. جرّب تاني كمان شوية.');
+        fail('مفيش اتصال بالسيرفر دلوقتي، فمش هنقدر ننشئ مشوارك. جرّب تاني كمان شوية.');
         return;
       }
 
       // Validate EVERYTHING first — guests must see Arabic validation
       // errors here, before any draft-save or redirect to /auth.
       if (!selectedCorridor) {
-        setError('اختار المنطقة الأول عشان نحدد خط مشوارك.');
+        fail('اختار المنطقة الأول عشان نحدد خط مشوارك.');
         return;
       }
 
@@ -769,19 +854,37 @@ export default function NewCommutePage() {
         storeHint('fareshare_user_id', sessionUserId);
       }
 
+      if (replace && activeUserId !== replace.ownerId) {
+        // Account switched after the banner rendered: never retire the
+        // previous account's intent or publish from its form choices.
+        setExistingIntent(null);
+        setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+        return;
+      }
       const activeIntent =
-        activeUserId && !isDriverOffer
+        activeUserId && (!isDriverOffer || replace)
           ? await loadExistingIntent(activeUserId)
           : null;
       if (stale()) return;
-      if (activeIntent) {
+      if (replace && (!activeIntent || activeIntent.id !== replace.intentId)) {
+        // Matched/cancelled/replaced in another tab: nothing was retired
+        // or published by this click; explain and let them submit afresh.
         setExistingIntent(activeIntent);
-        setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
+        setError(
+          activeIntent
+            ? 'طلبك الشغال اتغيّر من مكان تاني. راجع الطلب اللي فوق وجرّب تاني.'
+            : 'الطلب القديم اتغيّر حالته ومبقاش شغال، ولسه منشرناش حاجة. دوس «أنشئ الرحلة وادخل الجروب» عشان تنشر طلبك الجديد.',
+        );
+        return;
+      }
+      if (!replace && activeIntent) {
+        setExistingIntent(activeIntent);
+        fail('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
         return;
       }
 
       if (db && (!campusId || !activeUserId)) {
-        setError(
+        fail(
           'محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.',
         );
         return;
@@ -824,11 +927,11 @@ export default function NewCommutePage() {
           // (guard_profile_update excludes 'suspended' from the convertible
           // sources, and /profile offers no re-upload form for it) — so the
           // verification copy below would name a remedy that does not exist.
-          setError('حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.');
+          fail('حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.');
           return;
         }
         if (effectiveStatus !== null && effectiveStatus !== 'verified') {
-          setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
+          fail('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
           return;
         }
 
@@ -883,7 +986,7 @@ export default function NewCommutePage() {
           ((pointData ?? []) as Array<{ id: string }>)[0] ?? null;
 
         if (!meetupPoint) {
-          setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+          fail('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
           return;
         }
         // Last check before the write: a cross-tab switch during the
@@ -959,9 +1062,7 @@ export default function NewCommutePage() {
           }
         }
 
-        if (!stale()) {
-          router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
-        }
+        await finishReplacement(createdTrip.id);
         return;
       }
 
@@ -973,17 +1074,17 @@ export default function NewCommutePage() {
       const price = parseSeatPrice(offerPrice);
       if (price === null) {
         setPriceError('اكتب سعر الكرسي بالجنيه، وبحد أقصى رقمين بعد العلامة العشرية — ده اللي كل راكب هيدفعه كاش.');
-        setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
+        fail('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
         return;
       }
       if (price <= 0) {
         setPriceError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
-        setError('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
+        fail('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
         return;
       }
       if (price > SEAT_PRICE_MAX_EGP) {
         setPriceError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
-        setError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
+        fail('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
         return;
       }
       setPriceError(null);
@@ -1009,39 +1110,39 @@ export default function NewCommutePage() {
       if (stale()) return;
       const driverGate = classifyLiveDriverStatus(liveDriverStatus);
       if (driverGate === 'pending') {
-        setError(
+        fail(
           'طلبك كسائق لسه قيد المراجعة — هتقدر تنشر رحلات أول ما يتوافق عليه.',
         );
         return;
       }
       if (driverGate === 'blocked') {
-        setError(
+        fail(
           'حساب السائق بتاعك موقوف أو مرفوض حاليًا، فمش هينفع تنشر رحلة كسائق دلوقتي.',
         );
         return;
       }
       if (driverGate === 'not-driver') {
-        setError(
+        fail(
           'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من صفحة عربيتي.',
         );
         return;
       }
       if (driverGate === 'no-profile') {
-        setError(
+        fail(
           'محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.',
         );
         return;
       }
 
       if (db && !driverVehicle) {
-        setError('لسه مفيش عربية على حسابك. سجّل عربيتك ووثّقها الأول من صفحة عربيتي.');
+        fail('لسه مفيش عربية على حسابك. سجّل عربيتك ووثّقها الأول من صفحة عربيتي.');
         return;
       }
       if (db && driverVehicle && driverVehicle.verification_status !== 'verified') {
         // Only a pending car is "قيد المراجعة": a rejected or inactive
         // car will not unlock by waiting (vehicles page statuses:
         // verified / rejected / inactive / pending).
-        setError(
+        fail(
           driverVehicle.verification_status === 'rejected'
             ? 'توثيق عربيتك مرفوض، فمش هتقدر تنشر رحلات بيها — راجع سبب الرفض وحدّث مستنداتها من صفحة عربيتي.'
             : driverVehicle.verification_status === 'inactive'
@@ -1051,7 +1152,7 @@ export default function NewCommutePage() {
         return;
       }
       if (db && !subscriptionIsActive(driverSub)) {
-        setError(
+        fail(
           driverGateState === 'proof_pending'
             ? 'إثبات دفع الاشتراك بيتراجع دلوقتي — أول ما يتأكد هتقدر تنشر رحلاتك.'
             : driverGateState === 'cancel_requested'
@@ -1113,7 +1214,7 @@ export default function NewCommutePage() {
       const meetupPoint =
         ((pointData ?? []) as Array<{ id: string }>)[0] ?? null;
       if (!meetupPoint) {
-        setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+        fail('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
         return;
       }
       if (stale()) return;
@@ -1177,9 +1278,7 @@ export default function NewCommutePage() {
           }
       }
 
-      if (!stale()) {
-        router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
-      }
+      await finishReplacement(createdTrip.id);
       return;
     } catch (caughtError: unknown) {
       if (stale()) return;
@@ -1196,49 +1295,49 @@ export default function NewCommutePage() {
         code === "WRITE_CONFLICT" ||
         /duplicate|unique|conflict/i.test(message);
       if (/driver_subscription_required/i.test(message)) {
-        setError('اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك.');
+        fail('اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك.');
       } else if (/driver_price_required/i.test(message)) {
-        setError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
+        fail('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
       } else if (/seats_exceed_vehicle_capacity/i.test(message)) {
-        setError('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
+        fail('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
       } else if (/verified_driver_required/i.test(message)) {
-        setError('حسابك كسائق مش موثّق حاليًا، فمش هتقدر تنشر رحلة — راجع حالة توثيق السائق من صفحة عربيتي.');
+        fail('حسابك كسائق مش موثّق حاليًا، فمش هتقدر تنشر رحلة — راجع حالة توثيق السائق من صفحة عربيتي.');
       } else if (/verified_vehicle_required/i.test(message)) {
-        setError('عربيتك مش موثّقة حاليًا، فمش هتقدر تنشر رحلات بيها — راجع حالة توثيقها من صفحة عربيتي.');
+        fail('عربيتك مش موثّقة حاليًا، فمش هتقدر تنشر رحلات بيها — راجع حالة توثيقها من صفحة عربيتي.');
       } else if (/trip_creation_rate_limited/i.test(message)) {
-        setError('وصلت للحد الأقصى لإنشاء الرحلات: ١٠ رحلات في الساعة — استنى لما تعدي ساعة من أول رحلة فيهم وبعدين جرب تاني.');
+        fail('وصلت للحد الأقصى لإنشاء الرحلات: ١٠ رحلات في الساعة — استنى لما تعدي ساعة من أول رحلة فيهم وبعدين جرب تاني.');
       } else if (/intent_creation_rate_limited/i.test(message)) {
-        setError('وصلت للحد الأقصى لإنشاء الطلبات: ١٠ طلبات في الساعة — استنى لما تعدي ساعة من أول طلب فيهم وبعدين جرب تاني.');
+        fail('وصلت للحد الأقصى لإنشاء الطلبات: ١٠ طلبات في الساعة — استنى لما تعدي ساعة من أول طلب فيهم وبعدين جرب تاني.');
       } else if (/gender policy does not match/i.test(message)) {
-        setError('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
+        fail('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
-        setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
+        fail('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
       } else if (isConflict && isDriverOffer) {
-        setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تنشر رحلة جديدة.');
+        fail('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تنشر رحلة جديدة.');
       } else if (isConflict) {
         // تعارض الراكب هنا RLS مش duplicate (مفيش intent يتكرر في المسار ده
         // ولا unique قابل للوصول على trips): صنّفه بالحالة الحية اللي اتقريت
         // لحظة الإرسال، ولو قراءتها فشلت استخدم لقطة التحميل.
         if (liveStudentStatus === undefined) {
           if (profile) {
-            setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
+            fail('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
           } else {
-            setError('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
+            fail('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
           }
         } else if (liveStudentStatus === null) {
-          setError('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
+          fail('محتاجين نعرف الجامعة وحسابك الأول. كمّل خطوة التعريف وبعدين ارجع هنا.');
         } else if (liveStudentStatus === 'verified') {
           // التوثيق الحي سليم؛ يبقى انتهاء الجلسة أو تبديل الحساب لحظة الحفظ.
-          setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+          fail('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
         } else if (liveStudentStatus === 'suspended') {
           // التعليق مالوش علاج بإعادة رفع مستند التوثيق.
-          setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
+          fail('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
         } else {
           // pending_review أو unverified أو rejected: المستخدم غير موثّق حاليًا.
-          setError('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
+          fail('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
         }
       } else {
-        setError('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
+        fail('حصلت مشكلة وإحنا بنحفظ مشوارك. جرّب تاني كده.');
       }
     } finally {
       releaseActionLock(lockToken);
@@ -1247,9 +1346,33 @@ export default function NewCommutePage() {
   }
 
   async function retireAndResubmit() {
-    if (!existingIntent) return;
+    if (!userId) return;
+    if (!existingIntent) {
+      // Gemini Pro review: replacement already published but the banner
+      // intent vanished (cross-tab) — go straight to the published trip
+      // instead of silently doing nothing / risking a second publish.
+      if (publishedReplacementTripId) {
+        const tripId = publishedReplacementTripId;
+        setPublishedReplacementTripId(null);
+        router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
+      }
+      return;
+    }
+    // Issue #799: never cancel first. A normal replacement goes through
+    // handleSubmit, which validates everything, publishes the new trip,
+    // and only then retires this intent — a rejected replacement leaves
+    // the searching request active.
+    if (!publishedReplacementTripId) {
+      await handleSubmit(undefined, {
+        intentId: existingIntent.id,
+        ownerId: userId,
+      });
+      return;
+    }
+    // Recovery path: the replacement is already published; retry ONLY
+    // retiring the old intent (live-session checked), then enter it.
     const db = getDb();
-    if (!db || !userId) return;
+    if (!db) return;
     const lockToken = acquireActionLock();
     if (!lockToken) return;
     const epoch = identityEpochRef.current;
@@ -1257,6 +1380,15 @@ export default function NewCommutePage() {
     setCancellingIntent(true);
     setError(null);
     try {
+      const liveId = await getLiveSessionUserId().catch(() => null);
+      if (stale()) return;
+      if (liveId !== userId) {
+        setExistingIntent(null);
+        setPublishedReplacementTripId(null);
+        saveFormDraft();
+        setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+        return;
+      }
       const { data, error: cancelError } = await db
         .from("commute_intents")
         .update({ status: "cancelled" })
@@ -1267,41 +1399,30 @@ export default function NewCommutePage() {
       if (stale()) return;
       if (cancelError) throw cancelError;
       if (!data || data.length === 0) {
-        // الـ 0-row update بيحصل كمان مع expired session، فالـ oracle read بيفرّق ده عن تغيّر حالة الـ intent.
         const oracle = await db
           .from("commute_intents")
           .select("id,status")
           .eq("id", existingIntent.id)
           .maybeSingle();
         if (stale()) return;
-        const oracleRow = oracle.data as { id?: string; status?: string } | null;
-
-        if (oracle.error || oracleRow) {
-          // الـ intent اتغيّر حالته من مكان تاني (اتطابق أو اتلغى) — امسح البانر وخلّي المستخدم يجرّب الحفظ تاني.
-          setExistingIntent(null);
-          setError('الطلب القديم اتغيّر حالته. دوس «أنشئ الرحلة وادخل الجروب» تاني.');
+        const row = oracle.data as { status?: string } | null;
+        if (!row || row.status === "searching") {
+          setError(
+            'رحلتك الجديدة منشورة، بس لسه مقدرناش نأكد إلغاء الطلب القديم. جرّب الزرار تاني كمان شوية.',
+          );
           return;
         }
-
-        setExistingIntent(null);
-        saveFormDraft();
-        setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
-        return;
+        // Already matched/cancelled elsewhere: no longer searching.
       }
+      const tripId = publishedReplacementTripId;
       setExistingIntent(null);
-      // handleSubmit re-derives the live session — calling it after a
-      // cross-tab switch would create a trip for the NEW account from
-      // the previous account's click and form choices.
-      if (stale()) return;
-      // Hand the lock to handleSubmit: release synchronously, it
-      // re-acquires at its entry in the same tick — no tap can slip
-      // between, and this finally's owner-token release is then a
-      // no-op that cannot clear handleSubmit's lock.
-      releaseActionLock(lockToken);
-      await handleSubmit();
+      setPublishedReplacementTripId(null);
+      router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
     } catch {
       if (!stale()) {
-        setError('مقدرناش نلغي الطلب القديم. حدّث الصفحة وجرّب تاني.');
+        setError(
+          'رحلتك الجديدة منشورة، بس لسه مقدرناش نأكد إلغاء الطلب القديم. جرّب الزرار تاني كمان شوية.',
+        );
       }
     } finally {
       releaseActionLock(lockToken);
@@ -1430,7 +1551,11 @@ export default function NewCommutePage() {
                 aria-busy={cancellingIntent || undefined}
                 className="tap inline-flex h-[52px] items-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
               >
-                {cancellingIntent ? 'بنلغي القديم ونكمّل بالجديد…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
+                {cancellingIntent
+                  ? 'بنلغي الطلب القديم…'
+                  : publishedReplacementTripId
+                    ? 'ألغي الطلب القديم وادخل رحلتك'
+                    : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
               </button>
             </div>
           </div>
