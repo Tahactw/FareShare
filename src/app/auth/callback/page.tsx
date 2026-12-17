@@ -160,7 +160,7 @@ export default function AuthCallbackPage() {
         // before) would strand the retry on /home.
         setFailedRedirect(intendedRedirect);
         setCanRetryProfile(true);
-        setMessage("دخلت بحساب الجامعة، بس معرفناش نجيب بياناتك دلوقتي.");
+        setMessage("دخلت بحساب الجامعة، بس معرفناش نجيب بياناتك دلوقتي. دوس «حاول تاني» وهنحاول نجيبها من غير ما تسجّل من الأول.");
         setFailed(true);
         return;
       }
@@ -191,7 +191,7 @@ export default function AuthCallbackPage() {
 
     void finish().catch(() => {
       if (!active) return;
-      setMessage("تسجيل Google ما كمّلش. جرّب تاني من صفحة الدخول.");
+      setMessage("تسجيل Google ما كمّلش. اتأكد من النت وجرّب تاني من صفحة الدخول.");
       setFailed(true);
     });
 
@@ -206,7 +206,7 @@ export default function AuthCallbackPage() {
         className="h-12 w-12 animate-pulse rounded-full border-4 border-[#2F3F44] border-t-[#FFB03A]"
         aria-hidden="true"
       />
-      <h1 className="mt-6 text-xl font-bold text-[#F2F6F7]">لحظة واحدة</h1>
+      <h1 className="mt-6 text-xl font-bold text-[#F2F6F7]">{failed ? "حصلت مشكلة" : "لحظة واحدة"}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">{message}</p>
       {failed && canRetryProfile && (
         <button
