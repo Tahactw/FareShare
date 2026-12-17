@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown } from "lucide-react";
 
@@ -9,6 +9,9 @@ type Faq = { q: string; a: string };
 /** FAQ accordion with smooth spring height animation (first item open). */
 export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
   const [open, setOpen] = useState(0);
+  // Unique per instance: index-only ids would collide (and break
+  // aria-controls/aria-labelledby) if the list is ever rendered twice.
+  const uid = useId().replace(/:/g, "");
 
   return (
     <div className="mt-4 space-y-2">
@@ -20,9 +23,9 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
               type="button"
               onClick={() => setOpen(isOpen ? -1 : i)}
               aria-expanded={isOpen}
-              aria-controls={isOpen ? `faq-panel-${i}` : undefined}
-              id={`faq-button-${i}`}
-              className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start text-[15px] font-bold text-[var(--fs-text)]"
+              aria-controls={`faq-panel-${uid}-${i}`}
+              id={`faq-button-${uid}-${i}`}
+              className="flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-3.5 text-start text-[15px] font-bold text-[var(--fs-text)]"
             >
               <span>{faq.q}</span>
               <motion.span
@@ -38,9 +41,9 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
               {isOpen && (
                 <motion.div
                   key="content"
-                  id={`faq-panel-${i}`}
+                  id={`faq-panel-${uid}-${i}`}
                   role="region"
-                  aria-labelledby={`faq-button-${i}`}
+                  aria-labelledby={`faq-button-${uid}-${i}`}
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
