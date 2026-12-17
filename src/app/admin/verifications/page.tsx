@@ -985,8 +985,8 @@ export default function AdminVerificationsPage() {
 
 
         {phase === "error" && (
-          <section className="fs-card space-y-4 rounded-[20px] p-5 text-center">
-            <p role="alert" className="text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]">
+          <section aria-labelledby="admin-verifications-load-error" className="fs-card space-y-4 rounded-[20px] p-5 text-center">
+            <p id="admin-verifications-load-error" role="alert" className="text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]">
               {loadError}
             </p>
             <button
@@ -1073,11 +1073,11 @@ export default function AdminVerificationsPage() {
               !preview && pendingCount !== 0 ? (
                 // Loaded batch cleared (or count unknown) but the
                 // backlog is not proven empty — never claim all-clear.
-                <section className="fs-card rounded-[20px] px-5 py-10 text-center">
+                <section aria-labelledby="admin-verifications-pending-heading" className="fs-card rounded-[20px] px-5 py-10 text-center">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
                     <ShieldCheck aria-hidden="true" className="h-7 w-7" strokeWidth={2.2} />
                   </span>
-                  <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
+                  <h2 id="admin-verifications-pending-heading" className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {pendingCount !== null
                       ? `باقي ${pendingLabel(pendingCount)}`
                       : "مش متأكدين إن القايمة فاضية"}
@@ -1101,11 +1101,11 @@ export default function AdminVerificationsPage() {
                   </button>
                 </section>
               ) : (
-                <section className="fs-card rounded-[20px] px-5 py-10 text-center">
+                <section aria-labelledby="admin-verifications-empty-heading" className="fs-card rounded-[20px] px-5 py-10 text-center">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
                     <BadgeCheck aria-hidden="true" className="h-7 w-7" strokeWidth={2.2} />
                   </span>
-                  <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
+                  <h2 id="admin-verifications-empty-heading" className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {preview
                       ? "خلصت طلبات المعاينة"
                       : "مفيش مستندات توثيق مستنية"}
