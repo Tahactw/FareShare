@@ -224,7 +224,7 @@ export default function DriverSubscriptionPage() {
               className="tap mt-3 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               {!userId
-                ? "سجّل دخولك للمتابعة"
+                ? "سجّل دخول عشان تكمّل"
                 : driverStatus === "pending_review"
                   ? "تابع حالة توثيقك كسائق"
                   : driverStatus === "rejected" || driverStatus === "suspended"

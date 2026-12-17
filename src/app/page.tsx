@@ -222,7 +222,7 @@ export default function LandingPage() {
               الشات على نقطة التجمع والميعاد.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <span className="fs-trust-chip">جروبات تجمع على خطك</span>
+              <span className="fs-trust-chip">جروبات تجمّع على خطك</span>
               <span className="fs-trust-chip">نقاط تجمع عند الجامعة</span>
             </div>
           </article>
@@ -235,7 +235,7 @@ export default function LandingPage() {
               <h3 className="fs-a-card-title">سوق واكسب</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              لو معاك عربية وراجع من الجامعة أصلًا، بعد توثيقك وتوثيق العربية وتفعيل الاشتراك اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
+              لو معاك عربية وراجع من الجامعة أصلًا، بعد ما توثّق حسابك وعربيتك وتفعّل الاشتراك، اعرض الكراسي الفاضية والأجرة كلها ليك كاش.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر ميلادي • ٠٪ عمولة</span>
@@ -292,7 +292,7 @@ export default function LandingPage() {
             <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
               <AtSign className="h-5 w-5" strokeWidth={2} />
             </span>
-            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة فورًا، أو بطاقة جامعة بتتراجع يدويًا — والشبكة مقصورة على طلبة الجامعة الموثّقين</p></div>
+            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة فورًا، أو بطاقة جامعة بتتراجع يدويًا — والشبكة مقتصرة على طلبة الجامعة الموثّقين</p></div>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile fs-icon-tile-teal !h-11 !w-11 !rounded-[14px]">
