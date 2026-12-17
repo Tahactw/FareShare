@@ -1219,7 +1219,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)}`}
+                    aria-label={`${profile?.user_id && trip.creator_id === profile.user_id ? "رحلتك إنت — " : ""}${isDriverTrip ? "رحلة سائق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)}${trip.gender_policy === "female_only" ? " — بنات بس" : trip.gender_policy === "male_only" ? " — ولاد بس" : ""}`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -1342,7 +1342,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
                     {cardMeetup ? `التجمع من ${cardMeetup} • ` : ""}
-                    بداية موعد التحرك {formatDeparture(cardTrip.departure_window_start)}
+                    موعد التحرك من {formatDeparture(cardTrip.departure_window_start)} — آخر موعد للانضمام {formatDeparture(cardTrip.departure_window_end)}
                   </p>
                 </div>
                 <button
@@ -1364,7 +1364,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       <Car className="h-4 w-4" aria-hidden="true" /> رحلة سائق
                     </span>
                     <span className="fs-trust-chip fs-trust-chip-verified">
-                      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> سائق موثّق من الإدارة
+                      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> توثيق عربية السائق بيتراجع وقت الحجز
                     </span>
                   </>
                 ) : (
@@ -1386,7 +1386,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   <span className="rounded-full bg-[rgba(167,139,250,0.18)] px-3 py-1 text-xs font-black text-[#C4B5FD]">
                     {cardTrip.gender_policy === "female_only" ? "بنات بس" : "ولاد بس"}
                   </span>
-                ) : null}
+                ) : (
+                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                    مفتوحة للكل
+                  </span>
+                )}
               </div>
 
               {/* Members: 4 slots exactly, filled with avatar + name. */}
@@ -1525,7 +1529,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </div>
               <div className="shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_16px_-6px_rgba(0,0,0,0.12)]">
               {profile?.user_id &&
-              cardMembers?.some((member) => member.user_id === profile.user_id) ? (
+              (cardTrip.creator_id === profile.user_id ||
+                cardMembers?.some((member) => member.user_id === profile.user_id)) ? (
                 <Link
                   href={`/trips/${cardTrip.id}/lobby`}
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
@@ -1533,6 +1538,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   إنت في المجموعة — ادخل الشات
                 </Link>
               ) : profile?.user_id ? (
+                <>
+                <p className="mb-2 text-center text-[12px] font-semibold text-[#9BAEB3]">
+                  {cardTrip.trip_mode === "driver_carpool"
+                    ? cardTrip.price_per_seat_egp
+                      ? "سعر الكرسي كاش عند الوصول، ومفيش دفع أونلاين هنا."
+                      : "سعر الكرسي مش ظاهر هنا — ما تنضمش غير لو متفق على السعر مع السائق."
+                    : "جروب طلبة: حصتك من تكلفة المشوار بتتفقوا عليها مع المنظم، وبتدفعها كاش عند الوصول."}
+                </p>
                 <button
                   type="button"
                   onClick={() => void joinFromCard()}
@@ -1549,6 +1562,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         : "انضم للرحلة"
                       : "انضم للجروب"}
                 </button>
+                </>
               ) : (
                 <Link
                   href="/auth?mode=signin&redirect=%2Fhome%3Fbrowse%3D1"
