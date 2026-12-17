@@ -1133,7 +1133,7 @@ function classifySendMessageWriteConflict(args: {
       if (stale()) return;
       pickerGenRef.current += 1;
       setMeetupPickerOpen(false);
-      setMeetupMsg('نقطة التجمع اتحدّثت — الكل هيشوف التغيير هنا.');
+      setMeetupMsg('نقطة التجمع اتحدّثت هنا.');
       await fetchLobby(false);
     } catch {
       if (!stale()) setMeetupMsg('معرفناش نغيّر نقطة التجمع. جرّب تاني.');
@@ -1322,6 +1322,8 @@ setLeaveError(
               ? 'الرحلة دي مش موجودة خلاص.'
               : /not_authenticated/i.test(message)
                 ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
+                : asText(tripRow.creator_id) === currentUserId && currentUserId !== ''
+                ? 'معرفناش نخرّجك من الجروب دلوقتي. جرّب تاني.'
                 : 'معرفناش نلغي حجزك دلوقتي. جرّب تاني.',
       );
       setLeaveArmed(false);
@@ -1493,9 +1495,9 @@ setLeaveError(
   const statusLabel = tripExpired
     ? 'وقت التحرك عدى'
     : status === 'matching'
-      ? 'لسه بنتجمّع'
+      ? 'بنلمّ الركاب'
       : status === 'locked'
-        ? 'اتأكدت'
+        ? 'الحجز قفل'
         : status === 'boarding'
           ? 'التجمع بدأ'
           : status === 'in_progress'
@@ -1737,7 +1739,9 @@ setLeaveError(
                 }`}
               >
                 {emptySlots > 0
-                  ? `فاضل ${formatNumber(emptySlots)} من ${formatNumber(memberSlots.length + emptySlots)}`
+                  ? status === 'matching' && !windowEnded
+                    ? `أماكن فاضية: ${formatNumber(emptySlots)}`
+                    : 'الانضمام قفل'
                   : 'اكتمل'}
               </span>
               ) : null}
@@ -1748,9 +1752,9 @@ setLeaveError(
             </h1>
             <p className="mt-0.5 truncate text-[13px] font-semibold text-[var(--fs-text-muted)]">
               {asText(tripRow.trip_mode) === 'driver_carpool'
-                ? 'رحلة سائق موثّق'
+                ? 'رحلة سائق'
                 : 'جروب طلبة'}
-              {departureTimeLabel ? ` • التحرك ${departureTimeLabel}` : ''}
+              {departureTimeLabel ? ` • التحرك من ${departureTimeLabel}` : ''}
               {' • '}
               {meetup?.name
                 ? `التجمع عند ${arabicDigits(meetup.name)}`
@@ -1797,7 +1801,11 @@ setLeaveError(
                       : 'text-[var(--fs-text-subtle)]'
                   }`}
                 >
-                  {slot.isHost && !slot.extra ? 'أدمن' : 'راكب'}
+                  {slot.isHost && !slot.extra
+                    ? asText(tripRow.trip_mode) === 'driver_carpool'
+                      ? 'السائق'
+                      : 'أدمن'
+                    : 'راكب'}
                 </span>
                 </span>
               </div>
@@ -1854,7 +1862,7 @@ setLeaveError(
                   </button>
                 ))}
               <p className="w-full text-center text-[11px] font-medium text-[var(--fs-text-subtle)]">
-                الحظر بيخفي رسايل الشخص عنك إنت بس، ومش بيمنعه يبعت للجروب.
+                الحظر بيخفي رسايل الشخص عنك ومش بيمنعه يبعت للجروب، وكمان مش هينفع تنضم لمجموعة هو فيها بعد كده.
               </p>
             </div>
           ) : null}
@@ -1898,7 +1906,7 @@ setLeaveError(
                   onClick={() => void openMeetupPicker()}
                   className="tap inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
                 >
-                  📍 غيّر نقطة التجمع
+                  📍 {meetup?.name ? 'غيّر نقطة التجمع' : 'حدّد نقطة التجمع'}
                 </button>
               )}
             </div>
@@ -2062,8 +2070,8 @@ setLeaveError(
                 ? 'بنضمّك…'
                 : asText(tripRow.trip_mode) === 'driver_carpool' &&
                     asNumber(tripRow.price_per_seat_egp, 0) > 0
-                  ? `انضم للرحلة (${formatNumber(asNumber(tripRow.price_per_seat_egp, 0))} ج كاش عند الوصول)`
-                  : 'انضم للرحلة'}
+                  ? `انضم بمقعد واحد (${formatNumber(asNumber(tripRow.price_per_seat_egp, 0))} ج كاش عند الوصول)`
+                  : 'انضم بمقعد واحد'}
             </button>
           </div>
         ) : null}

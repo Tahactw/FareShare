@@ -966,7 +966,7 @@ export default function TripLiveTracking({
     : 'المشاركة مش شغالة دلوقتي';
   const etaPill =
     live && route && position.state !== 'arrived'
-      ? `${formatEta(route.durationSeconds)} • ${formatDistance(route.distanceMeters)}${route.approximate ? ' تقريبي' : ''}`
+      ? `حوالي ${formatEta(route.durationSeconds)} ${position.state === 'en_route' || position.state === 'at_meetup' ? 'لنقطة التجمع' : 'للوجهة'} • ${formatDistance(route.distanceMeters)}${route.approximate ? ' تقريبي' : ''}`
       : null;
 
   return (
@@ -1006,14 +1006,14 @@ export default function TripLiveTracking({
                   ? 'آخر موقع معروف للسواق'
                   : loadFailed
                     ? 'مش قادرين نجيب موقع السواق دلوقتي'
-                    : 'لسه السواق مبدأش مشاركة الموقع'}
+                    : 'السواق مش بيشارك موقعه دلوقتي'}
           </span>
           {/* No truncate: the privacy line must read in full (Gemini
               Hydrogen 2026-12-16 P0 — it was clipped with …). */}
           <span className="block whitespace-nowrap text-[11px] font-semibold leading-4 text-[var(--fs-text-muted)]">
             {isDriver
               ? sharing
-                ? 'التطبيق مفتوح في المقدمة • مفيش سجل مواقع بيتحفظ.'
+                ? 'خلي التطبيق مفتوح قدامك • مفيش سجل مواقع بيتحفظ.'
                 : 'شغّل المشاركة لما تتحرك عشان الركاب يشوفوك على الخريطة — طول ما التطبيق مفتوح قدامك بس.'
               : live
                 ? stale
@@ -1021,7 +1021,7 @@ export default function TripLiveTracking({
                   : 'أعضاء الرحلة بس • مفيش سجل مواقع'
                 : loadFailed
                   ? 'اتأكد من النت — هنحاول نجيب الموقع تاني لوحدنا.'
-                  : 'أول ما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا مباشرة (لأعضاء الرحلة بس).'}
+                  : 'لما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا (لأعضاء الرحلة بس).'}
           </span>
         </span>
         {etaPill ? (
@@ -1146,10 +1146,10 @@ export default function TripLiveTracking({
               <MapPin className="mx-auto h-7 w-7 text-[var(--fs-text-subtle)]" aria-hidden="true" />
               <p className="mx-auto mt-3 max-w-[320px] text-[14px] font-semibold leading-7 text-[var(--fs-text-muted)]">
                 {isDriver
-                  ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلوا — زي أوبر بالظبط.'
+                  ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك على الخريطة طول ما التطبيق مفتوح قدامك، وتقدر تقفلها في أي وقت.'
                   : loadFailed
                     ? 'مش قادرين نجيب موقع السواق دلوقتي — اتأكد من النت وهنحاول تاني لوحدنا.'
-                    : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا على الخريطة لحد ما توصلوا.'}
+                    : 'لما السواق يبدأ مشاركة موقعه، هتشوف عربيته هنا على الخريطة طول ما المشاركة شغالة والتطبيق مفتوح عنده.'}
               </p>
               <p className="mt-2 text-[12px] font-semibold text-[var(--fs-text-subtle)]">
                 أعضاء الرحلة بس اللي شايفين — مفيش لينك خارجي ولا تسجيل لخط السير
@@ -1173,7 +1173,7 @@ export default function TripLiveTracking({
                 </span>
               </p>
               <p className="truncate text-[13px] font-semibold leading-[18px] tabular-nums">
-                {vehicleLabel ?? 'سائق موثّق من إدارة جامعة هليوبوليس'}
+                {vehicleLabel ?? 'بيانات العربية مش ظاهرة دلوقتي'}
               </p>
             </div>
             {etaPill ? (

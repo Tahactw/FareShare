@@ -130,6 +130,7 @@ function formatDate(value: string): string {
 }
 
 function pendingLabel(count: number): string {
+  if (count === 0) return "مفيش طلبات مستنية";
   if (count === 1) return "طلب واحد مستني";
   if (count === 2) return "طلبين مستنيين";
   if (count >= 3 && count <= 10) return `${count} طلبات مستنية`;
@@ -849,7 +850,7 @@ export default function AdminVerificationsPage() {
             ? shouldVerifyDriver
               ? item.submission_type === "vehicle_registration" &&
                 item.vehicle === null
-                ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا — بس لسه مفيش عربية متسجّلة، فمش هيقدر ينشر رحلات غير لما يضيف عربية وتتوثّق ويكون اشتراكه مفعّل."
+                ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا — بس لسه مفيش عربية متسجّلة، فمش هيقدر ينشر رحلات غير لما يضيف عربية وتتوثّق ويكون توثيق الطالب ساري واشتراكه مفعّل."
                 : "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا. نشر الرحلات لسه محتاج عربية موثّقة واشتراك مفعّل وتوثيق طالب."
               : item.submission_type === "driver_license" ||
                   item.submission_type === "vehicle_registration"
@@ -927,8 +928,8 @@ export default function AdminVerificationsPage() {
             راجع إثباتات الاشتراك وبلاغات السلامة ومستندات التوثيق
             من هنا. موافقة بطاقة الطالب بتوثّق حالة الطالب بس، وحالة
             السواق بتبقى موثّقة لما رخصة القيادة ورخصة العربية
-            يتقبلوا — ونشر الرحلات لسه محتاج عربية موثّقة واشتراك
-            مفعّل.
+            يتقبلوا — ونشر الرحلات لسه محتاج توثيق طالب ساري وعربية
+            موثّقة واشتراك مفعّل.
           </p>
         </header>
 
@@ -996,7 +997,8 @@ export default function AdminVerificationsPage() {
             {pendingCount !== null && items.length > 0 && pendingCount > items.length && (
               <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                 الظاهر هنا أقدم {items.length} طلب من {pendingCount}.
-                راجع دول الأول، وبعدين حدّث عشان تشوف اللي بعدهم.
+                راجع دول الأول، واللي بعدهم هيظهروا لوحدهم بعد كل
+                مراجعة.
               </p>
             )}
 
@@ -1096,10 +1098,14 @@ export default function AdminVerificationsPage() {
                         </div>
                         <div>
                           <p className="text-[16px] font-bold leading-snug text-[var(--fs-text)]">
-                            {profile?.full_name || "مستخدم بدون اسم"}
+                            {profile
+                            ? profile.full_name || "مستخدم بدون اسم"
+                            : "بيانات الحساب ما اتحمّلتش"}
                           </p>
                           <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
-                            {profile?.faculty || "الكلية غير مسجلة"}
+                            {profile
+                              ? profile.faculty || "الكلية غير مسجلة"
+                              : "الاسم والكلية مش ظاهرين — راجع مصدر الطلب قبل أي قرار"}
                           </p>
                           {profile?.university_email && (
                             <p
