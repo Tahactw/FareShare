@@ -849,8 +849,10 @@ export default function TripLobbyPage() {
           ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
           : /not verified|temporarily restricted/i.test(message)
             ? 'حسابك لسه مش موثّق أو موقوف مؤقتًا عن الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص.'
-            : /no longer accepting|Insufficient seats/i.test(message)
-              ? 'الرحلة دي اكتملت أو قفلت خلاص.'
+            : /Insufficient seats/i.test(message)
+              ? 'المقاعد اكتملت خلاص — مفيش مكان فاضي في الرحلة دي.'
+              : /no longer accepting/i.test(message)
+                ? 'الرحلة دي قفلت ومبقتش بتقبل انضمام.'
               : /departure window has ended/i.test(message)
                 ? 'وقت حجز المشوار ده خلص.'
                 : /gender policy/i.test(message)
@@ -1712,7 +1714,14 @@ setLeaveError(
                   {leavePending
                     ? 'بنخرجك…'
                     : leaveArmed
-                      ? 'متأكد؟ دوس تاني'
+                      ? isCreator &&
+                        asText(tripRow.trip_mode) === 'driver_carpool'
+                        ? 'متأكد؟ الرحلة هتتلغي كلها'
+                        : isCreator && activeParticipants.length <= 1
+                          ? 'متأكد؟ الجروب هيتلغي'
+                          : isCreator
+                            ? 'متأكد؟ الأدمن هيتنقل لغيرك'
+                            : 'متأكد؟ مكانك هيرجع فاضي'
                       : 'مغادرة الجروب'}
                 </button>
               ) : null}
@@ -2046,7 +2055,12 @@ setLeaveError(
               disabled={joining}
               className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
             >
-              {joining ? 'بنضمّك…' : 'انضم للرحلة'}
+              {joining
+                ? 'بنضمّك…'
+                : asText(tripRow.trip_mode) === 'driver_carpool' &&
+                    asNumber(tripRow.price_per_seat_egp, 0) > 0
+                  ? `انضم للرحلة (${formatNumber(asNumber(tripRow.price_per_seat_egp, 0))} ج كاش عند الوصول)`
+                  : 'انضم للرحلة'}
             </button>
           </div>
         ) : null}
