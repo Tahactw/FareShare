@@ -72,7 +72,7 @@ export default function LandingCtas() {
         className="fs-btn-primary tap w-full"
         onClick={vibrate}
       >
-        ابدأ بإيميل الجامعة
+        ابدأ — إيميل الجامعة أو بطاقة طالب
         <ArrowLeft className="h-5 w-5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
       </Link>
       <Link
