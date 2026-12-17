@@ -54,6 +54,9 @@ WITH CHECK (
   AND NOT EXISTS (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+  )
 );
 
 -- UPDATE (overwrite): owner only, never a referenced verification doc.
@@ -69,11 +72,15 @@ WITH CHECK (
   AND NOT EXISTS (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+  )
 );
 
 -- DELETE (orphan cleanup): owner only, fail-closed if referenced
--- (verification_submissions.s3_object_key / user_profiles.avatar_key),
--- mirroring /api/delete-object's 409.
+-- (verification_submissions.s3_object_key / user_profiles.avatar_key /
+-- driver_subscriptions.proof_s3_key), mirroring /api/delete-object's 409.
+DROP POLICY IF EXISTS fareshare_uploads_delete ON storage.objects;
 CREATE POLICY fareshare_uploads_delete ON storage.objects
 FOR DELETE TO authenticated
 USING (
@@ -81,6 +88,9 @@ USING (
   AND (storage.foldername(name))[2] = auth.uid()::text
   AND NOT EXISTS (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.user_profiles up WHERE up.avatar_key = name
@@ -143,6 +153,9 @@ WITH CHECK (
   AND NOT EXISTS (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+  )
   AND public.storage_quota_ok(name, metadata)
 );
 
@@ -158,6 +171,9 @@ WITH CHECK (
   AND (storage.foldername(name))[2] = auth.uid()::text
   AND NOT EXISTS (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
   )
   AND public.storage_quota_ok(name, metadata)
 );
