@@ -444,7 +444,7 @@ export default function AdminDriverSubscriptions() {
       // the stale card invited a second out-of-band InstaPay send to
       // the same driver; drop it and refresh like review() does.
       setError(
-        "طلب الإلغاء ده حالته اتغيّرت من ساعة ما فتحت الصفحة — ممكن يكون اتقفل قبل كده. حدّثنا القائمة، ما تبعتش الفلوس تاني قبل ما تراجع الحالة الحالية.",
+        "طلب الإلغاء ده حالته اتغيّرت من ساعة ما فتحت الصفحة — ممكن يكون اتقفل قبل كده. حدّث القائمة، وما تبعتش الفلوس تاني قبل ما تراجع الحالة الحالية.",
       );
       setRows((prev) => prev.filter((r) => r.id !== row.id));
       await load();
@@ -597,8 +597,8 @@ export default function AdminDriverSubscriptions() {
             </div>
             {!row.proof_s3_key ? (
               <p className="text-sm font-bold leading-6 text-[var(--fs-danger)]">
-                الطلب ده مالوش صورة تحويل مرفقة، فمش هينفع تأكيد الاستلام
-                من هنا — ارفضه بسبب يطلب من السائق يرفع الإثبات، أو راجع
+                الطلب ده مالوش صورة تحويل مرفقة، فمش هينفع نأكّد الاستلام
+                من هنا — ارفضه بسبب يخلّي السائق يرفع الإثبات، أو راجع
                 التحويل بره النظام الأول.
               </p>
             ) : null}

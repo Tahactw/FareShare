@@ -1007,7 +1007,7 @@ export default function DriverSubscriptionCard({
             <p className="mt-2 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: تلغي في أي وقت، ويرجع لك على إنستاباي ٢٠٠ جنيه × الأيام الباقية ÷ أيام الشهر (والنهاردة محسوب ضمن الباقي)، وأي شهر جاي مدفوع ولسه ما بدأش يرجع كامل.
+                ضمان الاسترداد: تقدر تلغي في أي وقت وهيرجع لك على إنستاباي ٢٠٠ جنيه × الأيام الباقية ÷ أيام الشهر (والنهاردة محسوب من الباقي)، وأي شهر جاي مدفوع ولسه ما بدأش هيرجع لك كامل.
               </span>
             </p>
           </div>
