@@ -310,14 +310,13 @@ export default function AuthClient({
         </p>
       )}
 
-      {!recovery && (<div className="fs-segmented mt-6 grid-cols-2" style={{ height: 52 }} role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
+      {!recovery && (<div className="fs-segmented mt-6 grid-cols-2" style={{ height: 52 }} role="group" aria-label="تسجيل الدخول أو حساب جديد">
         {(["signin", "signup"] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => { setMode(m); setShowPassword(false); setError(null); setNotice(null); }}
-            role="tab"
-            aria-selected={mode === m}
+            aria-pressed={mode === m}
             className="fs-segmented-btn h-11"
           >
             {m === "signin" ? "تسجيل الدخول" : "حساب جديد"}
@@ -332,7 +331,8 @@ export default function AuthClient({
             onClick={handleGoogleSignIn}
             disabled={busy || googleBusy || forgotBusy}
             className="tap mt-4 flex h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-text)] px-4 text-[15px] font-bold text-[var(--fs-bg)] transition active:scale-[0.985] disabled:opacity-60"
-            aria-label="كمّل بحساب الجامعة على Google"
+            aria-busy={googleBusy}
+            aria-label={googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}
           >
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
@@ -340,7 +340,7 @@ export default function AuthClient({
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
             {mode === "signup"
               ? "للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه"
-              : "لو حسابك معمول بالإيميل وكلمة السر، الدخول بحساب Google الجامعي بنفس الإيميل بيوصّلك لنفس حسابك — مش هيتعمل حساب تاني، وحالة تفعيل حسابك هتفضل زي ما هي"}
+              : "لو حسابك معمول بالإيميل وكلمة السر، الدخول بحساب Google الجامعي بنفس الإيميل بيوصّلك لنفس حسابك ومش هيتعمل حساب تاني — ولو حسابك لسه مش مكتمل هتكمّل خطوات التفعيل الأول، وحالة تفعيلك الحالية هتفضل زي ما هي"}
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -369,9 +369,10 @@ export default function AuthClient({
               minLength={3}
               value={name}
               onChange={(e) => setName(e.target.value)}
+              aria-describedby="auth-name-hint"
               required
             />
-            <p className="fs-field-hint">٣ حروف على الأقل، و٢٠٠ حرف كحد أقصى.</p>
+            <p id="auth-name-hint" className="fs-field-hint">٣ حروف على الأقل، و٢٠٠ حرف كحد أقصى.</p>
           </div>
         )}
         {!recovery && (<div>
@@ -392,10 +393,11 @@ export default function AuthClient({
             placeholder="name@hu.edu.eg"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            aria-describedby={mode === "signup" ? "auth-email-hint" : undefined}
             required
           />
           {mode === "signup" && (
-            <p className="fs-field-hint">
+            <p id="auth-email-hint" className="fs-field-hint">
               التسجيل بالإيميل وكلمة السر بيكمّل في خطوات تانية: تأكيد الاسم واختيار الكلية والنوع، وبعدها رفع صورة كارنيه الجامعة (صورة بس، الـ PDF مش مقبول للكارنيه) ومراجعة يدوية من الإدارة قبل التفعيل (الأسرع تدخل بحساب Google الجامعي فوق).
             </p>
           )}
@@ -423,6 +425,7 @@ export default function AuthClient({
             }
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            aria-describedby={recovery || mode === "signup" ? "auth-password-hint" : undefined}
             required
             // minLength only when SETTING a password: on signin the
             // native constraint blocks submit before the server can
@@ -443,7 +446,7 @@ export default function AuthClient({
           )}
           </div>
           {(recovery || mode === "signup") && (
-            <p className="fs-field-hint">
+            <p id="auth-password-hint" className="fs-field-hint">
               اختار كلمة سر مختلفة عن كلمة سر إيميلك الجامعي{recovery ? " وعن كلمة سرك القديمة" : ""}.
             </p>
           )}
@@ -451,6 +454,8 @@ export default function AuthClient({
             <button
               type="button"
               onClick={handleForgotPassword}
+              aria-describedby="auth-forgot-hint"
+              aria-busy={forgotBusy}
               disabled={busy || googleBusy || forgotBusy}
               className="tap mt-1 inline-flex min-h-[40px] items-center text-[13.5px] font-semibold text-[var(--fs-brand-text)] disabled:opacity-50"
             >
@@ -458,7 +463,7 @@ export default function AuthClient({
             </button>
           )}
           {!recovery && mode === "signin" && (
-            <p className="fs-field-hint">
+            <p id="auth-forgot-hint" className="fs-field-hint">
               لو نسيتها، اكتب إيميلك الجامعي فوق ودوس «نسيت كلمة السر؟» —
               لو الإيميل مسجل عندنا هيوصلك رابط تغييرها عليه.
             </p>
@@ -479,14 +484,17 @@ export default function AuthClient({
               placeholder="اكتب كلمة السر تاني"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              aria-describedby="auth-confirm-hint"
               required
               minLength={8}
             />
+            <p id="auth-confirm-hint" className="fs-field-hint">لازم تطابق كلمة السر الجديدة اللي كتبتها فوق بالظبط.</p>
           </div>
         )}
         </div>
         {error && (
           <p
+            id="auth-error"
             role="alert"
             className="rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-surface)] px-4 py-3 text-sm leading-6 text-[var(--fs-danger)]"
           >
@@ -495,6 +503,7 @@ export default function AuthClient({
         )}
         {notice && (
           <p
+            id="auth-notice"
             role="status"
             className="rounded-2xl bg-[var(--fs-teal-soft)] px-4 py-3 text-sm leading-6 text-[var(--fs-accent-text)]"
           >
@@ -503,6 +512,7 @@ export default function AuthClient({
         )}
         <button
           type="submit"
+          aria-busy={busy}
           disabled={busy || googleBusy || forgotBusy}
           className="tap fs-a-submit mt-1.5 h-[52px]"
         >
@@ -567,6 +577,9 @@ function friendlyAuthError(err: unknown): string {
   }
   if (msg.includes("invalid email or password") || msg.includes("invalid_email_or_password") || msg.includes("credentials")) {
     return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني، ولو حسابك معمول بحساب الجامعة على Google ادخل بيه بدل كلمة السر.";
+  }
+  if (msg.includes("invalid email") || msg.includes("email address is invalid") || msg.includes("unable to validate email")) {
+    return "صيغة الإيميل مش صح. راجع إيميلك الجامعي وجرّب تاني.";
   }
   if (msg.includes("already exists") || msg.includes("user_already_exists") || msg.includes("already registered")) {
     return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب، ولو عملته بحساب الجامعة على Google كمّل بيه فوق.";

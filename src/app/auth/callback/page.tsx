@@ -207,7 +207,7 @@ export default function AuthCallbackPage() {
         aria-hidden="true"
       />
       <h1 className="mt-6 text-xl font-bold text-[#F2F6F7]">{failed ? "حصلت مشكلة" : "لحظة واحدة"}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">{message}</p>
+      <p role={failed ? "alert" : "status"} className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">{message}</p>
       {failed && canRetryProfile && (
         <button
           type="button"
@@ -221,6 +221,7 @@ export default function AuthCallbackPage() {
             setMessage("بنكمّل تسجيل دخولك بحساب الجامعة…");
             setAttempt((value) => value + 1);
           }}
+          aria-label="حاول تاني تجيب بياناتك من غير ما تسجّل من الأول"
           className="tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
         >
           حاول تاني
