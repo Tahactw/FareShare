@@ -47,8 +47,12 @@ function formatDeparture(value: string): string {
 
   // Campus departure is a Cairo wall-clock time; a device set to
   // another timezone must not shift the meetup time it shows.
+  // Weekday+time alone reads as today for a tomorrow/next-week trip;
+  // carry the Cairo date too (same fix as matches/mine #519).
   return new Intl.DateTimeFormat("ar-EG", {
     weekday: "short",
+    day: "numeric",
+    month: "short",
     hour: "numeric",
     minute: "2-digit",
     timeZone: "Africa/Cairo",
@@ -943,13 +947,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
-            شوف مين مروّح على خطك دلوقتي، أو انشر رحلتك وخلي زمايلك ينضموا ليك.
+            شوف الرحلات المتاحة من الجامعة دلوقتي، أو ابدأ رحلة وخلي زمايلك ينضموا ليك.
           </p>
           {role === "driver_verified" && driverSubscriptionActive !== null ? (
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold">
               <span className={driverSubscriptionActive ? "text-[var(--fs-success-text)]" : "text-[var(--fs-brand-text)]"}>
                 {driverSubscriptionActive
-                  ? `سائق نشط${driverSubscriptionDays !== null ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم` : ""}`
+                  ? `سائق نشط${
+                      driverSubscriptionDays !== null
+                        ? driverSubscriptionDays <= 1
+                          ? " • النهاردة آخر يوم"
+                          : driverSubscriptionDays === 2
+                            ? " • باقي يومين"
+                            : driverSubscriptionDays <= 10
+                              ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} أيام`
+                              : ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم`
+                        : ""
+                    }`
                   : driverSubscriptionCancelRequested
                     ? "طلب إلغاء اشتراكك قيد المراجعة"
                     : driverSubscriptionPendingProof
@@ -961,7 +975,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                             ? "حساب السواق جاهز — ضيف عربيتك للتوثيق"
                             : driverEligibility?.vehicleStatus === "rejected"
                               ? "توثيق عربيتك اترفض — عدّل البيانات"
-                              : "عربيتك بتتراجع دلوقتي — الاشتراك هيفتح بعد التوثيق"
+                              : "عربيتك قيد المراجعة — الاشتراك بيفتح بعد ما التوثيق يخلص"
                         : "عربيتك موثّقة — اشتراكك مش مفعّل"}
               </span>
               <Link
@@ -1007,7 +1021,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               className="tap fs-pop-in mt-5 flex items-center gap-3 rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
             >
               <span className="relative flex h-3.5 w-3.5 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+                {/* A completed trip is not live — no ping on it. */}
+                {activeGroup.status !== "completed" ? (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+                ) : null}
                 <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[#34D399]" />
               </span>
               <span className="min-w-0 flex-1">
@@ -1042,7 +1059,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                               ? "لسه بنتجمّع — فاضل مكان واحد، دوس للشات"
                               : activeGroup.seatsAvailable === 2
                                 ? "لسه بنتجمّع — فاضل مكانين، دوس للشات"
-                                : `لسه بنتجمّع — فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} أماكن، دوس للشات`
+                                : `لسه بنتجمّع — فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} ${activeGroup.seatsAvailable <= 10 ? "أماكن" : "مكان"}، دوس للشات`
                             : "الجروب اكتمل — دوس للشات"}
                 </span>
               </span>
@@ -1081,7 +1098,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </span>
                 <span className="fs-action-sub">
                   {role === "driver_verified"
-                    ? "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
+                    ? driverSubscriptionActive === false
+                      ? "كمّل اشتراكك وتوثيق عربيتك الأول عشان تنشر رحلاتك"
+                      : "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
                     : "ابدأ جروب وزمايلك هينضموا ليك"}
                 </span>
               </span>
@@ -1103,7 +1122,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 عندك عربية؟ غطّي بنزينك
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
-                ١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه بس.
+                {role === "guest"
+                ? "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد تسجيل حسابك وتوثيقه كطالب."
+                : "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه بس."}
               </span>
             </span>
             <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
@@ -1246,7 +1267,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
-                  السونار بيحدّث نفسه لوحده كل شوية
+                  السونار بيحدّث نفسه كل ٢٠ ثانية وانت فاتح الصفحة
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
@@ -1256,12 +1277,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     ? "لسه ملقيناش رحلة مناسبة ليك"
                     : profile?.user_id
                       ? "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
-                      : "مفيش رحلات متاحة دلوقتي — ابدأ جروب لمنطقتك من فوق"}
+                      : "مفيش رحلات متاحة دلوقتي — سجّل دخول وابدأ جروب لمنطقتك"}
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
                   {tripsHasMore
                     ? "فحصنا أول رحلات حسب موعد التحرك ولسه في رحلات تانية بمواعيد أبعد — السونار هيكمّل تحديث، أو ابدأ إنت رحلة على خطك وزمايلك هيلاقوك هنا."
-                    : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."}
+                    : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
                 </p>
               </>
             ) : (
@@ -1271,8 +1292,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             )}
             {previewMode ? (
               <p className="mt-2 text-xs font-bold text-[#FFB03A]">
-                وضع المعاينة — الرحلات الحقيقية هتظهر هنا أول ما الباك إند
-                يتظبط.
+وضع المعاينة — الباك إند مش متوصّل، فمفيش رحلات حقيقية بتتعرض هنا دلوقتي.
               </p>
             ) : null}
           </div>
