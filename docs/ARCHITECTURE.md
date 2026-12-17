@@ -122,8 +122,8 @@ flowchart LR
 | Backend client | `@supabase/supabase-js ^2.120.0` |
 | Animation | `motion ^15.0.2`, `lenis ^1.3.30` |
 | Icons/animation assets | `lucide-react ^1.89.0`, `@lottiefiles/dotlottie-react` |
-| Package scripts | Only `dev`, `build`, `start`, and `lint` |
-| Tests | No `test` script in `package.json`. Ad-hoc `.mjs` SDK probes are described as outside the repo; their exact location and procedure are **UNKNOWN**. |
+| Package scripts | `dev`, `build`, `start`, `lint`, and `test` |
+| Tests | `npm test` runs the in-repo regression suite in `tests/` (Node test runner, no production credentials/data) and CI runs it on every PR via `.github/workflows/tests.yml` (issue #802). Ad-hoc `.mjs` SDK probes outside the repo remain **UNKNOWN**. |
 | Next output | `output: "export"` in `next.config.ts` |
 | URLs | `trailingSlash: true` |
 | Images | `images.unoptimized` |
@@ -862,7 +862,7 @@ Gaps:
 - Departure-room UI is incomplete or unverified.
 - Password-reset email can be rate-limited.
 - Supabase free-tier pause behavior requires the keepalive workflow.
-- There is no repository test script or established in-repo automated test suite.
+- The in-repo suite (`npm test`, issue #802) covers pure client rules and pins server guard definitions in migrations/bundle; it does not run against a live database, so RLS/trigger behavior still needs rollback-only probes when guards change.
 - There is no staging environment. Pages has production/preview environment settings, but direct upload means there are no git-connected preview deployments.
 
 ### Stale or misleading sources
