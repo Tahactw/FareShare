@@ -93,7 +93,20 @@ function arabicDigits(text: string): string {
 
 function formatTime(value: unknown): string {
   const date = validDate(value);
-  return date ? timeFormatter.format(date) : '—';
+  if (!date) return '—';
+  // Time alone reads as today; chat history from an earlier day must
+  // name its date or an old message looks like it just arrived.
+  const sameDay =
+    date.getFullYear() === new Date().getFullYear() &&
+    date.getMonth() === new Date().getMonth() &&
+    date.getDate() === new Date().getDate();
+  if (sameDay) return timeFormatter.format(date);
+  const day = new Intl.DateTimeFormat('ar-EG', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+  return `${day}، ${timeFormatter.format(date)}`;
 }
 
 function participantProfile(participant: unknown): Record<string, unknown> {
@@ -1506,7 +1519,7 @@ setLeaveError(
               ? 'خلصت'
               : status === 'cancelled'
                 ? 'اتلغت'
-                : status;
+                : 'حالة الرحلة مش ظاهرة';
   const departureStartMs = Date.parse(asText(tripRow.departure_window_start));
   const departureTimeLabel = Number.isFinite(departureStartMs)
     ? (() => {
@@ -1586,7 +1599,10 @@ setLeaveError(
         ? 'الشات اتقفل عشان الرحلة خلصت.'
         : tripExpired
           ? 'الشات اتقفل عشان وقت التحرك عدى.'
-          : 'الشات مقفول دلوقتي.';
+          : (status === 'matching' || status === 'locked') &&
+              !Number.isFinite(windowEndMs)
+            ? 'الشات مقفول عشان وقت التحرك مش متحدد للرحلة دي.'
+            : 'الشات مقفول دلوقتي.';
   const canChat =
     isPreview ||
     (chatTripOpen &&
@@ -1695,6 +1711,15 @@ setLeaveError(
       }`}
     >
       <div className="mx-auto w-full max-w-[560px] space-y-2">
+        {isPreview ? (
+          <p
+            role="note"
+            className="rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] px-4 py-3 text-center text-[13px] font-bold leading-6 text-[var(--fs-brand-text)]"
+          >
+            وضع المعاينة: دي بيانات تجريبية، والرسايل والتغييرات هنا مش
+            هتتبعت ولا هتتحفظ.
+          </p>
+        ) : null}
         {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
             one clean card — title row, member slots with names, actions. */}
         <section
@@ -1890,6 +1915,11 @@ setLeaveError(
             <div className="px-4 pb-4 text-center">
               {meetupPickerOpen ? (
                 <div className="mx-auto max-w-[320px] space-y-3">
+                  {meetupOptions.length === 0 ? (
+                    <p className="text-center text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+                      مفيش نقاط تجمع متاحة للجامعة دي دلوقتي.
+                    </p>
+                  ) : null}
                   {meetupOptions.map((point) => (
                     <button
                       key={point.id}
@@ -2229,13 +2259,18 @@ setLeaveError(
 
           {canChat ? (
             <div className="mt-1.5">
-              <div className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
+              <div role="group" className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
                     <button
                       key={quickReply}
                       type="button"
                       disabled={sending}
+                      aria-label={
+                        sending
+                          ? 'بيتبعت…'
+                          : `ابعت «${quickReply}» للجروب على طول`
+                      }
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
