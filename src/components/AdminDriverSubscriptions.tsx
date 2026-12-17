@@ -452,7 +452,7 @@ export default function AdminDriverSubscriptions() {
     }
     setFeedback(
       Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key
-        ? `اتقفل طلب إلغاء ${row.driverName} واشتراكه اتقفل.`
+        ? `اتقفل طلب إلغاء ${row.driverName} وتم إنهاء اشتراكه.`
         : `اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`,
     );
     setRows((prev) => prev.filter((r) => r.id !== row.id));
