@@ -1600,6 +1600,14 @@ setLeaveError(
   const ownBoarded =
     ownParticipant !== null &&
     asText(asRecord(ownParticipant).status) === 'boarded';
+  const activeRiders = activeParticipants.filter(
+    (participant) => asText(asRecord(participant).user_id) !== creatorId,
+  );
+  const allRidersBoarded =
+    activeRiders.length > 0 &&
+    activeRiders.every(
+      (participant) => asText(asRecord(participant).status) === 'boarded',
+    );
   const canLeave =
     !isPreview &&
     !isCreator &&
@@ -1636,6 +1644,7 @@ setLeaveError(
     userId: string;
     isHost: boolean;
     extra: boolean;
+    status: string;
   }> = [];
   for (const participant of activeParticipants) {
     const row = asRecord(participant);
@@ -1650,6 +1659,7 @@ setLeaveError(
         userId,
         isHost: userId !== '' && userId === creatorId,
         extra: seatIndex > 0,
+        status: asText(row.status),
       });
     }
   }
@@ -1758,9 +1768,11 @@ setLeaveError(
               {' • '}
               {meetup?.name
                 ? `التجمع عند ${arabicDigits(meetup.name)}`
-                : status === 'cancelled' || status === 'completed' || tripExpired
-                  ? 'نقطة التجمع مش متحددة'
-                  : 'نقطة التجمع هتظهر هنا لما تتحدد'}
+                : asText(tripRow.meetup_point_id)
+                  ? 'نقطة التجمع مش ظاهرة دلوقتي'
+                  : status === 'cancelled' || status === 'completed' || tripExpired
+                    ? 'نقطة التجمع مش متحددة'
+                    : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
           </div>
 
@@ -1805,7 +1817,9 @@ setLeaveError(
                     ? asText(tripRow.trip_mode) === 'driver_carpool'
                       ? 'السائق'
                       : 'أدمن'
-                    : 'راكب'}
+                    : slot.status === 'no_show'
+                      ? 'ما حضرش'
+                      : 'راكب'}
                 </span>
                 </span>
               </div>
@@ -1862,7 +1876,7 @@ setLeaveError(
                   </button>
                 ))}
               <p className="w-full text-center text-[11px] font-medium text-[var(--fs-text-subtle)]">
-                الحظر بيخفي رسايل الشخص عنك ومش بيمنعه يبعت للجروب، وكمان مش هينفع تنضم لمجموعة هو فيها بعد كده.
+                الحظر بيخفي رسايل الشخص العادية عنك (إعلانات النظام بتفضل ظاهرة) ومش بيمنعه يبعت للجروب، وكمان مش هينفع أي حد فيكم ينضم لمجموعة التاني فيها بعد كده.
               </p>
             </div>
           ) : null}
@@ -1942,14 +1956,22 @@ setLeaveError(
               {status === 'boarding'
                 ? isCreator
                   ? 'التجمع بدأ — ادي كود الركوب للطلبة بعد ما يركبوا فعلًا'
-                  : 'التجمع بدأ عند نقطة الالتقاء'
+                  : meetup?.name
+                    ? 'التجمع بدأ عند نقطة التجمع'
+                    : 'التجمع بدأ — نقطة التجمع مش ظاهرة هنا، تابع شات الجروب'
                 : status === 'in_progress'
                   ? isCreator
-                    ? 'لسه حد ما أكّدش الكود؟'
+                    ? allRidersBoarded
+                      ? 'كل الركاب أكّدوا ركوبهم بالكود ✓'
+                      : 'لسه حد ما أكّدش الكود؟'
                     : ownBoarded
                       ? 'ركوبك متأكّد ✓ — مستنيين الوصول'
                       : 'لسه ما أكّدتش ركوبك بالكود!'
-                  : 'الحمد لله على السلامة! المشوار خلص'}
+                  : isCreator ||
+                    ownBoarded ||
+                    asText(asRecord(ownParticipant ?? {}).status) === 'completed'
+                    ? 'الحمد لله على السلامة! المشوار خلص'
+                    : 'المشوار خلص — إنت ما اتسجلتش راكب فيه'}
             </p>
             <Link
               href={`/trips/${encodeURIComponent(asText(tripRow.id) || routeId)}/${
@@ -2073,6 +2095,17 @@ setLeaveError(
                   ? `انضم بمقعد واحد (${formatNumber(asNumber(tripRow.price_per_seat_egp, 0))} ج كاش عند الوصول)`
                   : 'انضم بمقعد واحد'}
             </button>
+            {asText(tripRow.trip_mode) === 'driver_carpool' ? (
+              asNumber(tripRow.price_per_seat_egp, 0) > 0 ? null : (
+                <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                  سعر الكرسي مش ظاهر هنا — ما تنضمش غير لو متفق على السعر مع السائق.
+                </p>
+              )
+            ) : (
+              <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                جروب طلبة: حصتك من تكلفة المشوار بتتفقوا عليها مع المنظم، وبتدفعها كاش عند الوصول.
+              </p>
+            )}
           </div>
         ) : null}
 
