@@ -843,7 +843,9 @@ export default function TripLobbyPage() {
             ? 'الرحلة دي رجالة بس، فمش هينفع تنضم ليها.'
             : 'الرحلة دي مخصصة لنوع معيّن، فمش هينفع تنضم ليها.';
       setJoinError(
-        /Unauthorized/i.test(message)
+        /driver_car_under_review/i.test(message)
+          ? 'عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.'
+          : /Unauthorized/i.test(message)
           ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
           : /temporarily restricted/i.test(message)
             ? 'حسابك موقوف مؤقتًا من الانضمام لرحلات. جرّب تاني بعد ما فترة الإيقاف تخلص.'

@@ -881,6 +881,8 @@ function MatchesContent() {
         setError('وقت الانضمام للمشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
       } else if (/own trip/i.test(message)) {
         setError('دي رحلتك انت، مينفعش تنضم لمقعد فيها.');
+      } else if (/driver_car_under_review/i.test(message)) {
+        setError('عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.');
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
       } else if (/already reserved/i.test(message)) {
