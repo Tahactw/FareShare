@@ -572,6 +572,7 @@ export default function NotificationsBell() {
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
+        aria-controls={open ? "notifications-dialog" : undefined}
         aria-label={
           unread > 0 ? `الإشعارات، ${unreadLabel(unread)}` : "الإشعارات"
         }
@@ -592,6 +593,7 @@ export default function NotificationsBell() {
         {open ? (
           <div
             ref={dialogRef}
+            id="notifications-dialog"
             data-dialog-root
             className="fixed inset-0 z-[80]"
             role="dialog"
