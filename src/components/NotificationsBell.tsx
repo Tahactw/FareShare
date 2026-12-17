@@ -107,9 +107,13 @@ function relativeTime(iso: string): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return "امبارح";
   if (days < 7) return days === 2 ? "من يومين" : `من ${days} أيام`;
-  return new Date(iso).toLocaleDateString("ar-EG", {
+  const date = new Date(iso);
+  return date.toLocaleDateString("ar-EG", {
     day: "numeric",
     month: "long",
+    ...(date.getFullYear() !== new Date().getFullYear()
+      ? { year: "numeric" as const }
+      : {}),
   });
 }
 
@@ -151,7 +155,7 @@ function PushTogglePill() {
 
   const on = state === "subscribed";
   const label = busy
-    ? "ثانية…"
+    ? "ثانية… بنحدّث التنبيهات"
     : on
       ? "التنبيهات شغالة على الجهاز ده — دوس لإيقافها هنا بس"
       : state === "denied"
@@ -434,7 +438,11 @@ export default function NotificationsBell() {
       const { getDb } = await loadBackend();
       if (stale()) return;
       const db = getDb();
-      if (!db || !uid || unread === 0) return;
+      if (unread === 0) return;
+      if (!db || !uid) {
+        setMarkAllFailed(true);
+        return;
+      }
       const prevRows = rowsRef.current;
       const prevUnread = unread;
       // Invalidate any in-flight load() so pre-update data cannot land
@@ -660,8 +668,9 @@ export default function NotificationsBell() {
                     <p className="mt-1 max-w-[260px] text-[13px] leading-5 text-[var(--fs-text-muted)]">
                       لما حد ينضم لرحلتك أو يسيبها، أو رحلة تتملي مقاعدها
                       أو تتلغي، أو توصلك رسالة، أو يحصل تغيير في إدارة
-                      رحلتك، أو يتحدّث توثيقك أو اشتراكك، هيظهر الإشعار
-                      هنا عادةً.
+                      رحلتك، أو يتحدّث توثيقك أو اشتراكك — ولو انت أدمن،
+                      لما يوصلك طلب توثيق طالب أو مستند سائق للمراجعة —
+                      هيظهر الإشعار هنا عادةً.
                     </p>
                   </div>
                 ) : (
@@ -725,8 +734,9 @@ export default function NotificationsBell() {
                 {rows !== null && rows.length >= 50
                   ? "بنعرض أحدث ٥٠ إشعار. "
                   : ""}
-                التنبيهات الفورية اختيارية؛ لو ظهر زرار التفعيل فوق تقدر
-                تشغّلها على الجهاز ده، ولو مفيش زرار ممكن لسه بيتحمّل أو
+                التنبيهات الفورية اختيارية؛ زرار التنبيهات فوق أو من
+                القائمة بيوريك حالتها على الجهاز ده وتقدر تشغّلها أو
+                توقّفها من هناك، ولو مفيش زرار ممكن لسه بيتحمّل أو
                 جهازك أو متصفحك مش بيدعمها. ومن غيرها هتلاقي إشعاراتك هنا
                 لما تفتح الموقع. الإشعارات القديمة ممكن تتمسح تلقائيًا مع
                 وصول إشعارات جديدة: المقروءة بعد ٣٠ يوم، وكلها بعد ٩٠
