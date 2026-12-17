@@ -1289,7 +1289,9 @@ export default function AdminVerificationsPage() {
                             تاريخ التقديم
                           </dt>
                           <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
-                            {formatDate(item.created_at)}
+                            <time dateTime={item.created_at}>
+                              {formatDate(item.created_at)}
+                            </time>
                           </dd>
                         </div>
                       </dl>
