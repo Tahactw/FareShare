@@ -1442,7 +1442,7 @@ export default function NewCommutePage() {
           className="space-y-6"
         >
           {role === 'driver_verified' ? (
-            <section className="fs-pop-in">
+            <section aria-label="اختيار نوع المشوار" className="fs-pop-in">
               <div
                 className="fs-segmented grid-cols-2 !gap-1 !rounded-2xl !bg-[var(--fs-surface-2)] !p-1"
                 role="group"
