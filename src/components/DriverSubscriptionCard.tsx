@@ -12,7 +12,7 @@ import {
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
-import { normalizeDigits } from "@/lib/normalize-digits";
+import { normalizeRefundDestination } from "@/lib/normalize-digits";
 import {
   DRIVER_SUBSCRIPTION,
   coveringSubscription,
@@ -156,6 +156,20 @@ export default function DriverSubscriptionCard({
   const [refundEditOpen, setRefundEditOpen] = useState(false);
   const [refundEditValue, setRefundEditValue] = useState("");
   const [savingRefundEdit, setSavingRefundEdit] = useState(false);
+  // Two-step refund destination confirmation (issue #841): the first
+  // tap only validates and pins {target row, canonical destination}
+  // here; nothing is written until the driver explicitly confirms
+  // the exact destination shown back to him. Backing out clears it
+  // and writes nothing. The target id is pinned so a refreshed or
+  // swapped row can never be confirmed against a stale destination.
+  const [cancelConfirm, setCancelConfirm] = useState<{
+    targetId: string;
+    destination: string;
+  } | null>(null);
+  const [refundEditConfirm, setRefundEditConfirm] = useState<{
+    targetId: string;
+    destination: string;
+  } | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const copyTimerRef = useRef<number | null>(null);
   const loadSeqRef = useRef(0);
@@ -331,6 +345,11 @@ export default function DriverSubscriptionCard({
     setCancelOpen(false);
     setRefundInstapay("");
     setCancelling(false);
+    setCancelConfirm(null);
+    setRefundEditOpen(false);
+    setRefundEditValue("");
+    setSavingRefundEdit(false);
+    setRefundEditConfirm(null);
     setCopyState("idle");
     setLoading(true);
     void load();
@@ -468,10 +487,54 @@ export default function DriverSubscriptionCard({
   }
 
 
-  async function handleRefundEdit(target: DriverSubscription) {
-    const destination = normalizeDigits(refundEditValue.trim());
-    if (destination.length < 5) {
-      setError("اكتب رقم أو حساب إنستاباي الصح اللي نرجّع لك عليه باقي الشهر.");
+  // Shared rejection copy: say exactly what shape is expected, since
+  // this destination is where the money goes (issue #841).
+  const refundDestinationError =
+    "اكتب رقم موبايل مصري صح (01 وبعده ٩ أرقام) أو حساب إنستاباي بصيغة name@instapay — ده اللي الاسترداد هيروح له، فاتأكد منه رقم رقم.";
+
+  // Step 1 of both flows: validate inline and pin the confirmation.
+  // No write happens here; the handlers below run only from the
+  // explicit confirm step and re-validate before writing.
+  function requestCancelConfirm(target: DriverSubscription) {
+    const destination = normalizeRefundDestination(refundInstapay);
+    if (!destination) {
+      setCancelConfirm(null);
+      setError(refundDestinationError);
+      return;
+    }
+    setError(null);
+    setCancelConfirm({ targetId: target.id, destination });
+  }
+
+  function requestRefundEditConfirm(target: DriverSubscription) {
+    const destination = normalizeRefundDestination(refundEditValue);
+    if (!destination) {
+      setRefundEditConfirm(null);
+      setError(refundDestinationError);
+      return;
+    }
+    setError(null);
+    setRefundEditConfirm({ targetId: target.id, destination });
+  }
+
+  async function handleRefundEdit(
+    target: DriverSubscription,
+    confirmed: { targetId: string; destination: string } | null,
+  ) {
+    // Write exactly what the confirmation step showed: the pinned
+    // destination for the pinned row, re-validated — never a live
+    // input value that could have changed after confirming.
+    const destination = confirmed
+      ? normalizeRefundDestination(confirmed.destination)
+      : null;
+    if (
+      !confirmed ||
+      !destination ||
+      destination !== confirmed.destination ||
+      confirmed.targetId !== target.id
+    ) {
+      setRefundEditConfirm(null);
+      setError(refundDestinationError);
       return;
     }
     const token = acquireAction();
@@ -502,6 +565,7 @@ export default function DriverSubscriptionCard({
       if (!current()) return;
       void load();
       setRefundEditOpen(false);
+      setRefundEditConfirm(null);
       setFeedback("تم حفظ رقم إنستا باي الجديد.");
     } catch {
       if (current()) {
@@ -513,13 +577,25 @@ export default function DriverSubscriptionCard({
     }
   }
 
-  async function handleCancel(target: DriverSubscription) {
-    // Normalize Arabic-Indic digits before storing: the admin copies
-    // this destination into InstaPay, which needs ASCII digits. An
-    // InstaPay handle (letters/@) passes through untouched.
-    const destination = normalizeDigits(refundInstapay.trim());
-    if (destination.length < 5) {
-      setError("اكتب رقم أو حساب إنستاباي اللي نرجّع لك عليه باقي الشهر.");
+  async function handleCancel(
+    target: DriverSubscription,
+    confirmed: { targetId: string; destination: string } | null,
+  ) {
+    // Validate + canonicalize before storing: Arabic-Indic digits
+    // become ASCII, +20 becomes the local 01 form, and only an
+    // Egyptian mobile or a name@instapay handle is accepted — the
+    // admin copies this value verbatim into InstaPay (issue #841).
+    const destination = confirmed
+      ? normalizeRefundDestination(confirmed.destination)
+      : null;
+    if (
+      !confirmed ||
+      !destination ||
+      destination !== confirmed.destination ||
+      confirmed.targetId !== target.id
+    ) {
+      setCancelConfirm(null);
+      setError(refundDestinationError);
       return;
     }
     const token = acquireAction();
@@ -549,6 +625,7 @@ export default function DriverSubscriptionCard({
       if (!current()) return;
       void load();
       setCancelOpen(false);
+      setCancelConfirm(null);
       setFeedback(
         "اتسجّل إلغاء الاشتراك. الإدارة هترجّع لك مبلغ الاسترداد يدويًا على إنستاباي اللي كتبته (فممكن ياخد وقت)، وهنأكد لك هنا أول ما الفلوس تتبعت.",
       );
@@ -887,39 +964,87 @@ export default function DriverSubscriptionCard({
           بعد تأكيد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة
           دلوقتي ومحادثتها هيكملوا عادي عشان الركاب ما يتسابوش في النص.
         </p>
-        <label className="flex flex-col gap-2 text-sm font-bold text-[var(--fs-amber-text)]">
-          رقم أو حساب إنستاباي اللي نرجّع لك عليه
-          <input
-            type="text"
-            dir="ltr"
-            maxLength={120}
-            value={refundInstapay}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(event) => setRefundInstapay(event.target.value)}
-            placeholder="01xxxxxxxxx"
-            className="h-12 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-left text-sm tabular-nums text-[var(--fs-text)]"
-          />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={cancelling || uploading}
-            onClick={() => void handleCancel(cancelTarget)}
-            className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
-          >
-            {cancelling ? "بنسجّل الإلغاء..." : "أكّد الإلغاء"}
-          </button>
-          <button
-            type="button"
-            disabled={cancelling || uploading}
-            onClick={() => setCancelOpen(false)}
-            className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-50"
-          >
-            لأ، خلّي الاشتراك شغال
-          </button>
-        </div>
+        {cancelConfirm && cancelConfirm.targetId === cancelTarget.id ? (
+          <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-2)] p-4">
+            <p className="text-sm font-bold leading-6 text-[var(--fs-text)]">
+              الاسترداد المتوقع{" "}
+              <span className="font-black">{formatMoney(cancelTotal)}</span>{" "}
+              هيروح على إنستاباي ده بالظبط:
+            </p>
+            <p
+              dir="ltr"
+              className="break-all text-center text-lg font-black tabular-nums text-[var(--fs-text)]"
+            >
+              {cancelConfirm.destination}
+            </p>
+            <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
+              راجع الرقم أو الحساب حرف حرف قبل ما تأكد — لو فيه غلطة
+              الفلوس هتروح لحد تاني. الرجوع للتعديل مش بيكتب أي حاجة.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={cancelling || uploading}
+                onClick={() => void handleCancel(cancelTarget, cancelConfirm)}
+                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+              >
+                {cancelling ? "بنسجّل الإلغاء..." : "أيوه، ده صح — أكّد الإلغاء"}
+              </button>
+              <button
+                type="button"
+                disabled={cancelling || uploading}
+                onClick={() => setCancelConfirm(null)}
+                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-50"
+              >
+                لأ، هراجع الرقم
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <label className="flex flex-col gap-2 text-sm font-bold text-[var(--fs-amber-text)]">
+              رقم موبايل مصري أو حساب إنستاباي (name@instapay) اللي نرجّع
+              لك عليه
+              <input
+                type="text"
+                dir="ltr"
+                maxLength={120}
+                value={refundInstapay}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={(event) => {
+                  setRefundInstapay(event.target.value);
+                  setCancelConfirm(null);
+                  setError(null);
+                }}
+                placeholder="01xxxxxxxxx"
+                className="h-12 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-left text-sm tabular-nums text-[var(--fs-text)]"
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={cancelling || uploading}
+                onClick={() => requestCancelConfirm(cancelTarget)}
+                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+              >
+                راجع رقم الاسترداد وأكّد
+              </button>
+              <button
+                type="button"
+                disabled={cancelling || uploading}
+                onClick={() => {
+                  setCancelOpen(false);
+                  setCancelConfirm(null);
+                }}
+                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-50"
+              >
+                لأ، خلّي الاشتراك شغال
+              </button>
+            </div>
+          </>
+        )}
       </div>
     ) : (
       <button
@@ -1240,45 +1365,101 @@ export default function DriverSubscriptionCard({
             يخلص.
           </p>
           {refundEditOpen ? (
-            <div className="mt-3 space-y-2">
-              <label className="block text-sm font-bold" htmlFor="refund-edit-instapay">
-                اكتب رقم إنستا باي أو العنوان الصح قبل ما يتنفّذ الاسترداد.
-              </label>
-              <input
-                id="refund-edit-instapay"
-                dir="ltr"
-                value={refundEditValue}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                onChange={(event) => setRefundEditValue(event.target.value)}
-                maxLength={120}
-                className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={savingRefundEdit}
-                  onClick={() => void handleRefundEdit(cancels[0])}
-                  className="tap h-11 flex-1 rounded-xl bg-[image:var(--fs-brand-grad)] font-bold text-[var(--fs-on-brand)] disabled:opacity-60"
+            refundEditConfirm &&
+            refundEditConfirm.targetId === cancels[0].id ? (
+              <div className="mt-3 space-y-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] p-4">
+                <p className="text-sm font-bold leading-6">
+                  الاسترداد{" "}
+                  <span className="font-black">
+                    {formatMoney(
+                      cancels.reduce(
+                        (sum, row) =>
+                          sum + Number(row.refund_amount_egp ?? 0),
+                        0,
+                      ),
+                    )}
+                  </span>{" "}
+                  هيروح على إنستاباي ده بالظبط:
+                </p>
+                <p
+                  dir="ltr"
+                  className="break-all text-center text-lg font-black tabular-nums"
                 >
-                  {savingRefundEdit ? "بنحفظ…" : "حفظ الرقم الجديد"}
-                </button>
-                <button
-                  type="button"
-                  disabled={savingRefundEdit}
-                  onClick={() => setRefundEditOpen(false)}
-                  className="tap h-11 rounded-xl border border-[var(--fs-border)] px-4 font-bold disabled:opacity-60"
-                >
-                  إلغاء
-                </button>
+                  {refundEditConfirm.destination}
+                </p>
+                <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
+                  راجع الرقم أو الحساب حرف حرف قبل ما تأكد — لو فيه غلطة
+                  الفلوس هتروح لحد تاني. الرجوع للتعديل مش بيكتب أي حاجة.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={savingRefundEdit}
+                    onClick={() => void handleRefundEdit(cancels[0], refundEditConfirm)}
+                    className="tap h-11 flex-1 rounded-xl bg-[image:var(--fs-brand-grad)] font-bold text-[var(--fs-on-brand)] disabled:opacity-60"
+                  >
+                    {savingRefundEdit ? "بنحفظ…" : "أيوه، ده صح — احفظ"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingRefundEdit}
+                    onClick={() => setRefundEditConfirm(null)}
+                    className="tap h-11 rounded-xl border border-[var(--fs-border)] px-4 font-bold disabled:opacity-60"
+                  >
+                    لأ، هراجع الرقم
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="mt-3 space-y-2">
+                <label className="block text-sm font-bold" htmlFor="refund-edit-instapay">
+                  اكتب رقم موبايل مصري أو حساب إنستاباي (name@instapay)
+                  الصح قبل ما يتنفّذ الاسترداد.
+                </label>
+                <input
+                  id="refund-edit-instapay"
+                  dir="ltr"
+                  value={refundEditValue}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    setRefundEditValue(event.target.value);
+                    setRefundEditConfirm(null);
+                    setError(null);
+                  }}
+                  maxLength={120}
+                  className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={savingRefundEdit}
+                    onClick={() => requestRefundEditConfirm(cancels[0])}
+                    className="tap h-11 flex-1 rounded-xl bg-[image:var(--fs-brand-grad)] font-bold text-[var(--fs-on-brand)] disabled:opacity-60"
+                  >
+                    راجع الرقم قبل الحفظ
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingRefundEdit}
+                    onClick={() => {
+                      setRefundEditOpen(false);
+                      setRefundEditConfirm(null);
+                    }}
+                    className="tap h-11 rounded-xl border border-[var(--fs-border)] px-4 font-bold disabled:opacity-60"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )
           ) : (
             <button
               type="button"
               onClick={() => {
                 setRefundEditValue(cancels[0].refund_instapay ?? "");
+                setRefundEditConfirm(null);
                 setRefundEditOpen(true);
               }}
               className="tap mt-3 h-11 rounded-xl border border-[var(--fs-border)] px-4 font-bold"
