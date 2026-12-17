@@ -1442,7 +1442,7 @@ function classifyUnblockZeroRows(args: {
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-[19px] font-bold leading-[1.4]">{displayName}</h2>
+                <h2 dir="auto" title={displayName} className="truncate text-[19px] font-bold leading-[1.4]">{displayName}</h2>
                 {isAdmin && <span className="fs-pill fs-pill-mute">أدمن</span>}
               </div>
               <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--fs-text-muted)]">
@@ -1694,10 +1694,11 @@ function classifyUnblockZeroRows(args: {
                     dir="ltr"
                     placeholder="01xxxxxxxxx"
                     value={editPhone}
+                    aria-describedby="edit-phone-hint"
                     onChange={(event) => setEditPhone(event.target.value)}
                     className="fs-input text-right"
                   />
-                  <p className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
+                  <p id="edit-phone-hint" className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
                     رقمك مش بيظهر لباقي الطلبة في التطبيق (الإدارة بس بتشوفه). سيب الخانة فاضية واحفظ لو عايز تشيل الرقم من حسابك.
                   </p>
                 </div>
@@ -1893,6 +1894,7 @@ function classifyUnblockZeroRows(args: {
                 // promises («اختار صورة الكارنيه أو ملف PDF»).
                 onChange={handleFileChange}
                 disabled={anyBusy}
+                aria-describedby="student-id-photo-hint"
                 className="peer sr-only"
               />
               <label
@@ -1906,7 +1908,7 @@ function classifyUnblockZeroRows(args: {
                 </span>
               </label>
 
-              <p className="mt-2.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
+              <p id="student-id-photo-hint" className="mt-2.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
                 ارفع صورة واضحة لكارنيه جامعة هليوبوليس (JPG أو PNG أو WebP
                 أو HEIC/HEIF، أو PDF — ١٠ ميجا أو أقل). الصورة بتترفع بشكل
                 خاص ومش بتظهر لأي طالب تاني (الإدارة بتراجعها للتوثيق)، وبعد
@@ -1970,11 +1972,11 @@ function classifyUnblockZeroRows(args: {
         <section className={cardCls}>
           <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
             المستخدمون المحظورون
-            <span
-              className="fs-pill fs-pill-mute"
-              aria-label={blockListError && blockedUsers.length === 0 ? "عدد المحظورين غير معروف دلوقتي" : `عدد المحظورين ${blockedUsers.length.toLocaleString("ar-EG")}`}
-            >
+            <span className="fs-pill fs-pill-mute" aria-hidden="true">
               {blockListError && blockedUsers.length === 0 ? "؟" : blockedUsers.length.toLocaleString("ar-EG")}
+            </span>
+            <span className="sr-only">
+              {blockListError && blockedUsers.length === 0 ? "عدد المحظورين غير معروف دلوقتي" : `عدد المحظورين ${blockedUsers.length.toLocaleString("ar-EG")}`}
             </span>
           </h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
@@ -2006,7 +2008,7 @@ function classifyUnblockZeroRows(args: {
                   className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">
+                    <p dir="auto" title={row.full_name ?? undefined} className="truncate font-semibold">
                       {row.full_name ?? "مستخدم محظور"}
                     </p>
                     {row.created_at && (
@@ -2036,7 +2038,7 @@ function classifyUnblockZeroRows(args: {
                           : `إلغاء حظر ${row.full_name ?? "المستخدم المحظور"}`
                     }
                     onClick={() => void handleUnblock(row.blocked_id)}
-                    className="tap shrink-0 rounded-full border border-[var(--fs-danger)] px-3.5 py-1.5 text-xs font-bold text-[var(--fs-danger)] transition disabled:opacity-60"
+                    className="tap inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-[var(--fs-danger)] px-3.5 py-1.5 text-xs font-bold text-[var(--fs-danger)] transition disabled:opacity-60"
                   >
                     {unblockPendingId === row.blocked_id
                       ? "لحظة…"
