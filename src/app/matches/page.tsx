@@ -1782,6 +1782,7 @@ function classifyMatchesLoadError(args: {
                 dir="ltr"
                 disabled={offering}
                 value={offerSeats}
+                autoComplete="off"
                 onChange={(event) => { offerSeatsTouchedRef.current = true; setOfferSeats(normalizeDigits(event.target.value)); }}
                 className="fs-field text-center !text-[18px] !font-bold"
               />
@@ -1795,6 +1796,7 @@ function classifyMatchesLoadError(args: {
                 dir="ltr"
                 disabled={offering}
                 value={offerPrice}
+                autoComplete="off"
                 onChange={(event) => setOfferPrice(normalizeDigits(event.target.value))}
                 placeholder="مثال: ٤٠"
                 className="fs-field text-center !text-[18px] !font-bold"
