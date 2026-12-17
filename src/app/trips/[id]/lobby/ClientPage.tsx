@@ -1789,7 +1789,14 @@ setLeaveError(
               {asText(tripRow.trip_mode) === 'driver_carpool'
                 ? 'رحلة سائق'
                 : 'جروب طلبة'}
-              {departureTimeLabel ? ` • التحرك من ${departureTimeLabel}` : ''}
+              {departureTimeLabel ? (
+                <>
+                  {' • التحرك من '}
+                  <time dateTime={new Date(departureStartMs).toISOString()}>{departureTimeLabel}</time>
+                </>
+              ) : (
+                ''
+              )}
               {' • '}
               {meetup?.name
                 ? `التجمع عند ${arabicDigits(meetup.name)}`
@@ -2209,9 +2216,13 @@ setLeaveError(
                     <div className="flex min-w-0 max-w-[82%] flex-col items-start text-right">
                       <div className="mb-0.5 flex w-full flex-wrap items-baseline justify-start gap-x-2 text-right">
                         <span className="text-[12px] font-bold">{senderName.split(' ')[0]}</span>
-                        <span dir="ltr" className="text-[12px] text-[var(--fs-text-subtle)] tabular-nums">
+                        <time
+                          dir="ltr"
+                          dateTime={validDate(row.created_at)?.toISOString()}
+                          className="text-[12px] text-[var(--fs-text-subtle)] tabular-nums"
+                        >
                           {formatTime(row.created_at)}
-                        </span>
+                        </time>
                       </div>
                       <div
                         className={`w-fit max-w-full self-start rounded-2xl px-3.5 py-1.5 text-right text-[14px] leading-[1.45] ${
