@@ -117,6 +117,12 @@ function getJoinedProfile(item: QueueItem): JoinedProfile | null {
   return Array.isArray(joined) ? joined[0] ?? null : joined;
 }
 
+// Counts/years in Arabic-Indic numerals, matching the rest of the
+// Arabic copy (٥٠٠ حرف، ٣٠ ثانية) instead of Latin digits.
+function arNum(value: number): string {
+  return String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+}
+
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "تاريخ غير معروف";
@@ -138,8 +144,8 @@ function pendingLabel(count: number): string {
   if (count === 0) return "مفيش طلبات مستنية";
   if (count === 1) return "طلب واحد مستني";
   if (count === 2) return "طلبين مستنيين";
-  if (count >= 3 && count <= 10) return `${count} طلبات مستنية`;
-  return `${count} طلب مستني`;
+  if (count >= 3 && count <= 10) return `${arNum(count)} طلبات مستنية`;
+  return `${arNum(count)} طلب مستني`;
 }
 
 export default function AdminVerificationsPage() {
@@ -907,6 +913,7 @@ export default function AdminVerificationsPage() {
         className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
       >
         <div
+          role="status"
           aria-busy="true"
           aria-label={phase === "denied" ? "بنحوّلك لصفحة تانية" : "بنحمّل"}
           className="mx-auto w-full max-w-[430px] space-y-3"
@@ -930,10 +937,10 @@ export default function AdminVerificationsPage() {
             <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">FareShare · لوحة الأدمن</p>
             {phase === "ready" && (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
-                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
+                <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.4} />
                 قايمة التوثيق{preview ? " (معاينة)" : ""}:{" "}
                 {pendingCount === null && items.length >= 100
-                  ? `${items.length} طلب مستني على الأقل`
+                  ? `${arNum(items.length)} طلب مستني على الأقل`
                   : pendingLabel(pendingCount ?? items.length)}
               </span>
             )}
@@ -1011,7 +1018,7 @@ export default function AdminVerificationsPage() {
                 aria-label="تحديث قايمة التوثيق"
                 className="tap flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.97] disabled:opacity-50"
               >
-                <RefreshCw className="h-4 w-4" strokeWidth={2.4} />
+                <RefreshCw aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
                 تحديث
               </button>
             </div>
@@ -1023,8 +1030,8 @@ export default function AdminVerificationsPage() {
                   ? "أقدم طلب واحد"
                   : items.length === 2
                     ? "أقدم طلبين"
-                    : `أقدم ${items.length} طلب`}{" "}
-                من {pendingCount}.
+                    : `أقدم ${arNum(items.length)} طلب`}{" "}
+                من {arNum(pendingCount)}.
                 راجع دول الأول، واللي بعدهم هيظهروا لوحدهم بعد كل
                 مراجعة.
               </p>
@@ -1054,7 +1061,7 @@ export default function AdminVerificationsPage() {
                 // backlog is not proven empty — never claim all-clear.
                 <section className="fs-card rounded-[20px] px-5 py-10 text-center">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
-                    <ShieldCheck className="h-7 w-7" strokeWidth={2.2} />
+                    <ShieldCheck aria-hidden="true" className="h-7 w-7" strokeWidth={2.2} />
                   </span>
                   <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {pendingCount !== null
@@ -1075,14 +1082,14 @@ export default function AdminVerificationsPage() {
                     disabled={busyId !== null}
                     className="tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100 mt-5"
                   >
-                    <RefreshCw className="h-4 w-4" strokeWidth={2.4} />
+                    <RefreshCw aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
                     حدّث الطلبات
                   </button>
                 </section>
               ) : (
                 <section className="fs-card rounded-[20px] px-5 py-10 text-center">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]">
-                    <BadgeCheck className="h-7 w-7" strokeWidth={2.2} />
+                    <BadgeCheck aria-hidden="true" className="h-7 w-7" strokeWidth={2.2} />
                   </span>
                   <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {preview
@@ -1111,9 +1118,9 @@ export default function AdminVerificationsPage() {
                         <div className="flex items-center gap-3">
                           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-2)] text-[var(--fs-brand-text)]">
                             {item.submission_type === "vehicle_registration" ? (
-                              <Car className="h-5 w-5" strokeWidth={2.2} />
+                              <Car aria-hidden="true" className="h-5 w-5" strokeWidth={2.2} />
                             ) : (
-                              <FileCheck2 className="h-5 w-5" strokeWidth={2.2} />
+                              <FileCheck2 aria-hidden="true" className="h-5 w-5" strokeWidth={2.2} />
                             )}
                           </span>
                           <h2 className="min-w-0 flex-1 text-[16px] font-bold leading-snug text-[var(--fs-text)]">
@@ -1212,7 +1219,7 @@ export default function AdminVerificationsPage() {
                               aria-label="عرض المستند في تاب جديدة"
                               className="tap mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                             >
-                              <Eye className="h-4 w-4" strokeWidth={2.4} />
+                              <Eye aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
                               عرض المستند
                             </button>
                           ) : null}
@@ -1226,13 +1233,13 @@ export default function AdminVerificationsPage() {
                             <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                               {item.vehicle ? (
                                 <>
-                                  {item.vehicle.make} {item.vehicle.model} ·
-                                  موديل {item.vehicle.model_year} ·{" "}
+                                  <bdi>{item.vehicle.make} {item.vehicle.model}</bdi> ·
+                                  موديل {arNum(item.vehicle.model_year)} ·{" "}
                                   {item.vehicle.color} · اللوحة{" "}
-                                  {item.vehicle.plate_number} ·{" "}
+                                  <bdi>{item.vehicle.plate_number}</bdi> ·{" "}
                                   {item.vehicle.max_passenger_seats > 0 ? (
                                     <>
-                                      {item.vehicle.max_passenger_seats}{" "}
+                                      {arNum(item.vehicle.max_passenger_seats)}{" "}
                                       {item.vehicle.max_passenger_seats === 1
                                         ? "مكان"
                                         : item.vehicle.max_passenger_seats === 2
@@ -1277,11 +1284,12 @@ export default function AdminVerificationsPage() {
                         <button
                           type="button"
                           disabled={busyId !== null}
+                          aria-busy={isBusy && busyDecision === "approved"}
                           aria-label={`موافقة على ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                           onClick={() => void review(item, "approved")}
                           className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                         >
-                          <Check className="h-5 w-5" strokeWidth={2.6} />
+                          <Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                           {isBusy && busyDecision === "approved"
                             ? "بنحفظ…"
                             : "موافقة"}
@@ -1291,7 +1299,7 @@ export default function AdminVerificationsPage() {
                           disabled={busyId !== null}
                           aria-label={`رفض ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                           aria-expanded={rejectingId === item.id}
-                          aria-controls={`reject-drawer-${item.id}`}
+                          aria-controls={rejectingId === item.id ? `reject-drawer-${item.id}` : undefined}
                           onClick={() => {
                             setRejectingId(
                               rejectingId === item.id ? null : item.id,
@@ -1300,7 +1308,7 @@ export default function AdminVerificationsPage() {
                           }}
                           className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-[rgba(220,38,38,0.4)] bg-[var(--fs-c-danger-bg)] px-3 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
-                          <X className="h-5 w-5" strokeWidth={2.6} />
+                          <X aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                           {isBusy && busyDecision === "rejected"
                             ? "بنحفظ…"
                             : "رفض"}
@@ -1334,7 +1342,7 @@ export default function AdminVerificationsPage() {
                                 type="button"
                                 aria-pressed={rejectReason === chip}
                                 onClick={() => setRejectReason(chip)}
-                                className={`tap min-h-[40px] rounded-full border px-3.5 py-2 text-[12px] font-semibold transition active:scale-[0.97] ${
+                                className={`tap min-h-[44px] rounded-full border px-3.5 py-2 text-[12px] font-semibold transition active:scale-[0.97] ${
                                   rejectReason === chip
                                     ? "border-[var(--fs-danger)] bg-[var(--fs-c-danger-bg)] text-[var(--fs-danger)]"
                                     : "border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)]"
@@ -1363,6 +1371,7 @@ export default function AdminVerificationsPage() {
                           <button
                             type="button"
                             disabled={busyId !== null || !rejectReason.trim()}
+                            aria-busy={isBusy && busyDecision === "rejected"}
                             aria-label={`تأكيد رفض ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                             onClick={() =>
                               void review(item, "rejected", rejectReason)

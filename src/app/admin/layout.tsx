@@ -4,6 +4,9 @@ import type { ReactNode } from "react";
 // Signed-in app surface: keep it out of search indexes (robots.ts also
 // disallows crawling it). Segment layout only carries this metadata.
 export const metadata: Metadata = {
+  // H1-aligned title via the root template; without it the tab/history/
+  // screen-reader title fell back to the generic root default.
+  title: "مراجعة التوثيقات",
   robots: { index: false, follow: false },
 };
 
