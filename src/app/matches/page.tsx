@@ -157,7 +157,7 @@ function savePreviewTrip(trip: Record<string, unknown>) {
 function formatDeparture(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
-    return 'المعاد هيتأكد في اللوبي';
+    return 'معاد التحرك مش ظاهر دلوقتي';
   }
 
   // Campus departure is a Cairo wall-clock time (see HomeClient).
@@ -954,7 +954,7 @@ function MatchesContent() {
         ((pointData ?? []) as unknown as MeetupPointRow[])[0] ?? null;
 
       if (!meetupPoint) {
-        setError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+        setError('لسه مفيش نقطة مقابلة مفعّلة لجامعتك، فمش هنقدر نفتح اللوبي دلوقتي.');
         return;
       }
 
@@ -1043,7 +1043,7 @@ function MatchesContent() {
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
       if (/already have an active trip/i.test(caughtMessage)) {
-        setError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين ابدأ لوبي جديد.');
+        setError('عندك رحلة فعالة بالفعل — خلّصها أو سيبها الأول وبعدين ابدأ لوبي جديد.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
         setError('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
       } else {
@@ -1327,7 +1327,7 @@ function classifyMatchesLoadError(args: {
         ((pointData ?? []) as unknown as MeetupPointRow[])[0] ?? null;
 
       if (!meetupPoint) {
-        setOfferError('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
+        setOfferError('لسه مفيش نقطة مقابلة مفعّلة لجامعتك، فمش هنقدر نعرض الرحلة دلوقتي.');
         return;
       }
 
@@ -1439,7 +1439,7 @@ function classifyMatchesLoadError(args: {
           'عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تعرض رحلات بيها.',
         );
       } else if (/already have an active trip/i.test(caughtMessage)) {
-        setOfferError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين اعرض واحدة جديدة.');
+        setOfferError('عندك رحلة فعالة بالفعل — خلّصها أو سيبها الأول وبعدين اعرض واحدة جديدة.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
         setOfferError('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
       } else {
@@ -1579,14 +1579,14 @@ function classifyMatchesLoadError(args: {
       ) : !offerVehicle ? (
         <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
           <p>
-            لسه مفيش عربية موثّقة على حسابك. سجّل عربيتك الأول عشان تقدر
-            تعرض رحلة.
+            لسه مفيش عربية موثّقة جاهزة على حسابك عشان تعرض رحلة. لو
+            سجّلت عربية قبل كده، تابع حالة توثيقها.
           </p>
           <Link
             href="/driver/vehicles"
             className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
           >
-            سجّل عربيتك
+            شوف حالة عربيتك
           </Link>
         </div>
       ) : !offerSubActive ? (
@@ -1645,7 +1645,7 @@ function classifyMatchesLoadError(args: {
                   {offerProofPending
                     ? 'أول ما الإدارة تأكد الدفع هتقدر تعرض رحلتك من هنا على طول وتاخد الأجرة كاش كاملة.'
                     : offerGateState === 'cancel_requested'
-                      ? 'الإلغاء اتسجّل وهنرجّع لك الباقي على إنستاباي. مش هتقدر تعرض رحلات جديدة، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.'
+                      ? 'طلب الإلغاء قيد المراجعة، ولو اتقبل هيتحسب الباقي ويترد على إنستاباي. مش هتقدر تعرض رحلات جديدة، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.'
                       : offerGateState === 'future_proof_pending'
                         ? 'ده تجديد للشهر الجاي، واشتراك الشهر الحالي لسه مش شغال — فمش هتقدر تعرض رحلتك دلوقتي.'
                         : offerGateState === 'future_active'
@@ -1669,7 +1669,7 @@ function classifyMatchesLoadError(args: {
                   : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
             </Link>
             <p className="mt-2 text-center text-[11px] font-semibold text-[var(--fs-text-muted)]">
-              تقدر برضه تكمل تشوف السواقين المتاحين تحت كراكب.
+              وتقدر برضه تشوف المشاوير المناسبة لطلبك تحت، وتنضم كراكب لو ظهرت.
             </p>
           </div>
         </div>
@@ -1834,7 +1834,7 @@ function classifyMatchesLoadError(args: {
           >
             <p className="font-extrabold">حسابك لسه مش موثّق أو موقوف مؤقتًا</p>
             <p className="mt-1">
-              مش هتقدر تنضم غير بعد ما التوثيق يخلص، ولو الحساب موقوف
+              مش هتقدر تنضم أو تبدأ رحلة غير بعد ما التوثيق يخلص، ولو الحساب موقوف
               مؤقتًا جرّب تاني بعد ما فترة الإيقاف تخلص. تابع حالة المراجعة من
               ملفك الشخصي.
             </p>
@@ -1928,8 +1928,8 @@ function classifyMatchesLoadError(args: {
             </div>
             <h2 className="mt-6 text-2xl font-bold">وقت الطلب خلص</h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
-              وقت طلب المشوار ده خلص، فمبقاش ينفع تنضم أو تبدأ لوبي منه.
-              اعمل طلب جديد عشان ندوّر لك على مشاوير طالعة دلوقتي.
+              وقت طلب المشوار ده خلص، فمبقاش ينفع تنضم أو تبدأ لوبي أو
+              تعرض رحلة كسائق منه. اعمل طلب جديد بمعاد جديد.
             </p>
             <Link
               href="/commute/new"
@@ -1959,8 +1959,8 @@ function classifyMatchesLoadError(args: {
               طلب المشوار ده مبقاش شغال
             </h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
-              ممكن تكون انضميت خلاص، أو الطلب خلص — شوف رحلتك في «رحلاتي»،
-              أو اعمل طلب مشوار جديد.
+              لو انضميت أو بدأت رحلة هتلاقيها في «رحلاتي»، ولو لأ اعمل
+              طلب مشوار جديد.
             </p>
             <Link
               href="/trips/mine"
@@ -1978,10 +1978,10 @@ function classifyMatchesLoadError(args: {
             </div>
           </section>
         ) : loading ? (
-          <div aria-label="بنلف على المشاوير القريبة منك">
+          <div aria-label="بندوّر على مشاوير على خطك">
             <div className="fs-skeleton min-h-[420px] w-full !rounded-[24px]" />
             <p className="pt-3 text-center text-sm font-extrabold text-[var(--fs-text-muted)]">
-              بنلف على المشاوير القريبة منك…
+              بندوّر على مشاوير على خطك…
             </p>
           </div>
         ) : intent ? (
@@ -2047,7 +2047,7 @@ function classifyMatchesLoadError(args: {
                       top: `${top}%`,
                       animationDelay: `${matchIndex * 140}ms`,
                     }}
-                    aria-label={`${isDriver ? 'رحلة سائق موثّق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
+                    aria-label={`${isDriver ? 'رحلة سائق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -2103,8 +2103,8 @@ function classifyMatchesLoadError(args: {
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
                   السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
-                  قدامك، فلو ظهر مشوار على خطك هيبان هنا. ولو مستعجل، ابدأ
-                  إنت رحلة جديدة والناس تنضم ليك.
+                  قدامك، فلو ظهر مشوار مناسب لطلبك هيبان هنا. ولو مستعجل،
+                  ابدأ إنت رحلة جديدة من تحت.
                 </p>
               </section>
             ) : null}
@@ -2121,7 +2121,7 @@ function classifyMatchesLoadError(args: {
               <span className="min-w-0 text-start leading-tight">
                 ابدأ رحلة جديدة من الجامعة
                 <span className="block text-[12px] font-semibold text-[var(--fs-text-muted)]">
-                  بعربيتك كسائق موثّق أو جروب تقسيم مع طلبة
+                  كرحلة سائق بعربيتك أو جروب تقسيم مع طلبة
                 </span>
               </span>
             </Link>
@@ -2205,7 +2205,7 @@ function classifyMatchesLoadError(args: {
                           {isDriver ? (
                             <>
                               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                              سائق موثّق
+                              رحلة سائق
                             </>
                           ) : (
                             <>
@@ -2234,7 +2234,7 @@ function classifyMatchesLoadError(args: {
                       {match.destination_label}
                     </h2>
                     <p className="mt-1 text-[13.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
-                      من جامعة هليوبوليس • فتح الانضمام{' '}
+                      من جامعة هليوبوليس • التحرك من{' '}
                       <span className="font-bold text-[var(--fs-text)]">
                         {formatDeparture(match.departure_window_start)}
                       </span>
@@ -2256,7 +2256,7 @@ function classifyMatchesLoadError(args: {
                     )}
 
                     <div className="mt-4 flex items-center justify-between gap-3">
-                      <div className={`flex items-center ${slotCount > 5 ? 'gap-1.5' : 'gap-2'}`} aria-label={`فاضل ${formatSeatCount(Math.max(0, seats))} من ${formatArabicNumber(slotCount)}`}>
+                      <div className={`flex items-center ${slotCount > 5 ? 'gap-1.5' : 'gap-2'}`} aria-label={`فاضل ${formatSeatCount(Math.max(0, seats))}`}>
                         {Array.from({ length: slotCount }, (_, slot) => slot).map((slot) => (
                           <span
                             key={slot}
@@ -2291,6 +2291,10 @@ function classifyMatchesLoadError(args: {
                               : ''}
                           </span>
                         </>
+                      ) : isDriver ? (
+                        <span className="text-[15px] font-bold">
+                          سعر الكرسي مش ظاهر دلوقتي
+                        </span>
                       ) : (
                         <span className="text-[15px] font-bold">
                           مفيش سعر ثابت — الأجرة بتتقسم على الجروب
@@ -2301,7 +2305,7 @@ function classifyMatchesLoadError(args: {
                     {verificationBlock ? (
                       <p role="alert" className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold leading-6 text-sky-950">
                         حسابك لسه مش موثّق أو موقوف مؤقتًا — مش هتقدر تنضم
-                        غير بعد ما التوثيق يخلص أو فترة الإيقاف تخلص.
+                        أو تبدأ رحلة غير بعد ما التوثيق يخلص أو فترة الإيقاف تخلص.
                         تابع الحالة من{' '}
                         <Link href="/profile" className="font-bold underline underline-offset-4">
                           ملفك الشخصي
@@ -2332,11 +2336,11 @@ function classifyMatchesLoadError(args: {
                             ? `مش كفاية — متاح ${formatSeatCount(seats)} بس`
                             : isDriver
                               ? seatsNeeded > 1
-                                ? `احجز ${formatSeatCount(seatsNeeded)} وادخل الشات`
-                                : 'احجز مكانك وادخل الشات'
+                                ? `احجز ${formatSeatCount(seatsNeeded)} وادخل اللوبي`
+                                : 'احجز مكانك وادخل اللوبي'
                               : seatsNeeded > 1
-                                ? `انضم بـ ${formatSeatCount(seatsNeeded)} وادخل الشات`
-                                : 'انضم للجروب وادخل الشات'}
+                                ? `انضم بـ ${formatSeatCount(seatsNeeded)} وادخل اللوبي`
+                                : 'انضم للجروب وادخل اللوبي'}
                     </button>
                   </>
                 );
