@@ -1395,6 +1395,16 @@ function classifyUnblockZeroRows(args: {
       <div className="mx-auto max-w-[430px] px-5 pb-32 pt-6">
         <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
 
+        {preview ? (
+          <p
+            role="note"
+            className="mb-4 rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]"
+          >
+            وضع المعاينة: البيانات اللي تحت دي تجريبية ومش حسابك الحقيقي،
+            وأي تعديل هنا مش هيتحفظ.
+          </p>
+        ) : null}
+
         {/* Identity */}
         <section className={`fs-rise ${cardCls}`}>
           <div className="flex items-center gap-4">
@@ -1402,7 +1412,7 @@ function classifyUnblockZeroRows(args: {
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={anyBusy}
-              aria-label={avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
+              aria-label={avatarBusy ? "بنرفع صورة البروفايل" : avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
               className="tap relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-visible rounded-2xl bg-[var(--fs-orange-soft)] text-[28px] font-bold text-[var(--fs-brand-text)] disabled:opacity-60"
             >
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl">
@@ -1521,21 +1531,33 @@ function classifyUnblockZeroRows(args: {
                           ? "بياناتك كسواق اتوثّقت، بس لسه مفيش عربية متسجلة. ضيف عربيتك عشان تتوثّق وتقدر تفعّل اشتراك السواق."
                           : driverEligibility?.vehicleStatus === "rejected"
                             ? "بياناتك كسواق اتوثّقت، بس توثيق عربيتك اترفض. عدّل بيانات العربية عشان تقدر تفعّل الاشتراك."
-                            : "بياناتك كسواق اتوثّقت، وعربيتك قيد المراجعة حالياً. أول ما تتوثّق هيفتحلك دفع الاشتراك."
-                      : driverSubscriptionActive === false
+                            : driverEligibility?.vehicleStatus === "pending" ||
+                              driverEligibility?.vehicleStatus ===
+                                "pending_review"
+                            ? "بياناتك كسواق اتوثّقت، وعربيتك قيد المراجعة حالياً. أول ما تتوثّق هيفتحلك دفع الاشتراك."
+                            : "بياناتك كسواق اتوثّقت، بس عربيتك لسه مش موثّقة. راجع حالة العربية عشان تعرف الخطوة الجاية قبل تفعيل الاشتراك."
+                      : driverSubscriptionActive === false &&
+                          driverEligibility
                         ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه للشهر الميلادي عشان تنشر رحلاتك وتاخد الأجرة كلها كاش — من غير أي عمولة."
                         : "راجع عربيتك وحالة اشتراكك من هنا."}
             </p>
             <Link
               href={
-                driverSubscriptionActive === false &&
-                driverPublishable(driverEligibility)
+                driverSubscriptionActive !== true &&
+                (driverSubscriptionCancelRequested ||
+                  driverSubscriptionPendingProof ||
+                  driverGateState === "future_active" ||
+                  driverGateState === "future_proof_pending")
                   ? "/driver/subscription"
                   : driverSubscriptionActive === false &&
                       driverEligibility &&
                       !driverEligibility.studentVerified
-                    ? "/profile"
-                    : "/driver/vehicles"
+                    ? "#student-verification"
+                    : driverSubscriptionActive === false &&
+                        driverEligibility &&
+                        driverPublishable(driverEligibility)
+                      ? "/driver/subscription"
+                      : "/driver/vehicles"
               }
               className={`tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition active:scale-[0.985] ${
                 driverSubscriptionActive === false
@@ -1559,7 +1581,7 @@ function classifyUnblockZeroRows(args: {
                       : driverEligibility?.vehicleStatus === "rejected"
                         ? "تعديل العربية"
                         : "حالة العربية"
-                  : driverSubscriptionActive === false
+                  : driverSubscriptionActive === false && driverEligibility
                     ? "تفعيل اشتراك الشهر (٢٠٠ ج)"
                     : "إدارة العربية والاشتراك"}
             </Link>
@@ -1618,6 +1640,7 @@ function classifyUnblockZeroRows(args: {
               type="button"
               onClick={() => (editing ? setEditing(false) : openEditor())}
               aria-expanded={editing}
+              aria-controls="profile-edit-form"
               className={rowCls}
             >
               <span className={rowIconCls}>
@@ -1632,7 +1655,7 @@ function classifyUnblockZeroRows(args: {
             </button>
 
             {editing ? (
-              <form onSubmit={saveProfileEdits} className="space-y-3 py-4">
+              <form id="profile-edit-form" onSubmit={saveProfileEdits} className="space-y-3 py-4">
                 <div>
                   <label htmlFor="edit-faculty" className="mb-1.5 block text-[13.5px] font-semibold">
                     الكلية
@@ -1666,6 +1689,8 @@ function classifyUnblockZeroRows(args: {
                     id="edit-phone"
                     disabled={savingEdit}
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     dir="ltr"
                     placeholder="01xxxxxxxxx"
                     value={editPhone}
@@ -1692,7 +1717,7 @@ function classifyUnblockZeroRows(args: {
                     disabled={anyBusy}
                     className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
                   >
-                    {savingEdit ? "بنحفظ..." : "حفظ التعديلات"}
+                    {savingEdit ? "بنحفظ..." : anyBusy ? "استنّى العملية الحالية تخلص" : "حفظ التعديلات"}
                   </button>
                   <button
                     type="button"
@@ -1752,7 +1777,7 @@ function classifyUnblockZeroRows(args: {
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(248,113,113,0.12)] text-[var(--fs-danger)]">
                 <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.1} aria-hidden="true" />
               </span>
-              <span className="flex-1">{loggingOut ? "بنخرجك…" : "تسجيل الخروج"}</span>
+              <span className="flex-1">{loggingOut ? "بنخرجك…" : anyBusy ? "تسجيل الخروج (استنّى العملية الحالية تخلص)" : "تسجيل الخروج"}</span>
             </button>
           </div>
           {editSuccess && !editing ? (
@@ -1766,7 +1791,7 @@ function classifyUnblockZeroRows(args: {
         </section>
 
         {/* Student verification */}
-        <section className={cardCls}>
+        <section id="student-verification" className={`${cardCls} scroll-mt-6`}>
           <h2 className="mb-3 text-[17px] font-bold">توثيق الطالب</h2>
 
           {profile.student_status === "suspended" ||
@@ -1945,13 +1970,14 @@ function classifyUnblockZeroRows(args: {
           <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
             المستخدمون المحظورون
             <span className="fs-pill fs-pill-mute">
-              {blockListError ? "؟" : blockedUsers.length.toLocaleString("ar-EG")}
+              {blockListError && blockedUsers.length === 0 ? "؟" : blockedUsers.length.toLocaleString("ar-EG")}
             </span>
           </h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
             المحظور مش هيظهر لك في المطابقات الجاية، ومش هتقدروا تنضموا
             لرحلات بعض، ورسايله في شات الرحلة هتتخفي عنك إنت بس. تقدر
-            تحظر حد من قائمة المشاركين في لوبي الرحلة.
+            تحظر حد من قائمة المشاركين في لوبي الرحلة، والحد الأقصى
+            لقائمتك ٢٠٠ مستخدم.
           </p>
           {blockListError && (
             <p
@@ -1981,6 +2007,7 @@ function classifyUnblockZeroRows(args: {
                     </p>
                     {row.created_at && (
                       <p className="text-xs text-[var(--fs-text-muted)]">
+                        اتحظر في{" "}
                         {new Date(row.created_at).toLocaleDateString(
                           "ar-EG",
                           {
@@ -1996,6 +2023,11 @@ function classifyUnblockZeroRows(args: {
                   <button
                     type="button"
                     disabled={anyBusy}
+                    aria-label={
+                      unblockPendingId === row.blocked_id
+                        ? `بنلغي حظر ${row.full_name ?? "المستخدم المحظور"}`
+                        : `إلغاء حظر ${row.full_name ?? "المستخدم المحظور"}`
+                    }
                     onClick={() => void handleUnblock(row.blocked_id)}
                     className="tap shrink-0 rounded-full border border-[var(--fs-danger)] px-3.5 py-1.5 text-xs font-bold text-[var(--fs-danger)] transition disabled:opacity-60"
                   >
