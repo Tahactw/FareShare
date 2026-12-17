@@ -15,6 +15,9 @@ type SubscriptionRow = DriverSubscription & { driverName: string };
 const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
   dateStyle: "medium",
   timeStyle: "short",
+  // Subscription months are Cairo months; an admin browser in another
+  // timezone must not see a shifted submission time.
+  timeZone: "Africa/Cairo",
 });
 const monthFormatter = new Intl.DateTimeFormat("ar-EG", {
   month: "long",
@@ -55,6 +58,10 @@ export default function AdminDriverSubscriptions() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed queue load is not an empty queue: without this the
+  // empty-state below claimed «مفيش إثباتات دفع مستنية» next to the
+  // load error, an all-clear the failed query never proved.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
   // Handler epoch (subscription-card #196 pattern): invalidation clears
@@ -103,6 +110,7 @@ export default function AdminDriverSubscriptions() {
       if (isBackendConfigured()) {
         if (!silent) {
           setError("مقدرناش نحمّل طلبات الاشتراك.");
+          setLoadFailed(true);
           setLoading(false);
         }
         return;
@@ -182,6 +190,7 @@ export default function AdminDriverSubscriptions() {
       // Silent failure keeps current rows + feedback; next poll retries.
       if (!silent) {
         setError("مقدرناش نحمّل طلبات الاشتراك.");
+        setLoadFailed(true);
         setLoading(false);
       }
       return;
@@ -218,6 +227,7 @@ export default function AdminDriverSubscriptions() {
     setRows(
       subs.map((s) => ({ ...s, driverName: names.get(s.user_id) ?? "سائق" })),
     );
+    setLoadFailed(false);
     setLoading(false);
   }, []);
 
@@ -277,6 +287,7 @@ export default function AdminDriverSubscriptions() {
     setBusyId(null);
     setError(null);
     setFeedback(null);
+    setLoadFailed(false);
     setLoading(true);
     void load();
   });
@@ -423,8 +434,20 @@ export default function AdminDriverSubscriptions() {
     if (stale()) return;
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
-    if (updateError || !updated || updated.status !== "cancelled") {
+    if (updateError) {
       setError("مقدرناش نسجّل إن الفلوس اتبعتت. حدّث الصفحة وجرّب تاني.");
+      void load();
+      return;
+    }
+    if (!updated || updated.status !== "cancelled") {
+      // 0-row: another admin/tab already closed this refund. Keeping
+      // the stale card invited a second out-of-band InstaPay send to
+      // the same driver; drop it and refresh like review() does.
+      setError(
+        "طلب الإلغاء ده حالته اتغيّرت من ساعة ما فتحت الصفحة — ممكن يكون اتقفل قبل كده. حدّثنا القائمة، ما تبعتش الفلوس تاني قبل ما تراجع الحالة الحالية.",
+      );
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      await load();
       return;
     }
     setFeedback(`اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`);
@@ -538,9 +561,11 @@ export default function AdminDriverSubscriptions() {
       {pending.length === 0 ? (
         <p className="fs-c-empty-inline">
           <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
-          {pendingCount !== null && pendingCount > 0
-            ? "فيه إثباتات دفع مستنية المراجعة بس مقدرناش نعرضها دلوقتي — حدّث الصفحة."
-            : "مفيش إثباتات دفع مستنية المراجعة."}
+          {loadFailed
+            ? "مقدرناش نحمّل إثباتات الدفع المستنية — حدّث الصفحة قبل ما تعتبر القائمة فاضية."
+            : pendingCount !== null && pendingCount > 0
+              ? "فيه إثباتات دفع مستنية المراجعة بس مقدرناش نعرضها دلوقتي — حدّث الصفحة."
+              : "مفيش إثباتات دفع مستنية المراجعة."}
           {activeCount !== null && activeCount > 0
             ? ` فيه ${activeCount} اشتراك مفعّل حاليًا.`
             : ""}
@@ -570,7 +595,15 @@ export default function AdminDriverSubscriptions() {
                 {isFutureCoverage(row) ? "تجديد مبكر" : "قيد المراجعة"}
               </span>
             </div>
+            {!row.proof_s3_key ? (
+              <p className="text-sm font-bold leading-6 text-[var(--fs-danger)]">
+                الطلب ده مالوش صورة تحويل مرفقة، فمش هينفع تأكيد الاستلام
+                من هنا — ارفضه بسبب يطلب من السائق يرفع الإثبات، أو راجع
+                التحويل بره النظام الأول.
+              </p>
+            ) : null}
             <div className="flex flex-wrap gap-2">
+              {row.proof_s3_key ? (
               <button
                 type="button"
                 onClick={() => void viewProof(row)}
@@ -579,9 +612,10 @@ export default function AdminDriverSubscriptions() {
                 <Eye className="h-4 w-4" strokeWidth={2.4} />
                 شوف صورة التحويل
               </button>
+              ) : null}
               <button
                 type="button"
-                disabled={busyId !== null}
+                disabled={busyId !== null || !row.proof_s3_key}
                 onClick={() => void review(row, true)}
                 className="tap flex h-[52px] flex-[1.4] items-center justify-center gap-1.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 font-bold text-[var(--fs-success-text)] transition active:scale-[0.985] disabled:opacity-50"
               >
