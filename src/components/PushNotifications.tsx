@@ -111,7 +111,7 @@ export function PushManager() {
                 type="button"
                 aria-label="اقفل"
                 onClick={() => setSheet(null)}
-                className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
