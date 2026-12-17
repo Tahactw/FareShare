@@ -876,7 +876,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     const suspended = profile?.student_status === "suspended";
     return (
       <main aria-labelledby="home-guest-heading" className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
-        <section className="fs-pop-in fs-premium-card w-full p-6 text-center">
+        <section aria-labelledby="home-guest-heading" className="fs-pop-in fs-premium-card w-full p-6 text-center">
           <div className="fs-icon-tile mx-auto !h-14 !w-14 !rounded-2xl">
             <ShieldCheck className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
           </div>
@@ -921,7 +921,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   return (
     <main aria-labelledby="home-heading" className="mx-auto flex w-full max-w-[560px] flex-col space-y-4 px-4 pb-24 pt-5 md:pb-10">
       {browse ? (
-        <section className="flex items-center justify-between">
+        <section aria-label="روابط الرجوع وإنشاء رحلة" className="flex items-center justify-between">
           <Link
             href="/home"
             className="tap inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--fs-text-muted)]"
@@ -943,7 +943,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </Link>
         </section>
       ) : (
-        <section className="flex flex-col justify-start">
+        <section aria-labelledby="home-heading" className="flex flex-col justify-start">
           <p className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
@@ -1163,8 +1163,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </Link>
       ) : null}
       {!browse && role === "driver_pending" ? (
-        <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
-          <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
+        <section aria-labelledby="home-driver-pending-heading" className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
+          <p id="home-driver-pending-heading" className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
             أول ما يتوافق عليه كمّل توثيق عربيتك لو لسه مخلصش وفعّل اشتراكك
             الشهري، وبعدها تنزّل رحلاتك وقت ما تكون طالع من الجامعة.
