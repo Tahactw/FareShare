@@ -678,11 +678,19 @@ export default function AdminDriverSubscriptions() {
                     : `اشتراك ${coverageMonthPhrase(row)}`}{" "}
                   · {row.amount_egp} جنيه
                   {row.submitted_at &&
-                  !Number.isNaN(new Date(row.submitted_at).getTime())
-                    ? ` · اتبعت ${dateFormatter.format(new Date(row.submitted_at))}`
-                    : row.submitted_at
-                      ? " · تاريخ الإرسال مش معروف"
-                      : ""}
+                  !Number.isNaN(new Date(row.submitted_at).getTime()) ? (
+                    <>
+                      {" "}
+                      · اتبعت{" "}
+                      <time dateTime={row.submitted_at ?? undefined}>
+                        {dateFormatter.format(new Date(row.submitted_at))}
+                      </time>
+                    </>
+                  ) : row.submitted_at ? (
+                    " · تاريخ الإرسال مش معروف"
+                  ) : (
+                    ""
+                  )}
                 </p>
               </div>
               <span className="fs-pill fs-pill-wait shrink-0">
