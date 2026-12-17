@@ -123,15 +123,15 @@ export default function LandingPage() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <section className="relative pt-1">
+      <section className="relative pt-1" aria-labelledby="landing-hero-heading">
         <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(52,211,153,0.35)] bg-[var(--fs-success-bg)] px-3 py-1 text-[12px] font-bold text-[var(--fs-success-text)]">
-          <span className="relative flex h-2 w-2">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
           </span>
           الانضمام والرحلات لطلبة جامعة هليوبوليس بس
         </span>
-        <h1 className="mt-2.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
+        <h1 id="landing-hero-heading" className="mt-2.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
           مروّح من الجامعة؟ طريقك أسهل مع طلبة زيك.
         </h1>
         <p className="mt-2 max-w-[36ch] text-right text-[14px] leading-[1.55] text-[var(--fs-text-muted)]">
@@ -159,7 +159,7 @@ export default function LandingPage() {
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
                 كريم سامح
-                <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={2.2} aria-label="سائق موثّق" />
+                <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={2.2} aria-hidden="true" />
                 <span className="rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--fs-success-text)]">سائق موثّق</span>
               </span>
               <span className="mt-0.5 block truncate text-[12.5px] text-[var(--fs-text-muted)]">
@@ -278,12 +278,12 @@ export default function LandingPage() {
 
 
       <Reveal>
-      <section className="fs-a-card mt-10 p-5 text-center sm:p-6">
+      <section className="fs-a-card mt-10 p-5 text-center sm:p-6" aria-labelledby="landing-safety-heading">
         <p className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#9BAEB3]">
           <ShieldCheck className="h-[18px] w-[18px] text-[#34D399]" strokeWidth={2} aria-hidden="true" />
           أمانك أولويتنا
         </p>
-        <p className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</p>
+        <h2 id="landing-safety-heading" className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</h2>
         <p className="fs-subtitle mx-auto mt-2 max-w-md !text-sm">
           التسجيل بـGoogle بإيميل الجامعة مع تأكيد الاسم والكلية والنوع بيتفعّل من غير صورة بطاقة، أو بالإيميل وكلمة السر مع رفع إثبات طالب للمراجعة اليدوية، ونقطة التجمّع لما تتحدد والمقاعد باينة في لوبي الرحلة قبل ما تتفق على أي مشوار، وسعر كرسي السائق معروض من الأول أما نصيب تقسيم الطلبة فبيتفق عليه الجروب في الشات.
         </p>
