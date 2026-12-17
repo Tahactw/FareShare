@@ -673,7 +673,7 @@ export default function TripLiveTracking({
         // stale upsert must not graft its result onto it.
         if (generation !== generationRef.current) return;
         if (upsertError) {
-          setError('موقعك مش بيتبعت دلوقتي — اتأكد من النت وحاول تاني.');
+          setError('موقعك مش بيتبعت دلوقتي — اتأكد من النت، وهنحاول تاني لوحدنا مع التحديث الجاي.');
         } else {
           setError(null);
         }
@@ -911,10 +911,10 @@ export default function TripLiveTracking({
       (geoError) => {
         if (generation !== generationRef.current || !sharingRef.current) return;
         if (geoError.code === geoError.PERMISSION_DENIED) {
-          setError('لازم تسمح بتحديد الموقع (GPS) من إعدادات المتصفح عشان تشارك مكانك.');
+          setError('قفلنا المشاركة عشان إذن الموقع مرفوض — اسمح بتحديد الموقع (GPS) من إعدادات المتصفح وابدأ المشاركة تاني.');
           void stopSharing(true);
         } else {
-          setError('مش قادرين نحدد موقعك دلوقتي — اتأكد إن الـ GPS شغال.');
+          setError('مش قادرين نحدد موقعك دلوقتي — اتأكد إن الـ GPS شغال، وهنفضل نحاول طول ما المشاركة مفتوحة.');
         }
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
@@ -965,8 +965,8 @@ export default function TripLiveTracking({
     ? TRACKING_STATE_LABELS[position.state]
     : 'المشاركة مش شغالة دلوقتي';
   const etaPill =
-    live && route && position.state !== 'arrived'
-      ? `حوالي ${formatEta(route.durationSeconds)} ${position.state === 'en_route' || position.state === 'at_meetup' ? 'لنقطة التجمع' : 'للوجهة'} • ${formatDistance(route.distanceMeters)}${route.approximate ? ' تقريبي' : ''}`
+    live && route && (position.state === 'en_route' || position.state === 'started')
+      ? `${stale ? 'حسب آخر موقع معروف • ' : ''}حوالي ${formatEta(route.durationSeconds)} ${position.state === 'en_route' && meetup ? 'لنقطة التجمع' : 'للوجهة'} • ${formatDistance(route.distanceMeters)}${route.approximate ? ' • تقريبي' : ''}`
       : null;
 
   return (
@@ -995,9 +995,9 @@ export default function TripLiveTracking({
             {isDriver
               ? sharing
                 ? stale || error
-                  ? 'تنبيه: الموقع مش بيتحدّث دلوقتي • راجع الشبكة أو اقفل المشاركة'
+                  ? 'تنبيه: الموقع مش بيتحدّث دلوقتي • راجع الشبكة والـ GPS أو اقفل المشاركة'
                   : live
-                    ? 'بث مباشر شغّال • أعضاء رحلتك شايفين مكانك'
+                    ? 'بث مباشر شغّال • أعضاء رحلتك يقدروا يشوفوا مكانك'
                     : 'بنحدد موقعك…'
                 : 'مشاركة الموقع المباشر مقفولة'
               : live && !stale
@@ -1017,11 +1017,11 @@ export default function TripLiveTracking({
                 : 'شغّل المشاركة لما تتحرك عشان الركاب يشوفوك على الخريطة — طول ما التطبيق مفتوح قدامك بس.'
               : live
                 ? stale
-                  ? `آخر تحديث ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو التطبيق في الخلفية.`
+                  ? `آخر تحديث ${formatAge(ageMs)} — يمكن شبكة السواق ضعيفة أو تطبيقه في الخلفية.`
                   : 'أعضاء الرحلة بس • مفيش سجل مواقع'
                 : loadFailed
                   ? 'اتأكد من النت — هنحاول نجيب الموقع تاني لوحدنا.'
-                  : 'لما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا (لأعضاء الرحلة بس).'}
+                  : 'لما السواق يشغّل التتبع، عربيته هتظهر لك هنا (لأعضاء الرحلة بس).'}
           </span>
         </span>
         {etaPill ? (
@@ -1146,7 +1146,7 @@ export default function TripLiveTracking({
               <MapPin className="mx-auto h-7 w-7 text-[var(--fs-text-subtle)]" aria-hidden="true" />
               <p className="mx-auto mt-3 max-w-[320px] text-[14px] font-semibold leading-7 text-[var(--fs-text-muted)]">
                 {isDriver
-                  ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك على الخريطة طول ما التطبيق مفتوح قدامك، وتقدر تقفلها في أي وقت.'
+                  ? 'الركاب هيشوفوا عربيتك على الخريطة أول ما موقعك يوصل، طول ما التطبيق مفتوح قدامك، وتقدر تقفل المشاركة في أي وقت.'
                   : loadFailed
                     ? 'مش قادرين نجيب موقع السواق دلوقتي — اتأكد من النت وهنحاول تاني لوحدنا.'
                     : 'لما السواق يبدأ مشاركة موقعه، هتشوف عربيته هنا على الخريطة طول ما المشاركة شغالة والتطبيق مفتوح عنده.'}
@@ -1203,9 +1203,12 @@ export default function TripLiveTracking({
                   <p className="text-[14px] font-semibold leading-6">
                     موقعك المباشر هيظهر لأعضاء الرحلة دي بس طول ما المشاركة
                     شغالة، عشان الأمان، وتقدر تقفلها في أي وقت. مفيش لينك
-                    خارجي، ومش بنسجل خط سيرك — أول ما تقفل المشاركة موقعك
-                    بيتمسح. خلي التطبيق مفتوح قدامك أثناء الرحلة عشان موقعك
-                    يفضل يتبعت.
+                    خارجي، ومش بنسجل خط سيرك — ولحساب الوقت والمسافة بنبعت
+                    موقع مقرّب (في حدود ١٠٠ متر) لخدمة خرايط خارجية، مش
+                    موقعك الدقيق. لما تقفل المشاركة بنمسح موقعك من السيرفر،
+                    ولو المسح فشل هنقولك تحاول تاني؛ ولو قفلت التطبيق فجأة،
+                    آخر موقع بيختفي من عند الأعضاء خلال ١٥ دقيقة. خلي التطبيق
+                    مفتوح قدامك أثناء الرحلة عشان موقعك يفضل يتبعت.
                   </p>
                   <div className="mt-3 flex gap-3">
                     <button

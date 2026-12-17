@@ -180,7 +180,7 @@ const arabicNumber = new Intl.NumberFormat("ar-EG", {
 
 export function formatDistance(meters: number): string {
   if (meters < 950) {
-    return `${arabicNumber.format(Math.round(meters / 50) * 50)} متر`;
+    return `${arabicNumber.format(Math.max(50, Math.round(meters / 50) * 50))} متر`;
   }
   return `${arabicNumber.format(meters / 1000)} كم`;
 }
@@ -189,7 +189,7 @@ export function formatEta(seconds: number): string {
   const minutes = Math.max(1, Math.round(seconds / 60));
   if (minutes === 1) return "دقيقة";
   if (minutes === 2) return "دقيقتين";
-  return `${arabicNumber.format(minutes)} دقيقة`;
+  return `${arabicNumber.format(minutes)} ${minutes <= 10 ? "دقايق" : "دقيقة"}`;
 }
 
 export function formatAge(ageMs: number): string {
