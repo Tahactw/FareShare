@@ -213,7 +213,7 @@ export default function DriverSubscriptionPage() {
               </li>
             </ul>
             <p className="mt-3 rounded-xl border border-[rgba(52,211,153,0.25)] bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
-              ٣ ركاب × ٤٠ ج = ١٢٠ ج في المشوار الواحد — اشتراك الشهر بيتغطى من مشوارين بس
+              مثال: ٣ ركاب × ٤٠ ج (سعر كرسي تختاره إنت) = ١٢٠ ج في المشوار الكامل — اشتراك الشهر بيتغطى من مشوارين كاملين
             </p>
             <Link
               href={
@@ -228,8 +228,9 @@ export default function DriverSubscriptionPage() {
             <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: تلغي في أي وقت، ويرجع لك باقي الشهر على
-                إنستاباي بحسبة الأيام الباقية من الشهر.
+                ضمان الاسترداد: تلغي في أي وقت، والإدارة ترجّع لك على
+                إنستاباي قيمة الأيام الباقية من يوم الإلغاء لآخر الشهر
+                (٢٠٠ × الأيام الباقية ÷ أيام الشهر).
               </span>
             </p>
           </section>
@@ -246,11 +247,11 @@ export default function DriverSubscriptionPage() {
               {[
                 {
                   title: "وثّق عربيتك",
-                  text: "سجّل عربيتك وارفع رخصة القيادة ورخصة العربية، والإدارة بتراجعهم يدويًا.",
+                  text: "سجّل عربيتك وارفع رخصة القيادة ورخصة العربية، والإدارة بتراجعهم يدويًا. ولازم حسابك كطالب يكون موثّق كمان قبل ما تدفع.",
                 },
                 {
                   title: "ادفع وارفع الإيصال",
-                  text: "حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي، وهنأكد الاستلام ونفعّلك.",
+                  text: "حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي، وهنأكد الاستلام ونفعّلك. الاشتراك بيغطي الشهر الميلادي الحالي بس (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠.",
                 },
                 {
                   title: "انشر واكسب",
