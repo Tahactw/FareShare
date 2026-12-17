@@ -93,7 +93,7 @@ function arabicDigits(text: string): string {
 
 function formatTime(value: unknown): string {
   const date = validDate(value);
-  return date ? timeFormatter.format(date) : 'لسه بيتحدد';
+  return date ? timeFormatter.format(date) : '—';
 }
 
 function participantProfile(participant: unknown): Record<string, unknown> {
@@ -1220,10 +1220,10 @@ function classifySendMessageWriteConflict(args: {
       // raises message_rate_limited (23514) — honest wait message, not the
       // generic retry.
       if (/trip_chat_closed/i.test(message)) {
-        setChatError('الشات اتقفل لأن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. حدّث الصفحة وشوف حالة الرحلة.');
+        setChatError('الشات اتقفل دلوقتي — يمكن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. بنحدّث حالة الرحلة هنا.');
         void fetchLobby(false);
       } else if (/message_rate_limited/i.test(message)) {
-        setChatError('وصلت لحد ٢٠ رسالة في الدقيقة (الردود السريعة بتتحسب منهم). استنى شوية وجرّب تاني.');
+        setChatError('وصلت لحد ٢٠ رسالة في آخر دقيقة في كل رحلاتك (الردود السريعة بتتحسب منهم). استنى ثواني وجرّب تاني.');
       } else if (code === "WRITE_CONFLICT") {
         // Session expiry / account switch after mount fails the same RLS
         // policy (sender_id must equal the LIVE uid) and folds into the
@@ -1259,7 +1259,7 @@ function classifySendMessageWriteConflict(args: {
           );
         } else if (outcome === 'notParticipant') {
           setChatError(
-            'مبقتش مشارك نشط في الرحلة دي، فمش هينفع تبعت رسائل. حدّثنا حالة الرحلة.',
+            'مبقتش مشارك نشط في الرحلة دي، فمش هينفع تبعت رسائل. بنحدّث حالة الرحلة هنا.',
           );
           void fetchLobby(false);
         } else {
@@ -2092,9 +2092,9 @@ setLeaveError(
               >
                 {showAllMessages
                   ? 'عرض آخر رسالتين'
-                  : visibleMessages.length >= 200
-                    ? 'عرض آخر ٢٠٠ رسالة ظاهرة'
-                    : 'عرض كل الرسايل الظاهرة'}
+                  : messages.length >= 200
+                    ? 'عرض أحدث الرسايل الظاهرة ليك'
+                    : 'عرض كل الرسايل الظاهرة ليك'}
               </button>
             ) : null}
           </div>
@@ -2188,13 +2188,14 @@ setLeaveError(
             </p>
           )}
 
+          {chatError && (
+            <p role="alert" className="mt-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
+              {chatError}
+            </p>
+          )}
+
           {canChat ? (
             <div className="mt-1.5">
-              {chatError && (
-                <p role="alert" className="mb-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
-                  {chatError}
-                </p>
-              )}
               <div className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
@@ -2212,6 +2213,9 @@ setLeaveError(
                   ),
                 )}
               </div>
+              <p className="mb-1.5 text-center text-[11px] font-medium text-[var(--fs-text-muted)]">
+                الردود السريعة رسايل للجروب بس — مش بتسجّل وصولك ولا بتبعت إشعار.
+              </p>
               <form
                 className="flex items-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-1"
                 onSubmit={(event) => {
