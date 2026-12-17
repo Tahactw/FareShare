@@ -83,7 +83,7 @@ export default function AuthClient({
         const { error } = await auth.updatePassword(password);
         if (error) throw new Error(error.message ?? "update failed");
         setRecovery(false);
-        setNotice("كلمة السر اتغيّرت ✅ سجّل دخولك بيها دلوقتي.");
+        setNotice("كلمة السر اتغيّرت ✅ تقدر تسجّل دخولك بيها دلوقتي.");
         setMode("signin");
       } catch (err) {
         // Expired/invalid recovery link: updateUser fails with
@@ -357,6 +357,7 @@ export default function AuthClient({
               onChange={(e) => setName(e.target.value)}
               required
             />
+            <p className="fs-field-hint">٢٠٠ حرف كحد أقصى.</p>
           </div>
         )}
         {!recovery && (<div>
@@ -427,6 +428,11 @@ export default function AuthClient({
             </button>
           )}
           </div>
+          {!recovery && mode === "signup" && (
+            <p className="fs-field-hint">
+              اختار كلمة سر مختلفة عن كلمة سر إيميلك الجامعي.
+            </p>
+          )}
           {!recovery && mode === "signin" && (
             <button
               type="button"
@@ -436,6 +442,12 @@ export default function AuthClient({
             >
               نسيت كلمة السر؟
             </button>
+          )}
+          {!recovery && mode === "signin" && (
+            <p className="fs-field-hint">
+              لو نسيتها، اكتب إيميلك الجامعي فوق ودوس «نسيت كلمة السر؟»
+              وهيوصلك رابط تغييرها على الإيميل.
+            </p>
           )}
         </div>
         {recovery && (
@@ -480,7 +492,7 @@ export default function AuthClient({
           disabled={busy || googleBusy || forgotBusy}
           className="tap fs-a-submit mt-1.5 h-[52px]"
         >
-          {busy ? "لحظة…" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
+          {busy ? (recovery ? "بنعيّن كلمة السر…" : mode === "signin" ? "بندخّلك…" : "بنعمل حسابك…") : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
@@ -549,7 +561,7 @@ function friendlyAuthError(err: unknown): string {
     return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر ٨ حروف على الأقل وجرّب تاني.";
   }
   if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("over_request_rate_limit")) {
-    return "محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.";
+    return "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.";
   }
   if (msg.includes("different from the old password") || msg.includes("same_password")) {
     return "كلمة السر الجديدة لازم تكون مختلفة عن القديمة. اختار واحدة تانية وجرّب تاني.";

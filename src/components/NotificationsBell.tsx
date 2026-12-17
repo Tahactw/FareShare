@@ -155,7 +155,7 @@ function PushTogglePill() {
     : on
       ? "التنبيهات شغالة هنا — دوس لإيقافها"
       : state === "denied"
-        ? "مقفولة من المتصفح — دوس للمساعدة"
+        ? "مقفولة من الإعدادات — دوس للمساعدة"
         : state === "ios-needs-install"
           ? "ثبّت التطبيق الأول"
           : state === "rebind-failed"
