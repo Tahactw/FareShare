@@ -818,6 +818,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     };
   }, [browse]);
 
+  // Keep an open info sheet honest: the 20s sweep reloads `trips`,
+  // but cardTrip was a tap-time snapshot, so seats/price stayed stale
+  // while the sheet sat open (join then failed against live seats).
+  // Sync the open card from the fresh list when its trip is present;
+  // absence can just be the paging cap, so never close it from here.
+  useEffect(() => {
+    if (!cardTrip) return;
+    const fresh = trips.find((trip) => trip.id === cardTrip.id);
+    if (
+      fresh &&
+      (fresh.seats_available !== cardTrip.seats_available ||
+        fresh.price_per_seat_egp !== cardTrip.price_per_seat_egp ||
+        fresh.departure_window_start !== cardTrip.departure_window_start)
+    ) {
+      setCardTrip(fresh);
+    }
+  }, [trips, cardTrip]);
+
   const visibleTrips = trips.slice(0, 10);
   const noProfile = profileResolved && !profile;
 
