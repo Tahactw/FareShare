@@ -833,11 +833,11 @@ export default function DriverSubscriptionCard({
         accept={DOCUMENT_ACCEPT}
         disabled={uploading || cancelling}
         onChange={(event) => void handleProofSelected(event, target)}
-        className="hidden"
+        className="peer sr-only"
       />
       <label
         htmlFor="driver-subscription-proof"
-        className={`tap fs-doc-drop flex min-h-[60px] w-full flex-col items-center justify-center gap-1 rounded-[20px] px-4 py-2.5 text-sm font-bold text-[var(--fs-brand-text)] active:scale-[0.985] ${
+        className={`tap fs-doc-drop flex min-h-[60px] w-full flex-col items-center justify-center gap-1 rounded-[20px] px-4 py-2.5 text-sm font-bold text-[var(--fs-brand-text)] peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand-text)] active:scale-[0.985] ${
           uploading || cancelling
             ? "pointer-events-none opacity-50"
             : "cursor-pointer"
