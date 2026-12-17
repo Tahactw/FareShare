@@ -211,7 +211,8 @@ export default function DriverSubscriptionPage() {
                 اشتراك السائق
                 <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
               </h2>
-              <p aria-label="٢٠٠ جنيه في الشهر الميلادي" className="flex shrink-0 items-center gap-1.5">
+              <p className="flex shrink-0 items-center gap-1.5">
+                <span className="sr-only">٢٠٠ جنيه في الشهر الميلادي</span>
                 <span aria-hidden="true" className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
                 <span aria-hidden="true" className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / الشهر الميلادي</span>
               </p>
