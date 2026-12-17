@@ -695,6 +695,19 @@ html[data-theme="light"] .fs-ink-primary { box-shadow: 0 8px 20px -4px rgba(255,
   outline: 3px solid rgba(255, 176, 58, 0.55);
   outline-offset: 1px;
 }
+/* Leaflet map (TripLiveTracking): the container is keyboard-focusable
+   (tabindex=0, arrow-key pan) and fills its h-[96px] overflow-hidden
+   parent exactly, so the global :focus-visible outline (offset +2px,
+   drawn outside the box) is clipped away entirely — keyboard users
+   got NO visible focus on the map. Draw it inset instead; same for
+   the attribution links pinned to the map's bottom corner. */
+.leaflet-container:focus-visible {
+  outline: 3px solid rgba(255, 150, 5, 0.9);
+  outline-offset: -3px;
+}
+.leaflet-control-attribution a:focus-visible {
+  outline-offset: -1px;
+}
 
 /* ——— Light-theme remap (2026-12-15) ———
    Mirror of the dark remap above: components were written with dark
