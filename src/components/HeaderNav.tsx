@@ -108,7 +108,7 @@ export default function HeaderNav() {
 }
 
 /**
- * Signed-in avatar chip (Gemini Hydrogen round 1/2): 38px initial-letter
+ * Signed-in avatar chip (Gemini Hydrogen round 1/2): 44px initial-letter
  * circle beside the theme toggle, opening the account page. Guests
  * and unresolved sessions render nothing.
  */
@@ -124,7 +124,7 @@ export function HeaderAvatar() {
           ? `حسابي: ${profile.full_name.trim()}`
           : "حسابي"
       }
-      className="tap flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[15px] font-bold text-[var(--fs-text)] ring-2 ring-[#34D399] transition active:scale-[0.985]"
+      className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[15px] font-bold text-[var(--fs-text)] ring-2 ring-[#34D399] transition active:scale-[0.985]"
     >
       {initial}
     </Link>

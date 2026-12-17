@@ -69,7 +69,7 @@ export function ThemeToggleButton() {
         theme === "dark" ? "شغّل الوضع النهاري" : "شغّل الوضع الليلي"
       }
       title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
-      className="tap relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-accent)] transition hover:border-[#FF9605]"
+      className="tap relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-accent)] transition hover:border-[#FF9605]"
     >
       <span
         aria-hidden="true"
