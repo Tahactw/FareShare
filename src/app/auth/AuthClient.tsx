@@ -227,7 +227,7 @@ export default function AuthClient({
       // name it instead of the admin notice.
       const raw = err instanceof Error ? err.message : "";
       if (/rate limit|after \d+ seconds/i.test(raw)) {
-        setNotice("طلبت روابط كتير في وقت قصير. استنى دقيقة وجرّب تاني.");
+        setNotice("طلبت رابط استعادة من قريب. استنى دقيقة وجرّب تاني.");
         return;
       }
       setNotice(
@@ -254,7 +254,7 @@ export default function AuthClient({
       setError(
         configured
           ? "حصلت مشكلة في الاتصال بالخادم. جرّب تاني."
-          : "تسجيل Google مش متاح في وضع المعاينة. سجّل بالإيميل وكلمة السر.",
+          : "تسجيل Google مش متاح في وضع المعاينة. كمّل بالإيميل وكلمة السر تحت.",
       );
       return;
     }
@@ -269,7 +269,7 @@ export default function AuthClient({
       }
       const { error: googleError, providerEnabled } = await auth.signIn.google();
       if (!providerEnabled) {
-        setError("تسجيل Google لسه بيتربط. سجّل دلوقتي بإيميلك الجامعي وكلمة السر.");
+        setError("تسجيل Google مش متاح دلوقتي. سجّل بإيميلك الجامعي وكلمة السر تحت.");
         return;
       }
       if (googleError) throw new Error(googleError.message ?? "google sign-in failed");
@@ -293,8 +293,9 @@ export default function AuthClient({
           "اكتب كلمة سر جديدة لحسابك (٨ حروف على الأقل)، وبعدها سجّل دخولك بيها."
         ) : (
           <>
-            سجّل بإيميلك الجامعي <bdi dir="ltr">@hu.edu.eg</bdi> وادخل شبكة
-            طلبة هليوبوليس بعد تفعيل حسابك — مشاوير من الجامعة للبيت.
+            {mode === "signin" ? "ادخل" : "اعمل حساب"} بإيميلك الجامعي{" "}
+            <bdi dir="ltr">@hu.edu.eg</bdi> — شبكة طلبة هليوبوليس بعد تفعيل
+            حسابك، مشاوير من الجامعة للبيت.
           </>
         )}
       </p>
@@ -327,7 +328,7 @@ export default function AuthClient({
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
-            للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه
+            للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -445,8 +446,8 @@ export default function AuthClient({
           )}
           {!recovery && mode === "signin" && (
             <p className="fs-field-hint">
-              لو نسيتها، اكتب إيميلك الجامعي فوق ودوس «نسيت كلمة السر؟»
-              وهيوصلك رابط تغييرها على الإيميل.
+              لو نسيتها، اكتب إيميلك الجامعي فوق ودوس «نسيت كلمة السر؟» —
+              لو الإيميل مسجل عندنا هيوصلك رابط تغييرها عليه.
             </p>
           )}
         </div>
