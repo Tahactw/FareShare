@@ -417,6 +417,7 @@ export default function AdminSafetyReports() {
                       }
                       value={note}
                       onChange={(e) => setNote(e.target.value.slice(0, 1000))}
+                      maxLength={1000}
                       rows={3}
                       placeholder={
                         isData && closing.to === "resolved"

@@ -894,6 +894,9 @@ export default function DriverSubscriptionCard({
             dir="ltr"
             maxLength={120}
             value={refundInstapay}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             onChange={(event) => setRefundInstapay(event.target.value)}
             placeholder="01xxxxxxxxx"
             className="h-12 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-left text-sm tabular-nums text-[var(--fs-text)]"
@@ -1245,6 +1248,9 @@ export default function DriverSubscriptionCard({
                 id="refund-edit-instapay"
                 dir="ltr"
                 value={refundEditValue}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 onChange={(event) => setRefundEditValue(event.target.value)}
                 maxLength={120}
                 className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"

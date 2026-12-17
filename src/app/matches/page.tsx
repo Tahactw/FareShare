@@ -1840,6 +1840,7 @@ function classifyMatchesLoadError(args: {
             type="button"
             onClick={() => void startDriverOffer()}
             disabled={anyActionBusy}
+            aria-busy={offering || undefined}
             className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-[16px] font-bold text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-60"
           >
             {offering ? 'بننشر رحلتك على السونار…' : 'انشر الرحلة وادخل اللوبي'}
@@ -1912,6 +1913,7 @@ function classifyMatchesLoadError(args: {
               type="button"
               onClick={() => void loadMatches()}
               disabled={loading}
+              aria-busy={loading || undefined}
               aria-label={loading ? 'بنحدّث النتائج…' : 'حدّث النتائج'}
               className="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] transition active:scale-[0.98] disabled:opacity-50"
             >
@@ -2250,6 +2252,7 @@ function classifyMatchesLoadError(args: {
               type="button"
               onClick={() => void loadMatches()}
               disabled={loading}
+              aria-busy={loading || undefined}
               className="tap mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] disabled:opacity-50"
             >
               تحديث
@@ -2444,6 +2447,7 @@ function classifyMatchesLoadError(args: {
                       type="button"
                       onClick={() => void reserveSeat(match)}
                       disabled={anyActionBusy || seats < 1 || notEnoughSeats}
+                      aria-busy={reservingId === match.trip_id || undefined}
                       className="tap mt-4 h-[52px] w-full rounded-xl bg-[var(--fs-brand)] px-5 text-[15.5px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {reservingId === match.trip_id

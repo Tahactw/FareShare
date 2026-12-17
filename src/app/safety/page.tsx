@@ -685,6 +685,7 @@ export default function SafetyPage() {
 
           <button
             type="submit"
+            aria-busy={submitting || undefined}
             disabled={
               !ready || submitting || (!preview && reporterId === null)
             }

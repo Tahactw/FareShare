@@ -2308,6 +2308,7 @@ setLeaveError(
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
+                  enterKeyHint="send"
                   disabled={sending}
                   placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
                   aria-label="رسالتك للجروب"
@@ -2316,6 +2317,7 @@ setLeaveError(
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
+                  aria-busy={sending || undefined}
                   className="tap h-10 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
                   {sending ? 'بيتبعت…' : 'ابعت'}
