@@ -81,7 +81,7 @@ function storeHint(key: string, value: string) {
 // so the effect can tell which notice is on screen when the role moves on
 // while the tab stays open.
 const DRIVER_PENDING_NOTICE =
-  'طلبك كسائق لسه قيد المراجعة — هتقدر تنشر رحلات أول ما يتوافق عليه.';
+  'طلبك كسائق لسه قيد المراجعة — بعد اعتمادك وتوثيق عربيتك وتفعيل اشتراك الشهر هتقدر تنشر رحلات.';
 const DRIVER_ONLY_NOTICE =
   'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من صفحة عربيتي.';
 

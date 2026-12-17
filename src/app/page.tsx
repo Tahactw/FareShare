@@ -24,7 +24,7 @@ const steps = [
   {
     Icon: MapPin,
     title: "دوّر على رحلة أو اعمل جروب",
-    text: "بعد التوثيق، دوّر على رحلة شغالة دلوقتي بالسونار أو اعمل جروب واستنى الناس تنضم. ونشر رحلات السائق محتاج كمان اعتماد سواق وعربية واشتراك شهر مفعّل.",
+    text: "دوّر على رحلة شغالة دلوقتي بالسونار، والانضمام أو إنشاء جروب بعد توثيق حسابك. ونشر رحلات السائق محتاج كمان اعتماد سواق وعربية واشتراك شهر مفعّل.",
   },
   {
     Icon: MessagesSquare,
@@ -172,7 +172,7 @@ export default function LandingPage() {
               count on the opposite side. */}
           <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pb-1 pt-2">
             <div className="flex items-center gap-2" role="img" aria-label="مثال: سائق وراكبين ومكان واحد فاضي">
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-label="مكان السائق">
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-hidden="true">
                 ك
                 <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--fs-brand)] px-1.5 py-px text-[9px] font-black leading-3 text-[var(--fs-on-brand)]">سائق</span>
               </span>
@@ -181,7 +181,7 @@ export default function LandingPage() {
                   {initial}
                 </span>
               ))}
-              <span className="flex h-8 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+              <span aria-hidden="true" className="flex h-8 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
                 + مكانك
               </span>
             </div>
@@ -235,7 +235,7 @@ export default function LandingPage() {
               <h3 className="fs-a-card-title">سوق واكسب</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              لو معاك عربية وراجع من الجامعة أصلًا، بعد توثيق حسابك وعربيتك يدويًا وتأكيد استلام اشتراك الشهر، انشر الكراسي الفاضية والأجرة كلها ليك كاش — من غير أي نسبة للمنصة.
+              لو معاك عربية وراجع من الجامعة أصلًا، بعد توثيق حسابك واعتماد عربيتك يدويًا وتأكيد استلام اشتراك الشهر، انشر الكراسي الفاضية والأجرة كلها ليك كاش — من غير أي نسبة للمنصة.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر ميلادي • ٠٪ عمولة</span>
