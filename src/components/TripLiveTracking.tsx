@@ -34,6 +34,8 @@ interface Props {
   vehicleId: string | null;
   destinationLabel: string;
   destinationPoint: unknown;
+  meetupLabel?: string;
+  meetupPoint?: unknown;
   isPreview: boolean;
 }
 
@@ -84,6 +86,8 @@ export default function TripLiveTracking({
   vehicleId,
   destinationLabel,
   destinationPoint,
+  meetupLabel,
+  meetupPoint,
   isPreview,
 }: Props) {
   // Preview seeds the DRIVER state (Gemini strong round 7): the seeded
@@ -103,6 +107,17 @@ export default function TripLiveTracking({
         ? null
         : { lat: destinationLat, lng: destinationLng },
     [destinationLat, destinationLng],
+  );
+
+  const parsedMeetup = parseDestinationPoint(meetupPoint);
+  const meetupLat = parsedMeetup?.lat;
+  const meetupLng = parsedMeetup?.lng;
+  const meetup = useMemo<LatLng | null>(
+    () =>
+      meetupLat === undefined || meetupLng === undefined
+        ? null
+        : { lat: meetupLat, lng: meetupLng },
+    [meetupLat, meetupLng],
   );
 
   const [position, setPosition] = useState<LivePosition | null>(null);
@@ -412,9 +427,23 @@ export default function TripLiveTracking({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyRow, creatorId, isPreview, tripId]);
 
+  // Before pickup the riders wait at the meetup point, so route/ETA
+  // must target it — routing to the final destination pre-pickup told
+  // waiting riders the car was (e.g.) 40 min away when it was 5 min
+  // from the gate. After 'started' the destination is the target.
+  const routeTarget =
+    position && (position.state === 'en_route' || position.state === 'at_meetup')
+      ? (meetup ?? destination)
+      : destination;
+  const routeTargetLabel =
+    position && (position.state === 'en_route' || position.state === 'at_meetup') && meetup
+      ? (meetupLabel ?? destinationLabel)
+      : destinationLabel;
+
   // Route + ETA refresh when the car has moved enough.
   useEffect(() => {
-    if (!position || !destination) return;
+    if (!position || !routeTarget) return;
+    const destination = routeTarget;
     const from = { lat: position.lat, lng: position.lng };
     // The 300m guard only applies to the same destination: if the
     // destination changed (even mid-flight, car barely moved), the
@@ -441,7 +470,15 @@ export default function TripLiveTracking({
       routeInFlightRef.current = false;
       setRoute(estimate);
     });
-  }, [destination, position, route]);
+  }, [routeTarget, position, route]);
+
+  // Keep the target marker on the current route target (meetup before
+  // pickup, destination after) instead of pinning the destination.
+  useEffect(() => {
+    if (!routeTarget || !destMarkerRef.current) return;
+    destMarkerRef.current.setLatLng([routeTarget.lat, routeTarget.lng]);
+    destMarkerRef.current.setTooltipContent(routeTargetLabel);
+  }, [routeTarget, routeTargetLabel]);
 
   // Sharing stopped: the map host unmounts (empty state replaces it),
   // so tear the Leaflet map down or mapRef would point at a detached
@@ -483,8 +520,9 @@ export default function TripLiveTracking({
         const center = displayedRef.current ??
           (position ? { lat: position.lat, lng: position.lng } : null);
         if (center) map.setView([center.lat, center.lng], 15);
-        if (destination && !destMarkerRef.current) {
-          destMarkerRef.current = L.marker([destination.lat, destination.lng], {
+        const markerTarget = routeTarget ?? destination;
+        if (markerTarget && !destMarkerRef.current) {
+          destMarkerRef.current = L.marker([markerTarget.lat, markerTarget.lng], {
             icon: L.divIcon({
               className: '',
               html: '<div style="width:16px;height:16px;border-radius:4px;background:#F2F6F7;border:3px solid #FF9605;box-shadow:0 2px 8px rgba(0,0,0,.5)"></div>',
@@ -493,7 +531,7 @@ export default function TripLiveTracking({
             }),
           })
             .addTo(map)
-            .bindTooltip(destinationLabel, { direction: 'top' });
+            .bindTooltip(routeTargetLabel, { direction: 'top' });
         }
       }
       window.setTimeout(() => mapRef.current?.invalidateSize(), 60);

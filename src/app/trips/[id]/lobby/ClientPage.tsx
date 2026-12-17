@@ -597,7 +597,7 @@ export default function TripLobbyPage() {
           meetupPointId
             ? db
                 .from('campus_meetup_points')
-                .select('id, campus_id, name, landmark_hint')
+                .select('id, campus_id, name, landmark_hint, location')
                 .eq('id', meetupPointId)
                 .maybeSingle()
             : Promise.resolve(null),
@@ -1864,6 +1864,8 @@ setLeaveError(
             vehicleId={asText(tripRow.vehicle_id) || null}
             destinationLabel={destination}
             destinationPoint={tripRow.destination_point ?? null}
+            meetupLabel={meetup?.name}
+            meetupPoint={meetup?.location ?? null}
             isPreview={isPreview}
           />
         ) : null}
