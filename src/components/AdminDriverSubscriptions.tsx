@@ -328,7 +328,7 @@ export default function AdminDriverSubscriptions() {
     if (!db) return;
     let reason: string | null = null;
     if (!approve) {
-      reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق (سيبه فاضي وهنستخدم: إثبات الدفع مش واضح. ارفع صورة أوضح.)");
+      reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق زي ما هو بعد حذف المسافات من الطرفين، وبحد أقصى ٥٠٠ حرف (الزيادة هتتقص). سيبه فاضي وهنستخدم: إثبات الدفع مش واضح. ارفع صورة أوضح.");
       if (reason === null) return;
       // DB caps rejection_reason at 500 chars; prompt() has no
       // maxLength, so cap by code points (never split a surrogate
@@ -398,7 +398,7 @@ export default function AdminDriverSubscriptions() {
       approve
         ? isFutureCoverage(row)
           ? `اتأكد تجديد ${row.driverName} ل${coverageMonthPhrase(row)} — هيشتغل من أول الشهر.`
-          : `اتفعّل اشتراك ${row.driverName}.`
+          : `اتأكد استلام ${row.driverName} واتفعّل اشتراكه لآخر ${coverageMonthPhrase(row)}.`
         : `اترفض إثبات دفع ${row.driverName} واتسجّل السبب.`,
     );
     setRows((prev) => prev.filter((r) => r.id !== row.id));
@@ -451,9 +451,9 @@ export default function AdminDriverSubscriptions() {
       return;
     }
     setFeedback(
-      Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key
-        ? `اتقفل طلب إلغاء ${row.driverName} وتم إنهاء اشتراكه.`
-        : `اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`,
+      Number(row.refund_amount_egp ?? 0) === 0
+        ? `اتقفل طلب إلغاء ${row.driverName} وتم إنهاء اشتراكه من غير مبلغ استرداد متسجّل.`
+        : `اتسجّل إن باقي الشهر (${Number(row.refund_amount_egp ?? 0)} جنيه) اتبعت لـ ${row.driverName} واشتراكه اتقفل.`,
     );
     setRows((prev) => prev.filter((r) => r.id !== row.id));
     await load();
@@ -495,6 +495,19 @@ export default function AdminDriverSubscriptions() {
             شهر تغطيته لوحده.
           </p>
         ) : null}
+        {(pendingCount !== null && pendingCount > pending.length) ||
+        (cancellationCount !== null &&
+          cancellationCount > cancellations.length) ? (
+          <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
+            الظاهر هنا أقدم {pending.length} إثبات دفع و
+            {cancellationCount !== null &&
+            cancellationCount > cancellations.length
+              ? ` أقدم ${cancellations.length} طلب إلغاء`
+              : " طلبات الإلغاء الظاهرة"}
+            {" "}— القايمة بتتحدّث لوحدها كل ٣٠ ثانية والصفحة ظاهرة،
+            وكل قرار بيجيب اللي بعده.
+          </p>
+        ) : null}
         </div>
       </div>
 
@@ -524,7 +537,7 @@ export default function AdminDriverSubscriptions() {
                 إلغاء الاشتراك قبل ما يتأكد. شوف صورة التحويل: لو الـ٢٠٠
                 جنيه وصلت فعلًا، رجّعها له على إنستاباي{" "}
                 <span dir="ltr" className="font-black tabular-nums">
-                  {row.refund_instapay}
+                  {row.refund_instapay || "رقم إنستاباي مش متسجّل — ما تبعتش قبل ما تتأكد من الرقم من السائق"}
                 </span>
                 ، وبعدين اقفل الاسترداد من هنا.
               </p>
@@ -533,7 +546,7 @@ export default function AdminDriverSubscriptions() {
                 ابعت له {Number(row.refund_amount_egp ?? 0)} جنيه على
                 إنستاباي{" "}
                 <span dir="ltr" className="font-black tabular-nums">
-                  {row.refund_instapay}
+                  {row.refund_instapay || "رقم إنستاباي مش متسجّل — ما تبعتش قبل ما تتأكد من الرقم من السائق"}
                 </span>{" "}
                 — ده باقي {coverageMonthPhrase(row)} (
                 {Number(row.refund_days_remaining ?? 0)} يوم). بعد ما
@@ -558,7 +571,11 @@ export default function AdminDriverSubscriptions() {
             onClick={() => void markRefundSent(row)}
             className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-50"
           >
-            {busyId === row.id ? "بنسجّل..." : "بعتّ الفلوس، اقفل الاشتراك"}
+            {busyId === row.id
+              ? "بنسجّل..."
+              : Number(row.refund_amount_egp ?? 0) === 0
+                ? "اقفل طلب الإلغاء والاشتراك"
+                : "بعتّ الفلوس، اقفل الاشتراك"}
           </button>
         </article>
       ))}
@@ -570,7 +587,7 @@ export default function AdminDriverSubscriptions() {
             ? "مقدرناش نحمّل إثباتات الدفع المستنية — حدّث الصفحة قبل ما تعتبر القائمة فاضية."
             : pendingCount !== null && pendingCount > 0
               ? "فيه إثباتات دفع مستنية المراجعة بس مقدرناش نعرضها دلوقتي — حدّث الصفحة."
-              : "مفيش إثباتات دفع مستنية المراجعة."}
+              : "مفيش إثباتات دفع مستنية المراجعة دلوقتي — القايمة بتتحدّث لوحدها كل ٣٠ ثانية والصفحة ظاهرة."}
           {activeCount !== null && activeCount > 0
             ? ` فيه ${activeCount} اشتراك مفعّل حاليًا.`
             : ""}
@@ -586,14 +603,23 @@ export default function AdminDriverSubscriptions() {
                 <h3 className="text-[16px] font-bold text-[var(--fs-text)]">
                   {row.driverName}
                 </h3>
+                {row.id.startsWith("preview-") ? (
+                  <p className="mt-1 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+                    وضع المعاينة: ده طلب تجريبي مش إثبات دفع حقيقي،
+                    وأي تأكيد أو رفض هنا مش هيتحفظ.
+                  </p>
+                ) : null}
                 <p className="mt-1 text-sm tabular-nums text-[var(--fs-text-muted)]">
                   {isFutureCoverage(row)
                     ? `تجديد ${coverageMonthPhrase(row)}`
                     : `اشتراك ${coverageMonthPhrase(row)}`}{" "}
                   · {row.amount_egp} جنيه
-                  {row.submitted_at
+                  {row.submitted_at &&
+                  !Number.isNaN(new Date(row.submitted_at).getTime())
                     ? ` · اتبعت ${dateFormatter.format(new Date(row.submitted_at))}`
-                    : ""}
+                    : row.submitted_at
+                      ? " · تاريخ الإرسال مش معروف"
+                      : ""}
                 </p>
               </div>
               <span className="fs-pill fs-pill-wait shrink-0">
