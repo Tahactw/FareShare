@@ -1185,9 +1185,11 @@ export default function TripLiveTracking({
               ? sharing || otherTabSharing
                 ? stale || error
                   ? 'تنبيه: الموقع مش بيتحدّث دلوقتي • راجع الشبكة والـ GPS أو اقفل المشاركة'
-                  : live
-                    ? 'بث مباشر شغّال • أعضاء رحلتك يقدروا يشوفوا مكانك'
-                    : 'بنحدد موقعك…'
+                  : !sharing && otherTabSharing
+                    ? 'المشاركة شغالة من تبويب تاني • الأعضاء المؤكدين شايفين مكانك'
+                    : live
+                      ? 'بث مباشر شغّال • الأعضاء المؤكدين في رحلتك شايفين مكانك'
+                      : 'بنحدد موقعك…'
                 : 'مشاركة الموقع المباشر مقفولة'
               : live && !stale
                 ? `بيتابع العربية • ${statusLabel}`
@@ -1202,15 +1204,19 @@ export default function TripLiveTracking({
           <span className="block whitespace-nowrap text-[11px] font-semibold leading-4 text-[var(--fs-text-muted)]">
             {isDriver
               ? sharing || otherTabSharing
-                ? 'خلي التطبيق مفتوح قدامك • مفيش سجل مواقع بيتحفظ.'
+                ? !sharing && otherTabSharing
+                  ? 'تقدر تقفل المشاركة من هنا • مفيش سجل مواقع بيتحفظ.'
+                  : 'خلي التطبيق مفتوح قدامك • مفيش سجل مواقع بيتحفظ.'
                 : 'شغّل المشاركة لما تتحرك عشان الركاب يشوفوك على الخريطة — طول ما التطبيق مفتوح قدامك بس.'
               : live
                 ? stale
-                  ? `آخر تحديث ${formatAge(ageMs)} — يمكن شبكة السواق ضعيفة أو تطبيقه في الخلفية.`
-                  : 'أعضاء الرحلة بس • مفيش سجل مواقع'
+                  ? loadFailed
+                    ? `آخر تحديث ${formatAge(ageMs)} — مش قادرين نحدّث الموقع دلوقتي، هنحاول تاني لوحدنا.`
+                    : `آخر تحديث ${formatAge(ageMs)} — يمكن شبكة السواق ضعيفة أو تطبيقه في الخلفية.`
+                  : 'الأعضاء المؤكدين في الرحلة بس • مفيش سجل مواقع'
                 : loadFailed
                   ? 'اتأكد من النت — هنحاول نجيب الموقع تاني لوحدنا.'
-                  : 'لما السواق يشغّل التتبع، عربيته هتظهر لك هنا (لأعضاء الرحلة بس).'}
+                  : 'لما السواق يشغّل التتبع، عربيته هتظهر لك هنا (للأعضاء المؤكدين بس).'}
           </span>
         </span>
         {etaPill ? (
@@ -1232,6 +1238,13 @@ export default function TripLiveTracking({
           />
         </span>
       </button>
+
+      {isPreview ? (
+        <p className="mx-4 mb-3 rounded-xl bg-[var(--fs-orange-soft)] px-3 py-2 text-center text-[13px] font-semibold leading-6">
+          معاينة تجريبية — الموقع والعربية اللي شايفهم للعرض بس، مفيش بث
+          حقيقي ومحدش شايف موقعك.
+        </p>
+      ) : null}
 
       {deleteFailed ? (
         <div className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2.5">
@@ -1321,7 +1334,7 @@ export default function TripLiveTracking({
                 dir="ltr"
                 style={{ backgroundColor: 'transparent' }}
                 className="relative z-[1] h-[96px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
-                aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${routeTargetLabel}`}
+                aria-label={`${stale ? 'خريطة آخر موقع معروف للسواق' : 'خريطة موقع السواق المباشر'}${routeTargetLabel ? ` في الطريق إلى ${routeTargetLabel}` : ''}`}
               />
               {etaPill ? (
                 <span dir="ltr" className="absolute start-3 top-3 z-[500] rounded-full border border-[var(--fs-border-subtle)] px-3 py-1.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] backdrop-blur-md tabular-nums [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)]">
@@ -1332,6 +1345,15 @@ export default function TripLiveTracking({
                 type="button"
                 onClick={() => setFollow((value) => !value)}
                 aria-pressed={follow}
+                aria-label={
+                  isDriver
+                    ? follow
+                      ? 'إيقاف متابعة موقعك على الخريطة'
+                      : 'متابعة موقعك على الخريطة'
+                    : follow
+                      ? 'إيقاف متابعة العربية على الخريطة'
+                      : 'متابعة العربية على الخريطة'
+                }
                 className={`tap absolute bottom-2 end-2 z-[500] min-h-[40px] rounded-xl border px-3 text-[12px] font-bold shadow-[var(--fs-shadow-card)] backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)] ${
                   follow
                     ? 'border-[var(--fs-brand)] text-[var(--fs-brand-text)]'
@@ -1352,7 +1374,7 @@ export default function TripLiveTracking({
                     : 'لما السواق يبدأ مشاركة موقعه، هتشوف عربيته هنا على الخريطة طول ما المشاركة شغالة والتطبيق مفتوح عنده.'}
               </p>
               <p className="mt-2 text-[12px] font-semibold text-[var(--fs-text-subtle)]">
-                أعضاء الرحلة بس اللي شايفين — مفيش لينك خارجي ولا تسجيل لخط السير
+                الأعضاء المؤكدين في الرحلة بس اللي شايفين — مفيش لينك خارجي ولا تسجيل لخط السير
               </p>
             </div>
           )}
@@ -1373,7 +1395,10 @@ export default function TripLiveTracking({
                 </span>
               </p>
               <p className="truncate text-[13px] font-semibold leading-[18px] tabular-nums">
-                {vehicleLabel ?? 'بيانات العربية مش ظاهرة دلوقتي'}
+                {vehicleLabel ??
+                  (vehicleId
+                    ? 'بيانات العربية مش ظاهرة دلوقتي'
+                    : 'مفيش عربية مربوطة بالرحلة دي لسه')}
               </p>
             </div>
             {etaPill ? (
@@ -1410,7 +1435,7 @@ export default function TripLiveTracking({
               {!sharing && !otherTabSharing && consentShown ? (
                 <div className="rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-4">
                   <p className="text-[14px] font-semibold leading-6">
-                    موقعك المباشر هيظهر لأعضاء الرحلة دي بس طول ما المشاركة
+                    موقعك المباشر هيظهر للأعضاء المؤكدين في الرحلة دي بس طول ما المشاركة
                     شغالة، عشان الأمان، وتقدر تقفلها في أي وقت. مفيش لينك
                     خارجي، ومش بنسجل خط سيرك — ولحساب الوقت والمسافة بنبعت
                     موقع مقرّب (في حدود ١٠٠ متر) لخدمة خرايط خارجية، مش

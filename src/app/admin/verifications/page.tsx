@@ -120,13 +120,18 @@ function getJoinedProfile(item: QueueItem): JoinedProfile | null {
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "تاريخ غير معروف";
-  return new Intl.DateTimeFormat("ar-EG", {
+  const formatted = new Intl.DateTimeFormat("ar-EG", {
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
+  // A future submission date is clock/data skew, not a real filing
+  // time — flag it instead of presenting it as fact.
+  return date.getTime() > Date.now()
+    ? `${formatted} (تاريخ في المستقبل — راجع مصدر الطلب)`
+    : formatted;
 }
 
 function pendingLabel(count: number): string {
@@ -154,6 +159,9 @@ export default function AdminVerificationsPage() {
   const [preview, setPreview] = useState(false);
   const [adminId, setAdminId] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Which decision is saving, so the «بنحفظ…» label sits on the button
+  // that was actually tapped instead of always on approve.
+  const [busyDecision, setBusyDecision] = useState<Decision | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
@@ -384,6 +392,7 @@ export default function AdminVerificationsPage() {
     setAdminId("");
     actionLockRef.current = null;
     setBusyId(null);
+    setBusyDecision(null);
     setLoadError("");
     setActionError("");
     setNotice("");
@@ -466,6 +475,7 @@ export default function AdminVerificationsPage() {
     setRejectReason("");
 
     setBusyId(item.id);
+    setBusyDecision(decision);
     setActionError("");
     setNotice("");
     let reviewedOk = false;
@@ -872,7 +882,10 @@ export default function AdminVerificationsPage() {
       // release that lock or clear the new review's busy state.
       if (actionLockRef.current === lockToken) {
         actionLockRef.current = null;
-        if (!stale()) setBusyId(null);
+        if (!stale()) {
+          setBusyId(null);
+          setBusyDecision(null);
+        }
       }
       // Refill the queue + exact count: the local decrement alone
       // could show a false all-clear while submissions that arrived
@@ -926,6 +939,7 @@ export default function AdminVerificationsPage() {
             )}
           </div>
           <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">مراجعة التوثيقات</h1>
+          {phase !== "error" && (
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             راجع إثباتات الاشتراك وبلاغات السلامة ومستندات التوثيق
             من هنا. موافقة بطاقة الطالب بتوثّق حالة الطالب بس، وحالة
@@ -936,6 +950,7 @@ export default function AdminVerificationsPage() {
               ? " اللي ظاهر هنا معاينة ببيانات تجريبية، وأي قرار فيها مش بيتحفظ."
               : ""}
           </p>
+          )}
         </header>
 
         {phase === "ready" && (
@@ -1004,9 +1019,11 @@ export default function AdminVerificationsPage() {
             {pendingCount !== null && items.length > 0 && pendingCount > items.length && (
               <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                 الظاهر هنا{" "}
-                {items.length === 2
-                  ? "أقدم طلبين"
-                  : `أقدم ${items.length} طلب`}{" "}
+                {items.length === 1
+                  ? "أقدم طلب واحد"
+                  : items.length === 2
+                    ? "أقدم طلبين"
+                    : `أقدم ${items.length} طلب`}{" "}
                 من {pendingCount}.
                 راجع دول الأول، واللي بعدهم هيظهروا لوحدهم بعد كل
                 مراجعة.
@@ -1107,6 +1124,11 @@ export default function AdminVerificationsPage() {
                             قيد المراجعة
                           </span>
                         </div>
+                        {!TYPE_LABELS[item.submission_type] && (
+                          <p role="alert" className="text-[13px] font-semibold leading-relaxed text-[var(--fs-danger)]">
+                            نوع المستند غير معروف — راجع مصدر الطلب قبل أي قرار، لأن الموافقة هنا مش هتفعّل توثيق طالب أو سواق.
+                          </p>
+                        )}
                         <div>
                           <p className="text-[16px] font-bold leading-snug text-[var(--fs-text)]">
                             {profile
@@ -1118,6 +1140,11 @@ export default function AdminVerificationsPage() {
                               ? profile.faculty || "الكلية غير مسجلة"
                               : "الاسم والكلية مش ظاهرين — راجع مصدر الطلب قبل أي قرار"}
                           </p>
+                          {profile && !profile.university_email && (
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+                              الإيميل الجامعي غير مسجل مع الطلب ده
+                            </p>
+                          )}
                           {profile?.university_email && (
                             <p
                               dir="ltr"
@@ -1145,6 +1172,7 @@ export default function AdminVerificationsPage() {
                           {item.s3_object_key && !preview ? (
                             <button
                               type="button"
+                              disabled={busyId !== null}
                               onClick={async () => {
                                 const epoch = identityEpochRef.current;
                                 const stale = () =>
@@ -1182,7 +1210,7 @@ export default function AdminVerificationsPage() {
                                 }
                               }}
                               aria-label="عرض المستند في تاب جديدة"
-                              className="tap mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
+                              className="tap mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                             >
                               <Eye className="h-4 w-4" strokeWidth={2.4} />
                               عرض المستند
@@ -1202,12 +1230,18 @@ export default function AdminVerificationsPage() {
                                   موديل {item.vehicle.model_year} ·{" "}
                                   {item.vehicle.color} · اللوحة{" "}
                                   {item.vehicle.plate_number} ·{" "}
-                                  {item.vehicle.max_passenger_seats}{" "}
-                                  {item.vehicle.max_passenger_seats === 1
-                                    ? "مكان"
-                                    : item.vehicle.max_passenger_seats === 2
-                                      ? "مكانين"
-                                      : "أماكن"}{" "}
+                                  {item.vehicle.max_passenger_seats > 0 ? (
+                                    <>
+                                      {item.vehicle.max_passenger_seats}{" "}
+                                      {item.vehicle.max_passenger_seats === 1
+                                        ? "مكان"
+                                        : item.vehicle.max_passenger_seats === 2
+                                          ? "مكانين"
+                                          : "أماكن"}
+                                    </>
+                                  ) : (
+                                    "عدد الأماكن غير مسجل"
+                                  )}{" "}
                                   ·
                                   الحالة{" "}
                                   {item.vehicle.verification_status ===
@@ -1248,13 +1282,16 @@ export default function AdminVerificationsPage() {
                           className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                         >
                           <Check className="h-5 w-5" strokeWidth={2.6} />
-                          {isBusy ? "بنحفظ…" : "موافقة"}
+                          {isBusy && busyDecision === "approved"
+                            ? "بنحفظ…"
+                            : "موافقة"}
                         </button>
                         <button
                           type="button"
                           disabled={busyId !== null}
                           aria-label={`رفض ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                           aria-expanded={rejectingId === item.id}
+                          aria-controls={`reject-drawer-${item.id}`}
                           onClick={() => {
                             setRejectingId(
                               rejectingId === item.id ? null : item.id,
@@ -1264,16 +1301,26 @@ export default function AdminVerificationsPage() {
                           className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-[rgba(220,38,38,0.4)] bg-[var(--fs-c-danger-bg)] px-3 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           <X className="h-5 w-5" strokeWidth={2.6} />
-                          رفض
+                          {isBusy && busyDecision === "rejected"
+                            ? "بنحفظ…"
+                            : "رفض"}
                         </button>
                       </div>
 
                       {rejectingId === item.id ? (
-                        <div className="rounded-[20px] border border-[rgba(220,38,38,0.3)] bg-[var(--fs-surface-2)] p-4">
+                        <div
+                          id={`reject-drawer-${item.id}`}
+                          className="rounded-[20px] border border-[rgba(220,38,38,0.3)] bg-[var(--fs-surface-2)] p-4"
+                        >
                           <p className="text-[14px] font-bold text-[var(--fs-text)]">
-                            سبب الرفض — هيظهر للمستخدم زي ما هو بعد حذف المسافات من الطرفين
+                            {preview
+                              ? "سبب الرفض — في المعاينة مش بيتحفظ ومش بيظهر لأي مستخدم"
+                              : "سبب الرفض — هيظهر للمستخدم زي ما هو بعد حذف المسافات من الطرفين"}
                           </p>
-                          <p className="mt-1 text-[12px] leading-relaxed text-[var(--fs-text-muted)]">
+                          <p
+                            id={`reject-hint-${item.id}`}
+                            className="mt-1 text-[12px] leading-relaxed text-[var(--fs-text-muted)]"
+                          >
                             اختيار سبب جاهز بيبدّل أي نص كتبته في الخانة اللي تحت.
                           </p>
                           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1285,6 +1332,7 @@ export default function AdminVerificationsPage() {
                               <button
                                 key={chip}
                                 type="button"
+                                aria-pressed={rejectReason === chip}
                                 onClick={() => setRejectReason(chip)}
                                 className={`tap min-h-[40px] rounded-full border px-3.5 py-2 text-[12px] font-semibold transition active:scale-[0.97] ${
                                   rejectReason === chip
@@ -1303,8 +1351,13 @@ export default function AdminVerificationsPage() {
                             onChange={(event) =>
                               setRejectReason(event.target.value)
                             }
-                            placeholder="أو اكتب سبب الرفض للمستخدم (٥٠٠ حرف بالكتير)..."
+                            placeholder={
+                              preview
+                                ? "أو اكتب سبب رفض تجريبي (٥٠٠ حرف بالكتير)..."
+                                : "أو اكتب سبب الرفض للمستخدم (٥٠٠ حرف بالكتير)..."
+                            }
                             aria-label="سبب الرفض"
+                            aria-describedby={`reject-hint-${item.id}`}
                             className="mt-3 h-12 w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[14px] text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-danger)]"
                           />
                           <button
@@ -1316,7 +1369,9 @@ export default function AdminVerificationsPage() {
                             }
                             className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[#DC2626] px-4 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(220,38,38,0.7)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                           >
-                            تأكيد الرفض
+                            {isBusy && busyDecision === "rejected"
+                              ? "بنحفظ…"
+                              : "تأكيد الرفض"}
                           </button>
                         </div>
                       ) : null}
