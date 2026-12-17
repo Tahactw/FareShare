@@ -665,7 +665,12 @@ export default function MeetupPage() {
   }, [watchOwnPosition, meetupLat, meetupLng]);
 
   async function handleShowDistance() {
+    const epoch = identityEpochRef.current;
     const position = await requestLocation();
+    // Cross-tab account switch during the permission prompt: the
+    // invalidation reset already cleared position state for the new
+    // account; do not graft this account's opt-in onto it.
+    if (epoch !== identityEpochRef.current) return;
     if (position) {
       setOwnPosition(position);
       setLocationDenied(false);
