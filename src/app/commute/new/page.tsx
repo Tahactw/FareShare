@@ -748,7 +748,11 @@ export default function NewCommutePage() {
         return;
       }
 
-      const end = new Date(start.getTime() + 30 * 60 * 1000);
+      // The wait picker («تستنى الناس قد إيه؟» 5–30 د) is the promise:
+      // the join window must end when that wait ends, not after a fixed
+      // 30 minutes — otherwise a 5-minute trip stays joinable (and blocks
+      // its creator) for half an hour, and people join after he left.
+      const end = new Date(start.getTime() + maxWaitMinutes * 60 * 1000);
 
       // Taha's group model (2026-12-10): «إنشاء رحلة» means the person
       // STARTS A GROUP — the trip is created now, the creator lands inside
