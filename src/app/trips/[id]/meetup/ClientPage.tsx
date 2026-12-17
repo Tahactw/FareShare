@@ -1188,16 +1188,20 @@ export default function MeetupPage() {
                   <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <p className="mb-1 text-sm text-emerald-100">
-                  مكان التجمع المتفق عليه
+                  {meetupPoint ? "مكان التجمع المتفق عليه" : "نقطة التجمع"}
                 </p>
                 <h2 className="text-2xl font-black">
-                  {meetupPoint?.name ?? "نقطة المقابلة"}
+                  {meetupPoint?.name ?? "لسه مش متحددة"}
                 </h2>
                 <p className="mt-4 leading-8 text-emerald-50">
                   {meetupPoint?.landmark_hint ??
-                    (isCreator
-                      ? "استنى باقي المشاركين في مكان آمن وبعيد عن حركة العربيات."
-                      : "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات.")}
+                    (!meetupPoint
+                      ? isCreator
+                        ? "حدّد نقطة التجمع من اللوبي عشان الكل يعرف يقابلك فين."
+                        : "الكابتن لسه محدّدش نقطة التجمع — تابع الشات، واستنى في مكان آمن وبعيد عن حركة العربيات."
+                      : isCreator
+                        ? "استنى باقي المشاركين في مكان آمن وبعيد عن حركة العربيات."
+                        : "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات.")}
                 </p>
               </div>
               <div className="bg-white/5 px-6 py-4 text-xs leading-6 text-emerald-100 sm:px-7">
@@ -1252,8 +1256,11 @@ export default function MeetupPage() {
                 <span className="text-xs font-black text-[#18725f]">١</span>
                 <h2 className="mt-1 text-xl font-black">وصلت للنقطة؟</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  دوس الزرار لما تكون وصلت فعلًا. هنطلب إذن الموقع لو متاح، ولو
-                  رفضته أو الجهاز مش بيدعمه هنسجل وصولك عادي.
+                  {meetupBlocked || !ownParticipant
+                    ? "تسجيل الوصول مش متاح لحسابك في الرحلة دي دلوقتي."
+                    : hasArrived
+                      ? "وصولك متسجل خلاص، مفيش حاجة تانية تعملها هنا."
+                      : "دوس الزرار لما تكون وصلت فعلًا. هنطلب إذن الموقع لو متاح، ولو رفضته أو الجهاز مش بيدعمه هنسجل وصولك عادي."}
                 </p>
               </div>
 
@@ -1284,9 +1291,15 @@ export default function MeetupPage() {
                 <span className="text-xs font-black text-[#18725f]">٢</span>
                 <h2 className="mt-1 text-xl font-black">رقم الركوب السري</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  {isCreator
-                    ? "إنت الكابتن — ادي الرقم السري المكوّن من ٤ أرقام للركاب بعد ما يركبوا فعلًا، ولو إنت مشارك في الرحلة أكّد ركوبك بنفس الرقم."
-                    : "بعد ما تركب، اكتب الـ ٤ أرقام اللي الكابتن هيدهم لك. متكتبهمش قبل ما تركب فعلًا."}
+                  {meetupBlocked || !ownParticipant
+                    ? "تأكيد الركوب بالرقم مش متاح لحسابك في الرحلة دي دلوقتي."
+                    : hasBoarded
+                      ? "ركوبك متأكد خلاص بالرقم."
+                      : !hasArrived
+                        ? "سجّل وصولك في الخطوة اللي فوق الأول، وبعد ما تركب فعلًا اكتب الكود هنا."
+                        : isCreator
+                          ? "إنت الكابتن — ادي الرقم السري المكوّن من ٤ أرقام للركاب بعد ما يركبوا فعلًا، ولو إنت مشارك في الرحلة أكّد ركوبك بنفس الرقم."
+                          : "بعد ما تركب، اكتب الـ ٤ أرقام اللي الكابتن هيدهم لك. متكتبهمش قبل ما تركب فعلًا."}
                 </p>
               </div>
 
@@ -1368,10 +1381,14 @@ export default function MeetupPage() {
                 <span className="block text-lg">
                   {trip.status === "completed"
                     ? "المشوار خلص — روح للحساب والتقييم"
-                    : "روح لملخص الرحلة والحساب"}
+                    : trip.status === "cancelled"
+                      ? "الرحلة اتلغت — مفيش حساب ولا تسوية"
+                      : "ملخص الرحلة والحساب هيظهر بعد ما المشوار يخلص"}
                 </span>
                 <span className="mt-1 block text-xs font-semibold text-slate-500">
-                  نصيبك، طريقة الدفع، وتأكيد التسوية
+                  {trip.status === "completed"
+                    ? "نصيبك، طريقة الدفع، وتأكيد التسوية"
+                    : "الحساب والتسوية بيتحددوا بعد انتهاء المشوار"}
                 </span>
               </span>
               <span aria-hidden="true" className="text-2xl">

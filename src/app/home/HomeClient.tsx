@@ -885,12 +885,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             {noProfile
               ? "لسه ما كمّلتش بياناتك. كمّل التسجيل عشان حسابك يتفعّل، وبعدها هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
               : rejected
-                ? "صورة بطاقة الجامعة ماتقبلتش. ارفع صورة أوضح من حسابك وهنراجعها تاني."
+                ? "طلب التفعيل ماتقبلش. راجع السبب في حسابك وارفع صورة أوضح لبطاقة الجامعة أو الكارنيه وهنراجعها تاني."
                 : suspended
                   ? "حسابك موقوف حاليًا، فمش هتقدر تدوّر على رحلات أو تنضم لمجموعات دلوقتي."
                   : profile?.student_status === "pending_review"
-                    ? "استلمنا بياناتك وصورة بطاقة الجامعة، وبنراجعها دلوقتي. أول ما حسابك يتفعّل هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
-                    : "ارفع صورة بطاقة الجامعة من حسابك عشان نراجعها ونفعّل حسابك."}
+                    ? "استلمنا بياناتك ومستند التوثيق، وبنراجعه دلوقتي. أول ما حسابك يتفعّل هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
+                    : "ارفع صورة بطاقة الجامعة أو الكارنيه من حسابك عشان نراجعها ونفعّل حسابك."}
           </p>
           <Link
             href={noProfile ? "/onboarding" : "/profile"}
@@ -899,7 +899,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             {noProfile
               ? "كمّل التسجيل"
               : rejected || (!suspended && profile?.student_status !== "pending_review")
-                ? "ارفع صورة البطاقة"
+                ? "ارفع صورة المستند"
                 : "شوف حالة حسابك"}
           </Link>
         </section>
@@ -947,7 +947,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
-            شوف الرحلات المتاحة من الجامعة دلوقتي، أو ابدأ رحلة وخلي زمايلك ينضموا ليك.
+            شوف الرحلات المتاحة للانضمام من الجامعة، أو ابدأ رحلة وخلي زمايلك ينضموا ليك.
           </p>
           {role === "driver_verified" && driverSubscriptionActive !== null ? (
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold">
@@ -1123,8 +1123,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
                 {role === "guest"
-                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد تسجيل حسابك وتوثيقه كطالب."
-                : "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه بس."}
+                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد تسجيل حسابك وتوثيقه كطالب وتوثيق عربيتك."
+                : "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد توثيق عربيتك."}
               </span>
             </span>
             <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
@@ -1267,7 +1267,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
-                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
+                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (

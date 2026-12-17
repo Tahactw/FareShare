@@ -334,7 +334,7 @@ export default function AdminSafetyReports() {
           </p>
         ) : (
           <p className="py-6 text-center text-[14px] font-semibold text-[var(--fs-text-muted)]">
-            مفيش بلاغات مفتوحة دلوقتي. كل حاجة تمام.
+            مفيش بلاغات مفتوحة أو قيد الفحص دلوقتي.
           </p>
         )
       ) : (
@@ -387,9 +387,11 @@ export default function AdminSafetyReports() {
                       onChange={(e) => setNote(e.target.value.slice(0, 1000))}
                       rows={3}
                       placeholder={
-                        isData
+                        isData && closing.to === "resolved"
                           ? "اكتب إيه اللي اتعمل بره السيستم (مثلاً: تم تصدير البيانات وإرسالها أو تم حذف الحساب يدوياً)..."
-                          : "ملحوظة القفل (اختياري)…"
+                          : isData
+                            ? "سبب رفض طلب البيانات (اختياري)…"
+                            : "ملحوظة القفل (اختياري)…"
                       }
                       className="w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] p-3 text-[14px] text-[var(--fs-text)]"
                     />
@@ -400,7 +402,13 @@ export default function AdminSafetyReports() {
                         onClick={() => void transition(row, closing.to)}
                         className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
                       >
-                        {closing.to === "resolved" ? "تأكيد الحل" : "رفض البلاغ"}
+                        {closing.to === "resolved"
+                          ? isData
+                            ? "تأكيد تنفيذ الطلب"
+                            : "تأكيد الحل"
+                          : isData
+                            ? "رفض الطلب"
+                            : "رفض البلاغ"}
                       </button>
                       <button
                         type="button"
@@ -436,7 +444,7 @@ export default function AdminSafetyReports() {
                       }}
                       className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.97] disabled:opacity-50"
                     >
-                      تأكيد الحل
+                      {isData ? "تأكيد تنفيذ الطلب" : "تأكيد الحل"}
                     </button>
                     <button
                       type="button"
@@ -447,7 +455,7 @@ export default function AdminSafetyReports() {
                       }}
                       className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:opacity-50"
                     >
-                      رفض البلاغ
+                      {isData ? "رفض الطلب" : "رفض البلاغ"}
                     </button>
                   </div>
                 )}
