@@ -119,6 +119,31 @@ test("leaving a trip restores the searching intent (#852)", () => {
   assert.equal(calls, 3, "leave_trip must restore intents on all three paths");
 });
 
+test("live driver location is unreadable once the trip ends (#950)", () => {
+  assertGuard(
+    "20261218030000_live_position_read_guard.sql",
+    [
+      // SELECT mirrors the write guard: members read only on a live
+      // trip; the sharing driver keeps reading their own row.
+      "trip_live_positions_select_members",
+      "t.status IN ('boarding', 'in_progress')",
+      "t.status IN ('matching', 'locked')",
+      "t.departure_window_end > now()",
+      "trip_live_positions.updated_at > now() - interval '15 minutes'",
+      "t.creator_id = public.current_auth_user_id()",
+      // Server-side deletion in the same transaction as the trip
+      // ending (or the creator changing away from the sharer) —
+      // never left to the driver's client.
+      "delete_live_position_on_trip_end",
+      "NEW.status IN ('cancelled', 'completed')",
+      "DELETE FROM public.trip_live_positions",
+      "trips_delete_live_position_on_end",
+      "AFTER UPDATE OF status, creator_id ON public.trips",
+    ],
+    "live-location end-of-trip privacy",
+  );
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))
