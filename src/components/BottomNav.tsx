@@ -130,8 +130,8 @@ export default function BottomNav() {
           },
         ]
       : []),
-    { href: "/safety", label: "الأمان", Icon: ShieldAlert },
-    { href: "/terms", label: "الشروط والأحكام", Icon: FileText },
+    { href: "/safety", label: "الأمان والمساعدة", Icon: ShieldAlert },
+    { href: "/terms", label: "شروط الاستخدام", Icon: FileText },
     { href: "/privacy", label: "سياسة الخصوصية", Icon: Lock },
   ];
 
@@ -139,7 +139,8 @@ export default function BottomNav() {
 
   const renderSideItem = ({ href, label, Icon }: typeof profileItem) => {
     const active =
-      pathname === href || (href !== "/home" && pathname.startsWith(href));
+      pathname === href ||
+      (href !== "/home" && pathname.startsWith(`${href}/`));
     return (
       <Link
         key={href}
@@ -156,7 +157,7 @@ export default function BottomNav() {
             className="absolute inset-0 rounded-xl bg-[rgba(255,150,5,0.16)]"
           />
         ) : null}
-        <Icon className="relative h-5 w-5" strokeWidth={2} />
+        <Icon className="relative h-5 w-5" strokeWidth={2} aria-hidden="true" />
         <span className="relative">{label}</span>
       </Link>
     );
@@ -176,7 +177,7 @@ export default function BottomNav() {
             onClick={() => setMenuOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            aria-label="القائمة"
+            aria-label="افتح القائمة الرئيسية"
             className="tap relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-bold text-[var(--fs-text-subtle)]"
           >
             <span className="block h-10 w-10 shrink-0">
@@ -217,34 +218,52 @@ export default function BottomNav() {
             >
               <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-[var(--fs-border)]" />
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-base font-black text-[var(--fs-text)]">
+                <h2 className="text-base font-black text-[var(--fs-text)]">
                   القائمة الرئيسية
-                </p>
+                </h2>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="اقفل القائمة"
                   className="tap flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
               <div className="space-y-1">
-                {menuItems.map(({ href, label, Icon }) => (
-                  <Link
-                    key={href + label}
-                    href={href}
-                    onClick={() => setMenuOpen(false)}
-                    className="tap flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-[var(--fs-surface-alt)]"
-                  >
-                    <span className="fs-icon-tile !h-10 !w-10">
-                      <Icon className="h-5 w-5" strokeWidth={2} />
-                    </span>
-                    <span className="text-[15px] font-bold text-[var(--fs-text)]">
-                      {label}
-                    </span>
-                  </Link>
-                ))}
+                {menuItems.map(({ href, label, Icon }) => {
+                  // Menu-only destinations (/safety, /terms, /privacy,
+                  // driver pages) had no current-page marker at all.
+                  // Query hrefs (/home?browse=1, ?mode=drive) stay
+                  // unmarked: pathname alone cannot prove that mode.
+                  const hrefPath = href.split("?")[0];
+                  const active =
+                    !href.includes("?") &&
+                    (pathname === hrefPath ||
+                      pathname.startsWith(`${hrefPath}/`));
+                  return (
+                    <Link
+                      key={href + label}
+                      href={href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`tap flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-[var(--fs-surface-alt)] ${
+                        active ? "bg-[var(--fs-surface-alt)]" : ""
+                      }`}
+                    >
+                      <span className="fs-icon-tile !h-10 !w-10">
+                        <Icon
+                          className="h-5 w-5"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="text-[15px] font-bold text-[var(--fs-text)]">
+                        {label}
+                      </span>
+                    </Link>
+                  );
+                })}
                 <ThemeMenuItem />
                 <PushMenuItem />
                 <InstallMenuItem onNavigate={() => setMenuOpen(false)} />
