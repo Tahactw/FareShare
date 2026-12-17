@@ -636,7 +636,7 @@ export default function OnboardingPage() {
 
   function validateStep(index: number): string | null {
     if (index === 0 && fullName.trim().length < 3) {
-      return "اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.";
+      return "اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.";
     }
     // Prefill from auth metadata can exceed the input's maxLength
     // (it never truncates a programmatic value); DB caps full_name
@@ -710,7 +710,7 @@ export default function OnboardingPage() {
 
     if (cleanName.length < 3) {
       setStep(0);
-      setError("اكتب اسمك بالكامل عشان صحاب المشوار يعرفوك.");
+      setError("اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.");
       return;
     }
 
@@ -800,7 +800,7 @@ export default function OnboardingPage() {
         if (!(await stillSameUser())) return;
         await getAuth()?.signOut();
         if (!isCurrentIdentity()) return;
-        setError("لازم تسجل بإيميل الجامعة hu.edu.eg.");
+        setError("لازم تسجل بإيميل الجامعة \u2066@hu.edu.eg\u2069.");
         setSaving(false);
         router.replace("/auth?mode=signin&error=university_email");
         return;
@@ -1037,6 +1037,8 @@ export default function OnboardingPage() {
   const ctaIdle =
     "tap flex h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--fs-surface-3,var(--fs-surface-alt))] px-5 text-[16px] font-bold text-[var(--fs-text-muted)] transition active:scale-[0.985]";
   const firstName = fullName.trim().split(/\s+/)[0] ?? "";
+  const facultyLabel =
+    FACULTY_LABELS[faculty as (typeof FACULTIES)[number]] ?? faculty;
 
   if (done) {
     const instant = doneInstant && !previewMode;
@@ -1108,7 +1110,7 @@ export default function OnboardingPage() {
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-bold leading-6 text-[var(--fs-text)]">{fullName.trim()}</p>
                 <p className="text-[12.5px] font-normal text-[var(--fs-text-muted)]">
-                  {faculty} · الجامعة ← البيت
+                  {facultyLabel} · الجامعة ← البيت
                 </p>
               </div>
               <span className="ms-auto shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--fs-brand-text)]">
@@ -1132,7 +1134,7 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={async () => {
-              const text = `أنا ${firstName} من كلية ${faculty}، جهزت تصريح مشواري على FareShare. مين راجع من الجامعة النهاردة؟`;
+              const text = `أنا ${firstName} من كلية ${facultyLabel}، جهزت تصريح مشواري على FareShare. مين راجع من الجامعة النهاردة؟`;
               const url = "https://fare-share.me";
               setPassShareError(false);
               if (navigator.share) {
@@ -1283,7 +1285,7 @@ export default function OnboardingPage() {
     "اسمك إيه؟ ده اللي هيظهر لزمايلك وقت المشوار.",
     "بتظهر في ملفك، وبتساعد زمايلك يعرفوك قبل المشوار.",
     "بنستخدمه عشان تقدر تختار تركب مع مين براحتك.",
-    "خطوة أمان سريعة نتأكد بيها إنك طالب في هليوبوليس. الصورة بتراجعها إدارة المنصة بس ومش بتظهر للطلبة.",
+    "خطوة أمان نتأكد بيها إنك طالب في هليوبوليس. الصورة بتراجعها إدارة المنصة بس ومش بتظهر للطلبة.",
   ];
 
   return (
@@ -1350,8 +1352,8 @@ export default function OnboardingPage() {
                   strokeWidth={2.4}
                   aria-hidden="true"
                 />
-                دخلت بإيميل الجامعة من Google، فحسابك هيتفعّل على طول من غير
-                كارنيه ولا انتظار مراجعة.
+                دخلت بإيميل الجامعة من Google، فبعد ما تكمّل الخطوات دي
+                حسابك هيتفعّل على طول من غير كارنيه ولا انتظار مراجعة.
               </p>
             ) : null}
 
@@ -1515,7 +1517,7 @@ export default function OnboardingPage() {
                         strokeWidth={2.4}
                         aria-hidden="true"
                       />
-                      تمام، كده نقدر نرتب لك المشاوير المناسبة
+                      تمام، المشاوير اللي عليها علامة «بنات بس» مش هتظهر لك
                     </p>
                   ) : null}
                 </div>
@@ -1659,8 +1661,12 @@ export default function OnboardingPage() {
                 }
               >
                 {saving
-                  ? "ثواني، بنحفظ بياناتك…"
-                  : googleInstant
+                  ? googleInstant
+                    ? "ثواني، بنفعّل حسابك…"
+                    : "ثواني، بنبعت الكارنيه للمراجعة…"
+                  : campusLoading
+                    ? "ثواني، بنجهّز بيانات الجامعة…"
+                    : googleInstant
                     ? "فعّل حسابي وابدأ"
                     : idFile
                       ? "ابعت الكارنيه للمراجعة"
