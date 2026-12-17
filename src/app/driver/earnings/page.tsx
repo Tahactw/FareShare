@@ -19,9 +19,14 @@ export default function DriverEarningsRedirectPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="flex min-h-screen items-center justify-center bg-[#12181A] text-[#9BAEB3]"
+      className="flex min-h-screen items-center justify-center bg-[var(--fs-bg)] text-[var(--fs-text-muted)]"
     >
-      <p>بنحوّلك لصفحة الاشتراك...</p>
+      <p role="status">
+        بنحوّلك لصفحة الاشتراك…{" "}
+        <a href="/driver/subscription" className="font-bold text-[var(--fs-brand-text)] underline">
+          لو ما اتحوّلتش دوس هنا
+        </a>
+      </p>
     </main>
   );
 }

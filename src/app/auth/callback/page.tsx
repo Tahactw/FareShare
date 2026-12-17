@@ -191,6 +191,9 @@ export default function AuthCallbackPage() {
 
     void finish().catch(() => {
       if (!active) return;
+      // Keep the saved destination on the back button, same as every
+      // other failure path above; dropping it strands the retry on /home.
+      setFailedRedirect(safeInternalPath(savedRedirectHint()));
       setMessage("تسجيل Google ما كمّلش. اتأكد من النت وجرّب تاني من صفحة الدخول.");
       setFailed(true);
     });
@@ -201,13 +204,18 @@ export default function AuthCallbackPage() {
   }, [router, attempt]);
 
   return (
-    <main className="mx-auto flex min-h-[60svh] w-full max-w-[430px] flex-col items-center justify-center px-4 py-10 text-center">
-      <div
-        className="h-12 w-12 animate-pulse rounded-full border-4 border-[#2F3F44] border-t-[#FFB03A]"
-        aria-hidden="true"
-      />
-      <h1 className="mt-6 text-xl font-bold text-[#F2F6F7]">{failed ? "حصلت مشكلة" : "لحظة واحدة"}</h1>
-      <p role={failed ? "alert" : "status"} className="mt-2 text-[15px] leading-relaxed text-[#9BAEB3]">{message}</p>
+    <main
+      aria-busy={!failed}
+      className="mx-auto flex min-h-[60svh] w-full max-w-[430px] flex-col items-center justify-center px-4 py-10 text-center"
+    >
+      {!failed && (
+        <div
+          className="h-12 w-12 animate-pulse rounded-full border-4 border-[var(--fs-border)] border-t-[var(--fs-brand-text)]"
+          aria-hidden="true"
+        />
+      )}
+      <h1 className="mt-6 text-xl font-bold text-[var(--fs-text)]">{failed ? "حصلت مشكلة" : "لحظة واحدة"}</h1>
+      <p role={failed ? "alert" : "status"} className="mt-2 text-[15px] leading-relaxed text-[var(--fs-text-muted)]">{message}</p>
       {failed && canRetryProfile && (
         <button
           type="button"
@@ -222,7 +230,7 @@ export default function AuthCallbackPage() {
             setAttempt((value) => value + 1);
           }}
           aria-label="حاول تاني تجيب بياناتك من غير ما تسجّل من الأول"
-          className="tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"
+          className="tap mt-6 min-h-[48px] rounded-2xl bg-[var(--fs-brand)] px-6 py-3 font-bold text-[var(--fs-ink)] transition active:scale-[0.98]"
         >
           حاول تاني
         </button>
@@ -237,7 +245,7 @@ export default function AuthCallbackPage() {
                 : "/auth?mode=signin",
             )
           }
-          className={canRetryProfile ? "tap mt-3 min-h-[48px] rounded-2xl border border-[#2F3F44] px-6 py-3 font-bold text-[#F2F6F7] transition active:scale-[0.98]" : "tap mt-6 min-h-[48px] rounded-2xl bg-[#FF9605] px-6 py-3 font-bold text-[#171717] transition active:scale-[0.98]"}
+          className={canRetryProfile ? "tap mt-3 min-h-[48px] rounded-2xl border border-[var(--fs-border)] px-6 py-3 font-bold text-[var(--fs-text)] transition active:scale-[0.98]" : "tap mt-6 min-h-[48px] rounded-2xl bg-[var(--fs-brand)] px-6 py-3 font-bold text-[var(--fs-ink)] transition active:scale-[0.98]"}
         >
           ارجع لتسجيل الدخول
         </button>
