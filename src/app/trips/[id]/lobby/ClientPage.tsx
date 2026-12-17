@@ -2296,6 +2296,42 @@ setLeaveError(
           />
         ) : null}
 
+        {/* Tracking end state (#950): the moment the trip ends, the
+            server deletes the driver's live position and the SELECT
+            policy stops serving it, so the map above unmounts on the
+            next 2s poll. Replace it with a clean end state instead
+            of a silently vanished card — passengers see the trip is
+            over, and the driver gets explicit confirmation that
+            their location is no longer being shared. Completed
+            participant rows are included: settlement flips riders
+            to 'completed', and they are exactly who was watching. */}
+        {asText(tripRow.trip_mode) === 'driver_carpool' &&
+        !isPreview &&
+        (tripExpired || status === 'cancelled' || status === 'completed') &&
+        (isCreator ||
+          (ownParticipant !== null &&
+            ['confirmed', 'arrived_meetup', 'boarded', 'completed'].includes(
+              asText(asRecord(ownParticipant).status),
+            ))) ? (
+          <section
+            aria-label="تتبع الرحلة المباشر"
+            className="fs-card shrink-0 rounded-[20px] px-4 py-3 text-center"
+          >
+            <p className="text-[14px] font-bold leading-6">
+              {status === 'cancelled'
+                ? 'الرحلة اتلغت'
+                : status === 'completed'
+                  ? 'الرحلة خلصت'
+                  : 'وقت التحرك عدى'}
+            </p>
+            <p className="mt-0.5 text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+              {isCreator
+                ? 'مشاركة الموقع المباشر مقفولة — موقعك مش بيتمشارك دلوقتي.'
+                : 'موقع السواق مش ظاهر دلوقتي.'}
+            </p>
+          </section>
+        ) : null}
+
         {error && (
           <div className="flex items-start justify-between gap-3 rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.08)] px-4 py-3 text-[14px] font-semibold leading-6 text-[var(--fs-danger)]">
             <span>{error}</span>
