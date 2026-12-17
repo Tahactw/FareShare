@@ -1546,6 +1546,7 @@ export default function TripSummaryPage() {
                   aria-label={`دفعت ${money(myShare)} كاش إلى ${nameOf(payeeId)}`}
                   onClick={() => void handlePaid()}
                   disabled={actionPending !== null}
+                  aria-busy={actionPending === "pay" || undefined}
                   className="w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white hover:bg-emerald-700 disabled:opacity-60"
                 >
                   {actionPending === "pay" ? "ثواني، بنسجّل…" : "دفعت"}
@@ -1622,6 +1623,7 @@ export default function TripSummaryPage() {
                         aria-label={`استلمت ${money(settlement.gross_amount_egp)} من ${nameOf(settlement.payer_id)}`}
                         onClick={() => void handleReceived(settlement)}
                         disabled={actionPending !== null}
+                        aria-busy={actionPending === pendingKey || undefined}
                         className="mt-4 min-h-[44px] w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
                       >
                         {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
@@ -1672,6 +1674,7 @@ export default function TripSummaryPage() {
           <button
             type="button"
             disabled={rating === 0 || existingRating !== null || ratingSubmitting}
+            aria-busy={ratingSubmitting || undefined}
             onClick={() => {
               if (!db) {
                 setRatingMessage(`دي معاينة بس: تقييمك ${rating} من ٥ ما اتسجّلش بجد.`);
