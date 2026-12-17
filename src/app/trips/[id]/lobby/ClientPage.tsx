@@ -2,13 +2,7 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getDb,
   getSessionUser,
@@ -17,12 +11,16 @@ import {
 } from '@/lib/backend';
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
-import {
-  meetupCoordinatesForName,
-  meetupDirectionsUrl,
-} from '@/lib/meetup-points';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
 import { haptic } from '@/lib/haptics';
+import {
+  confirmMessage,
+  markOptimistic,
+  mergeOptimisticMessages,
+  pruneConfirmedOptimistic,
+  removeOptimistic,
+  type OptimisticMessage,
+} from '@/lib/optimistic-messages';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import { Plus } from 'lucide-react';
@@ -235,7 +233,7 @@ function createMockLobby(id: string): MockLobby {
     meetup: {
       id: 'preview-meetup',
       campus_id: 'preview-campus',
-      name: 'بوابة 1',
+      name: 'البوابة الرئيسية',
       landmark_hint: 'جنب كشك الأمن، ناحية موقف الميكروباص',
     } as unknown as MeetupPoint,
   };
@@ -266,7 +264,14 @@ export default function TripLobbyPage() {
   );
 
   const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
+  // Issue #938: optimistic bubbles live apart from server messages
+  // until the insert confirms; the client-generated row id is the
+  // shared identity, so the 2s poll can never duplicate them.
+  const [optimisticMessages, setOptimisticMessages] = useState<
+    OptimisticMessage[]
+  >([]);
+  const optimisticSeqRef = useRef(0);
+  const optimisticInFlightRef = useRef<Set<string>>(new Set());
   const [chatError, setChatError] = useState<string | null>(null);
 
   // Round 20: rider leave (two-tap confirm; leave goes through the
@@ -298,22 +303,6 @@ export default function TripLobbyPage() {
   >([]);
   const [meetupSaving, setMeetupSaving] = useState(false);
   const [meetupMsg, setMeetupMsg] = useState<string | null>(null);
-  // Meetup coordinates (#822) come from src/lib/meetup-points.ts keyed
-  // by point name — NOT the DB `location` column, whose seeded value
-  // is a placeholder ~10 km from the real campus. Unknown/legacy
-  // points get null: name-only header, no directions link, and the
-  // driver tracking card falls back to the destination target.
-  const meetupCoordinates = meetupCoordinatesForName(meetup?.name);
-  // Client-only value without a setState-in-effect: server snapshot is
-  // '' (Google Maps href), client snapshot swaps in Apple Maps on iOS.
-  const directionsUserAgent = useSyncExternalStore(
-    () => () => {},
-    () => navigator.userAgent,
-    () => '',
-  );
-  const meetupDirections = meetupCoordinates
-    ? meetupDirectionsUrl(meetupCoordinates, directionsUserAgent)
-    : null;
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
   // Avatar signed URLs expire after 300s (upload.ts) and the lobby is
@@ -637,7 +626,7 @@ export default function TripLobbyPage() {
           meetupPointId
             ? db
                 .from('campus_meetup_points')
-                .select('id, campus_id, name, landmark_hint')
+                .select('id, campus_id, name, landmark_hint, location')
                 .eq('id', meetupPointId)
                 .maybeSingle()
             : Promise.resolve(null),
@@ -682,8 +671,12 @@ export default function TripLobbyPage() {
             },
           ),
         );
-        setMessages(
-          [...((messagesResponse.data ?? []) as unknown as MessageRow[])].reverse(),
+        const nextMessages = [
+          ...((messagesResponse.data ?? []) as unknown as MessageRow[]),
+        ].reverse();
+        setMessages(nextMessages);
+        setOptimisticMessages((current) =>
+          pruneConfirmedOptimistic(current, nextMessages),
         );
         setMeetup(
           meetupResponse && !meetupResponse.error && meetupResponse.data
@@ -811,6 +804,7 @@ export default function TripLobbyPage() {
     setTrip(null);
     setParticipants([]);
     setMessages([]);
+    setOptimisticMessages([]);
     setMeetup(null);
     setAvatarUrls({});
     avatarFetchRef.current = {};
@@ -832,7 +826,6 @@ export default function TripLobbyPage() {
     // are epoch-guarded, so reset here or the new account inherits
     // stuck spinners / an open picker it never opened.
     setJoining(false);
-    setSending(false);
     setLeavePending(false);
     setMeetupSaving(false);
     setBlockPendingId(null);
@@ -1184,12 +1177,26 @@ function classifySendMessageWriteConflict(args: {
     }
   }
 
+  // Issue #938: optimistic send. The bubble appears immediately with
+  // a pending state, the draft clears at once, and the next message
+  // can be sent while this one is in flight — send no longer takes
+  // actionLockRef (join/leave/meetup-save keep it; a send racing a
+  // leave is rejected by RLS and lands as a failed bubble with the
+  // not-a-participant text). The client-generated UUID is the row
+  // id, so confirmation, the 2s poll, and a manual retry after an
+  // ambiguous failure all reconcile on one identity — no duplicates.
   async function sendMessage(
     body: string,
     messageType: 'text' | 'quick_status',
+    retryEntry?: OptimisticMessage,
   ) {
     const cleanBody = body.trim();
-    if (!cleanBody || !trip || sending) return;
+    if (!cleanBody || !trip) return;
+    if (retryEntry && retryEntry.status === 'pending') return;
+    // Same-tick double-tap on retry: the render closure still shows
+    // 'failed', so the in-flight set is the synchronous guard.
+    if (retryEntry && optimisticInFlightRef.current.has(retryEntry.id))
+      return;
 
     const tripRow = asRecord(trip);
     const currentTripId = asText(tripRow.id) || routeId;
@@ -1204,45 +1211,102 @@ function classifySendMessageWriteConflict(args: {
       return;
     }
 
-    if (actionLockRef.current) return;
-    const token = Symbol();
-    actionLockRef.current = token;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
-    setSending(true);
     setChatError(null);
 
-    try {
-      if (isPreview || !db) {
-        setMessages((current) => [
-          ...current,
-          makeLocalMessage(currentTripId, senderId, messageType, cleanBody),
-        ]);
-      } else {
-        const { error: insertError } = await db.from('trip_messages').insert({
+    if (isPreview || !db) {
+      setMessages((current) => [
+        ...current,
+        makeLocalMessage(currentTripId, senderId, messageType, cleanBody),
+      ]);
+      if (messageType === 'text') setDraft('');
+      return;
+    }
+
+    const entry: OptimisticMessage = retryEntry
+      ? { ...retryEntry, status: 'pending', errorText: null }
+      : {
+          id: globalThis.crypto.randomUUID(),
           trip_id: currentTripId,
           sender_id: senderId,
           message_type: messageType,
           body: cleanBody,
+          created_at: new Date().toISOString(),
+          status: 'pending',
+          errorText: null,
+          seq: (optimisticSeqRef.current += 1),
+        };
+    // Keep the reader pinned to the latest message only when they
+    // were already near the bottom; never yank the page otherwise.
+    const nearBottom =
+      window.innerHeight + window.scrollY >=
+      document.documentElement.scrollHeight - 240;
+    setOptimisticMessages((current) =>
+      retryEntry
+        ? markOptimistic(current, entry.id, 'pending', null)
+        : [...current, entry],
+    );
+    if (messageType === 'text' && !retryEntry) setDraft('');
+    if (nearBottom) {
+      requestAnimationFrame(() => {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+            .matches
+            ? 'auto'
+            : 'smooth',
         });
+      });
+    }
 
-        if (insertError) throw insertError;
-        if (!stale()) await fetchLobby(false);
+    optimisticInFlightRef.current.add(entry.id);
+    const fail = (errorText: string) => {
+      if (stale()) return;
+      setOptimisticMessages((current) =>
+        markOptimistic(current, entry.id, 'failed', errorText),
+      );
+    };
+
+    try {
+      const { data, error: insertError } = await db
+        .from('trip_messages')
+        .insert({
+          id: entry.id,
+          trip_id: currentTripId,
+          sender_id: senderId,
+          message_type: messageType,
+          body: cleanBody,
+        })
+        .select('*')
+        .single();
+
+      if (insertError) throw insertError;
+      if (stale()) return;
+      // Quiet confirmation: swap the optimistic bubble for the real
+      // row in place — no full lobby refetch, no scroll jump. If the
+      // poll already delivered the row, confirmMessage dedupes by id.
+      if (data) {
+        setMessages((current) =>
+          confirmMessage(current, data as unknown as MessageRow),
+        );
       }
-
-      if (messageType === 'text' && !stale()) setDraft('');
+      setOptimisticMessages((current) => removeOptimistic(current, entry.id));
     } catch (e) {
       // أخطاء PostgREST بتترمي ككائن خام مش Error، فبنقرأ الـcode والرسالة
-      // منه مباشرة. trip_messages مفيهاش UNIQUE غير الـPK id، فـWRITE_CONFLICT
-      // هنا مبيجيش من تكرار — الـData API بيطوي فيه رفض RLS
+      // منه مباشرة. WRITE_CONFLICT هنا ممكن ييجي من رفض RLS
       // (trip_messages_insert_active_participant: الـsender لازم يكون مشارك
-      // نشط) وفشل الـFK. والسبب ممكن يكون إني مبقتش مشارك نشط (زي الخروج
+      // نشط)، أو فشل الـFK، أو — مع الـid اللي العميل بيولّده — تكرار PK
+      // لو إعادة المحاولة حصلت بعد ما الإدخال الأصلي وصل فعلًا؛ في الحالة
+      // الأخيرة الـpoll هيجيب الصف الحقيقي بنفس الـid والفقاعة المؤقتة
+      // هتتشال لوحدها. والسبب ممكن يكون إني مبقتش مشارك نشط (زي الخروج
       // من تاب تاني جوه نافذة الـpoll)، أو إن الجلسة انتهت / الحساب اتبدّل
       // بعد الـmount (الـsender_id هو id الـmount، فلازم يساوي الـuid الحي)
       // — ففرع الـWRITE_CONFLICT بيفصلهم بـ oracle + live-session split
       // (نمط PR #75/#87 في نفس الملف). في حالة «مبقتش مشارك» بس بنحدّث
-      // حالة اللوبي عشان الصندوق يتقفل بدل ما يفضل شكله شغال
-      // (fetchLobby مش بيمسح chatError).
+      // حالة اللوبي عشان الصندوق يتقفل بدل ما يفضل شكله شغال.
+      // كل تصنيف بيظهر كنص واضح على الفقاعة نفسها مع زر إعادة محاولة
+      // يدوي — مفيش إعادة تلقائية صامتة.
       if (stale()) return;
       const code =
         typeof e === "object" &&
@@ -1261,10 +1325,10 @@ function classifySendMessageWriteConflict(args: {
       // raises message_rate_limited (23514) — honest wait message, not the
       // generic retry.
       if (/trip_chat_closed/i.test(message)) {
-        setChatError('الشات اتقفل دلوقتي — يمكن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. بنحدّث حالة الرحلة هنا.');
+        fail('الشات اتقفل دلوقتي — يمكن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. بنحدّث حالة الرحلة هنا.');
         void fetchLobby(false);
       } else if (/message_rate_limited/i.test(message)) {
-        setChatError('وصلت لحد ٢٠ رسالة في آخر دقيقة في كل رحلاتك (الردود السريعة بتتحسب منهم). استنى ثواني وجرّب تاني.');
+        fail('وصلت لحد ٢٠ رسالة في آخر دقيقة في كل رحلاتك (الردود السريعة بتتحسب منهم). استنى ثواني وجرّب تاني.');
       } else if (code === "WRITE_CONFLICT") {
         // Session expiry / account switch after mount fails the same RLS
         // policy (sender_id must equal the LIVE uid) and folds into the
@@ -1295,25 +1359,24 @@ function classifySendMessageWriteConflict(args: {
         }
         if (stale()) return;
         if (outcome === 'session') {
-          setChatError(
+          fail(
             'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
           );
         } else if (outcome === 'notParticipant') {
-          setChatError(
+          fail(
             'مبقتش مشارك نشط في الرحلة دي، فمش هينفع تبعت رسائل. بنحدّث حالة الرحلة هنا.',
           );
           void fetchLobby(false);
         } else {
-          setChatError('الرسالة ماتبعتتش. جرّب تاني.');
+          fail('الرسالة ماتبعتتش. جرّب تاني.');
         }
       } else if (/fetch|network|failed to fetch/i.test(message)) {
-        setChatError('الرسالة ماتبعتتش. اتأكد من النت وجرب تاني.');
+        fail('الرسالة ماتبعتتش. اتأكد من النت وجرب تاني.');
       } else {
-        setChatError('الرسالة ماتبعتتش. جرّب تاني.');
+        fail('الرسالة ماتبعتتش. جرّب تاني.');
       }
     } finally {
-      if (actionLockRef.current === token) actionLockRef.current = null;
-      if (!stale()) setSending(false);
+      optimisticInFlightRef.current.delete(entry.id);
     }
   }
 
@@ -1463,7 +1526,10 @@ setLeaveError(
   // Hide messages from users I blocked — from my view only. Blocking does
   // not remove them for others or stop them sending (server-side
   // enforcement is out of scope); system announcements always stay visible.
-  const visibleMessages = messages.filter((message) => {
+  const visibleMessages = mergeOptimisticMessages(
+    messages,
+    optimisticMessages,
+  ).filter((message) => {
     const row = asRecord(message);
     const messageType = asText(row.message_type) || 'text';
     const senderId = asText(row.sender_id);
@@ -1835,20 +1901,6 @@ setLeaveError(
                     ? 'نقطة التجمع مش متحددة'
                     : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
-            {meetupDirections &&
-            status !== 'cancelled' &&
-            status !== 'completed' &&
-            !tripExpired ? (
-              <a
-                href={meetupDirections}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`الاتجاهات لنقطة التجمع ${meetup?.name ?? ''}`}
-                className="tap mt-1 inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
-              >
-                📍 الاتجاهات لنقطة التجمع
-              </a>
-            ) : null}
           </div>
 
           {/* Issue #801: trip progress at a glance. The status pill alone
@@ -2199,7 +2251,7 @@ setLeaveError(
             destinationLabel={destination}
             destinationPoint={tripRow.destination_point ?? null}
             meetupLabel={meetup?.name}
-            meetupPoint={meetupCoordinates}
+            meetupPoint={meetup?.location ?? null}
             isPreview={isPreview}
           />
         ) : null}
@@ -2312,6 +2364,14 @@ setLeaveError(
                   (senderId === creatorId ? 'صاحب الرحلة' : 'طالب معانا');
                 const isMine = senderId !== '' && senderId === currentUserId;
                 const isQuickStatus = messageType === 'quick_status';
+                const optimisticStatus =
+                  row.status === 'pending' || row.status === 'failed'
+                    ? row.status
+                    : null;
+                const optimisticError =
+                  optimisticStatus === 'failed'
+                    ? asText(row.errorText)
+                    : '';
 
                 return (
                   <div
@@ -2334,6 +2394,8 @@ setLeaveError(
                       </div>
                       <div
                         className={`w-fit max-w-full self-start rounded-2xl px-3.5 py-1.5 text-right text-[14px] leading-[1.45] ${
+                          optimisticStatus === 'pending' ? 'opacity-70' : ''
+                        } ${
                           isMine
                             ? 'rounded-te-sm bg-[#047857] text-white'
                             : isQuickStatus
@@ -2343,6 +2405,39 @@ setLeaveError(
                       >
                         {body}
                       </div>
+                      {optimisticStatus === 'pending' && (
+                        <p
+                          role="status"
+                          className="mt-0.5 text-[11px] font-medium text-[var(--fs-text-muted)]"
+                        >
+                          بيتبعت…
+                        </p>
+                      )}
+                      {optimisticStatus === 'failed' && (
+                        <div className="mt-0.5">
+                          <p
+                            role="alert"
+                            className="text-[11px] font-semibold leading-4 text-[var(--fs-danger)]"
+                          >
+                            ماتبعتتش{optimisticError ? ` — ${optimisticError}` : ''}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void sendMessage(
+                                body,
+                                messageType === 'quick_status'
+                                  ? 'quick_status'
+                                  : 'text',
+                                message as OptimisticMessage,
+                              )
+                            }
+                            className="tap mt-1 min-h-[44px] rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95"
+                          >
+                            حاول تاني
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -2384,12 +2479,7 @@ setLeaveError(
                     <button
                       key={quickReply}
                       type="button"
-                      disabled={sending}
-                      aria-label={
-                        sending
-                          ? 'بيتبعت…'
-                          : `ابعت «${quickReply}» للجروب على طول`
-                      }
+                      aria-label={`ابعت «${quickReply}» للجروب على طول`}
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
@@ -2415,18 +2505,16 @@ setLeaveError(
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
                   enterKeyHint="send"
-                  disabled={sending}
                   placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
                   aria-label="رسالتك للجروب"
                   className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  disabled={sending || draft.trim() === ''}
-                  aria-busy={sending || undefined}
+                  disabled={draft.trim() === ''}
                   className="tap h-11 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
-                  {sending ? 'بيتبعت…' : 'ابعت'}
+                  ابعت
                 </button>
               </form>
             </div>
