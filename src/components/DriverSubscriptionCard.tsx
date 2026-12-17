@@ -447,7 +447,7 @@ export default function DriverSubscriptionCard({
                   ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
                   : message.includes("upload_url_failed:413")
                     ? "الملف كبير. اختار صورة أو PDF لحد ١٠ ميجا."
-                    : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت أو سجّل دخول تاني وجرّب تاني — ولو حوّلت فعلاً متحوّلش تاني، ارفع نفس الإيصال.",
+                    : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت أو سجّل دخول تاني وجرّب تاني — ولو حوّلت فعلاً ما تحوّلش تاني، ارفع نفس الإيصال.",
         );
       }
     } finally {
@@ -751,7 +751,7 @@ export default function DriverSubscriptionCard({
         <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-3.5 text-sm leading-6 text-[var(--fs-text)]">
           <p className="text-[15px] font-bold leading-6">{heading}</p>
           <p className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
-            متحوّلش تاني؛ إحنا بنراجع نفس التحويل اللي بعتّه، والصورة
+            ما تحوّلش تاني؛ إحنا بنراجع نفس التحويل اللي بعتّه، والصورة
             الجديدة هتحل محل القديمة.
           </p>
         </div>
@@ -793,7 +793,7 @@ export default function DriverSubscriptionCard({
       {mode === "rejected" ? (
         <p className="px-1 text-[12.5px] font-semibold leading-5 text-[var(--fs-text-muted)]">
           لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الصورة أو
-          البيانات، متحوّلش تاني — ارفع صورة أوضح لنفس التحويل. حوّل بس
+          البيانات، ما تحوّلش تاني — ارفع صورة أوضح لنفس التحويل. حوّل بس
           لو الفلوس موصلتش.
         </p>
       ) : null}

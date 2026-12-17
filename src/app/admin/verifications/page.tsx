@@ -920,8 +920,8 @@ export default function AdminVerificationsPage() {
           <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">مراجعة التوثيقات</h1>
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             راجع مستندات الطلبة والسواقين وإثباتات الاشتراك. موافقة
-            الطالب بتفعّل حالته، وحساب السواق بيبقى موثّق بس لما
-            رخصة القيادة ورخصة العربية الاتنين يتقبلوا.
+            الطالب بتفعّل حسابه، وحساب السواق بيبقى موثّق بس لما
+            رخصة القيادة ورخصة العربية يتقبلوا.
           </p>
         </header>
 
@@ -988,7 +988,7 @@ export default function AdminVerificationsPage() {
 
             {pendingCount !== null && items.length > 0 && pendingCount > items.length && (
               <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
-                اللي ظاهر هنا أقدم {items.length} طلب من {pendingCount}.
+                الظاهر هنا أقدم {items.length} طلب من {pendingCount}.
                 راجع دول الأول، وبعدين حدّث عشان تشوف اللي بعدهم.
               </p>
             )}
@@ -1021,7 +1021,7 @@ export default function AdminVerificationsPage() {
                   </span>
                   <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {pendingCount !== null
-                      ? `لسه فيه ${pendingLabel(pendingCount)}`
+                      ? `باقي ${pendingLabel(pendingCount)}`
                       : "مش متأكدين إن القايمة فاضية"}
                   </h2>
                   <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
@@ -1113,7 +1113,7 @@ export default function AdminVerificationsPage() {
                           <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                             {item.s3_object_key
                               ? "فيه ملف مربوط بالطلب — افتحه وراجعه قبل أي قرار"
-                              : "مفيش ملف مربوط بالطلب ده — ما توافقش أو ترفض على أساس مستند مش ظاهر"}
+                              : "مفيش ملف مرفوع مع الطلب ده — ما توافقش أو ترفض من غير مستند ظاهر"}
                           </dd>
                           {item.s3_object_key ? (
                             <button

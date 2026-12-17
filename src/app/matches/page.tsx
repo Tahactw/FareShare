@@ -2246,7 +2246,7 @@ function classifyMatchesLoadError(args: {
                     ) : (
                       <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
                         <Users className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" aria-hidden="true" />
-                        جروب طلبة بيتقاسم أجرة المشوار بينه — اتفقوا على نصيب كل واحد في الشات
+                        جروب طلبة بيتقاسموا أجرة المشوار بينهم — اتفقوا على نصيب كل واحد في الشات
                       </p>
                     )}
 

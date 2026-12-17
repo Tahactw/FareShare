@@ -958,10 +958,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         ? driverSubscriptionDays <= 1
                           ? " • النهاردة آخر يوم"
                           : driverSubscriptionDays === 2
-                            ? " • باقي يومين"
+                            ? " • فاضل يومين"
                             : driverSubscriptionDays <= 10
-                              ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} أيام`
-                              : ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم`
+                              ? ` • فاضل ${numberFormatter.format(driverSubscriptionDays)} أيام`
+                              : ` • فاضل ${numberFormatter.format(driverSubscriptionDays)} يوم`
                         : ""
                     }`
                   : driverSubscriptionCancelRequested
@@ -1123,7 +1123,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
                 {role === "guest"
-                ? "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد تسجيل حسابك وتوثيقه كطالب."
+                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد تسجيل حسابك وتوثيقه كطالب."
                 : "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه بس."}
               </span>
             </span>
@@ -1267,7 +1267,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
-                  السونار بيحدّث نفسه كل ٢٠ ثانية وانت فاتح الصفحة
+                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
@@ -1292,7 +1292,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             )}
             {previewMode ? (
               <p className="mt-2 text-xs font-bold text-[#FFB03A]">
-وضع المعاينة — الباك إند مش متوصّل، فمفيش رحلات حقيقية بتتعرض هنا دلوقتي.
+                وضع المعاينة — الباك إند مش متوصّل، فمفيش رحلات حقيقية بتتعرض هنا دلوقتي.
               </p>
             ) : null}
           </div>
