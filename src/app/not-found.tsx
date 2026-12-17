@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-[60svh] flex-col items-center justify-center px-5 py-10 text-center">
+    <main aria-labelledby="not-found-title" className="flex min-h-[60svh] flex-col items-center justify-center px-5 py-10 text-center">
       <p className="text-5xl font-black text-[var(--fs-brand-text)]" aria-hidden="true">
         ٤٠٤
       </p>
-      <h1 className="mt-4 text-2xl font-black text-[var(--fs-text)]">
+      <h1 id="not-found-title" className="mt-4 text-2xl font-black text-[var(--fs-text)]">
         الصفحة دي مش موجودة
       </h1>
       <p className="mt-2 max-w-sm text-sm font-bold leading-6 text-[var(--fs-text-muted)]">
