@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
@@ -93,6 +93,7 @@ function remainingDaysLabel(count: number): string {
  * admin/owner-only.
  */
 export default function AdminDriverSubscriptions() {
+  const headingId = useId();
   const [rows, setRows] = useState<SubscriptionRow[]>([]);
   const [activeCount, setActiveCount] = useState<number | null>(null);
   // Exact waiting counts per status; null when the count query failed
@@ -509,13 +510,13 @@ export default function AdminDriverSubscriptions() {
   }
 
   return (
-    <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
+    <section aria-labelledby={headingId} className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
       <div className="flex items-start gap-3">
         <span className="fs-icon-tile">
           <Wallet aria-hidden="true" className="h-5 w-5" strokeWidth={2.2} />
         </span>
         <div>
-        <h2 className="text-[20px] font-bold leading-[1.4] tabular-nums text-[var(--fs-text)]">
+        <h2 id={headingId} className="text-[20px] font-bold leading-[1.4] tabular-nums text-[var(--fs-text)]">
           اشتراكات السائقين
           {(pendingCount ?? pending.length) > 0 ? (
             <span className="fs-pill fs-pill-wait ms-2">

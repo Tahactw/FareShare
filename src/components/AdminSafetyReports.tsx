@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { ShieldAlert } from "lucide-react";
@@ -69,6 +69,7 @@ function waitingCaseLabel(count: number, capped = false): string {
 }
 
 export default function AdminSafetyReports() {
+  const headingId = useId();
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [openCount, setOpenCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -305,10 +306,10 @@ export default function AdminSafetyReports() {
     closing?.to === "resolved" && closingRow?.category === "data_request";
 
   return (
-    <section className="fs-card space-y-4 rounded-[20px] p-5">
+    <section aria-labelledby={headingId} className="fs-card space-y-4 rounded-[20px] p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-[20px] font-bold leading-snug text-[var(--fs-text)]">
+          <h2 id={headingId} className="flex items-center gap-2 text-[20px] font-bold leading-snug text-[var(--fs-text)]">
             <ShieldAlert aria-hidden="true" className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.4} />
             بلاغات الأمان وطلبات البيانات
           </h2>
@@ -388,9 +389,12 @@ export default function AdminSafetyReports() {
                   <span className="rounded-full bg-[var(--fs-surface-1)] px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)]">
                     {STATUS_LABELS[row.status] ?? "حالة غير معروفة"}
                   </span>
-                  <span className="text-[12px] tabular-nums text-[var(--fs-text-subtle)]">
+                  <time
+                    dateTime={row.created_at}
+                    className="text-[12px] tabular-nums text-[var(--fs-text-subtle)]"
+                  >
                     {dateFormatter.format(new Date(row.created_at))}
-                  </span>
+                  </time>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed text-[var(--fs-text)]">
                   {row.description}
