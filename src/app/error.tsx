@@ -61,6 +61,12 @@ export default function ErrorPage({
     >
       <section className="w-full max-w-[430px] rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-7 text-center">
         <div className="text-5xl" aria-hidden="true">⚠️</div>
+        {/* Screen readers must hear the state change: auto-update is a
+            status, a spent/failed load is an alert. */}
+        <div
+          role={isChunkError && !reloadSuppressed ? "status" : "alert"}
+          aria-live={isChunkError && !reloadSuppressed ? "polite" : "assertive"}
+        >
         <h1 className="mt-4 text-2xl font-black">
           {isChunkError && !reloadSuppressed ? "بنحدّث التطبيق…" : "حصلت مشكلة"}
         </h1>
@@ -68,14 +74,25 @@ export default function ErrorPage({
           {isChunkError && !reloadSuppressed
             ? "ثواني والصفحة هتتفتح لوحدها."
             : isChunkError
-              ? "التحديث التلقائي اتعمل من شوية ولسه الصفحة مافتحتش. جرّب تاني، ولو المشكلة فضلت موجودة اقفل التبويب وافتحه من الأول."
-              : "الصفحة ماتفتحتش. اتأكد إن النت شغال وجرّب تاني، ولو المشكلة فضلت موجودة اقفل التبويب وافتحه من الأول."}
+              ? "التحديث التلقائي اتعمل من شوية ولسه الصفحة مافتحتش. جرّب تاني، ولو المشكلة فضلت موجودة اقفل الصفحة وافتحها من الأول."
+              : "الصفحة ماتفتحتش. اتأكد إن النت شغال وجرّب تاني، ولو المشكلة فضلت موجودة اقفل الصفحة وافتحها من الأول."}
         </p>
+        </div>
         {/* Raw error.message is developer English (and can carry
             internal detail) — never show it to students. */}
+        {error.digest ? (
+          <p className="mt-3 text-xs font-bold text-[#9BAEB3]">
+            كود المشكلة: <span dir="ltr">{error.digest}</span>
+          </p>
+        ) : null}
         {(!isChunkError || reloadSuppressed) ? (
           <button
             type="button"
+            aria-label={
+              isChunkError
+                ? "حدّث الصفحة من الأول"
+                : "جرّب تحميل الصفحة تاني"
+            }
             onClick={() => {
               // Suppressed chunk error: the auto-reload already fired inside
               // 30s and the chunk is still missing, so reset() only
