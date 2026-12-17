@@ -852,7 +852,7 @@ export default function AdminVerificationsPage() {
                   item.submission_type === "vehicle_registration"
                 ? "تمت الموافقة على المستند ده بس. حساب السواق مش هيبقى موثّق غير لما المستند التاني كمان يتقبل."
                 : "تمت الموافقة على الطلب بنجاح."
-            : "تم رفض الطلب وتسجيل سبب الرفض.",
+            : "تم رفض الطلب وتسجيل سبب الرفض. اللي كان قيد المراجعة بيبقى مرفوض ويقدر يرفع من جديد، والحساب الموثّق قبل كده بيحتفظ بتوثيقه.",
       );
     } catch (error) {
       if (stale()) return;
@@ -912,7 +912,7 @@ export default function AdminVerificationsPage() {
             {phase === "ready" && (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-                {pendingLabel(pendingCount ?? items.length)}
+                مستندات: {pendingLabel(pendingCount ?? items.length)}
                 {pendingCount === null && items.length >= 100 ? "+" : ""}
               </span>
             )}
@@ -1194,7 +1194,7 @@ export default function AdminVerificationsPage() {
                                         : "حالة غير معروفة"}
                                 </>
                               ) : item.vehicle === null ? (
-                                "السائق لسه مضافش عربية، فالموافقة هنا مش هتوثّق عربية، وحساب السائق مش هيبقى موثّق غير لما رخصة القيادة كمان تكون مقبولة. العربية لازم تتضاف ويترفع مستندها وتتراجع من جديد."
+                                "السائق لسه مضافش عربية، فالموافقة هنا مش هتوثّق عربية — ولو رخصة القيادة مقبولة أصلًا، حساب السائق هيبقى موثّق رغم كده. النشر لسه محتاج عربية تتضاف ويترفع مستندها وتتوثّق."
                               ) : (
                                 "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة."
                               )}
