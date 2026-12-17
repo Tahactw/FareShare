@@ -1132,6 +1132,8 @@ export default function NewCommutePage() {
         setError('اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك.');
       } else if (/seats_exceed_vehicle_capacity/i.test(message)) {
         setError('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
+      } else if (/verified_driver_required/i.test(message)) {
+        setError('حسابك كسائق لسه مش موثّق — أول ما يتوثّق هتقدر تنشر رحلات.');
       } else if (/verified_vehicle_required/i.test(message)) {
         setError('عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تنشر رحلات بيها.');
       } else if (/trip_creation_rate_limited/i.test(message)) {

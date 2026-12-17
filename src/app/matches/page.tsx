@@ -1437,6 +1437,10 @@ function classifyMatchesLoadError(args: {
         setOfferError(
           'عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.',
         );
+      } else if (/verified_driver_required/i.test(caughtMessage)) {
+        setOfferError(
+          'حسابك كسائق لسه مش موثّق — أول ما يتوثّق هتقدر تعرض رحلات.',
+        );
       } else if (/verified_vehicle_required/i.test(caughtMessage)) {
         setOfferError(
           'عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تعرض رحلات بيها.',
