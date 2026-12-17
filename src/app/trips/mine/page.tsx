@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getDb, getLiveSessionUserId, isBackendConfigured, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import EmptyState from "@/components/EmptyState";
 
 type TripRow = {
   id: string;
@@ -596,17 +597,14 @@ export default function MyTripsPage() {
             </button>
           </section>
         ) : trips.length === 0 ? (
-          <section aria-labelledby="trips-mine-empty-heading" className="fs-card rounded-[20px] p-6 text-center">
-            <Route className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} aria-hidden="true" />
-            <h2 id="trips-mine-empty-heading" className="mb-2 text-[16px] font-bold">
-              مفيش رحلات ظاهرة هنا
-            </h2>
-            <p className="text-[14px] leading-6 text-[var(--fs-text-muted)]">
-              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا. الرحلة
-              اللي خرجت منها مش بتظهر في القائمة، والقائمة محدودة بأحدث ٢٠٠
-              مشاركة و٢٠٠ رحلة عملتها.
-            </p>
-          </section>
+          <EmptyState
+            icon={Route}
+            headingId="trips-mine-empty-heading"
+            title="مفيش رحلات ظاهرة هنا"
+            description="أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا. الرحلة اللي خرجت منها مش بتظهر في القائمة، والقائمة محدودة بأحدث ٢٠٠ مشاركة و٢٠٠ رحلة عملتها."
+            primaryAction={{ label: "دوّر على رحلة تنضم لها", href: "/home" }}
+            secondaryAction={{ label: "ابدأ رحلة جديدة", href: "/commute/new" }}
+          />
         ) : (
           <div className="space-y-3">
             <p className="text-[12px] font-semibold text-[var(--fs-text-muted)] tabular-nums">
@@ -679,15 +677,48 @@ export default function MyTripsPage() {
             ) : null}
 
             {visibleTrips.length === 0 ? (
-              <div className="fs-card rounded-[20px] p-6 text-center" role="status" aria-live="polite">
-                <p className="text-[14px] text-[var(--fs-text-muted)]">
-                  {isDriver && roleFilter !== "all"
-                    ? "مفيش رحلات مطابقة للتصفية دي."
+              <EmptyState
+                live
+                icon={Route}
+                headingId="trips-mine-filter-empty-heading"
+                title={
+                  isDriver && roleFilter !== "all"
+                    ? "مفيش رحلات مطابقة للتصفية دي"
                     : timeFilter === "upcoming"
-                      ? "مفيش رحلات حالية أو قادمة عندك دلوقتي."
-                      : "مفيش رحلات فاتت لسه."}
-                </p>
-              </div>
+                      ? "مفيش رحلات حالية أو قادمة عندك دلوقتي"
+                      : "مفيش رحلات فاتت لسه"
+                }
+                description={
+                  isDriver && roleFilter !== "all"
+                    ? "رحلاتك موجودة، بس مفيش منها حاجة مطابقة لاختيارك الحالي. امسح التصفية وشوفها كلها."
+                    : timeFilter === "upcoming"
+                      ? "دوّر على رحلة على خطك تنضم لها، أو شوف رحلاتك اللي فاتت."
+                      : "أول ما رحلة من رحلاتك تخلص، هتلاقيها هنا. لحد ما ده يحصل، شوف رحلاتك الحالية والقادمة."
+                }
+                primaryAction={
+                  isDriver && roleFilter !== "all"
+                    ? {
+                        label: "امسح التصفية واعرض الكل",
+                        onClick: () => setRoleFilter("all"),
+                      }
+                    : timeFilter === "upcoming"
+                      ? { label: "دوّر على رحلة تنضم لها", href: "/home" }
+                      : {
+                          label: "اعرض الحالية والقادمة",
+                          onClick: () => setTimeFilter("upcoming"),
+                        }
+                }
+                secondaryAction={
+                  isDriver && roleFilter !== "all"
+                    ? { label: "دوّر على رحلة تنضم لها", href: "/home" }
+                    : timeFilter === "upcoming"
+                      ? {
+                          label: "شوف رحلاتك اللي فاتت",
+                          onClick: () => setTimeFilter("past"),
+                        }
+                      : { label: "دوّر على رحلة تنضم لها", href: "/home" }
+                }
+              />
             ) : null}
 
             {visibleTrips.map((trip) => {

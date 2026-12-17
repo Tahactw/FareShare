@@ -32,6 +32,7 @@ import { loadBackend, loadPush } from "@/lib/backend-lazy";
 import { useUserRole } from "@/lib/useUserRole";
 import { usePushState } from "@/components/PushNotifications";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import EmptyState from "@/components/EmptyState";
 
 type InboxRow = {
   id: string;
@@ -719,34 +720,43 @@ export default function NotificationsBell() {
                     بنحمّل إشعاراتك…
                   </p>
                 ) : rows.length === 0 ? (
-                  <div className="flex flex-col items-center px-6 py-12 text-center">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]"
-                    >
-                      <Bell
-                        className="h-8 w-8"
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
-                    </span>
-                    <p className="mt-4 text-base font-bold text-[var(--fs-text)]">
-                      {unread > 0
+                  <EmptyState
+                    compact
+                    icon={Bell}
+                    title={
+                      unread > 0
                         ? "في إشعارات جديدة مش ظاهرة هنا"
-                        : "مفيش إشعارات دلوقتي"}
-                    </p>
-                    <p className="mt-1 max-w-[260px] text-[13px] leading-5 text-[var(--fs-text-muted)]">
-                      {unread > 0
-                        ? `العداد بيقول إن عندك ${unreadLabel(unread)}، بس مقدرناش نعرضها هنا دلوقتي — اقفل القائمة وافتحها تاني، ولو استمرت سجّل دخول من جديد. `
-                        : ""}
-                      لما حد ينضم لرحلتك أو يسيبها، أو رحلة تتملي مقاعدها
-                      أو تتلغي، أو توصلك رسالة، أو يحصل تغيير في إدارة
-                      رحلتك، أو يتحدّث توثيقك أو اشتراكك، هيظهر الإشعار
-                      هنا عادةً. ولو إنت أدمن، طلبات توثيق الطلاب
-                      والسائقين واشتراكات السائقين اللي مستنية مراجعة
-                      هتظهر هنا كمان.
-                    </p>
-                  </div>
+                        : "مفيش إشعارات دلوقتي"
+                    }
+                    description={
+                      <>
+                        {unread > 0
+                          ? `العداد بيقول إن عندك ${unreadLabel(unread)}، بس مقدرناش نعرضها هنا دلوقتي — حدّث القائمة، ولو استمرت سجّل دخول من جديد. `
+                          : ""}
+                        لما حد ينضم لرحلتك أو يسيبها، أو رحلة تتملي مقاعدها
+                        أو تتلغي، أو توصلك رسالة، أو يحصل تغيير في إدارة
+                        رحلتك، أو يتحدّث توثيقك أو اشتراكك، هيظهر الإشعار
+                        هنا عادةً. ولو إنت أدمن، طلبات توثيق الطلاب
+                        والسائقين واشتراكات السائقين اللي مستنية مراجعة
+                        هتظهر هنا كمان.
+                      </>
+                    }
+                    primaryAction={
+                      unread > 0
+                        ? {
+                            label: "حدّث الإشعارات",
+                            onClick: () => {
+                              setLoadFailed(false);
+                              void load();
+                            },
+                          }
+                        : {
+                            label: "دوّر على رحلة تنضم لها",
+                            href: "/home",
+                            onClick: () => setOpen(false),
+                          }
+                    }
+                  />
                 ) : (
                   <ul className="divide-y divide-[#2F3F44]">
                     {rows.map((row) => {
