@@ -1073,7 +1073,7 @@ export default function OnboardingPage() {
     const arrived = instant || approved;
     return (
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-[var(--fs-bg)]">
-        <section className="flex flex-1 flex-col px-5 pb-8 pt-14">
+        <section aria-labelledby="onboarding-done-heading" className="flex flex-1 flex-col px-5 pb-8 pt-14">
           <div className="relative mx-auto w-fit">
             <div
               className={`flex h-16 w-16 items-center justify-center rounded-[20px] ${
@@ -1108,7 +1108,7 @@ export default function OnboardingPage() {
                       : "قيد المراجعة"}
             </span>
           </p>
-          <h1 className="mt-4 text-center text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">
+          <h1 id="onboarding-done-heading" className="mt-4 text-center text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">
             {approved
               ? `مبروك يا ${firstName}، حسابك اتفعّل!`
               : rejected
@@ -1316,7 +1316,7 @@ export default function OnboardingPage() {
 
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[430px] flex-col bg-[var(--fs-bg)]">
-      <section className="flex flex-1 flex-col px-5 pb-5 pt-5">
+      <section aria-labelledby="onboarding-step-heading" className="flex flex-1 flex-col px-5 pb-5 pt-5">
         <div className="mb-5 flex items-center justify-between">
           {step > 0 ? (
             <button
@@ -1361,6 +1361,7 @@ export default function OnboardingPage() {
             className={direction === "fwd" ? "fs-ob-in-fwd" : "fs-ob-in-back"}
           >
             <h1
+              id="onboarding-step-heading"
               ref={headingRef}
               tabIndex={-1}
               className="fs-ob-heading text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]"
