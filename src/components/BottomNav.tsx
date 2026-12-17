@@ -167,7 +167,7 @@ export default function BottomNav() {
     <>
       <nav
         className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[var(--fs-nav)] md:hidden"
-        aria-label="التنقل الرئيسي"
+        aria-label="التنقل الرئيسي السفلي"
       >
         <div className="relative grid h-16 grid-cols-4 px-1">
           {renderSideItem({ href: "/home", label: "الرئيسية", Icon: Home })}
