@@ -137,6 +137,28 @@ export default function TripLiveTracking({
   // visible with a retry affordance instead of silently clearing.
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [retryingDelete, setRetryingDelete] = useState(false);
+  // Cross-tab ownership (remy-work 2026-12-17): `sharing` is per-tab
+  // state, so the same driver opening this lobby in a second tab saw
+  // a fresh «ابدأ مشاركة الموقع» CTA while tab A was broadcasting;
+  // starting in B made both tabs upsert the same row (B resetting
+  // state to en_route), and stopping in A deleted the row only for
+  // B's next upsert to resurrect it — the driver believed sharing
+  // was off while his exact position kept broadcasting. One tab
+  // owns sharing: Web Lock held for the session where available,
+  // plus a localStorage heartbeat claim every tab can see (and a
+  // stop-request key so the non-owner tab can still stop the
+  // broadcast reliably). No new copy: the non-owner tab reuses the
+  // live-sharing header and the existing stop button.
+  const [otherTabSharing, setOtherTabSharing] = useState(false);
+  const ownerIdRef = useRef<string>('');
+  if (!ownerIdRef.current) {
+    ownerIdRef.current =
+      typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+  const lockReleaseRef = useRef<(() => void) | null>(null);
+  const startingRef = useRef(false);
   // Cutoff of the failed delete: retries reuse it so a restarted
   // session's newer row can never be wiped by the retry.
   const pendingDeleteCutoffRef = useRef<string | null>(null);
@@ -194,6 +216,101 @@ export default function TripLiveTracking({
   const routeInFlightRef = useRef(false);
   const followRef = useRef(true);
   followRef.current = follow;
+
+  const claimKey = `fs-tracking-owner-${tripId}`;
+  const stopKey = `fs-tracking-stop-${tripId}`;
+  const readClaim = useCallback((): { owner: string; at: number } | null => {
+    try {
+      const raw = window.localStorage.getItem(claimKey);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { owner?: unknown; at?: unknown };
+      if (typeof parsed.owner !== 'string' || typeof parsed.at !== 'number') return null;
+      // Heartbeat is 4s; 12s of silence = owner tab crashed/closed.
+      if (Date.now() - parsed.at > 12_000) return null;
+      return { owner: parsed.owner, at: parsed.at };
+    } catch {
+      return null;
+    }
+  }, [claimKey]);
+  const writeClaim = useCallback(() => {
+    try {
+      window.localStorage.setItem(
+        claimKey,
+        JSON.stringify({ owner: ownerIdRef.current, at: Date.now() }),
+      );
+    } catch {
+      // Storage unavailable: the Web Lock still guards ownership.
+    }
+  }, [claimKey]);
+  const releaseOwnership = useCallback(() => {
+    try {
+      const claim = readClaim();
+      if (claim && claim.owner === ownerIdRef.current) {
+        window.localStorage.removeItem(claimKey);
+      }
+    } catch {
+      // ignore
+    }
+    const release = lockReleaseRef.current;
+    lockReleaseRef.current = null;
+    release?.();
+  }, [claimKey, readClaim]);
+  // Acquire single-tab ownership. Resolves false when another tab
+  // already owns sharing for this trip.
+  const acquireOwnership = useCallback(async (): Promise<boolean> => {
+    const claim = readClaim();
+    if (claim && claim.owner !== ownerIdRef.current) return false;
+    const locks = (
+      navigator as Navigator & {
+        locks?: {
+          request: (
+            name: string,
+            options: { ifAvailable: boolean },
+            callback: (lock: unknown) => Promise<void>,
+          ) => Promise<void>;
+        };
+      }
+    ).locks;
+    if (locks) {
+      // A just-stopped session in THIS tab releases its lock
+      // asynchronously; retry briefly so an immediate restart is
+      // not mistaken for another tab. A fresh claim by another tab
+      // (checked above and per retry) still blocks instantly.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        const retryClaim = readClaim();
+        if (retryClaim && retryClaim.owner !== ownerIdRef.current) return false;
+        const acquired = await new Promise<boolean>((resolve) => {
+          let settled = false;
+          void locks
+            .request(`fs-tracking-${tripId}`, { ifAvailable: true }, async (lock) => {
+              if (!lock) {
+                settled = true;
+                resolve(false);
+                return;
+              }
+              settled = true;
+              resolve(true);
+              // Hold the lock until stop/unmount releases it.
+              await new Promise<void>((release) => {
+                lockReleaseRef.current = release;
+              });
+            })
+            .catch(() => {
+              if (!settled) resolve(false);
+            });
+        });
+        if (acquired) {
+          writeClaim();
+          return true;
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 200));
+      }
+      return false;
+    }
+    // No Web Locks (older Safari): heartbeat claim is the guard.
+    writeClaim();
+    return true;
+  }, [readClaim, tripId, writeClaim]);
 
   // Screen wake lock for the sharing session. The UA auto-releases a
   // screen wake lock when the document hides (app/tab switch, power
@@ -695,6 +812,7 @@ export default function TripLiveTracking({
       // Sharing is off from this instant: watch callbacks check
       // sharingRef/generation before dispatching anything new.
       sharingRef.current = false;
+      releaseOwnership();
       setSharing(false);
       stateRef.current = 'en_route';
       setDriverState('en_route');
@@ -771,7 +889,7 @@ export default function TripLiveTracking({
         if (generation === generationRef.current) applyRow(null);
       }
     },
-    [applyRow, currentUserId, isPreview, tripId],
+    [applyRow, currentUserId, isPreview, releaseOwnership, tripId],
   );
 
   // Leaving the lobby ends sharing (the watch dies with the
@@ -790,6 +908,7 @@ export default function TripLiveTracking({
     const deleteOwnRow = () => {
       if (!sharingRef.current || isPreview) return;
       sharingRef.current = false;
+      releaseOwnership();
       const db = getDb();
       if (!db) return;
       void db
@@ -818,8 +937,67 @@ export default function TripLiveTracking({
       void wakeLockRef.current?.release().catch(() => undefined);
       wakeLockRef.current = null;
       deleteOwnRow();
+      // Unmount without sharing (e.g. identity invalidation cleared
+      // the lobby): never leak a held lock/claim.
+      releaseOwnership();
     };
-  }, [currentUserId, isPreview, tripId]);
+  }, [currentUserId, isPreview, releaseOwnership, tripId]);
+
+  // Ownership heartbeat + cross-tab signals. The owner refreshes
+  // its claim every 4s; every driver tab watches the claim (storage
+  // event for instant updates, 4s re-check so a crashed owner's
+  // expired claim clears even with no event) and the stop-request
+  // key (non-owner tab's stop button).
+  const stopSharingRef = useRef(stopSharing);
+  stopSharingRef.current = stopSharing;
+  useEffect(() => {
+    if (isPreview || !isDriver) return;
+    const syncOtherTab = () => {
+      const claim = readClaim();
+      setOtherTabSharing(
+        Boolean(claim && claim.owner !== ownerIdRef.current && !sharingRef.current),
+      );
+    };
+    syncOtherTab();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === claimKey) syncOtherTab();
+      if (event.key === stopKey && sharingRef.current) {
+        void stopSharingRef.current(true);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    const timer = window.setInterval(() => {
+      if (sharingRef.current) writeClaim();
+      syncOtherTab();
+    }, 4_000);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.clearInterval(timer);
+    };
+  }, [claimKey, isDriver, isPreview, readClaim, stopKey, writeClaim]);
+
+  // Stop from the non-owner tab: signal the owner tab to stop its
+  // watch, and delete the row now (same user, RLS allows it) so the
+  // position is wiped even if the owner tab is frozen. The claim
+  // clearing (owner stop) or expiry (owner dead) flips this tab
+  // back to the normal start CTA via the effect above.
+  const requestStopFromOtherTab = useCallback(() => {
+    try {
+      window.localStorage.setItem(stopKey, String(Date.now()));
+    } catch {
+      // ignore; the delete below still wipes the row
+    }
+    const db = getDb();
+    if (db) {
+      void db
+        .from('trip_live_positions')
+        .delete()
+        .eq('trip_id', tripId)
+        .eq('user_id', currentUserId)
+        .lte('updated_at', new Date().toISOString())
+        .then(() => undefined);
+    }
+  }, [currentUserId, stopKey, tripId]);
 
   const retryDelete = useCallback(async () => {
     const cutoff = pendingDeleteCutoffRef.current;
@@ -845,7 +1023,7 @@ export default function TripLiveTracking({
     }
   }, [currentUserId, retryingDelete, tripId]);
 
-  const startSharing = useCallback(() => {
+  const startSharing = useCallback(async () => {
     if (isPreview) {
       // Seeded simulation only: flip the control state, never GPS.
       setError(null);
@@ -859,7 +1037,18 @@ export default function TripLiveTracking({
     // Idempotent: a double-tap before re-render must not leak the
     // first watch (stop would clear only the latest, and the leaked
     // watch would keep sending the driver's position after stop).
-    if (sharingRef.current) return;
+    if (sharingRef.current || startingRef.current) return;
+    startingRef.current = true;
+    const ownsSharing = await acquireOwnership();
+    startingRef.current = false;
+    if (!ownsSharing) {
+      // Another tab of the same driver is broadcasting; this tab
+      // shows the live state + stop button instead of a second
+      // competing watch (see otherTabSharing).
+      setOtherTabSharing(true);
+      setConsentShown(false);
+      return;
+    }
     setError(null);
     setDeleteFailed(false);
     pendingDeleteCutoffRef.current = null;
@@ -919,7 +1108,7 @@ export default function TripLiveTracking({
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 20_000 },
     );
-  }, [isPreview, requestWakeLock, stopSharing, upsertPosition]);
+  }, [acquireOwnership, isPreview, requestWakeLock, stopSharing, upsertPosition]);
 
   const advanceState = useCallback(() => {
     const next = NEXT_STATE[stateRef.current];
@@ -993,7 +1182,7 @@ export default function TripLiveTracking({
         <span className="min-w-0 flex-1">
           <span className="block whitespace-nowrap text-[13.5px] font-bold leading-5">
             {isDriver
-              ? sharing
+              ? sharing || otherTabSharing
                 ? stale || error
                   ? 'تنبيه: الموقع مش بيتحدّث دلوقتي • راجع الشبكة والـ GPS أو اقفل المشاركة'
                   : live
@@ -1012,7 +1201,7 @@ export default function TripLiveTracking({
               Hydrogen 2026-12-16 P0 — it was clipped with …). */}
           <span className="block whitespace-nowrap text-[11px] font-semibold leading-4 text-[var(--fs-text-muted)]">
             {isDriver
-              ? sharing
+              ? sharing || otherTabSharing
                 ? 'خلي التطبيق مفتوح قدامك • مفيش سجل مواقع بيتحفظ.'
                 : 'شغّل المشاركة لما تتحرك عشان الركاب يشوفوك على الخريطة — طول ما التطبيق مفتوح قدامك بس.'
               : live
@@ -1074,7 +1263,18 @@ export default function TripLiveTracking({
       {/* Gemini round 4: the compact driver-idle strip must expose the
           start CTA itself; previously it only existed inside the expanded
           section, so a collapsed strip showed just «افتح الخريطة». */}
-      {!expanded && isDriver && !sharing ? (
+      {!expanded && isDriver && !sharing && otherTabSharing ? (
+        <div className="px-4 pb-4">
+          <button
+            type="button"
+            onClick={requestStopFromOtherTab}
+            className="tap flex h-11 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
+          >
+            إيقاف مشاركة الموقع
+          </button>
+        </div>
+      ) : null}
+      {!expanded && isDriver && !sharing && !otherTabSharing ? (
         <div className="px-4 pb-4">
           <button
             type="button"
@@ -1189,7 +1389,16 @@ export default function TripLiveTracking({
 
           {isDriver ? (
             <div className="space-y-2 px-3.5 pb-3">
-              {!sharing && !consentShown ? (
+              {!sharing && otherTabSharing ? (
+                <button
+                  type="button"
+                  onClick={requestStopFromOtherTab}
+                  className="tap flex h-11 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
+                >
+                  إيقاف مشاركة الموقع
+                </button>
+              ) : null}
+              {!sharing && !otherTabSharing && !consentShown ? (
                 <button
                   type="button"
                   onClick={() => setConsentShown(true)}
@@ -1198,7 +1407,7 @@ export default function TripLiveTracking({
                   ابدأ مشاركة الموقع
                 </button>
               ) : null}
-              {!sharing && consentShown ? (
+              {!sharing && !otherTabSharing && consentShown ? (
                 <div className="rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-4">
                   <p className="text-[14px] font-semibold leading-6">
                     موقعك المباشر هيظهر لأعضاء الرحلة دي بس طول ما المشاركة
@@ -1213,7 +1422,7 @@ export default function TripLiveTracking({
                   <div className="mt-3 flex gap-3">
                     <button
                       type="button"
-                      onClick={startSharing}
+                      onClick={() => void startSharing()}
                       className="tap flex h-11 flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
                     >
                       موافق، ابدأ المشاركة
