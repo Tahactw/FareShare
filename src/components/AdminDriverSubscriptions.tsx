@@ -39,6 +39,46 @@ function coverageMonthPhrase(row: DriverSubscription): string {
   return label.startsWith("الشهر") ? label : `شهر ${label}`;
 }
 
+/** Arabic count phrases so 1/2 do not read as «١ إثبات مستني». */
+function pendingProofLabel(count: number, capped = false): string {
+  if (capped) return `${count}+ إثبات مستني`;
+  if (count === 1) return "إثبات واحد مستني";
+  if (count === 2) return "إثباتين مستنيين";
+  if (count >= 3 && count <= 10) return `${count} إثباتات مستنية`;
+  return `${count} إثبات مستني`;
+}
+function cancellationLabel(count: number, capped = false): string {
+  if (capped) return `${count}+ طلب إلغاء`;
+  if (count === 1) return "طلب إلغاء واحد";
+  if (count === 2) return "طلبين إلغاء";
+  if (count >= 3 && count <= 10) return `${count} طلبات إلغاء`;
+  return `${count} طلب إلغاء`;
+}
+function oldestProofLabel(count: number): string {
+  if (count === 1) return "أقدم إثبات دفع واحد";
+  if (count === 2) return "أقدم إثباتين دفع";
+  if (count >= 3 && count <= 10) return `أقدم ${count} إثباتات دفع`;
+  return `أقدم ${count} إثبات دفع`;
+}
+function oldestCancellationLabel(count: number): string {
+  if (count === 1) return "أقدم طلب إلغاء واحد";
+  if (count === 2) return "أقدم طلبين إلغاء";
+  if (count >= 3 && count <= 10) return `أقدم ${count} طلبات إلغاء`;
+  return `أقدم ${count} طلب إلغاء`;
+}
+function activeSubscriptionLabel(count: number): string {
+  if (count === 1) return "اشتراك واحد مفعّل";
+  if (count === 2) return "اشتراكين مفعّلين";
+  if (count >= 3 && count <= 10) return `${count} اشتراكات مفعّلة`;
+  return `${count} اشتراك مفعّل`;
+}
+function remainingDaysLabel(count: number): string {
+  if (count === 1) return "يوم واحد";
+  if (count === 2) return "يومين";
+  if (count >= 3 && count <= 10) return `${count} أيام`;
+  return `${count} يوم`;
+}
+
 /**
  * Admin queue for driver subscription payments (Taha, 2026-12-15):
  * proof submitted -> view screenshot -> confirm receipt (activates for
@@ -109,7 +149,7 @@ export default function AdminDriverSubscriptions() {
       // Show the load error instead (silent refresh keeps rows).
       if (isBackendConfigured()) {
         if (!silent) {
-          setError("مقدرناش نحمّل طلبات الاشتراك.");
+          setError("مقدرناش نحمّل طلبات الاشتراك. حدّث الصفحة وجرّب تاني.");
           setLoadFailed(true);
           setLoading(false);
         }
@@ -189,7 +229,7 @@ export default function AdminDriverSubscriptions() {
     if (proofResult.error || cancellationResult.error) {
       // Silent failure keeps current rows + feedback; next poll retries.
       if (!silent) {
-        setError("مقدرناش نحمّل طلبات الاشتراك.");
+        setError("مقدرناش نحمّل طلبات الاشتراك. حدّث الصفحة وجرّب تاني.");
         setLoadFailed(true);
         setLoading(false);
       }
@@ -473,23 +513,24 @@ export default function AdminDriverSubscriptions() {
           اشتراكات السائقين
           {(pendingCount ?? pending.length) > 0 ? (
             <span className="fs-pill fs-pill-wait ms-2">
-              {pendingCount ?? pending.length}
-              {pendingCount === null && pending.length >= 100 ? "+" : ""} مستني
+              {pendingProofLabel(
+                pendingCount ?? pending.length,
+                pendingCount === null && pending.length >= 100,
+              )}
             </span>
           ) : null}
           {(cancellationCount ?? cancellations.length) > 0 ? (
             <span className="fs-pill fs-pill-wait ms-2">
-              {cancellationCount ?? cancellations.length}
-              {cancellationCount === null && cancellations.length >= 100
-                ? "+"
-                : ""}{" "}
-              طلب إلغاء
+              {cancellationLabel(
+                cancellationCount ?? cancellations.length,
+                cancellationCount === null && cancellations.length >= 100,
+              )}
             </span>
           ) : null}
         </h2>
         {pending.length > 0 || cancellations.length > 0 ? (
           <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-            إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) وطلبات الإلغاء
+            إثباتات دفع اشتراك السائق (٢٠٠ جنيه إنستاباي عن شهر تقويمي، من غير تجديد تلقائي) وطلبات الإلغاء
             اللي مستنية قرارك. تأكيد الإثبات بيفعّل الاشتراك لآخر شهر
             التغطية المكتوب على كل طلب — التجديد المبكر بيشتغل من أول
             شهر تغطيته لوحده.
@@ -503,9 +544,9 @@ export default function AdminDriverSubscriptions() {
             cancellationCount > cancellations.length;
           if (!pendingTruncated && !cancelTruncated) return null;
           const parts = [
-            pendingTruncated ? `أقدم ${pending.length} إثبات دفع` : null,
+            pendingTruncated ? oldestProofLabel(pending.length) : null,
             cancelTruncated
-              ? `أقدم ${cancellations.length} طلب إلغاء`
+              ? oldestCancellationLabel(cancellations.length)
               : null,
           ].filter(Boolean);
           return (
@@ -519,12 +560,12 @@ export default function AdminDriverSubscriptions() {
       </div>
 
       {error ? (
-        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
+        <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
+        <p role="status" className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
           {feedback}
         </p>
       ) : null}
@@ -556,7 +597,8 @@ export default function AdminDriverSubscriptions() {
                   {row.refund_instapay || "رقم إنستاباي مش متسجّل — ما تبعتش قبل ما تتأكد من الرقم من السائق"}
                 </span>{" "}
                 — ده باقي {coverageMonthPhrase(row)} (
-                {Number(row.refund_days_remaining ?? 0)} يوم). بعد ما
+                {remainingDaysLabel(Number(row.refund_days_remaining ?? 0))}).
+                بعد ما
                 تبعت، دوس الزرار عشان الاشتراك يتقفل والسائق يشوف
                 التأكيد.
               </p>
@@ -566,6 +608,7 @@ export default function AdminDriverSubscriptions() {
             <button
               type="button"
               onClick={() => void viewProof(row)}
+              aria-label={`شوف صورة تحويل ${row.driverName}`}
               className="tap flex h-[52px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
             >
               <Eye className="h-4 w-4" strokeWidth={2.4} />
@@ -575,6 +618,12 @@ export default function AdminDriverSubscriptions() {
           <button
             type="button"
             disabled={busyId !== null}
+            aria-busy={busyId === row.id}
+            aria-label={
+              Number(row.refund_amount_egp ?? 0) === 0
+                ? `اقفل طلب إلغاء واشتراك ${row.driverName}`
+                : `بعتّ الفلوس، اقفل اشتراك ${row.driverName}`
+            }
             onClick={() => void markRefundSent(row)}
             className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-50"
           >
@@ -596,7 +645,7 @@ export default function AdminDriverSubscriptions() {
               ? "فيه إثباتات دفع مستنية المراجعة بس مقدرناش نعرضها دلوقتي — حدّث الصفحة."
               : "مفيش إثباتات دفع مستنية المراجعة دلوقتي — القايمة بتتحدّث لوحدها كل ٣٠ ثانية والصفحة ظاهرة."}
           {activeCount !== null && activeCount > 0
-            ? ` فيه ${activeCount} اشتراك مفعّل حاليًا.`
+            ? ` فيه ${activeSubscriptionLabel(activeCount)} حاليًا.`
             : ""}
         </p>
       ) : (
@@ -645,6 +694,7 @@ export default function AdminDriverSubscriptions() {
               <button
                 type="button"
                 onClick={() => void viewProof(row)}
+                aria-label={`شوف صورة تحويل ${row.driverName}`}
                 className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-1)] px-4 font-bold text-[var(--fs-brand-text)] transition active:scale-[0.985]"
               >
                 <Eye className="h-4 w-4" strokeWidth={2.4} />
@@ -654,6 +704,8 @@ export default function AdminDriverSubscriptions() {
               <button
                 type="button"
                 disabled={busyId !== null || !row.proof_s3_key}
+                aria-busy={busyId === row.id}
+                aria-label={`أكّد استلام وفعّل اشتراك ${row.driverName}`}
                 onClick={() => void review(row, true)}
                 className="tap flex h-[52px] flex-[1.4] items-center justify-center gap-1.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 font-bold text-[var(--fs-success-text)] transition active:scale-[0.985] disabled:opacity-50"
               >
@@ -663,6 +715,8 @@ export default function AdminDriverSubscriptions() {
               <button
                 type="button"
                 disabled={busyId !== null}
+                aria-busy={busyId === row.id}
+                aria-label={`ارفض إثبات دفع ${row.driverName}`}
                 onClick={() => void review(row, false)}
                 className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >

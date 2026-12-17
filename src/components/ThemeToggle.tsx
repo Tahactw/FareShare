@@ -68,7 +68,6 @@ export function ThemeToggleButton() {
       aria-label={
         theme === "dark" ? "شغّل الوضع النهاري" : "شغّل الوضع الليلي"
       }
-      aria-pressed={theme === "light"}
       title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
       className="tap relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-accent)] transition hover:border-[#FF9605]"
     >
@@ -95,10 +94,12 @@ export function ThemeMenuItem() {
     <button
       type="button"
       onClick={() => setTheme(next)}
-      aria-pressed={theme === "light"}
       className="tap flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-[var(--fs-surface-alt)]"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-alt)] text-[#FFB03A]">
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]"
+      >
         {theme === "dark" ? (
           <Sun className="h-5 w-5" strokeWidth={2} />
         ) : (

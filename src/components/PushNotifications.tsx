@@ -62,7 +62,9 @@ export function PushManager() {
           role="dialog"
           aria-modal="true"
           aria-label={
-            sheet === "ios" ? "الإشعارات على الآيفون والآيباد" : "الإشعارات مقفولة"
+            sheet === "ios"
+              ? "الإشعارات على الآيفون والآيباد"
+              : "الإشعارات مقفولة من الإعدادات"
           }
         >
           <motion.button
@@ -122,7 +124,10 @@ export function PushManager() {
                   key={step}
                   className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5"
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]"
+                  >
                     {["١", "٢", "٣"][i]}
                   </span>
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
@@ -269,9 +274,16 @@ export function PushMenuItem() {
       disabled={busy}
       onClick={() => void toggle()}
       className="tap flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-[var(--fs-surface-alt)] disabled:opacity-60"
-      aria-pressed={on}
+      aria-pressed={
+        state === "subscribed" ||
+        state === "default" ||
+        state === "unsubscribed"
+          ? on
+          : undefined
+      }
+      aria-busy={busy || undefined}
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[#FFB03A]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[var(--fs-brand-text)]">
         {on ? (
           <BellRing className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         ) : (
@@ -280,13 +292,15 @@ export function PushMenuItem() {
       </span>
 
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold text-[#F2F6F7]">
+        <span className="block text-[15px] font-bold text-[var(--fs-text)]">
           الإشعارات الفورية
         </span>
         <span
           aria-live="polite"
           className={`block text-xs font-bold ${
-            state === "rebind-failed" ? "text-[#FFB03A]" : "text-[#9BAEB3]"
+            state === "rebind-failed"
+              ? "text-[var(--fs-brand-text)]"
+              : "text-[var(--fs-text-muted)]"
           }`}
         >
           {sub}
@@ -294,12 +308,12 @@ export function PushMenuItem() {
       </span>
 
       {state === "rebind-failed" ? (
-        <span className="flex shrink-0 items-center gap-1 rounded-full border border-[#FFB03A] px-2.5 py-1 text-xs font-black text-[#FFB03A]">
+        <span className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--fs-brand-text)] px-2.5 py-1 text-xs font-black text-[var(--fs-brand-text)]">
           حاول تاني
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       ) : state === "denied" || state === "ios-needs-install" ? (
-        <span className="flex shrink-0 items-center gap-1 rounded-full border border-[#FFB03A] px-2.5 py-1 text-xs font-black text-[#FFB03A]">
+        <span className="flex shrink-0 items-center gap-1 rounded-full border border-[var(--fs-brand-text)] px-2.5 py-1 text-xs font-black text-[var(--fs-brand-text)]">
           {state === "denied" ? "إزاي أفتحها؟" : "طريقة التثبيت"}
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
@@ -309,12 +323,14 @@ export function PushMenuItem() {
           className={`relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors ${
             on
               ? "border-[#FF9605] bg-[#FF9605]"
-              : "border-[#2F3F44] bg-[#232F33]"
+              : "border-[var(--fs-border)] bg-[var(--fs-surface-alt)]"
           }`}
         >
           <span
             className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full transition-all ${
-              on ? "left-[3px] bg-[#171717]" : "right-[3px] bg-[#9BAEB3]"
+              on
+                ? "left-[3px] bg-[#171717]"
+                : "right-[3px] bg-[var(--fs-text-muted)]"
             }`}
           />
         </span>

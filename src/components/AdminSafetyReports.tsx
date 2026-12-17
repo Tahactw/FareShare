@@ -53,6 +53,15 @@ const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
   timeStyle: "short",
 });
 
+/** Count includes data requests, so the neutral «حالة» covers both. */
+function waitingCaseLabel(count: number, capped = false): string {
+  if (capped) return `${count}+ حالة مستنية`;
+  if (count === 1) return "حالة واحدة مستنية";
+  if (count === 2) return "حالتين مستنيين";
+  if (count >= 3 && count <= 10) return `${count} حالات مستنية`;
+  return `${count} حالة مستنية`;
+}
+
 export default function AdminSafetyReports() {
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [openCount, setOpenCount] = useState<number | null>(null);
@@ -101,7 +110,7 @@ export default function AdminSafetyReports() {
     if (!db) {
       if (isBackendConfigured()) {
         if (!silent) {
-          setError("مقدرناش نحمّل بلاغات الأمان.");
+          setError("مقدرناش نحمّل بلاغات الأمان وطلبات البيانات. حدّث الصفحة وجرّب تاني.");
           setLoading(false);
         }
         return;
@@ -147,7 +156,7 @@ export default function AdminSafetyReports() {
     if (stale() || silentBlocked()) return;
     if (rowsResult.error) {
       if (!silent) {
-        setError("مقدرناش نحمّل بلاغات الأمان.");
+        setError("مقدرناش نحمّل بلاغات الأمان وطلبات البيانات. حدّث الصفحة وجرّب تاني.");
         setLoading(false);
       }
       return;
@@ -298,14 +307,16 @@ export default function AdminSafetyReports() {
             بلاغات الأمان وطلبات البيانات
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
-            البلاغات المفتوحة وقيد الفحص مترتبة من الأقدم للأحدث — راجعها
-            وحدث حالتها أول بأول.
+            البلاغات وطلبات البيانات المفتوحة وقيد الفحص مترتبة من
+            الأقدم للأحدث — راجعها وحدّث حالتها أول بأول.
           </p>
         </div>
         {!loading && (
           <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
-            {openCount ?? rows.length}
-            {openCount === null && rows.length >= 100 ? "+" : ""} مستني
+            {waitingCaseLabel(
+              openCount ?? rows.length,
+              openCount === null && rows.length >= 100,
+            )}
           </span>
         )}
       </div>
@@ -322,19 +333,23 @@ export default function AdminSafetyReports() {
       )}
 
       {loading ? (
-        <p className="py-6 text-center text-[14px] text-[var(--fs-text-muted)]">
-          بنحمّل البلاغات…
+        <p
+          role="status"
+          aria-busy="true"
+          className="py-6 text-center text-[14px] text-[var(--fs-text-muted)]"
+        >
+          بنحمّل البلاغات وطلبات البيانات…
         </p>
       ) : rows.length === 0 ? (
         openCount !== 0 ? (
           <p className="py-6 text-center text-[14px] font-semibold text-[var(--fs-text-muted)]">
             {openCount !== null
-              ? `لسه فيه ${openCount} بلاغ مستني — حدّث عشان تشوف اللي بعده.`
+              ? `لسه فيه ${waitingCaseLabel(openCount)} — حدّث عشان تشوف اللي بعدها.`
               : "مش متأكدين إن القايمة فاضية — حدّث عشان تتأكد."}
           </p>
         ) : (
           <p className="py-6 text-center text-[14px] font-semibold text-[var(--fs-text-muted)]">
-            مفيش بلاغات مفتوحة أو قيد الفحص دلوقتي.
+            مفيش بلاغات أو طلبات بيانات مفتوحة أو قيد الفحص دلوقتي.
           </p>
         )
       ) : (
@@ -353,7 +368,7 @@ export default function AdminSafetyReports() {
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[var(--fs-surface-1)] px-3 py-1 text-[12px] font-bold text-[var(--fs-text)]">
-                    {CATEGORY_LABELS[row.category] ?? row.category}
+                    {CATEGORY_LABELS[row.category] ?? `نوع غير معروف (${row.category})`}
                   </span>
                   <span
                     className={`rounded-full px-3 py-1 text-[12px] font-bold ${
@@ -362,10 +377,10 @@ export default function AdminSafetyReports() {
                         : "bg-[var(--fs-surface-1)] text-[var(--fs-text-muted)]"
                     }`}
                   >
-                    {SEVERITY_LABELS[row.severity] ?? row.severity}
+                    {SEVERITY_LABELS[row.severity] ?? `خطورة غير معروفة (${row.severity})`}
                   </span>
                   <span className="rounded-full bg-[var(--fs-surface-1)] px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)]">
-                    {STATUS_LABELS[row.status]}
+                    {STATUS_LABELS[row.status] ?? "حالة غير معروفة"}
                   </span>
                   <span className="text-[12px] tabular-nums text-[var(--fs-text-subtle)]">
                     {dateFormatter.format(new Date(row.created_at))}
@@ -383,12 +398,19 @@ export default function AdminSafetyReports() {
                 {closing?.id === row.id ? (
                   <div className="mt-4 space-y-3">
                     <textarea
+                      aria-label={
+                        isData && closing.to === "resolved"
+                          ? "إيه اللي اتعمل في طلب البيانات (١٠٠٠ حرف بالكتير)"
+                          : isData
+                            ? "سبب رفض طلب البيانات (اختياري، ١٠٠٠ حرف بالكتير)"
+                            : "ملحوظة قفل البلاغ (اختياري، ١٠٠٠ حرف بالكتير)"
+                      }
                       value={note}
                       onChange={(e) => setNote(e.target.value.slice(0, 1000))}
                       rows={3}
                       placeholder={
                         isData && closing.to === "resolved"
-                          ? "اكتب إيه اللي اتعمل بره السيستم (مثلاً: تم تصدير البيانات وإرسالها أو تم حذف الحساب يدوياً)..."
+                          ? "اكتب إيه اللي اتعمل بره السيستم (مثلاً: تم تصدير البيانات وإرسالها أو تم حذف الحساب يدوياً) — ١٠٠٠ حرف بالكتير..."
                           : isData
                             ? "سبب رفض طلب البيانات (اختياري)…"
                             : "ملحوظة القفل (اختياري)…"
@@ -399,6 +421,8 @@ export default function AdminSafetyReports() {
                       <button
                         type="button"
                         disabled={busyId !== null || (noteRequired && !note.trim())}
+                        aria-busy={busyId === row.id}
+                        aria-label={`${closing.to === "resolved" ? (isData ? "تأكيد تنفيذ طلب بيانات" : "تأكيد حل بلاغ") : isData ? "رفض طلب بيانات" : "رفض بلاغ"} ${row.reporterName}`}
                         onClick={() => void transition(row, closing.to)}
                         className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
                       >
@@ -413,6 +437,7 @@ export default function AdminSafetyReports() {
                       <button
                         type="button"
                         disabled={busyId !== null}
+                        aria-label={`إلغاء قفل ${isData ? "طلب بيانات" : "بلاغ"} ${row.reporterName}`}
                         onClick={() => {
                           setClosing(null);
                           setNote("");
@@ -429,6 +454,8 @@ export default function AdminSafetyReports() {
                       <button
                         type="button"
                         disabled={busyId !== null}
+                        aria-busy={busyId === row.id}
+                        aria-label={`بدء فحص ${isData ? "طلب بيانات" : "بلاغ"} ${row.reporterName}`}
                         onClick={() => void transition(row, "investigating")}
                         className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
                       >
@@ -438,6 +465,7 @@ export default function AdminSafetyReports() {
                     <button
                       type="button"
                       disabled={busyId !== null}
+                      aria-label={`${isData ? "تأكيد تنفيذ طلب بيانات" : "تأكيد حل بلاغ"} ${row.reporterName}`}
                       onClick={() => {
                         setClosing({ id: row.id, to: "resolved" });
                         setNote("");
@@ -449,6 +477,7 @@ export default function AdminSafetyReports() {
                     <button
                       type="button"
                       disabled={busyId !== null}
+                      aria-label={`${isData ? "رفض طلب بيانات" : "رفض بلاغ"} ${row.reporterName}`}
                       onClick={() => {
                         setClosing({ id: row.id, to: "dismissed" });
                         setNote("");

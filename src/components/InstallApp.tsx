@@ -272,7 +272,8 @@ function rememberDismissal() {
  * thank-you toast. Renders nothing otherwise.
  */
 export function InstallManager() {
-  const { sheetOpen, isIOS, isIPad, manualKind, justInstalled } = useInstall();
+  const { sheetOpen, isIOS, isIPad, isDesktop, manualKind, justInstalled } =
+    useInstall();
   const sheetTitle = isIOS
     ? isIPad
       ? "ثبّت فير شير على الآيباد"
@@ -312,10 +313,12 @@ export function InstallManager() {
             </span>
             <span className="min-w-0">
               <span className="block text-[15px] font-black text-[#F2F6F7]">
-                تمام! التطبيق اتثبّت 🎉
+                تمام! التطبيق اتثبّت <span aria-hidden="true">🎉</span>
               </span>
               <span className="block text-[13px] font-bold leading-5 text-[#9BAEB3]">
-                هتلاقي أيقونة فير شير على شاشتك الرئيسية، افتحه منها على طول.
+                {isDesktop
+                  ? "هتلاقي أيقونة فير شير على سطح المكتب أو في شريط التطبيقات، افتحه منها على طول."
+                  : "هتلاقي أيقونة فير شير على شاشتك الرئيسية، افتحه منها على طول."}
               </span>
             </span>
           </motion.div>
@@ -381,7 +384,10 @@ export function InstallManager() {
 
               <div className="mt-5 space-y-3">
                 <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]"
+                  >
                     ١
                   </span>
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
@@ -392,11 +398,17 @@ export function InstallManager() {
                         {isIPad ? "في شريط سفاري فوق" : "في شريط سفاري تحت"}
                       </>
                     ) : (
-                      <>
-                        دوس على{" "}
-                        <span className="text-[#FFB03A]">قائمة المتصفح ⋮</span>{" "}
-                        {manualKind === "desktop" ? "فوق على اليمين" : "فوق"}
-                      </>
+                      manualKind === "desktop" ? (
+                        <>
+                          افتح <span className="text-[#FFB03A]">قائمة المتصفح</span>{" "}
+                          من شريط الأدوات فوق
+                        </>
+                      ) : (
+                        <>
+                          دوس على{" "}
+                          <span className="text-[#FFB03A]">قائمة المتصفح ⋮</span>
+                        </>
+                      )
                     )}
                   </p>
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
@@ -408,7 +420,10 @@ export function InstallManager() {
                   </span>
                 </div>
                 <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]"
+                  >
                     ٢
                   </span>
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
@@ -506,10 +521,10 @@ export function InstallCard({
       <div className="relative flex items-center gap-3">
         <span className="fs-a-install-icon" aria-hidden="true">FS</span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13.5px] font-semibold leading-5 text-[#F2F6F7]">
+          <p className="text-[13.5px] font-semibold leading-5 text-[var(--fs-text)]">
             {title}
           </p>
-          <p className="text-[12px] leading-4 text-[#9BAEB3]">
+          <p className="text-[12px] leading-4 text-[var(--fs-text-muted)]">
             {benefit}
           </p>
         </div>
@@ -530,7 +545,7 @@ export function InstallCard({
             rememberDismissal();
             setDismissed(true);
           }}
-          className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#9BAEB3] transition hover:bg-[#232F33] hover:text-[#F2F6F7]"
+          className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--fs-text-muted)] transition hover:bg-[var(--fs-surface-alt)] hover:text-[var(--fs-text)]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -545,7 +560,7 @@ export function InstallCard({
  * non-nagging way in.
  */
 export function InstallMenuItem({ onNavigate }: { onNavigate?: () => void }) {
-  const { canPrompt, isIOS, installed, manualKind } = useInstall();
+  const { canPrompt, isIOS, isDesktop, installed, manualKind } = useInstall();
   if (installed || (!canPrompt && !isIOS && !manualKind)) return null;
 
   return (
@@ -557,19 +572,21 @@ export function InstallMenuItem({ onNavigate }: { onNavigate?: () => void }) {
       }}
       className="tap flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-[var(--fs-surface-alt)]"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[#FFB03A]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[var(--fs-brand-text)]">
         <Download className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold text-[#F2F6F7]">
-          ثبّت التطبيق على موبايلك
+        <span className="block text-[15px] font-bold text-[var(--fs-text)]">
+          {isDesktop ? "ثبّت التطبيق على جهازك" : "ثبّت التطبيق على موبايلك"}
         </span>
-        <span className="block text-xs font-bold text-[#9BAEB3]">
-          وصول سريع من الشاشة الرئيسية
+        <span className="block text-xs font-bold text-[var(--fs-text-muted)]">
+          {isDesktop
+            ? "وصول سريع من سطح المكتب"
+            : "وصول سريع من الشاشة الرئيسية"}
         </span>
       </span>
       <ChevronLeft
-        className="h-4 w-4 shrink-0 text-[#9BAEB3]"
+        className="h-4 w-4 shrink-0 text-[var(--fs-text-muted)]"
         aria-hidden="true"
       />
     </button>
