@@ -13,8 +13,9 @@ import {
   SEAT_PRICE_MAX_EGP,
 } from '@/lib/normalize-digits';
 import {
-  coveringSubscription,
+  driverGateSubscription,
   subscriptionIsActive,
+  type DriverGateState,
   type DriverSubscription,
 } from '@/lib/driver-subscription';
 import {
@@ -192,6 +193,8 @@ export default function NewCommutePage() {
   const [driverGateLoading, setDriverGateLoading] = useState(false);
   const [driverGateError, setDriverGateError] = useState(false);
   const [driverSub, setDriverSub] = useState<DriverSubscription | null>(null);
+  const [driverGateState, setDriverGateState] =
+    useState<DriverGateState>('inactive');
   const [offerSeats, setOfferSeats] = useState(3);
   // Gemini Hydrogen round 1: real default seat price (was placeholder-only,
   // so the earnings preview said «اختار سعر الكرسي» under a visible 40).
@@ -552,7 +555,7 @@ export default function NewCommutePage() {
             .select('*')
             .eq('user_id', userId)
             .order('created_at', { ascending: false })
-            .limit(4),
+            .limit(8),
         ]);
         if (!current()) return;
         if (silent && actionLockRef.current !== null) return;
@@ -568,20 +571,13 @@ export default function NewCommutePage() {
         if (car && (!silent || (!hadVehicle && !offerSeatsTouchedRef.current))) {
           setOfferSeats(Math.max(1, car.max_passenger_seats || 1));
         }
-        // Early renewal: the latest row may be next month's renewal
-        // proof while the current month is still active — the gate
-        // must read the row covering now, not the newest row.
+        // Gate truth, not one picked row: cancel-pending, future
+        // renewal proof and confirmed future month each render
+        // differently from the plain pay pitch (driverGateSubscription).
         const subRows = (subRes.data ?? []) as unknown as DriverSubscription[];
-        setDriverSub(
-          coveringSubscription(subRows) ??
-            subRows.find(
-              (row) =>
-                row.status === 'proof_submitted' ||
-                row.status === 'awaiting_payment',
-            ) ??
-            subRows[0] ??
-            null,
-        );
+        const gate = driverGateSubscription(subRows);
+        setDriverSub(gate.subscription);
+        setDriverGateState(gate.state);
         setDriverGateError(false);
       } catch {
         // Silent refresh keeps the last good gate state; the next tick
@@ -655,6 +651,7 @@ export default function NewCommutePage() {
     offerSeatsTouchedRef.current = false;
     setDriverVehicle(null);
     setDriverSub(null);
+    setDriverGateState('inactive');
     setDriverGateError(false);
     setDriverGateLoading(false);
     void (async () => {
@@ -997,9 +994,15 @@ export default function NewCommutePage() {
       }
       if (db && !subscriptionIsActive(driverSub)) {
         setError(
-          driverSub?.status === 'proof_submitted'
+          driverGateState === 'proof_pending'
             ? 'إثبات دفع الاشتراك بيتراجع دلوقتي — أول ما يتأكد هتقدر تنشر رحلاتك.'
-            : 'اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك — الأجرة كلها ليك من غير نسبة.',
+            : driverGateState === 'cancel_requested'
+              ? 'طلب إلغاء اشتراكك قيد المراجعة — مش هتقدر تنشر رحلات جديدة لحد ما الاسترداد يخلص.'
+              : driverGateState === 'future_proof_pending'
+                ? 'إثبات تجديد الشهر الجاي بيتراجع — اشتراك الشهر الحالي لسه مش شغال.'
+                : driverGateState === 'future_active'
+                  ? 'اشتراك الشهر الجاي مدفوع ومتأكد، بس الشهر الحالي لسه مش مدفوع — ادفعه من صفحة الاشتراك عشان تنشر دلوقتي.'
+                  : 'اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك — الأجرة كلها ليك من غير نسبة.',
         );
         return;
       }
@@ -1437,17 +1440,33 @@ export default function NewCommutePage() {
                     <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
                       <p className="flex items-center gap-2 font-bold">
                         <Wallet className="h-5 w-5 text-[var(--fs-brand-text)]" aria-hidden="true" />
-                        {driverSub?.status === 'proof_submitted'
+                        {driverGateState === 'proof_pending'
                           ? 'إثبات دفع الاشتراك بيتراجع'
-                          : 'فعّل اشتراكك عشان تنشر رحلاتك'}
+                          : driverGateState === 'cancel_requested'
+                            ? 'طلب إلغاء اشتراكك قيد المراجعة'
+                            : driverGateState === 'future_proof_pending'
+                              ? 'إثبات تجديد الشهر الجاي بيتراجع'
+                              : driverGateState === 'future_active'
+                                ? 'اشتراك الشهر الجاي مدفوع ومتأكد'
+                                : 'فعّل اشتراكك عشان تنشر رحلاتك'}
                       </p>
                       <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-                        {driverSub?.status === 'proof_submitted'
+                        {driverGateState === 'proof_pending'
                           ? 'أول ما الإدارة تأكد الدفع هتقدر تنشر رحلتك من هنا على طول.'
-                          : '٢٠٠ جنيه/شهر بس، انشر رحلات بعربيتك واكسب كاش. ١٠٠٪ ليك — من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم. وتقدر تلغي في أي وقت وتسترد الباقي.'}
+                          : driverGateState === 'cancel_requested'
+                            ? 'الإلغاء اتسجّل وهنرجّع لك الباقي على إنستاباي. مش هتقدر تنشر رحلات جديدة، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.'
+                            : driverGateState === 'future_proof_pending'
+                              ? 'ده تجديد للشهر الجاي، واشتراك الشهر الحالي لسه مش شغال — فمش هتقدر تنشر دلوقتي.'
+                              : driverGateState === 'future_active'
+                                ? 'هيشتغل لوحده من أول الشهر الجاي. الشهر الحالي لسه مش مدفوع، فمش هتقدر تنشر لحد ما يبدأ — أو ادفع الشهر الحالي دلوقتي واشتغل على طول.'
+                                : '٢٠٠ جنيه/شهر بس، انشر رحلات بعربيتك واكسب كاش. ١٠٠٪ ليك — من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم. وتقدر تلغي في أي وقت وتسترد الباقي.'}
                       </p>
                       <Link href="/driver/subscription" className="tap mt-3 inline-flex h-[52px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]">
-                        {driverSub?.status === 'proof_submitted' ? 'شوف حالة الاشتراك' : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
+                        {driverGateState === 'future_active'
+                          ? 'ادفع اشتراك الشهر الحالي'
+                          : driverGateState !== 'inactive'
+                            ? 'شوف حالة الاشتراك'
+                            : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
                       </Link>
                     </div>
                   )}
@@ -1748,9 +1767,15 @@ export default function NewCommutePage() {
                     : !previewMode &&
                         !driverGateLoading &&
                         !subscriptionIsActive(driverSub)
-                      ? driverSub?.status === 'proof_submitted'
+                      ? driverGateState === 'proof_pending'
                         ? 'إثبات الاشتراك بيتراجع — النشر هيفتح بعد التأكيد'
-                        : 'فعّل اشتراكك بـ ٢٠٠ جنيه عشان تنشر'
+                        : driverGateState === 'cancel_requested'
+                          ? 'طلب الإلغاء قيد المراجعة — النشر مقفول'
+                          : driverGateState === 'future_proof_pending'
+                            ? 'إثبات تجديد الشهر الجاي بيتراجع'
+                            : driverGateState === 'future_active'
+                              ? 'الشهر الجاي مدفوع — ادفع الشهر الحالي عشان تنشر'
+                              : 'فعّل اشتراكك بـ ٢٠٠ جنيه عشان تنشر'
                       : 'انشر الرحلة وادخل اللوبي'
                 : 'أنشئ الرحلة وادخل الجروب'}
             </button>

@@ -93,6 +93,55 @@ export function futureActiveSubscription(
   );
 }
 
+
+export type DriverGateState =
+  | "active"
+  | "cancel_requested"
+  | "proof_pending"
+  | "future_active"
+  | "future_proof_pending"
+  | "inactive";
+
+/**
+ * The subscription truth a publish/offer gate must render. Picking a
+ * single row (covering ?? proof/awaiting ?? latest) pitched
+ * «اشترك بـ ٢٠٠ جنيه» at a driver whose cancellation refund is still
+ * pending (rejoin opens only after the refund), promised unlock on
+ * admin confirm for a next-month renewal proof, and never mentioned
+ * a confirmed next month already paid. Precedence mirrors the
+ * subscription card: covering > cancel > current proof (unlocks
+ * soonest) > future active > future proof > inactive pitch.
+ * coverage_month is the future boundary for proof rows (starts_at is
+ * null until confirm), same as the card's isFutureCoverage.
+ */
+export function driverGateSubscription(rows: DriverSubscription[]): {
+  state: DriverGateState;
+  subscription: DriverSubscription | null;
+} {
+  const covering = coveringSubscription(rows);
+  if (covering) return { state: "active", subscription: covering };
+  const cancel = rows.find((row) => row.status === "cancel_requested");
+  if (cancel) return { state: "cancel_requested", subscription: cancel };
+  const proof = rows.find(
+    (row) => row.status === "proof_submitted" && !isFutureCoverage(row),
+  );
+  if (proof) return { state: "proof_pending", subscription: proof };
+  const future = futureActiveSubscription(rows);
+  if (future) return { state: "future_active", subscription: future };
+  const futureProof = rows.find(
+    (row) => row.status === "proof_submitted" && isFutureCoverage(row),
+  );
+  if (futureProof)
+    return { state: "future_proof_pending", subscription: futureProof };
+  // Inactive: surface a current-month rejection over a newer
+  // awaiting row so the gate's rejected note is not shadowed; a
+  // future-month rejection must not drive the pitch (#416).
+  const rejected = rows.find(
+    (row) => row.status === "rejected" && isCurrentCoverage(row),
+  );
+  return { state: "inactive", subscription: rejected ?? rows[0] ?? null };
+}
+
 /** Cairo year-month key (YYYY-MM) for a timestamp or coverage date. */
 export function cairoMonthKey(value: string | Date): string {
   const date = typeof value === "string" ? new Date(value) : value;
