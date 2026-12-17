@@ -20,6 +20,7 @@ import {
   futureActiveSubscription,
   isCurrentCoverage,
   isFutureCoverage,
+  proofFileSha256,
   refundEstimate,
   renewalWindowOpen,
   type DriverSubscription,
@@ -225,6 +226,7 @@ export default function DriverSubscriptionCard({
                 amount_egp: DRIVER_SUBSCRIPTION.amountEgp,
                 status: "active",
                 proof_s3_key: "preview-proof",
+                proof_sha256: null,
                 rejection_reason: null,
                 submitted_at: now.toISOString(),
                 reviewed_at: now.toISOString(),
@@ -403,6 +405,10 @@ export default function DriverSubscriptionCard({
     try {
       const db = getDb();
       if (!db) throw new Error("Database unavailable");
+      // Fingerprint before upload (issue #940): the row write carries
+      // it and the DB unique index rejects a screenshot already spent
+      // on another live cycle, so a duplicate never reaches admin.
+      const proofSha256 = await proofFileSha256(file);
       await uploadVerificationFile(file, objectKey);
       // Identity switched mid-upload: writing now would attach this
       // account's proof file to the new account's cycle (the insert
@@ -413,7 +419,7 @@ export default function DriverSubscriptionCard({
       if (target) {
         const { data, error: updateError } = await db
           .from("driver_subscriptions")
-          .update({ proof_s3_key: objectKey })
+          .update({ proof_s3_key: objectKey, proof_sha256: proofSha256 })
           .eq("id", target.id)
           .select("*")
           .single();
@@ -422,7 +428,11 @@ export default function DriverSubscriptionCard({
       } else {
         const { data, error: insertError } = await db
           .from("driver_subscriptions")
-          .insert({ user_id: userId, proof_s3_key: objectKey })
+          .insert({
+            user_id: userId,
+            proof_s3_key: objectKey,
+            proof_sha256: proofSha256,
+          })
           .select("*")
           .single();
         if (insertError) throw insertError;
@@ -466,9 +476,11 @@ export default function DriverSubscriptionCard({
       if (current()) {
         const message = err instanceof Error ? err.message : String(err);
         setError(
-          message.includes("subscription_cancel_pending")
-            ? "مش هينفع تبعت إثبات تجديد طول ما في طلب إلغاء واسترداد شغال."
-            : message.includes("student_not_verified")
+          message.includes("idx_driver_subscriptions_proof_sha256")
+            ? "الإثبات ده مستخدم قبل كده — ارفع إيصال التحويل الجديد"
+            : message.includes("subscription_cancel_pending")
+              ? "مش هينفع تبعت إثبات تجديد طول ما في طلب إلغاء واسترداد شغال."
+              : message.includes("student_not_verified")
               ? "مش هنقدر نسجّل إثبات الدفع دلوقتي لأن توثيق حسابك كطالب لسه مش مكتمل. ماتدفعش تاني؛ لو حوّلت الـ ٢٠٠ جنيه بالفعل، احتفظ بإيصال التحويل وكمّل توثيق حسابك الأول."
               : message.includes("verified_vehicle_required")
                 ? "مش هنقدر نسجّل إثبات الدفع دلوقتي لأن حسابك محتاج عربية متوثّقة الأول. ماتدفعش تاني؛ لو حوّلت الـ ٢٠٠ جنيه بالفعل، احتفظ بإيصال التحويل وراجع بيانات عربيتك الأول."
