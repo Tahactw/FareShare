@@ -1505,6 +1505,7 @@ export default function DriverVehiclesPage() {
                         inputMode="numeric"
                         disabled={savingVehicle}
                         value={form.modelYear}
+                        autoComplete="off"
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
@@ -1526,6 +1527,7 @@ export default function DriverVehiclesPage() {
                             color: event.target.value,
                           }))
                         }
+                        autoComplete="off"
                         placeholder="فضي"
                       />
                     </label>
@@ -1544,6 +1546,7 @@ export default function DriverVehiclesPage() {
                           plateNumber: event.target.value,
                         }))
                       }
+                      autoComplete="off"
                       placeholder="أ ب ج ١٢٣"
                     />
                   </label>
