@@ -339,8 +339,13 @@ export default function DriverSubscriptionCard({
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
+    if (file.size === 0) {
+      setError("الملف ده فاضي. اختار صورة التحويل أو ملف PDF فيه الإثبات.");
+      input.value = "";
+      return;
+    }
     if (file.size > 10 * 1024 * 1024) {
-      setError("الملف كبير. اختار صورة أقل من ١٠ ميجا.");
+      setError("الملف كبير. اختار صورة أو PDF لحد ١٠ ميجا.");
       input.value = "";
       return;
     }
@@ -407,6 +412,10 @@ export default function DriverSubscriptionCard({
         void deleteVerificationFile(target.proof_s3_key).catch(() => {});
       }
       if (saved.status !== "proof_submitted" || saved.proof_s3_key !== objectKey) {
+        // The guard kept the old row, so the just-uploaded file is
+        // referenced by nothing — clean it up best-effort instead of
+        // leaving it to burn the per-user storage quota.
+        void deleteVerificationFile(objectKey).catch(() => {});
         void load();
         setError(
           "حالة اشتراكك اتغيّرت أثناء الرفع، فالإثبات ده ما اتسجّلش للمراجعة. حدّث الصفحة وشوف حالتك الحالية قبل ما ترفع تاني.",
@@ -420,6 +429,11 @@ export default function DriverSubscriptionCard({
           : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هنبلغك أول ما يتأكد.",
       );
     } catch (err) {
+      // If the upload landed but the row write failed, the file is
+      // orphaned — clean it up best-effort (delete policy is
+      // fail-closed for referenced keys, so this cannot remove a
+      // proof a row actually points at).
+      void deleteVerificationFile(objectKey).catch(() => {});
       if (current()) {
         const message = err instanceof Error ? err.message : String(err);
         setError(
@@ -429,7 +443,11 @@ export default function DriverSubscriptionCard({
               ? "لازم توثّق حسابك كطالب الأول قبل ما تدفع الاشتراك."
               : message.includes("verified_vehicle_required")
                 ? "ضيف عربيتك الأول قبل الاشتراك — الدفع بيفتح بعد توثيق العربية."
-                : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
+                : /upload_url_failed:(401|403)/.test(message)
+                  ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
+                  : message.includes("upload_url_failed:413")
+                    ? "الملف كبير. اختار صورة أو PDF لحد ١٠ ميجا."
+                    : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
         );
       }
     } finally {
@@ -795,6 +813,9 @@ export default function DriverSubscriptionCard({
       >
         <Upload className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         {uploading ? "بنرفع إثبات الدفع..." : uploadLabel}
+        <span className="text-[12px] font-semibold text-[var(--fs-text-muted)]">
+          صورة JPG أو PNG أو WebP أو HEIC، أو PDF — لحد ١٠ ميجا
+        </span>
         <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--fs-text-muted)]">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
           الصورة بتتشاف من الإدارة بس
