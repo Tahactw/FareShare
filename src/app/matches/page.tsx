@@ -8,6 +8,7 @@ import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshC
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
+import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import {
@@ -1855,14 +1856,13 @@ function classifyMatchesLoadError(args: {
         ? 'ولاد بس'
         : null;
 
-  useEffect(() => {
-    if (!selectedTripId) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedTripId(null);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedTripId]);
+  // Same modal-sheet a11y as the other five dialogs (initial focus,
+  // focus trap, inert background, focus return, Escape): this sheet
+  // previously had only a manual Escape listener.
+  const sheetDialogRef = useDialogA11y<HTMLElement>(
+    selectedMatch !== null,
+    () => setSelectedTripId(null),
+  );
 
   return (
     <main
@@ -2257,9 +2257,10 @@ function classifyMatchesLoadError(args: {
       </div>
       <AnimatePresence>
         {selectedMatch ? (
-          <div className="fixed inset-0 z-50" role="presentation">
+          <div className="fixed inset-0 z-50" role="presentation" data-dialog-root>
             <motion.button
               type="button"
+              tabIndex={-1}
               aria-label="اقفل تفاصيل الرحلة"
               onClick={() => setSelectedTripId(null)}
               initial={{ opacity: 0 }}
@@ -2269,6 +2270,7 @@ function classifyMatchesLoadError(args: {
               className="absolute inset-0 h-full w-full cursor-default bg-black/55"
             />
             <motion.section
+              ref={sheetDialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="sonar-sheet-title"
