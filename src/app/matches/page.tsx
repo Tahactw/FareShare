@@ -568,7 +568,7 @@ function MatchesContent() {
   });
 
   // Radar sweep (same 20s cadence as the /home sonar, Taha 2026-12-10):
-  // the empty state promises «الرادار شغّال، وممكن حد يظهر على خطك في أي
+  // the empty state promises «السونار شغّال، وممكن حد يظهر على خطك في أي
   // لحظة» — without this the page never re-checked and the claim was
   // false. Paused while an action is in flight or the tab is hidden.
   useEffect(() => {
@@ -867,6 +867,8 @@ function MatchesContent() {
         setError('الرحلة دي اكتملت أو قفلت خلاص.');
       } else if (/blocked user/i.test(message)) {
         setError('فيه حظر بينك وبين صاحب الرحلة، فمش هينفع تنضم ليها.');
+      } else if (/gender policy/i.test(message)) {
+        setError('المشوار ده مخصص لنوع معيّن، فمش هينفع تنضم ليه. حدّث النتائج ودوّر على مشوار تاني.');
       } else {
         setError('المكان ما اتاخدش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
@@ -1819,10 +1821,11 @@ function classifyMatchesLoadError(args: {
             role="alert"
             className="mb-5 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950"
           >
-            <p className="font-extrabold">حسابك لسه مش موثّق</p>
+            <p className="font-extrabold">حسابك لسه مش موثّق أو موقوف مؤقتًا</p>
             <p className="mt-1">
-              الانضمام وفتح اللوبي بيكملوا أول ما التوثيق يخلص. تابع حالة
-              المراجعة من ملفك الشخصي.
+              الانضمام بيكمل أول ما التوثيق يخلص، ولو الحساب موقوف مؤقتًا
+              جرّب تاني بعد ما فترة الإيقاف تخلص. تابع حالة المراجعة من
+              ملفك الشخصي.
             </p>
             <Link
               href="/profile"
@@ -2088,7 +2091,7 @@ function classifyMatchesLoadError(args: {
                 </div>
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
-                  الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
+                  السونار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
                   مستعجل، ابدأ إنت رحلة جديدة والناس تنضم ليك.
                 </p>
               </section>
@@ -2282,8 +2285,9 @@ function classifyMatchesLoadError(args: {
 
                     {verificationBlock ? (
                       <p role="alert" className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold leading-6 text-sky-950">
-                        حسابك لسه مش موثّق — الانضمام بيكمل أول ما التوثيق
-                        يخلص. تابع الحالة من{' '}
+                        حسابك لسه مش موثّق أو موقوف مؤقتًا — الانضمام
+                        بيكمل أول ما التوثيق يخلص أو فترة الإيقاف تخلص.
+                        تابع الحالة من{' '}
                         <Link href="/profile" className="font-bold underline underline-offset-4">
                           ملفك الشخصي
                         </Link>

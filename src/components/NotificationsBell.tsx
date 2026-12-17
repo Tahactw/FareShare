@@ -87,16 +87,38 @@ function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const min = Math.floor(diff / 60000);
   if (min < 1) return "دلوقتي";
-  if (min < 60) return `من ${min} دقيقة`;
+  if (min < 60)
+    return min === 1
+      ? "من دقيقة"
+      : min === 2
+        ? "من دقيقتين"
+        : min <= 10
+          ? `من ${min} دقايق`
+          : `من ${min} دقيقة`;
   const hours = Math.floor(min / 60);
-  if (hours < 24) return hours === 1 ? "من ساعة" : `من ${hours} ساعات`;
+  if (hours < 24)
+    return hours === 1
+      ? "من ساعة"
+      : hours === 2
+        ? "من ساعتين"
+        : hours <= 10
+          ? `من ${hours} ساعات`
+          : `من ${hours} ساعة`;
   const days = Math.floor(hours / 24);
   if (days === 1) return "امبارح";
-  if (days < 7) return `من ${days} أيام`;
+  if (days < 7) return days === 2 ? "من يومين" : `من ${days} أيام`;
   return new Date(iso).toLocaleDateString("ar-EG", {
     day: "numeric",
     month: "long",
   });
+}
+
+/** Arabic count label for unread notifications (1/2/3-10/11+ forms). */
+function unreadLabel(unread: number): string {
+  if (unread === 1) return "إشعار جديد";
+  if (unread === 2) return "إشعارين جداد";
+  if (unread <= 10) return `${unread} إشعارات جديدة`;
+  return `${unread} إشعار جديد`;
 }
 
 /**
@@ -170,6 +192,7 @@ export default function NotificationsBell() {
   const [rows, setRows] = useState<InboxRow[] | null>(null);
   const [unread, setUnread] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [markAllFailed, setMarkAllFailed] = useState(false);
   const userIdRef = useRef<string | null>(null);
   const rowsRef = useRef<InboxRow[] | null>(null);
   const reboundForUserRef = useRef<string | null>(null);
@@ -211,6 +234,7 @@ export default function NotificationsBell() {
         rowsRef.current = null;
         setRows(null);
         setUnread(0);
+        setMarkAllFailed(false);
       }
       userIdRef.current = user.id;
       const [rowsResult, countResult] = await Promise.all([
@@ -374,6 +398,7 @@ export default function NotificationsBell() {
     setUnread(0);
     setOpen(false);
     setLoadFailed(false);
+    setMarkAllFailed(false);
   }, [signedIn, profileUserId]);
 
   // Badge freshness: on mount, on focus/visibility, and a slow poll
@@ -432,6 +457,10 @@ export default function NotificationsBell() {
         rowsRef.current = prevRows;
         setRows(prevRows);
         setUnread(prevUnread);
+        // Rollback without a word read as the tap doing nothing.
+        setMarkAllFailed(true);
+      } else if (!error && !stale()) {
+        setMarkAllFailed(false);
       }
     } finally {
       if (actionLockRef.current?.token === token)
@@ -500,7 +529,7 @@ export default function NotificationsBell() {
           void load();
         }}
         aria-label={
-          unread > 0 ? `الإشعارات، ${unread} غير مقروءة` : "الإشعارات"
+          unread > 0 ? `الإشعارات، ${unreadLabel(unread)}` : "الإشعارات"
         }
         className="tap relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
       >
@@ -555,7 +584,7 @@ export default function NotificationsBell() {
                   الإشعارات
                   {unread > 0 ? (
                     <span className="fs-c-pill fs-c-pill-amber">
-                      {unread} جديدة
+                      {unreadLabel(unread)}
                     </span>
                   ) : null}
                 </p>
@@ -581,6 +610,14 @@ export default function NotificationsBell() {
                   علّم الكل كمقروء
                 </button>
               ) : null}
+              {markAllFailed && unread > 0 ? (
+                <p
+                  role="alert"
+                  className="mt-1 shrink-0 text-[13px] font-bold text-[var(--fs-danger)]"
+                >
+                  مقدرناش نعلّم الكل كمقروء — جرّب تاني.
+                </p>
+              ) : null}
 
               <div className="mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {rows === null && loadFailed ? (
@@ -589,7 +626,8 @@ export default function NotificationsBell() {
                       مقدرناش نحمّل الإشعارات
                     </p>
                     <p className="mt-1 text-[13px] leading-5 text-[var(--fs-text-muted)]">
-                      تأكد من اتصال الإنترنت وجرّب تاني.
+                      ممكن تكون مشكلة اتصال أو جلسة دخول منتهية —
+                      جرّب تاني، ولو استمرت سجّل دخول من جديد.
                     </p>
                     <button
                       type="button"
@@ -619,8 +657,9 @@ export default function NotificationsBell() {
                       مفيش إشعارات دلوقتي
                     </p>
                     <p className="mt-1 max-w-[260px] text-[13px] leading-5 text-[var(--fs-text-muted)]">
-                      أول ما حد ينضم لرحلتك، أو توصلك رسالة، أو يتحدّث
-                      توثيقك، هيظهر هنا.
+                      لما حد ينضم لرحلتك أو يسيبها، أو رحلة تكمل أو
+                      تتلغي، أو توصلك رسالة، أو يتحدّث توثيقك أو اشتراكك،
+                      هيظهر الإشعار هنا.
                     </p>
                   </div>
                 ) : (
@@ -681,8 +720,12 @@ export default function NotificationsBell() {
               </div>
 
               <p className="mt-3 shrink-0 text-center text-[11px] text-[var(--fs-text-muted)]">
-                التنبيهات الفورية بتوصلك حتى وانت قافل الموقع، لو مفعّلها
-                من الجرس الصغير فوق.
+                {rows !== null && rows.length >= 50
+                  ? "بنعرض أحدث ٥٠ إشعار بس. "
+                  : ""}
+                التنبيهات الفورية اختيارية وبتتفعّل من الزرار اللي فوق لو
+                متاحة على جهازك؛ من غيرها هتلاقي إشعاراتك هنا لما تفتح
+                الموقع.
               </p>
             </motion.div>
           </div>

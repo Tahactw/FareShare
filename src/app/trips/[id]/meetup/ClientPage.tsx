@@ -521,6 +521,10 @@ export default function MeetupPage() {
   const ownParticipant =
     participants.find((participant) => participant.user_id === actorId) ?? null;
 
+  // Copy audit: the creator is the captain — rider copy ("wait for the
+  // captain", "the PIN the captain will give you") must not address him.
+  const isCreator = Boolean(actorId && trip && trip.creator_id === actorId);
+
   // Round 20: arrival/boarding used to stay enabled on a cancelled or
   // completed trip, and for a rider who had already left it — the RLS
   // own-row update would happily "resurrect" them. Block both cases.
@@ -673,7 +677,9 @@ export default function MeetupPage() {
       if (!stale()) setActionMessage(
         liveParticipantStatus === "boarded"
           ? "تمام، ركوبك متسجل أصلًا."
-          : "تمام، وصولك متسجل أصلًا. استنى الكابتن في مكان آمن.",
+          : isCreator
+            ? "تمام، وصولك متسجل أصلًا. استنى باقي المشاركين في مكان آمن."
+            : "تمام، وصولك متسجل أصلًا. استنى الكابتن في مكان آمن.",
       );
       return false;
     }
@@ -777,7 +783,9 @@ export default function MeetupPage() {
       // is therefore only an arrival aid; no inaccurate distance is calculated.
       if (!stale()) setActionMessage(
         locationResult === "located"
-          ? "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى الكابتن في مكان آمن."
+          ? isCreator
+            ? "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى باقي المشاركين في مكان آمن."
+            : "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى الكابتن في مكان آمن."
           : "اتسجل وصولك من غير حساب مسافة. لو الموقع مش متاح، ده مش هيمنعك من إكمال الرحلة.",
       );
     } catch (error) {
@@ -821,7 +829,11 @@ export default function MeetupPage() {
       (!currentTrip.boarding_pin ||
         pin !== String(currentTrip.boarding_pin).trim())
     ) {
-      if (!stale()) setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+      if (!stale()) setActionError(
+          isCreator
+            ? "الرقم ده مش صح. اتأكد من الرقم اللي معاك وجرّب تاني."
+            : "الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.",
+        );
       return;
     }
 
@@ -884,7 +896,11 @@ export default function MeetupPage() {
               );
             }
           } else {
-            if (!stale()) setActionError("الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.");
+            if (!stale()) setActionError(
+          isCreator
+            ? "الرقم ده مش صح. اتأكد من الرقم اللي معاك وجرّب تاني."
+            : "الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.",
+        );
           }
           if (!stale()) setBusy(false);
           releaseActionLock(lockToken);
@@ -1005,7 +1021,9 @@ export default function MeetupPage() {
 
             if (error || (data?.length ?? 0) !== 1) {
               startWarning =
-                "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من اللوبي.";
+                isCreator
+                  ? "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. تقدر تبدأها من اللوبي."
+                  : "ركوبك اتسجل، بس حالة الرحلة اتحدثتش على السيرفر. الكابتن يقدر يبدأها من اللوبي.";
             } else {
               tripStarted = true;
             }
@@ -1023,7 +1041,9 @@ export default function MeetupPage() {
         tripStarted
           ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت"
           : everyoneBoarded
-            ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الكابتن هيبدأ الرحلة من اللوبي."
+            ? isCreator
+              ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. تقدر تبدأ الرحلة من اللوبي."
+              : "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الكابتن هيبدأ الرحلة من اللوبي."
             : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
       );
 
@@ -1175,11 +1195,15 @@ export default function MeetupPage() {
                 </h2>
                 <p className="mt-4 leading-8 text-emerald-50">
                   {meetupPoint?.landmark_hint ??
-                    "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات."}
+                    (isCreator
+                      ? "استنى باقي المشاركين في مكان آمن وبعيد عن حركة العربيات."
+                      : "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات.")}
                 </p>
               </div>
               <div className="bg-white/5 px-6 py-4 text-xs leading-6 text-emerald-100 sm:px-7">
-                لو مش لاقي بعض، كلم الكابتن من شات الرحلة بدل ما تتحرك لمكان تاني.
+                {isCreator
+                  ? "لو مش لاقيين بعض، كلمهم من شات الرحلة بدل ما تتحرك لمكان تاني."
+                  : "لو مش لاقي بعض، كلم الكابتن من شات الرحلة بدل ما تتحرك لمكان تاني."}
               </div>
             </section>
 
@@ -1260,8 +1284,9 @@ export default function MeetupPage() {
                 <span className="text-xs font-black text-[#18725f]">٢</span>
                 <h2 className="mt-1 text-xl font-black">رقم الركوب السري</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
-                  بعد ما تركب، اكتب الـ ٤ أرقام اللي الكابتن هيدهم لك. متكتبهمش
-                  قبل ما تركب فعلًا.
+                  {isCreator
+                    ? "إنت الكابتن — ادي الـ ٤ أرقام للركاب بعد ما يركبوا فعلًا، ولو إنت مشارك في الرحلة أكّد ركوبك بنفس الرقم."
+                    : "بعد ما تركب، اكتب الـ ٤ أرقام اللي الكابتن هيدهم لك. متكتبهمش قبل ما تركب فعلًا."}
                 </p>
               </div>
 

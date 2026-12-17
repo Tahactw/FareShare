@@ -847,10 +847,8 @@ export default function TripLobbyPage() {
           ? 'عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.'
           : /Unauthorized/i.test(message)
           ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
-          : /temporarily restricted/i.test(message)
-            ? 'حسابك موقوف مؤقتًا من الانضمام لرحلات. جرّب تاني بعد ما فترة الإيقاف تخلص.'
-            : /not verified/i.test(message)
-              ? 'لازم توثّق حسابك الأول عشان تنضم لرحلة.'
+          : /not verified|temporarily restricted/i.test(message)
+            ? 'حسابك لسه مش موثّق أو موقوف مؤقتًا من الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص.'
             : /no longer accepting|Insufficient seats/i.test(message)
               ? 'الرحلة دي اكتملت أو قفلت خلاص.'
               : /departure window has ended/i.test(message)
