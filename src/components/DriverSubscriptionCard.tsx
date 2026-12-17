@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
@@ -143,6 +143,7 @@ export default function DriverSubscriptionCard({
   // money (Gemini GO-WITH-EDITS 2026-12-17).
   const manageOnly =
     driverStatus === "suspended" || driverStatus === "rejected";
+  const headingId = useId();
   const [rows, setRows] = useState<DriverSubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -565,9 +566,9 @@ export default function DriverSubscriptionCard({
 
   if (loadFailed) {
     return (
-      <section className="fs-card flex flex-col gap-2 rounded-[20px] p-4">
-        <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">اشتراك السائق</h2>
-        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+      <section className="fs-card flex flex-col gap-2 rounded-[20px] p-4" aria-labelledby={headingId}>
+        <h2 id={headingId} className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">اشتراك السائق</h2>
+        <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
           مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
           حالة مش متأكدين منها. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.
         </p>
@@ -980,8 +981,8 @@ export default function DriverSubscriptionCard({
             };
   if (manageOnly && rows.length === 0 && !loading && !loadFailed) {
     return (
-      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
-        <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
+      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6" aria-labelledby={headingId}>
+        <h2 id={headingId} className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
           مفيش اشتراكات مسجلة على حسابك
         </h2>
         <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
@@ -1008,11 +1009,11 @@ export default function DriverSubscriptionCard({
     cancels.length === 0
   ) {
     return (
-      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
+      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6" aria-labelledby={headingId}>
         <span className="fs-pill w-fit border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] text-[var(--fs-amber-text)]">
           {blockedCopy.pill}
         </span>
-        <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
+        <h2 id={headingId} className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
           {blockedCopy.title}
         </h2>
         <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
@@ -1037,7 +1038,7 @@ export default function DriverSubscriptionCard({
   }
 
   return (
-    <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
+    <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6" aria-label="اشتراك السائق الشهري">
       {!isBackendConfigured() ? (
         <p className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]">
           معاينة تجريبية: الاشتراك اللي تحت ده بيانات وهمية للعرض، مش
