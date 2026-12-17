@@ -1909,7 +1909,7 @@ function classifyUnblockZeroRows(args: {
               />
               <label
                 htmlFor="student-id-photo"
-                className={`tap flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-dashed border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4 text-center text-sm font-bold text-[var(--fs-brand-text)] transition peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 ${anyBusy ? "cursor-not-allowed opacity-60" : "cursor-pointer active:scale-[0.99]"}`}
+                className={`tap flex min-h-[56px] w-full items-center justify-center rounded-2xl border-2 border-dashed border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4 text-center text-sm font-bold text-[var(--fs-brand-text)] transition peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 ${anyBusy ? "pointer-events-none cursor-not-allowed opacity-60" : "cursor-pointer active:scale-[0.99]"}`}
               >
                 <span className="break-all">
                   {selectedFile
