@@ -328,7 +328,7 @@ export default function AdminDriverSubscriptions() {
     if (!db) return;
     let reason: string | null = null;
     if (!approve) {
-      reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق");
+      reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق (سيبه فاضي وهنستخدم: إثبات الدفع مش واضح. ارفع صورة أوضح.)");
       if (reason === null) return;
       // DB caps rejection_reason at 500 chars; prompt() has no
       // maxLength, so cap by code points (never split a surrogate
@@ -377,7 +377,7 @@ export default function AdminDriverSubscriptions() {
       const message = updateError.message ?? "";
       setError(
         message.includes("verified_vehicle_required")
-          ? "مش هينفع تفعّل الاشتراك دلوقتي؛ العربية لسه تحت المراجعة. الإثبات هيفضل مستني، وأيام الاشتراك مش هتتحسب غير بعد التوثيق والتفعيل."
+          ? "مش هينفع تفعّل الاشتراك دلوقتي؛ العربية مش موثّقة (قيد المراجعة أو مرفوضة أو مش مضافة). الإثبات هيفضل مستني، والتفعيل بعد التوثيق هيبقى لآخر شهر التغطية المكتوب على الطلب."
           : message.includes("driver_not_verified") ||
               message.includes("student_not_verified")
             ? "مش هينفع تفعّل الاشتراك دلوقتي؛ حساب السائق لسه مش موثّق بالكامل. الإثبات هيفضل مستني لحد ما التوثيق يخلص."
@@ -450,7 +450,11 @@ export default function AdminDriverSubscriptions() {
       await load();
       return;
     }
-    setFeedback(`اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`);
+    setFeedback(
+      Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key
+        ? `اتقفل طلب إلغاء ${row.driverName} واشتراكه اتقفل.`
+        : `اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`,
+    );
     setRows((prev) => prev.filter((r) => r.id !== row.id));
     await load();
     } finally {
@@ -485,9 +489,10 @@ export default function AdminDriverSubscriptions() {
         </h2>
         {pending.length > 0 || cancellations.length > 0 ? (
           <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-            إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) اللي مستنية
-            تأكيدك. التأكيد بيفعّل السائق لآخر شهر الاشتراك المكتوب على
-            كل طلب — التجديد المبكر بيشتغل من أول الشهر الجاي لوحده.
+            إثباتات دفع الاشتراك الشهري (٢٠٠ جنيه إنستاباي) وطلبات الإلغاء
+            اللي مستنية قرارك. تأكيد الإثبات بيفعّل الاشتراك لآخر شهر
+            التغطية المكتوب على كل طلب — التجديد المبكر بيشتغل من أول
+            شهر تغطيته لوحده.
           </p>
         ) : null}
         </div>
@@ -511,7 +516,7 @@ export default function AdminDriverSubscriptions() {
         >
           <div>
             <h3 className="text-[16px] font-bold text-[var(--fs-amber-text)]">
-              {row.driverName} لغى الاشتراك
+              {row.driverName} طلب إلغاء الاشتراك — لسه ما اتقفلش
             </h3>
             {Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key ? (
               <p className="mt-1 text-sm leading-6 tabular-nums text-[var(--fs-amber-text)]">
