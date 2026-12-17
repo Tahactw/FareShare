@@ -157,7 +157,7 @@ export default function AdminVerificationsPage() {
   const [deniedHref, setDeniedHref] = useState<string | null>(null);
   const [items, setItems] = useState<QueueItem[]>([]);
   // Exact pending backlog (null = unknown: preview, or the count query
-  // failed). The queue itself loads only the oldest 100, so
+  // failed). The queue itself loads only the oldest 100 per type, so
   // items.length alone undercounts the header and — after review()
   // filters the loaded batch locally with no refill — falsely renders
   // the all-clear empty state while pending rows remain.
@@ -294,28 +294,38 @@ export default function AdminVerificationsPage() {
 
       setAdminId(userId);
 
-      const [queueResult, countResult] = await Promise.all([
+      // Split FIFO per submission type (mirrors the subscription queue
+      // split): ONE mixed oldest-100 let 100 older student IDs hide
+      // every newer driver license / car registration, delaying driver
+      // approval behind an unrelated backlog. Each type now loads its
+      // own oldest 100; reviewing clears rows and the next load brings
+      // that type's following batch.
+      const queueQuery = (type: QueueItem["submission_type"]) =>
         db
           .from("verification_submissions")
           .select(
             "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
           )
           .eq("status", "pending")
-          // Oldest 100 first (FIFO): reviewing clears rows and the next
-          // load brings the following batch, so nothing is ever skipped —
-          // the queue payload just stops growing with the backlog.
+          .eq("submission_type", type)
           .order("created_at", { ascending: true })
-          .limit(100),
-        // Exact backlog for the header/empty state: items.length caps
-        // at 100 and review() removes rows locally without refilling,
-        // so without this the page undercounts and can claim
-        // «مفيش طلبات مستنية» while pending rows remain.
-        db
-          .from("verification_submissions")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "pending"),
-      ]);
-      const { data: queueData, error: queueError } = queueResult;
+          .limit(100);
+      const [studentResult, licenseResult, registrationResult, countResult] =
+        await Promise.all([
+          queueQuery("student_id"),
+          queueQuery("driver_license"),
+          queueQuery("vehicle_registration"),
+          // Exact backlog for the header/empty state: items.length caps
+          // per type and review() removes rows locally without
+          // refilling, so without this the page undercounts and can
+          // claim «مفيش طلبات مستنية» while pending rows remain.
+          db
+            .from("verification_submissions")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending"),
+        ]);
+      const queueError =
+        studentResult.error ?? licenseResult.error ?? registrationResult.error;
 
       if (stale() || silentBlocked()) return;
       if (queueError) throw queueError;
@@ -323,7 +333,11 @@ export default function AdminVerificationsPage() {
       // stays null (unknown) and the UI says so instead of guessing.
       setPendingCount(countResult.error ? null : (countResult.count ?? null));
 
-      const queueItems = (queueData ?? []) as unknown as QueueItem[];
+      const queueItems = [
+        ...((studentResult.data ?? []) as unknown as QueueItem[]),
+        ...((licenseResult.data ?? []) as unknown as QueueItem[]),
+        ...((registrationResult.data ?? []) as unknown as QueueItem[]),
+      ].sort((a, b) => a.created_at.localeCompare(b.created_at));
       // Attach each registration applicant's car row (admin RLS allows
       // the read) so approval is matched against the actual car. A failed
       // read leaves vehicle undefined — the card says so and the approve
@@ -1027,10 +1041,10 @@ export default function AdminVerificationsPage() {
               <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                 الظاهر هنا{" "}
                 {items.length === 1
-                  ? "أقدم طلب واحد"
+                  ? "طلب واحد"
                   : items.length === 2
-                    ? "أقدم طلبين"
-                    : `أقدم ${arNum(items.length)} طلب`}{" "}
+                    ? "طلبين"
+                    : `${arNum(items.length)} طلب`}{" "}
                 من {arNum(pendingCount)}.
                 راجع دول الأول، واللي بعدهم هيظهروا لوحدهم بعد كل
                 مراجعة.
