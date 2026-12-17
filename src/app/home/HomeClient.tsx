@@ -65,7 +65,9 @@ function seatsLabel(seats: number): string {
   if (seats === 2) {
     return "مقعدين فاضيين";
   }
-  return `${numberFormatter.format(seats)} مقاعد فاضية`;
+  return seats <= 10
+    ? `${numberFormatter.format(seats)} مقاعد فاضية`
+    : `${numberFormatter.format(seats)} مقعد فاضي`;
 }
 
 function compactSeatsLabel(seats: number): string {
@@ -85,12 +87,12 @@ function sonarCaption(
   // Batch cap hit before 20 joinable trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
   if (hasMoreBeyondCap && loadedCount < 20) {
-    return `دول أقرب رحلات ليك، وفي رحلات تانية أبعد من كده. ${action}`;
+    return `دول أول رحلات في الموعد، وفي رحلات تانية بمواعيد أبعد لسه ما اتفحصتش. ${action}`;
   }
   if (loadedCount > visibleCount) {
     return loadedCount === 20
-      ? `لقينا ٢٠+ رحلة — بنعرض أقرب ١٠ منهم. ${action}`
-      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أقرب ١٠ منهم. ${action}`;
+      ? `لقينا ٢٠+ رحلة — بنعرض أول ١٠ في الموعد. ${action}`
+      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ في الموعد. ${action}`;
   }
   if (visibleCount === 1) {
     return "لقينا رحلة واحدة — دوس عليها شوف التفاصيل";
@@ -436,6 +438,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardError(null);
     const db = getDb();
     if (!db) {
+      // No client = members unknown, not an empty group: surface the
+      // members-error copy instead of phantom empty seats only.
+      setCardMembersError(true);
       setCardMembers([]);
       return;
     }
@@ -579,7 +584,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             // «وضع المعاينة» and don't wipe trips already on the sonar
             // during the 20s sweep — show the load error + retry instead.
             setPreviewMode(false);
-            setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
+            setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن النت أو جلستك انتهت — جرّب تاني، ولو استمرت سجّل دخول من جديد.");
           } else {
             setPreviewMode(true);
             setTrips([]);
@@ -785,7 +790,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         setTripsHasMore(hasMoreBeyondCap);
       } catch {
         if (active) {
-          setError("مش قادرين نحمّل الرحلات دلوقتي. اتأكد من النت وجرّب تاني.");
+          setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن النت أو جلستك انتهت — جرّب تاني، ولو استمرت سجّل دخول من جديد.");
         }
       } finally {
         if (active) {
@@ -1051,7 +1056,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="fs-a-action-title block">دوّر على رحلة</span>
-                <span className="fs-a-action-sub">رحلات طالعة من الجامعة دلوقتي</span>
+                <span className="fs-a-action-sub">رحلات متاحة طالعة من الجامعة</span>
               </span>
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#141A1C]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
@@ -1128,7 +1133,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               the logo and available trips pop in around it like
               discovered devices. No search box, no zone pills, no filter
               chips, no cards list. */}
-          <div className="fs-radar" role="img" aria-label="رادار بيدوّر على رحلات">
+          <div className="fs-radar" role="img" aria-label="سونار بيدوّر على رحلات">
             <span className="fs-radar-ring fs-radar-ring-1" aria-hidden="true" />
             <span className="fs-radar-ring fs-radar-ring-2" aria-hidden="true" />
             <span className="fs-radar-ring fs-radar-ring-3" aria-hidden="true" />
@@ -1185,7 +1190,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "رحلة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
+                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -1238,22 +1243,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             ) : loading ? (
               <>
                 <p className="text-[16px] font-black text-[#F2F6F7]">
-                  بندوّر على رحلات طالعة دلوقتي…
+                  بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
-                  السونار بيحدّث نفسه لوحده، استنى ثواني
+                  السونار بيحدّث نفسه لوحده كل شوية
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
               <>
                 <p className="text-[17px] font-black text-[#F2F6F7]">
                   {tripsHasMore
-                    ? "مفيش رحلات مناسبة ليك دلوقتي"
-                    : "مفيش رحلات طالعة دلوقتي — ابدأ جروب لمنطقتك من فوق"}
+                    ? "لسه ملقيناش رحلة مناسبة ليك"
+                    : profile?.user_id
+                      ? "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
+                      : "مفيش رحلات متاحة دلوقتي — ابدأ جروب لمنطقتك من فوق"}
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
                   {tripsHasMore
-                    ? "ابدأ إنت جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."
+                    ? "فحصنا أول رحلات في الموعد ولسه في رحلات تانية بمواعيد أبعد — السونار هيكمّل تحديث، أو ابدأ إنت جروب على خطك وزمايلك هيلاقوك هنا."
                     : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."}
                 </p>
               </>
