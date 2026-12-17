@@ -112,7 +112,7 @@ export default function AuthClient({
     // a non-university email is rejected before it reaches the backend.
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
-      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — سجّل بإيميلك الجامعي.");
+      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — استخدم إيميلك الجامعي.");
       return;
     }
     const auth = getAuth();
@@ -194,7 +194,7 @@ export default function AuthClient({
       return;
     }
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
-      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — سجّل بإيميلك الجامعي.");
+      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — اكتب إيميلك الجامعي اللي سجلت بيه.");
       return;
     }
     const auth = getAuth() as unknown as {
@@ -358,7 +358,7 @@ export default function AuthClient({
               onChange={(e) => setName(e.target.value)}
               required
             />
-            <p className="fs-field-hint">٢٠٠ حرف كحد أقصى.</p>
+            <p className="fs-field-hint">٣ حروف على الأقل، و٢٠٠ حرف كحد أقصى.</p>
           </div>
         )}
         {!recovery && (<div>
@@ -553,13 +553,13 @@ function friendlyAuthError(err: unknown): string {
     return "حصلت مشكلة في اتصال التطبيق بالخادم. جرّب تاني بعد شوية، ولو اتكررت كلّم إدارة المنصة.";
   }
   if (msg.includes("invalid email or password") || msg.includes("invalid_email_or_password") || msg.includes("credentials")) {
-    return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني.";
+    return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني، ولو حسابك معمول بحساب الجامعة على Google ادخل بيه بدل كلمة السر.";
   }
   if (msg.includes("already exists") || msg.includes("user_already_exists") || msg.includes("already registered")) {
-    return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب.";
+    return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب، ولو عملته بحساب الجامعة على Google كمّل بيه فوق.";
   }
   if (msg.includes("password") && (msg.includes("short") || msg.includes("at least") || msg.includes("too weak"))) {
-    return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر ٨ حروف على الأقل وجرّب تاني.";
+    return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.";
   }
   if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("over_request_rate_limit")) {
     return "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.";
