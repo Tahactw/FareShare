@@ -1279,7 +1279,7 @@ export default function NewCommutePage() {
         if (oracle.error || oracleRow) {
           // الـ intent اتغيّر حالته من مكان تاني (اتطابق أو اتلغى) — امسح البانر وخلّي المستخدم يجرّب الحفظ تاني.
           setExistingIntent(null);
-          setError('الطلب القديم اتغيّر حالته. دوس «يلا دوّر على مشوار» تاني.');
+          setError('الطلب القديم اتغيّر حالته. دوس «أنشئ الرحلة وادخل الجروب» تاني.');
           return;
         }
 
@@ -1346,7 +1346,9 @@ export default function NewCommutePage() {
               href="/driver/vehicles"
               className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
-              سجّل كسائق من هنا
+              {driverNotice === DRIVER_PENDING_NOTICE
+                ? 'شوف حالة طلبك كسائق من هنا'
+                : 'سجّل كسائق من هنا'}
             </Link>
           </div>
         )}
@@ -1360,7 +1362,9 @@ export default function NewCommutePage() {
                 ? 'كارنيهك لسه بيتراجع — أول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
                 : profile.student_status === 'suspended'
                   ? 'حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.'
-                  : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تعمل رحلة أو تنضم لجروبات.'}
+                  : profile.student_status === 'rejected'
+                    ? 'توثيق الطالب اترفض — شوف سبب الرفض وارفع كارنيه أوضح من ملفك الشخصي، وأول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
+                    : 'ارفع كارنيه الجامعة من ملفك الشخصي عشان تتوثق وتقدر تعمل رحلة أو تنضم لجروبات.'}
             </p>
             <Link
               href="/profile"
@@ -1405,7 +1409,7 @@ export default function NewCommutePage() {
                 disabled={cancellingIntent || submitting}
                 className="tap inline-flex h-[52px] items-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
               >
-                {cancellingIntent ? 'بنلغي الطلب القديم…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
+                {cancellingIntent ? 'بنلغي القديم ونكمّل بالجديد…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
               </button>
             </div>
           </div>
@@ -1639,6 +1643,7 @@ export default function NewCommutePage() {
                 <label htmlFor="seat-price" className="fs-field-label">
                   سعر الكرسي الواحد
                 </label>
+                <p className="fs-field-hint">لحد ٥٠٠٠ جنيه، وبحد أقصى رقمين بعد العلامة العشرية — وكل راكب يدفع كاش.</p>
                 <div className="relative">
                   {/* Text + inputMode, not type="number": number inputs sanitize
                       Arabic-Indic digits (٤٠) to empty before onChange sees them.
@@ -1708,7 +1713,9 @@ export default function NewCommutePage() {
                       );
                       return total !== null
                         ? `${moneyFmt.format(total)} جنيه كاش`
-                        : 'اختار سعر الكرسي';
+                        : offerPrice.trim() === ''
+                          ? 'اختار سعر الكرسي'
+                          : 'سعر الكرسي مش صحيح';
                     })()}
                   </span>
                 </div>
@@ -1843,7 +1850,7 @@ export default function NewCommutePage() {
                 ))}
               </div>
               <p className="fs-field-hint">
-                الانضمام بيفتح دلوقتي وبيقفل بعد مدة الانتظار اللي تختارها — مفيش ميعاد تحرك بعدين يتحجز من هنا.
+                الانضمام بيفتح دلوقتي وبيقفل بعد مدة الانتظار اللي تختارها أو لما الأماكن تخلص — مفيش ميعاد تحرك بعدين يتحجز من هنا.
               </p>
             </div>
           </section>
