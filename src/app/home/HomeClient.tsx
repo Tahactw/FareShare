@@ -924,7 +924,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         <section className="flex items-center justify-between">
           <Link
             href="/home"
-            className="tap inline-flex items-center gap-1.5 text-sm font-semibold text-[#9BAEB3]"
+            className="tap inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[var(--fs-text-muted)]"
           >
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
             رجوع
@@ -936,7 +936,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 ? "/commute/new?mode=drive"
                 : "/commute/new"
             }
-            className="tap inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#FF9605] px-3.5 py-1.5 text-[13px] font-semibold text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
+            className="tap inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#FF9605] px-3.5 py-1.5 text-[13px] font-semibold text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
             إنشاء رحلة
@@ -1152,8 +1152,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
                 {role === "guest"
-                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد تسجيل حسابك وتوثيقه كطالب وتوثيق عربيتك."
-                : "١٠٠٪ من الأجرة ليك كاش — اشتراك شهري ٢٠٠ جنيه، بعد توثيق عربيتك."}
+                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد تسجيل حسابك وتوثيقه كطالب وتوثيق عربيتك."
+                : "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد توثيق عربيتك."}
               </span>
             </span>
             <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
@@ -1183,7 +1183,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               the logo and available trips pop in around it like
               discovered devices. No search box, no zone pills, no filter
               chips, no cards list. */}
-          <div className="fs-radar" role="img" aria-label="سونار بيدوّر على رحلات">
+          {/* No role="img" here: the trip bubbles inside are buttons and must stay reachable. */}
+          <div className="fs-radar">
             <span className="fs-radar-ring fs-radar-ring-1" aria-hidden="true" />
             <span className="fs-radar-ring fs-radar-ring-2" aria-hidden="true" />
             <span className="fs-radar-ring fs-radar-ring-3" aria-hidden="true" />
@@ -1254,7 +1255,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[12px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
+                        <span dir="auto" className="block text-[12px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
                           {trip.destination_label ?? "مشوار من الجامعة"}
                         </span>
                         <span className="mt-0.5 block truncate text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
@@ -1281,30 +1282,30 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <div aria-live="polite" className="mt-5 text-center">
             {error ? (
               <>
-                <p className="text-sm font-bold text-[#F87171]">{error}</p>
-                <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
+                <p role="alert" className="text-sm font-bold text-[var(--fs-danger)]">{error}</p>
+                <p className="mt-1 text-[13px] font-bold text-[var(--fs-text-muted)]">
                   السونار هيحاول تاني لوحده كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
                 </p>
                 <button
                   type="button"
                   onClick={() => setReloadKey((value) => value + 1)}
-                  className="tap mt-3 rounded-full bg-[#FF9605] px-5 py-2 text-sm font-black text-[#171717]"
+                  className="tap mt-3 min-h-[44px] rounded-full bg-[#FF9605] px-5 py-2 text-sm font-black text-[#171717]"
                 >
                   جرّب تاني
                 </button>
               </>
             ) : loading ? (
               <>
-                <p className="text-[16px] font-black text-[#F2F6F7]">
+                <p className="text-[16px] font-black text-[var(--fs-text)]">
                   بندوّر على رحلات متاحة…
                 </p>
-                <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
+                <p className="mt-1 text-[13px] font-bold text-[var(--fs-text-muted)]">
                   السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك، وبيحدّث على طول أول ما ترجع لها
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
               <>
-                <p className="text-[17px] font-black text-[#F2F6F7]">
+                <p className="text-[17px] font-black text-[var(--fs-text)]">
                   {previewMode
                     ? "الرحلات مش ظاهرة في وضع المعاينة"
                     : tripsHasMore
@@ -1315,7 +1316,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           : "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
                         : "مفيش رحلات ظاهرة دلوقتي"}
                 </p>
-                <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
+                <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[var(--fs-text-muted)]">
                   {previewMode
                     ? "دي نسخة معاينة من غير بيانات حقيقية، فالسونار مش هيعرض رحلات فعلية ولا هتقدر تبدأ جروب منها دلوقتي."
                     : tripsHasMore
@@ -1328,12 +1329,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </p>
               </>
             ) : (
-              <p className="text-[15px] font-black text-[#F2F6F7]">
+              <p className="text-[15px] font-black text-[var(--fs-text)]">
                 {sonarCaption(trips.length, visibleTrips.length, tripsHasMore)}
               </p>
             )}
             {previewMode ? (
-              <p className="mt-2 text-xs font-bold text-[#FFB03A]">
+              <p className="mt-2 text-xs font-bold text-[var(--fs-brand-text)]">
                 وضع المعاينة — الباك إند مش متوصّل، فمفيش رحلات حقيقية بتتعرض هنا دلوقتي.
               </p>
             ) : null}
@@ -1361,10 +1362,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <div className="fs-sheet-handle mb-4" aria-hidden="true" />
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h2 id="sonar-card-title" className="text-[20px] font-bold leading-snug text-[#F2F6F7]">
-                    رايحين {cardTrip.destination_label ?? "مشوار من الجامعة"}
+                  <h2 id="sonar-card-title" className="text-[20px] font-bold leading-snug text-[var(--fs-text)]">
+                    رايحين <span dir="auto">{cardTrip.destination_label ?? "مشوار من الجامعة"}</span>
                   </h2>
-                  <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
+                  <p className="mt-1 text-sm font-bold text-[var(--fs-text-muted)]">
                     {cardMeetup ? `التجمع من ${cardMeetup} • ` : ""}
                     موعد التحرك من {formatDeparture(cardTrip.departure_window_start)} — آخر موعد للانضمام {formatDeparture(cardTrip.departure_window_end)}
                   </p>
@@ -1373,7 +1374,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   type="button"
                   onClick={() => setCardTrip(null)}
                   aria-label="اقفل الكارت"
-                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[#F2F6F7]"
+                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -1398,11 +1399,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 )}
                 {cardTrip.trip_mode === "driver_carpool" &&
                 cardTrip.price_per_seat_egp ? (
-                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[var(--fs-text-muted)]">
                     الكرسي بـ {moneyFormatter.format(cardTrip.price_per_seat_egp)} ج.م كاش
                   </span>
                 ) : null}
-                <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[var(--fs-text-muted)]">
                   {seatsLabel(cardTrip.seats_available)}
                 </span>
                 {cardTrip.gender_policy === "female_only" ||
@@ -1411,7 +1412,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     {cardTrip.gender_policy === "female_only" ? "بنات بس" : "ولاد بس"}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[var(--fs-text-muted)]">
                     مفتوحة للكل
                   </span>
                 )}
@@ -1421,7 +1422,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <div className="mt-5 flex flex-wrap items-start justify-center gap-4">
                 {cardMembersError ? (
                   <div className="flex w-full flex-col items-center justify-center text-center">
-                    <p className="py-4 text-sm font-bold text-[#9BAEB3]">
+                    <p className="py-4 text-sm font-bold text-[var(--fs-text-muted)]">
                       معرفناش نجيب أعضاء المجموعة دلوقتي.
                       {profile?.user_id
                         ? ""
@@ -1430,7 +1431,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     <button
                       type="button"
                       onClick={() => void openTripCard(cardTrip)}
-                      className="tap mt-1 rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]"
+                      className="tap mt-1 min-h-[44px] rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]"
                     >
                       جرّب تاني
                     </button>
@@ -1480,7 +1481,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                               member.full_name?.trim().charAt(0) || "؟"
                             )}
                           </div>
-                          <p className="mt-1.5 w-full truncate text-xs font-black text-[#F2F6F7]">
+                          <p dir="auto" className="mt-1.5 w-full truncate text-xs font-black text-[var(--fs-text)]">
                             {seatIndex > 0
                               ? "معاه حد"
                               : (member.full_name || "طالب معانا").split(" ")[0]}
@@ -1522,12 +1523,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         className="flex w-[68px] flex-col items-center text-center"
                       >
                         <div
-                          className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-lg font-black text-[#9BAEB3]"
+                          className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-[var(--fs-border)] text-lg font-black text-[var(--fs-text-muted)]"
                           aria-hidden="true"
                         >
                           ؟
                         </div>
-                        <p className="mt-1.5 text-xs font-bold text-[#9BAEB3]">
+                        <p className="mt-1.5 text-xs font-bold text-[var(--fs-text-muted)]">
                           مكان فاضي
                         </p>
                       </div>
@@ -1536,7 +1537,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 )}
               </div>
 
-              <p className="mt-4 text-center text-[12px] font-bold leading-5 text-[#9BAEB3]">
+              <p className="mt-4 text-center text-[12px] font-bold leading-5 text-[var(--fs-text-muted)]">
                 {cardTrip.trip_mode === "driver_carpool"
                   ? "لوحة عربيته بتظهر لأعضاء الرحلة بس بعد ما تنضم، ورقم موبايله مبيظهرش لحد. وتوثيق السائق وعربيته بيتراجع تاني قبل ما حجزك يتم."
                   : "التنسيق جوه شات الرحلة بعد ما تنضم — رقم موبايلك مبيظهرش لحد."}
@@ -1560,7 +1561,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </Link>
               ) : profile?.user_id ? (
                 <>
-                <p className="mb-2 text-center text-[12px] font-semibold text-[#9BAEB3]">
+                <p className="mb-2 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
                   {cardTrip.trip_mode === "driver_carpool"
                     ? cardTrip.price_per_seat_egp
                       ? "سعر الكرسي كاش عند الوصول، ومفيش دفع أونلاين هنا."
@@ -1571,6 +1572,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   type="button"
                   onClick={() => void joinFromCard()}
                   disabled={cardJoining || cardTrip.seats_available <= 0}
+                  aria-busy={cardJoining}
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
                 >
                   {cardJoining
