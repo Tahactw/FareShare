@@ -1944,7 +1944,18 @@ setLeaveError(
             («التراكينج ده بس لو هو راكب مع سواق») — student ride-splits
             never render it. Members only; RLS gates the position rows. */}
         {asText(tripRow.trip_mode) === 'driver_carpool' &&
-        (isPreview || isCreator || ownActiveParticipant !== null) &&
+        (isPreview ||
+          isCreator ||
+          // Mirror the trip_live_positions SELECT RLS (confirmed/
+          // arrived_meetup/boarded only, like canChat above):
+          // isActiveParticipantRow also passes requested/completed/
+          // no_show rows, who got the card but could never read a
+          // position and saw «لسه السواق مبدأش مشاركة الموقع»
+          // forever, even while the driver was sharing.
+          (ownParticipant !== null &&
+            ['confirmed', 'arrived_meetup', 'boarded'].includes(
+              asText(asRecord(ownParticipant).status),
+            ))) &&
         (isPreview ||
           (!tripExpired && status !== 'cancelled' && status !== 'completed')) ? (
           <TripLiveTracking
