@@ -1320,14 +1320,14 @@ export default function NewCommutePage() {
       !subscriptionIsActive(driverSub));
 
   return (
-    <main dir="rtl" lang="ar" className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
+    <main dir="rtl" lang="ar" aria-labelledby="commute-new-heading" className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
       <div className="mx-auto w-full max-w-[430px]">
         <div className="mb-6 px-1">
           <span className="fs-eyebrow">
             <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
             من الجامعة للبيت
           </span>
-          <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">
+          <h1 id="commute-new-heading" className="mt-3 text-[26px] font-bold leading-[1.35]">
             {role === 'driver_verified' && mode === 'driver_carpool'
               ? 'انشر رحلتك بعربيتك'
               : 'مشوار جديد'}
