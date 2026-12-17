@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Camera, Car, ChevronLeft, FileText, GraduationCap, Lock, LogOut, Mail, Pencil, Phone, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
+import { BadgeCheck, Camera, Car, ChevronLeft, FileText, GraduationCap, LogOut, Mail, Pencil, Phone, ShieldAlert, ShieldCheck, SlidersHorizontal, User, UserX } from "lucide-react";
 import { FsGuestGate } from "@/components/FsPolishC";
 
 
