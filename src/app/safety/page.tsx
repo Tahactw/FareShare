@@ -463,7 +463,7 @@ export default function SafetyPage() {
           <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">الأمان والمساعدة</h1>
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             لو في خطر دلوقتي، كلم الطوارئ فورًا. لأي مشكلة في رحلة أو طلب يخص
-            بياناتك، ابعتلنا التفاصيل وإحنا بنراجعها بنفسنا.
+            بياناتك، سجّل دخول وابعتلنا التفاصيل من النموذج تحت، وإحنا بنراجعها يدويًا.
           </p>
         </header>
 
@@ -532,8 +532,8 @@ export default function SafetyPage() {
           <div className="mb-5">
             <h2 className="text-[20px] font-bold leading-snug">{category === "data_request" ? "طلب حذف أو تصدير بياناتك" : "اعمل بلاغ"}</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-              اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
-              بطاقات الدفع.
+              اكتب اللي حصل ومين وإمتى وأنهي رحلة لو تعرف، لأن النموذج مش بيختار
+              شخص مبلّغ عنه تلقائيًا. ومتحطش بيانات حساسة زي كلمات السر أو بيانات بطاقات الدفع.
             </p>
           </div>
 
@@ -554,7 +554,7 @@ export default function SafetyPage() {
               {tripId ? (
                 <p className="mb-4 rounded-xl bg-[var(--fs-surface-2)] p-3.5 text-[13px] font-semibold leading-relaxed text-[var(--fs-text-muted)]">
                   {tripSummary
-                    ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
+                    ? `البلاغ ده مرتبط برحلة: ${tripSummary.destination_label ?? "مشوار من الجامعة"}${tripSummary.departure_window_start ? ` — التحرك من ${new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(tripSummary.departure_window_start))}` : ""}.`
                     : "البلاغ ده مرتبط برحلة محددة، وهنربطه بيها تلقائيًا مع بلاغك."}{" "}
                   <Link
                     href={`/trips/${encodeURIComponent(tripId)}/lobby`}
@@ -614,6 +614,9 @@ export default function SafetyPage() {
                   </option>
                 ))}
               </select>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--fs-text-muted)]">
+                اختيار «حرجة» مش بيتصل بالطوارئ ولا بيضمن رد فوري؛ البلاغ بيتراجع يدويًا. لو في خطر دلوقتي اتصل بـ١٢٢ أو ١٢٣.
+              </p>
             </div>
             )}
 
@@ -623,7 +626,7 @@ export default function SafetyPage() {
                 className="mb-2 block text-[14px] font-semibold"
               >
                 {category === "data_request" ? "اكتب طلبك بالتفصيل" : "إيه اللي حصل؟"}{" "}
-                <span className="font-medium text-[var(--fs-text-muted)]">(١٠ حروف على الأقل، المسافات في الأول والآخر مش بتتحسب)</span>
+                <span className="font-medium text-[var(--fs-text-muted)]">(١٠ حروف على الأقل و٢٠٠٠ حرف بالكتير، والمسافات في الأول والآخر مش بتتحسب في الحد الأدنى)</span>
               </label>
               <textarea
                 id="report-description"
@@ -684,7 +687,9 @@ export default function SafetyPage() {
                 ? "بنبعت الطلب..."
                 : "بنبعت البلاغ..."
               : !preview && ready && !reporterId
-                ? "سجّل دخول لإرسال البلاغ"
+                ? category === "data_request"
+                  ? "سجّل دخول لإرسال الطلب"
+                  : "سجّل دخول لإرسال البلاغ"
                 : category === "data_request"
                   ? "ابعت الطلب للمراجعة"
                   : "ابعت البلاغ للمراجعة"}
@@ -697,13 +702,13 @@ export default function SafetyPage() {
             إزاي بنتعامل مع البلاغات؟
           </h2>
           <p className="text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-            بلاغك بيظهر لإدارة المنصة بس، والشخص المبلّغ عنه مش بيشوفه
+            بلاغك بيظهر لإدارة المنصة بس، وأي شخص مذكور فيه مش بيشوفه
             في التطبيق، ومفيش صفحة لمتابعة حالة البلاغ. كل بلاغ بيتراجع
             يدويًا من الإدارة، ومفيش إجراء تلقائي بمجرد إرسال البلاغ —
             ولو احتجنا تفاصيل ممكن نتواصل معاك على بيانات حسابك. لو البلاغ ثبت، ممكن نقيّد حساب المخالف أو
             نوقفه خالص، حسب خطورة اللي عمله. وتكرار عدم الحضور للرحلات من
             غير ما تغادر الجروب قبلها ممكن يتحسب عليك في المراجعة.
-            ولو في خطر فوري، استخدم أرقام الطوارئ فوق قبل أي حاجة.
+            الحد الأقصى ٥ بلاغات في ٢٤ ساعة لكل حساب. وطلبات حذف أو تصدير البيانات تنفيذها يدوي بره التطبيق بعد المراجعة، مش حذف أو تصدير فوري من الصفحة دي. ولو في خطر فوري، استخدم أرقام الطوارئ فوق قبل أي حاجة.
           </p>
         </section>
 
