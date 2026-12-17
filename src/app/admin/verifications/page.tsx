@@ -1347,7 +1347,7 @@ export default function AdminVerificationsPage() {
                           >
                             اختيار سبب جاهز بيبدّل أي نص كتبته في الخانة اللي تحت.
                           </p>
-                          <div className="mt-2.5 flex flex-wrap gap-2">
+                          <div role="group" aria-label="أسباب رفض جاهزة" aria-describedby={`reject-hint-${item.id}`} className="mt-2.5 flex flex-wrap gap-2">
                             {[
                               "المستند مش واضح",
                               "المستند منتهي الصلاحية",
