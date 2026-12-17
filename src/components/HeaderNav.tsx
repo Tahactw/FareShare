@@ -93,10 +93,10 @@ export default function HeaderNav() {
             key={href + label}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-sm font-extrabold transition hover:bg-[var(--fs-orange-soft)] hover:text-[#FFB03A] ${
+            className={`flex min-h-[44px] items-center rounded-full px-3.5 py-2 text-sm font-extrabold transition hover:bg-[var(--fs-orange-soft)] hover:text-[var(--fs-brand-text)] ${
               active
-                ? "bg-[var(--fs-orange-soft)] text-[#FFB03A]"
-                : "text-slate-600"
+                ? "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
+                : "text-[var(--fs-text-muted)]"
             }`}
           >
             {label}
