@@ -818,6 +818,18 @@ export default function DriverVehiclesPage() {
         payload.color !== vehicle.color ||
         payload.plate_number !== vehicle.plate_number ||
         payload.max_passenger_seats > vehicle.max_passenger_seats);
+    // Document identity (guard_vehicle_write 20261217150000): changing
+    // make/model/year/color/plate — or adding the car — expires any
+    // pending vehicle_registration submission server-side, since the
+    // uploaded document shows the old identity. Seats-only increase
+    // re-pends the car but keeps the pending submission.
+    const docIdentityChanged =
+      vehicle === null ||
+      payload.make !== vehicle.make ||
+      payload.model !== vehicle.model ||
+      payload.model_year !== vehicle.model_year ||
+      payload.color !== vehicle.color ||
+      payload.plate_number !== vehicle.plate_number;
     const wasVerified = vehicle?.verification_status === "verified";
 
     try {
@@ -877,12 +889,25 @@ export default function DriverVehiclesPage() {
 
       if (stale()) return;
       setVehicle(savedVehicle);
+      if (!isPreview && docIdentityChanged) {
+        // Mirror the server-side expiry so the journey step and the
+        // submission badge stop claiming «قيد المراجعة» for a
+        // document that no longer matches the car.
+        setSubmissions((rows) =>
+          rows.map((row) =>
+            row.submission_type === "vehicle_registration" &&
+            row.status === "pending"
+              ? { ...row, status: "expired" }
+              : row,
+          ),
+        );
+      }
       setForm(createEmptyVehicleForm());
       setShowVehicleForm(false);
       setFeedback(
         !vehicle
           ? "اتضافت عربيتك. ارفع رخصة العربية تحت عشان نراجعها على البيانات دي ونوثّقها."
-          : identityChanged && wasVerified
+          : identityChanged && (wasVerified || docIdentityChanged)
             ? "اتحفظت التعديلات. عشان غيّرت بيانات العربية الأساسية، رجعت قيد المراجعة — ارفع رخصة العربية من جديد تحت عشان تتأكد."
             : wasVerified
               ? "اتحفظت بيانات عربيتك، وحالة توثيقها زي ما هي."
