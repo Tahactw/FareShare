@@ -1722,6 +1722,7 @@ function classifyUnblockZeroRows(args: {
                   <button
                     type="submit"
                     disabled={anyBusy}
+                    aria-busy={savingEdit || undefined}
                     className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60"
                   >
                     {savingEdit ? "بنحفظ..." : anyBusy ? "استنّى العملية الحالية تخلص" : "حفظ التعديلات"}

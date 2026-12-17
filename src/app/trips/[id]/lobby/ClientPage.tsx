@@ -2316,6 +2316,7 @@ setLeaveError(
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
+                  aria-busy={sending || undefined}
                   className="tap h-10 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
                   {sending ? 'بيتبعت…' : 'ابعت'}

@@ -1691,6 +1691,7 @@ export default function OnboardingPage() {
               <button
                 type="submit"
                 disabled={saving || campusLoading || campus === null}
+                aria-busy={saving || undefined}
                 aria-disabled={validateStep(step) ? true : undefined}
                 className={
                   saving || campusLoading || campus === null || validateStep(step)
