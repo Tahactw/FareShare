@@ -1167,6 +1167,7 @@ export default function TripLiveTracking({
         type="button"
         onClick={() => setExpanded((value) => !value)}
         aria-expanded={expanded}
+        aria-controls="trip-live-tracking-panel"
         className="tap flex min-h-[44px] w-full items-center justify-between gap-2.5 px-3.5 py-1.5 text-start transition-transform active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] motion-reduce:transition-none"
       >
         <span aria-hidden="true" className="relative flex h-2.5 w-2.5 shrink-0">
@@ -1307,7 +1308,7 @@ export default function TripLiveTracking({
           the detached node, so an explicit reopen showed a blank map.
           Hidden keeps map/marker/route alive; the lifecycle effect
           invalidateSize()s on reopen. */}
-      <div className={expanded ? 'border-t border-[var(--fs-border-subtle)]' : 'hidden'}>
+      <div id="trip-live-tracking-panel" className={expanded ? 'border-t border-[var(--fs-border-subtle)]' : 'hidden'}>
           {live ? (
             <div className="relative h-[96px] overflow-hidden bg-[var(--fs-surface-2)]">
               {/* Street-grid fallback (Gemini strong round 5): when tiles
