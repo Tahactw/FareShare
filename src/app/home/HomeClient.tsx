@@ -955,9 +955,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
-            {role === "guest"
-              ? "شوف الرحلات الطالعة من الجامعة، وسجّل دخول بحساب طالب موثّق عشان تنضم أو تبدأ رحلة."
-              : "شوف الرحلات المتاحة للانضمام من الجامعة، أو ابدأ رحلة وخلي زمايلك ينضموا ليك."}
+            {role === "loading"
+              ? "بنجهّز صفحتك وبنتأكد من حالة حسابك…"
+              : role === "guest"
+                ? "شوف الرحلات الطالعة من الجامعة، وسجّل دخول بحساب طالب موثّق عشان تنضم أو تبدأ رحلة."
+                : "شوف الرحلات المتاحة للانضمام من الجامعة، أو ابدأ رحلة وخلي زمايلك ينضموا ليك."}
           </p>
           {role === "driver_verified" && driverSubscriptionActive !== null ? (
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold">
@@ -1124,7 +1126,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           : driverSubscriptionActive === false
                             ? "فعّل اشتراكك الأول عشان تنشر رحلاتك"
                             : "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
-                    : "ابدأ جروب وزمايلك هينضموا ليك"}
+                    : role === "guest"
+                      ? "سجّل دخول بحساب طالب موثّق الأول عشان تبدأ جروب"
+                      : role === "loading"
+                        ? "بنجهّز حسابك…"
+                        : "ابدأ جروب وزمايلك هينضموا ليك"}
                 </span>
               </span>
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
@@ -1151,7 +1157,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
             </span>
             <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
-              سجّل كسائق
+              {role === "guest" ? "ابدأ من هنا" : "سجّل كسائق"}
             </span>
           </span>
         </Link>
@@ -1234,7 +1240,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${profile?.user_id && trip.creator_id === profile.user_id ? "رحلتك إنت — " : ""}${isDriverTrip ? "رحلة سائق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)}${trip.gender_policy === "female_only" ? " — بنات بس" : trip.gender_policy === "male_only" ? " — ولاد بس" : ""}`}
+                    aria-label={`${profile?.user_id && trip.creator_id === profile.user_id ? "رحلتك إنت — " : ""}${isDriverTrip ? "رحلة سائق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)}${isDriverTrip && trip.price_per_seat_egp ? ` — الكرسي بـ ${moneyFormatter.format(trip.price_per_seat_egp)} جنيه كاش عند الوصول` : ""} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)} — آخر موعد للانضمام ${formatDeparture(trip.departure_window_end)}${trip.gender_policy === "female_only" ? " — بنات بس" : trip.gender_policy === "male_only" ? " — ولاد بس" : ""}`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -1414,26 +1420,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               {/* Members: 4 slots exactly, filled with avatar + name. */}
               <div className="mt-5 flex flex-wrap items-start justify-center gap-4">
                 {cardMembersError ? (
-                  profile?.user_id ? (
-                    <div className="flex w-full flex-col items-center justify-center text-center">
-                      <p className="py-4 text-sm font-bold text-[#9BAEB3]">
-                        معرفناش نجيب أعضاء المجموعة دلوقتي.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => void openTripCard(cardTrip)}
-                        className="tap mt-1 rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]"
-                      >
-                        جرّب تاني
-                      </button>
-                    </div>
-                  ) : (
+                  <div className="flex w-full flex-col items-center justify-center text-center">
                     <p className="py-4 text-sm font-bold text-[#9BAEB3]">
-                      معرفناش نجيب أعضاء المجموعة دلوقتي. سجّل دخول بحساب طالب موثّق عشان تشوف مين فيها وتنضم ليها.
+                      معرفناش نجيب أعضاء المجموعة دلوقتي.
+                      {profile?.user_id
+                        ? ""
+                        : " جرّب تاني، وتسجيل الدخول بحساب طالب موثّق مطلوب عشان تنضم للمجموعة."}
                     </p>
-                  )
+                    <button
+                      type="button"
+                      onClick={() => void openTripCard(cardTrip)}
+                      className="tap mt-1 rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]"
+                    >
+                      جرّب تاني
+                    </button>
+                  </div>
                 ) : cardMembers === null ? (
-                  <div className="flex gap-4 py-2" aria-label="بنجهّز أعضاء الجروب">
+                  <div className="flex gap-4 py-2" role="status" aria-label="بنجهّز أعضاء الجروب">
                     {[0, 1, 2, 3].map((i) => (
                       <div key={i} className="flex w-[68px] flex-col items-center gap-2">
                         <div className="fs-skeleton h-16 w-16 !rounded-full" />
