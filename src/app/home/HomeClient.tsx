@@ -694,8 +694,34 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               ? (nextData as unknown as Trip[])
               : [];
           }
+          // reserve_trip_seat also bars a block with any active
+          // participant, not just the creator; participants are not
+          // readable pre-join, so ask the definer RPC which of these
+          // trips would hard-fail on join and hide them (best effort:
+          // on error keep the creator-only filter above).
+          const blockedTripIds = new Set<string>();
+          if (viewerId && batch.length > 0) {
+            try {
+              const { data: blockedRows, error: blockedTripsError } =
+                await db.rpc("trips_with_blocked_participant", {
+                  p_trip_ids: batch.map((trip) => trip.id),
+                });
+              if (!active) return;
+              if (!blockedTripsError && Array.isArray(blockedRows)) {
+                for (const row of blockedRows as Array<{ trip_id?: string }>) {
+                  if (row.trip_id) blockedTripIds.add(row.trip_id);
+                }
+              }
+            } catch {
+              if (!active) return;
+            }
+          }
           for (const trip of batch) {
-            if (blockedUserIds.has(trip.creator_id) || seenIds.has(trip.id)) {
+            if (
+              blockedUserIds.has(trip.creator_id) ||
+              blockedTripIds.has(trip.id) ||
+              seenIds.has(trip.id)
+            ) {
               continue;
             }
             if (
