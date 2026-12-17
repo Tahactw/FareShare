@@ -11,7 +11,7 @@ export default function Footer() {
           تصفح الرحلات
         </Link>
         <Link href="/safety" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1 py-2.5 font-semibold text-slate-600 hover:text-[#FFB03A]">
-          الأمان
+          الأمان والمساعدة
         </Link>
         <Link href="/terms" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1 py-2.5 font-semibold text-slate-600 hover:text-[#FFB03A]">
           شروط الاستخدام

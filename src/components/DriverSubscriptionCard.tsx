@@ -434,7 +434,7 @@ export default function DriverSubscriptionCard({
       void load();
       setFeedback(
         isFutureCoverage(saved)
-          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى الشهر الجاي جاهز من أوله، ومش هتقف ولا يوم.`
+          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى اشتراك الشهر الجاي متأكد وبيبدأ من أول الشهر — ولو التأكيد حصل قبل بداية الشهر مش هتقف ولا يوم.`
           : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هيوصلك إشعار داخل التطبيق أول ما يتأكد.",
       );
     } catch (err) {
@@ -549,7 +549,7 @@ export default function DriverSubscriptionCard({
       void load();
       setCancelOpen(false);
       setFeedback(
-        "اتسجّل إلغاء الاشتراك. هنرجّع لك مبلغ الاسترداد على إنستاباي اللي كتبته، وهنأكد لك هنا أول ما الفلوس تتبعت.",
+        "اتسجّل إلغاء الاشتراك. الإدارة هترجّع لك مبلغ الاسترداد يدويًا على إنستاباي اللي كتبته (فممكن ياخد وقت)، وهنأكد لك هنا أول ما الفلوس تتبعت.",
       );
     } catch {
       if (current()) {
@@ -814,13 +814,13 @@ export default function DriverSubscriptionCard({
         </div>
       ) : (
         <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
-          ادفع اشتراك الشهر إنستا باي وارفع صورة التحويل هنا.
+          رقم إنستاباي مش ظاهر دلوقتي، فماتحوّلش أي فلوس لحد ما يظهر هنا. حدّث الصفحة وجرّب تاني.
         </p>
       )}
       {mode === "rejected" ? (
         <p className="px-1 text-[12.5px] font-semibold leading-5 text-[var(--fs-text-muted)]">
-          لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الصورة أو
-          البيانات، ما تحوّلش تاني — ارفع صورة أوضح لنفس التحويل. حوّل بس
+          لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الإثبات أو
+          البيانات، ما تحوّلش تاني — ارفع إثبات أوضح لنفس التحويل. حوّل بس
           لو الفلوس موصلتش.
         </p>
       ) : null}
@@ -865,7 +865,7 @@ export default function DriverSubscriptionCard({
           {future && current
             ? `، وشهر ${coverageMonthLabel(future)} مدفوع كمان`
             : ""}
-          ، فهنرجّع لك{" "}
+          ، فالاسترداد المتوقع{" "}
           <span className="font-black">{formatMoney(cancelTotal)}</span>{" "}
           على إنستاباي.
           {current && estimate
@@ -1063,14 +1063,14 @@ export default function DriverSubscriptionCard({
                 status card below carries the one selling line. */}
             {!manageOnly && !current && !future && cancels.length === 0 ? (
               <p className="mt-2 text-sm leading-6 text-[var(--fs-text-muted)]">
-                ٢٠٠ جنيه للشهر الميلادي (مش ٣٠ يوم من الدفع) تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
-                من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم.
+                ٢٠٠ جنيه للشهر الميلادي (مش ٣٠ يوم من الدفع)، وبعد تأكيد الإدارة وتفعيل الاشتراك تنشر رحلات بعربيتك. ١٠٠٪ ليك —
+                من غير أي نسبة، والأجرة كاش من الركاب.
               </p>
             ) : null}
             <p className="mt-2 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت، ويرجع لك يدويًا على رقم إنستاباي اللي تكتبه باقي الشهر تناسبيًا (٢٠٠ × الأيام الباقية بما فيها يوم الإلغاء ÷ أيام الشهر)، والشهر الجاي المدفوع مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.
+                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت من الصفحة دي، ويرجع لك يدويًا (فممكن ياخد وقت) على رقم إنستاباي اللي تكتبه باقي الشهر تناسبيًا (٢٠٠ × الأيام الباقية بما فيها يوم الإلغاء ÷ أيام الشهر)، والشهر الجاي المدفوع مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.
               </span>
             </p>
           </div>
@@ -1083,7 +1083,7 @@ export default function DriverSubscriptionCard({
       {!manageOnly && !current && !future && cancels.length === 0 ? (
         <ul className="space-y-1.5 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
           <li>✓ ١٠٠٪ ليك — من غير أي نسبة، الأجرة كاش كاملة</li>
-          <li>✓ انشر رحلات بعربيتك واكسب كاش وقت ما تكون طالع من الجامعة</li>
+          <li>✓ بعد التفعيل، انشر رحلات بعربيتك وقت ما تكون طالع من الجامعة</li>
           <li>✓ إلغاء بعد التفعيل في أي وقت واسترداد باقي الشهر تناسبيًا</li>
         </ul>
       ) : null}
@@ -1127,8 +1127,8 @@ export default function DriverSubscriptionCard({
             pending.status === "proof_submitted" ? (
               <>
                 <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
-                  إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع.
-                  أول ما يتأكد، الشهر الجاي هيبقى جاهز من أوله.
+                  إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع يدويًا.
+                  أول ما يتأكد هيبقى اشتراك الشهر الجاي جاهز من أول الشهر.
                 </p>
                 {paySection(
                   "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
@@ -1196,7 +1196,7 @@ export default function DriverSubscriptionCard({
             <span dir="ltr" className="font-bold tabular-nums">
               {cancels[0].refund_instapay}
             </span>
-            . أول ما الفلوس تتبعت هنأكد لك هنا.
+            . الاسترداد يدوي فممكن ياخد وقت، وأول ما الفلوس تتبعت هنأكد لك هنا.
           </p>
           {cancels.some(
             (row) => Number(row.refund_amount_egp ?? 0) === 0 && row.proof_s3_key,
@@ -1260,7 +1260,7 @@ export default function DriverSubscriptionCard({
         <>
           <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-success-text)]">
             اشتراك شهر {coverageMonthLabel(future)} مدفوع ومتأكد ✅ هيبدأ
-            يوم {formatCairoDate(future.starts_at)} وهيشتغل لوحده من أول الشهر.
+            يوم {formatCairoDate(future.starts_at)} وهيشتغل لوحده من أول الشهر، وتنزيل الرحلات محتاج كمان توثيقك كطالب وعربية موثّقة.
           </p>
           {pending && !isFutureCoverage(pending) ? (
             pending.status === "proof_submitted" ? (
@@ -1296,8 +1296,8 @@ export default function DriverSubscriptionCard({
               {manageOnly ? null : (
                 <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
                   الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما
-                  يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي واشتغل على
-                  طول.
+                  يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي، وبعد ما
+                  الإدارة تأكد الاستلام وتفعّله تقدر تنزّل رحلات.
                 </p>
               )}
               {paySection("حوّل اشتراك الشهر الحالي", null, "ارفع صورة تحويل إنستاباي")}
@@ -1315,7 +1315,7 @@ export default function DriverSubscriptionCard({
                 : ""}
               {manageOnly
                 ? "."
-                : ". لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع إثبات التحويل هنا."}
+                : ". لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع إثبات التحويل هنا، والتفعيل بيتم بعد تأكيد الإدارة."}
             </p>
           ) : null}
           {currentRejected && currentRejected.rejection_reason ? (
