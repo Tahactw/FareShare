@@ -437,6 +437,23 @@ export default function NewCommutePage() {
     }
   }, [role, mode]);
 
+  // A restored draft can carry a restricted policy for the other gender
+  // (saved before sign-in, or an account switch): that chip is not
+  // rendered for this profile, so nothing would look selected and the
+  // submit would only fail server-side. Reset to 'any' once the loaded
+  // profile gender is known not to match the restricted policy.
+  useEffect(() => {
+    if (role === 'loading' || !profile) {
+      return;
+    }
+    if (
+      (genderPolicy === 'female_only' && profile.gender !== 'female') ||
+      (genderPolicy === 'male_only' && profile.gender !== 'male')
+    ) {
+      setGenderPolicy('any');
+    }
+  }, [role, profile, genderPolicy]);
+
   function chooseCorridor(corridor: Corridor) {
     setSelectedCorridor(corridor.label);
 
@@ -1172,7 +1189,7 @@ export default function NewCommutePage() {
       } else if (/intent_creation_rate_limited/i.test(message)) {
         setError('عملت طلبات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
       } else if (/gender policy does not match/i.test(message)) {
-        setError('مينفعش تعمل رحلة للنوع التاني بس — اختار «مفيش تفضيل» أو نوعك إنت.');
+        setError('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
         setError('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
       } else if (isConflict && isDriverOffer) {
@@ -1738,6 +1755,15 @@ export default function NewCommutePage() {
                   </button>
                 ) : null}
               </div>
+              <p className="fs-field-hint">
+                {profile?.gender === 'female'
+                  ? '«بنات بس» يعني البنات بس اللي يقدروا ينضموا للرحلة، واللي نوعها مش متسجل في حسابها مش هتقدر تنضم. «أي حد» يعني الكل يقدر ينضم.'
+                  : profile?.gender === 'male'
+                    ? '«ولاد بس» يعني الولاد بس اللي يقدروا ينضموا للرحلة، واللي نوعه مش متسجل في حسابه مش هيقدر ينضم. «أي حد» يعني الكل يقدر ينضم.'
+                    : role !== 'loading' && profile
+                      ? 'خيار الرحلة المقيدة («بنات بس» أو «ولاد بس») بيظهر بس لو النوع متسجل في حسابك، لأن الرحلة المقيدة لازم تكون على نوع صاحبها — فالمتاح دلوقتي «أي حد»، والكل يقدر ينضم لها.'
+                      : '«أي حد» يعني الكل يقدر ينضم للرحلة.'}
+              </p>
             </div>
 
             <div>
