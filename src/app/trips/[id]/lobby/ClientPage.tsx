@@ -1927,6 +1927,20 @@ setLeaveError(
                     ? 'نقطة التجمع مش متحددة'
                     : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
+            {meetupDirections &&
+            status !== 'cancelled' &&
+            status !== 'completed' &&
+            !tripExpired ? (
+              <a
+                href={meetupDirections}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`الاتجاهات لنقطة التجمع ${meetup?.name ?? ''}`}
+                className="tap mt-1 inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
+              >
+                📍 الاتجاهات لنقطة التجمع
+              </a>
+            ) : null}
           </div>
 
           {/* Issue #801: trip progress at a glance. The status pill alone
