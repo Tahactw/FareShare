@@ -1,0 +1,23 @@
+name: tests
+# Regression coverage for critical trip/payment rules (issue #802).
+# Pure client rules + server-guard contract checks; no production
+# credentials or data are used, so this is safe on every PR.
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run regression tests
+        run: npm test
+      - name: Bundle matches migrations
+        run: node supabase/bundle.mjs verify

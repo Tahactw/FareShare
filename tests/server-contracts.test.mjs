@@ -1,0 +1,116 @@
+// Server-side contract coverage (issue #802).
+//
+// These tests pin the database guards that enforce the critical
+// invariants in Supabase (RLS/triggers/RPCs) by asserting the guard
+// definitions still exist in migrations/ and in the generated
+// fresh-project bundle. They deliberately do NOT connect to any
+// database: fixtures cannot mutate production because there is no
+// connection at all. Live behavior of these guards was verified
+// separately with rollback-only probes when each guard shipped;
+// this suite fails loudly if a future edit drops or renames one.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => readFileSync(path.join(root, rel), "utf8");
+const bundle = read("supabase/01_schema_bundle.sql");
+
+function migration(name) {
+  return read(path.join("migrations", name));
+}
+
+function assertGuard(file, needles, invariant) {
+  const sql = migration(file);
+  for (const needle of needles) {
+    assert.ok(
+      sql.includes(needle),
+      `${invariant}: ${file} no longer contains ${JSON.stringify(needle)}`,
+    );
+    assert.ok(
+      bundle.includes(needle),
+      `${invariant}: bundle is missing ${JSON.stringify(needle)} — regenerate with node supabase/bundle.mjs --write`,
+    );
+  }
+}
+
+test("verified-driver publishing is enforced in the database", () => {
+  assertGuard(
+    "20261217110000_subscription_publishable_gate.sql",
+    [
+      "driver_not_verified",
+      "student_not_verified",
+      "verified_vehicle_required",
+      "subscription_cancel_pending",
+    ],
+    "verified-driver publishing",
+  );
+});
+
+test("no commission: settlement fee is forced to zero server-side", () => {
+  assertGuard(
+    "20261215140000_no_commission_monthly_subscription.sql",
+    ["NEW.platform_fee_egp := 0"],
+    "subscription-only money model",
+  );
+});
+
+test("settlement duplicate prevention is enforced in the database", () => {
+  assertGuard(
+    "20261217043000_settlement_duplicate_after_transfer.sql",
+    ["duplicate_settlement", "invalid_settlement"],
+    "settlement duplicate prevention",
+  );
+});
+
+test("unboarded rider cannot settle after trip completion (#798)", () => {
+  assertGuard(
+    "20261217220000_unboarded_rider_settlement.sql",
+    ["unboarded_rider"],
+    "settlement eligibility",
+  );
+});
+
+test("safety reports are admin-only in the database", () => {
+  assertGuard(
+    "20261217140000_safety_triage_and_verify_lock.sql",
+    [
+      "safety_reports_update_admin",
+      "safety_report_admin_only",
+      "safety_report_immutable",
+      "safety_report_bad_transition",
+    ],
+    "admin-only safety access",
+  );
+});
+
+test("commute replacement publishes before retiring the old intent (#799)", () => {
+  const page = read("src/app/commute/new/page.tsx");
+  const start = page.indexOf("async function retireAndResubmit()");
+  assert.ok(start >= 0, "retireAndResubmit not found");
+  const body = page.slice(start, start + 4000);
+  const publishFirst = body.indexOf("await handleSubmit");
+  const cancel = body.indexOf('.update({ status: "cancelled" })');
+  assert.ok(publishFirst >= 0, "replacement no longer goes through handleSubmit");
+  assert.ok(
+    cancel === -1 || publishFirst < cancel,
+    "old intent must not be cancelled before the replacement publishes",
+  );
+});
+
+test("every migration is present in the generated bundle", () => {
+  const files = readdirSync(path.join(root, "migrations"))
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    // The admin bootstrap is intentionally skipped by bundle.mjs.
+    if (file === "20261209171000_admin_bootstrap.sql") continue;
+    assert.ok(
+      bundle.includes(`-- ===== migrations/${file} =====`),
+      `bundle missing migrations/${file} — run node supabase/bundle.mjs --write`,
+    );
+  }
+});
