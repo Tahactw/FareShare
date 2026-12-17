@@ -209,7 +209,7 @@ export default function DriverSubscriptionPage() {
                 <span className="fs-icon-tile !h-8 !w-8 !rounded-[10px]">
                   <BadgeCheck className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
                 </span>
-                <span>تتبّع مباشر أثناء المشوار، بيشوفه أعضاء الرحلة بس.</span>
+                <span>تتبّع مباشر لما تفعّله أثناء المشوار، بيشوفه أعضاء الرحلة بس.</span>
               </li>
             </ul>
             <p className="mt-3 rounded-xl border border-[rgba(52,211,153,0.25)] bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
@@ -224,7 +224,7 @@ export default function DriverSubscriptionPage() {
               className="tap mt-3 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               {!userId
-                ? "سجّل بحساب الجامعة للمتابعة"
+                ? "سجّل دخول عشان تكمّل"
                 : driverStatus === "pending_review"
                   ? "تابع حالة توثيقك كسائق"
                   : driverStatus === "rejected" || driverStatus === "suspended"
