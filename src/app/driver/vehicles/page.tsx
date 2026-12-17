@@ -1437,6 +1437,7 @@ export default function DriverVehiclesPage() {
                 <form
                   id="vehicle-form"
                   aria-labelledby="vehicle-form-heading"
+                  aria-busy={savingVehicle || undefined}
                   onSubmit={handleSaveVehicle}
                   className="fs-card flex flex-col gap-3 rounded-[20px] p-5"
                 >
