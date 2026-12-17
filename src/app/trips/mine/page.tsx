@@ -585,8 +585,8 @@ export default function MyTripsPage() {
             </Link>
           </section>
         ) : loadError ? (
-          <section className="fs-card rounded-[20px] p-6 text-center">
-            <p role="alert" className="mb-5 text-[14px] font-semibold text-[var(--fs-danger)]">{loadError}</p>
+          <section aria-labelledby="trips-mine-load-error" className="fs-card rounded-[20px] p-6 text-center">
+            <p id="trips-mine-load-error" role="alert" className="mb-5 text-[14px] font-semibold text-[var(--fs-danger)]">{loadError}</p>
             <button
               type="button"
               onClick={() => setReloadKey((current) => current + 1)}
