@@ -1454,8 +1454,8 @@ export default function OnboardingPage() {
                           </span>
                           <span className={`text-[12px] font-medium leading-5 ${option.value === "female" ? "text-[var(--fs-accent-text)]" : "text-[var(--fs-text-muted)]"}`}>
                             {option.value === "female"
-                              ? "مشاوير بنات بس"
-                              : "كل المشاوير متاحة"}
+                              ? "بنات بس والمختلطة متاحة"
+                              : "ولاد بس والمختلطة متاحة"}
                           </span>
                           <span
                             aria-hidden="true"
@@ -1478,7 +1478,7 @@ export default function OnboardingPage() {
                         strokeWidth={2.4}
                         aria-hidden="true"
                       />
-                      أمانك أولوية، فلتر البنات بس بضغطة واحدة قبل كل مشوار
+                      أمانك أولوية: المشاوير اللي عليها علامة «بنات بس» للبنات فقط، اختاريها وانت بتدوّري
                     </p>
                   ) : gender === "male" ? (
                     <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-2xl bg-[var(--fs-orange-soft)] p-3.5 text-[13.5px] font-medium leading-6 text-[var(--fs-text)]">
@@ -1549,7 +1549,7 @@ export default function OnboardingPage() {
                       event.target.value = "";
                       if (file && file.size > 10 * 1024 * 1024) {
                         setIdFile(null);
-                        setError("الصورة كبيرة. اختار صورة أقل من ١٠ ميجا.");
+                        setError("الصورة كبيرة. اختار صورة ١٠ ميجا أو أقل.");
                         return;
                       }
                       if (
@@ -1558,7 +1558,7 @@ export default function OnboardingPage() {
                       ) {
                         setIdFile(null);
                         setError(
-                          "نوع الصورة ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو HEIC.",
+                          "نوع الصورة ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو HEIC/HEIF.",
                         );
                         return;
                       }
