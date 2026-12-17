@@ -75,7 +75,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
       };
     default:
       return {
-        label: status ?? "حالة غير معروفة",
+        label: "حالة غير معروفة",
         className: `${chipBase} bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]`,
       };
   }
@@ -597,14 +597,23 @@ export default function MyTripsPage() {
               لسه مفيش رحلات عندك
             </h2>
             <p className="text-[14px] leading-6 text-[var(--fs-text-muted)]">
-              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا — واللي
-              فاتت هتفضل موجودة في سجلّك.
+              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا. بنعرض
+              أحدث رحلاتك، والرحلة اللي سيبتها مش بتظهر في القائمة.
             </p>
           </section>
         ) : (
           <div className="space-y-3">
             <p className="text-[12px] font-semibold text-[var(--fs-text-muted)] tabular-nums">
-              عندك {trips.length} رحلة مسجّلة
+              {trips.length === 1
+                ? "عندك رحلة واحدة مسجّلة"
+                : trips.length === 2
+                  ? "عندك رحلتين مسجّلين"
+                  : trips.length <= 10
+                    ? `عندك ${trips.length} رحلات مسجّلة`
+                    : `عندك ${trips.length} رحلة مسجّلة`}
+              {trips.length >= 200
+                ? " — القائمة محدودة بأحدث ٢٠٠ مشاركة و٢٠٠ رحلة عملتها، فالأقدم ممكن ميظهرش"
+                : ""}
             </p>
             <div
               className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-1"
@@ -677,6 +686,13 @@ export default function MyTripsPage() {
 
             {visibleTrips.map((trip) => {
               const status = tripStatusMeta(trip.status);
+              // A matching/locked trip whose window already ended is in
+              // «السابقة» — its chip/CTA must not still say «لسه
+              // بنتجمّع» / «افتح اللوبي والشات» as if it were live.
+              const windowEnded =
+                (trip.status === "matching" || trip.status === "locked") &&
+                !!trip.departure_window_end &&
+                new Date(trip.departure_window_end).getTime() < Date.now();
               const isCreator =
                 trip.creator_id === userId || trip.created_by === userId;
               const lobbyHref = `/trips/${encodeURIComponent(trip.id)}/lobby`;
@@ -725,12 +741,19 @@ export default function MyTripsPage() {
                             neutral: true,
                             live: false,
                           }
-                        : {
-                            href: lobbyHref,
-                            label: "افتح اللوبي والشات",
-                            neutral: false,
-                            live: false,
-                          };
+                        : windowEnded
+                          ? {
+                              href: lobbyHref,
+                              label: "شوف تفاصيل الرحلة",
+                              neutral: true,
+                              live: false,
+                            }
+                          : {
+                              href: lobbyHref,
+                              label: "افتح اللوبي والشات",
+                              neutral: false,
+                              live: false,
+                            };
               const showChatLink =
                 trip.status === "boarding" ||
                 trip.status === "in_progress" ||
@@ -742,7 +765,9 @@ export default function MyTripsPage() {
                   className="fs-card space-y-3 rounded-[20px] p-4"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={status.className}>{status.label}</span>
+                    <span className={status.className}>
+                      {windowEnded ? "ميعادها عدى" : status.label}
+                    </span>
                     <span
                       className={`${chipBase} ${
                         isCreator
@@ -779,7 +804,8 @@ export default function MyTripsPage() {
                         {trip.origin_label ?? "جامعة هليوبوليس"}
                       </dd>
                     </div>
-                    {(trip.status === "matching" ||
+                    {!windowEnded &&
+                    (trip.status === "matching" ||
                       trip.status === "locked") &&
                     typeof trip.seats_available === "number" ? (
                       <div>
@@ -787,9 +813,13 @@ export default function MyTripsPage() {
                           الأماكن:{" "}
                         </dt>
                         <dd className="inline">
-                          {trip.seats_available > 0
-                            ? `فاضل ${trip.seats_available} ${trip.seats_available === 1 ? "مكان" : "أماكن"}`
-                            : "اكتملت"}
+                          {trip.seats_available === 1
+                            ? "فاضل مكان واحد"
+                            : trip.seats_available === 2
+                              ? "فاضل مكانين"
+                              : trip.seats_available > 2
+                                ? `فاضل ${trip.seats_available} أماكن`
+                                : "اكتملت"}
                           {trip.trip_mode === "driver_carpool" &&
                           trip.price_per_seat_egp
                             ? ` · المقعد بـ ${trip.price_per_seat_egp} ج.م`
@@ -802,7 +832,16 @@ export default function MyTripsPage() {
                       <dd>{formatDateTime(trip.departure_window_start)}</dd>
                       {trip.departure_window_end && (
                         <dd className="text-[12px]">
-                          لحد {formatTime(trip.departure_window_end)}
+                          لحد{" "}
+                          {trip.departure_window_start &&
+                          new Intl.DateTimeFormat("en-CA", {
+                            timeZone: "Africa/Cairo",
+                          }).format(new Date(trip.departure_window_start)) ===
+                            new Intl.DateTimeFormat("en-CA", {
+                              timeZone: "Africa/Cairo",
+                            }).format(new Date(trip.departure_window_end))
+                            ? formatTime(trip.departure_window_end)
+                            : formatDateTime(trip.departure_window_end)}
                         </dd>
                       )}
                     </div>
