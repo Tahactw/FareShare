@@ -19,6 +19,10 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
         const isOpen = open === i;
         return (
           <div key={faq.q} className="fs-a-card overflow-hidden">
+            {/* WAI APG accordion pattern: the toggle button sits inside
+                a heading so each question joins the page outline under
+                the FAQ section h2. */}
+            <h3>
             <button
               type="button"
               onClick={() => setOpen(isOpen ? -1 : i)}
@@ -37,6 +41,7 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
                 <ChevronDown className="h-5 w-5" strokeWidth={2} />
               </motion.span>
             </button>
+            </h3>
             <AnimatePresence initial={false}>
               {isOpen && (
                 <motion.div
