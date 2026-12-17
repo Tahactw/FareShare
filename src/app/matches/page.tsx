@@ -568,7 +568,7 @@ function MatchesContent() {
   });
 
   // Radar sweep (same 20s cadence as the /home sonar, Taha 2026-12-10):
-  // the empty state promises «الرادار شغّال، وممكن حد يظهر على خطك في أي
+  // the empty state promises «السونار شغّال، وممكن حد يظهر على خطك في أي
   // لحظة» — without this the page never re-checked and the claim was
   // false. Paused while an action is in flight or the tab is hidden.
   useEffect(() => {
@@ -2088,7 +2088,7 @@ function classifyMatchesLoadError(args: {
                 </div>
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
-                  الرادار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
+                  السونار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
                   مستعجل، ابدأ إنت رحلة جديدة والناس تنضم ليك.
                 </p>
               </section>
