@@ -15,7 +15,8 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 import {
-  coveringSubscription,
+  driverGateSubscription,
+  type DriverGateState,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
 import {
@@ -40,6 +41,7 @@ type ProfileRow = {
   driver_status?: string | null;
   role_flags?: string[] | null;
   avatar_key?: string | null;
+  restricted_until?: string | null;
 };
 
 type SubmissionRow = {
@@ -83,6 +85,11 @@ function studentStatusMeta(status?: string | null): StatusMeta {
         label: "التوثيق منتهي",
         className: "fs-pill fs-pill-bad",
       };
+    case "suspended":
+      return {
+        label: "حسابك موقوف",
+        className: "fs-pill fs-pill-bad",
+      };
     default:
       return {
         label: "طالب غير موثّق",
@@ -114,6 +121,11 @@ function driverStatusMeta(status?: string | null): StatusMeta {
       return {
         label: "حساب السوّاق غير نشط",
         className: "fs-pill fs-pill-mute",
+      };
+    case "suspended":
+      return {
+        label: "حساب السوّاق موقوف",
+        className: "fs-pill fs-pill-bad",
       };
     default:
       return {
@@ -210,6 +222,8 @@ export default function ProfilePage() {
     driverSubscriptionCancelRequested,
     setDriverSubscriptionCancelRequested,
   ] = useState(false);
+  const [driverGateState, setDriverGateState] =
+    useState<DriverGateState | null>(null);
   const [driverEligibility, setDriverEligibility] =
     useState<DriverEligibility | null>(null);
   // Identity epoch: bumped on cross-tab sign-out / account switch so an
@@ -268,6 +282,8 @@ export default function ProfilePage() {
     setDriverSubscriptionActive(null);
     setDriverSubscriptionPendingProof(false);
     setDriverSubscriptionCancelRequested(false);
+    setDriverGateState(null);
+    setDriverEligibility(null);
     setSavingEdit(false);
     setUnblockPendingId(null);
     setLoading(true);
@@ -518,26 +534,24 @@ export default function ProfilePage() {
           if (commit() && !subscriptionResponse.error) {
             const subscriptionRows = (subscriptionResponse.data ??
               []) as unknown as DriverSubscription[];
-            setDriverSubscriptionActive(
-              coveringSubscription(subscriptionRows) !== null,
-            );
+            const gate = driverGateSubscription(subscriptionRows);
+            setDriverGateState(gate.state);
+            setDriverSubscriptionActive(gate.state === "active");
             setDriverSubscriptionPendingProof(
-              subscriptionRows.some(
-                (row) => row.status === "proof_submitted",
-              ),
+              gate.state === "proof_pending",
             );
             setDriverSubscriptionCancelRequested(
-              subscriptionRows.some(
-                (row) => row.status === "cancel_requested",
-              ),
+              gate.state === "cancel_requested",
             );
           }
           const elig = await loadDriverEligibility(db, liveUserId);
-          if (commit() && elig) setDriverEligibility(elig);
+          if (commit()) setDriverEligibility(elig);
         } else if (commit()) {
           setDriverSubscriptionActive(false);
           setDriverSubscriptionPendingProof(false);
           setDriverSubscriptionCancelRequested(false);
+          setDriverGateState(null);
+          setDriverEligibility(null);
         }
 
         const submissionResponse = await db
@@ -565,6 +579,7 @@ export default function ProfilePage() {
         if (!commit()) return;
 
         if (!rpcBlocks.error && rpcBlocks.data) {
+          setBlockListError(null);
           setBlockedUsers(
             (rpcBlocks.data as unknown as BlockedRow[]).map((row) => ({
               blocked_id: row.blocked_id,
@@ -586,6 +601,11 @@ export default function ProfilePage() {
         if (blocksResponse.error) {
           if (!silent)
             setBlockListError("مقدرناش نحمّل قائمة المحظورين. حدّث الصفحة وجرّب تاني.");
+        } else if (!blocksResponse.data?.length) {
+          if (commit()) {
+            setBlockListError(null);
+            setBlockedUsers([]);
+          }
         } else if (blocksResponse.data?.length) {
           const blockRows = blocksResponse.data as unknown as BlockedRow[];
           const blockedIds = blockRows
@@ -615,6 +635,7 @@ export default function ProfilePage() {
             }
           }
           if (commit()) {
+            setBlockListError(null);
             setBlockedUsers(
               blockRows.map((row) => ({
                 ...row,
@@ -1320,8 +1341,17 @@ function classifyUnblockZeroRows(args: {
         setEditing(false);
         setEditSuccess("بياناتك اتحدّثت.");
       }
-    } catch {
-      if (!stale()) setEditError("معرفناش نحدّث البيانات دلوقتي. جرّب تاني.");
+    } catch (err) {
+      if (!stale()) {
+        const code = (err as { code?: string } | null)?.code;
+        const message = (err as { message?: string } | null)?.message ?? "";
+        setEditError(
+          code === "23505" ||
+            (code === "WRITE_CONFLICT" && /phone/i.test(message))
+            ? "الرقم ده متسجل على حساب تاني. اكتب رقم غيره أو سيب الخانة فاضية."
+            : "معرفناش نحدّث البيانات دلوقتي. جرّب تاني.",
+        );
+      }
     } finally {
       releaseLock();
       if (!stale()) setSavingEdit(false);
@@ -1470,8 +1500,12 @@ function classifyUnblockZeroRows(args: {
                 ? "اشتراكك الشهري شغال — راجع عربيتك وانشر رحلاتك وقت ما تكون طالع من الجامعة."
                 : driverSubscriptionCancelRequested
                   ? "طلب إلغاء اشتراكك قيد المراجعة — هنرجّع لك باقي الشهر على إنستاباي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص."
-                  : driverSubscriptionPendingProof
-                    ? "إثبات دفعك قيد المراجعة — دفعت ورفعت الإيصال، وأول ما الإدارة تأكد الاستلام اشتراكك هيشتغل. متدفعش تاني."
+                  : driverGateState === "future_active"
+                    ? "اشتراك الشهر الجاي مدفوع ومتأكد، وهيشتغل تلقائي من أول الشهر. الشهر الحالي لسه مش مدفوع."
+                    : driverGateState === "future_proof_pending"
+                      ? "إثبات تجديد الشهر الجاي بيتراجع — ده مش هيشغّل الشهر الحالي."
+                      : driverSubscriptionPendingProof
+                        ? "إثبات دفعك قيد المراجعة — دفعت ورفعت الإيصال، وأول ما الإدارة تأكد الاستلام اشتراكك هيشتغل. متدفعش تاني."
                     : driverSubscriptionActive === false &&
                         !driverPublishable(driverEligibility)
                       ? driverEligibility && !driverEligibility.studentVerified
@@ -1505,7 +1539,9 @@ function classifyUnblockZeroRows(args: {
               <Car className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
               {driverSubscriptionActive !== true &&
               (driverSubscriptionCancelRequested ||
-                driverSubscriptionPendingProof)
+                driverSubscriptionPendingProof ||
+                driverGateState === "future_active" ||
+                driverGateState === "future_proof_pending")
                 ? "شوف حالة الاشتراك"
                 : driverSubscriptionActive === false &&
                     !driverPublishable(driverEligibility)
@@ -1709,9 +1745,16 @@ function classifyUnblockZeroRows(args: {
         <section className={cardCls}>
           <h2 className="mb-3 text-[17px] font-bold">توثيق الطالب</h2>
 
-          {profile.student_status === "verified" ? (
+          {profile.student_status === "suspended" ||
+          profile.driver_status === "suspended" ? (
+            <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
+              حسابك موقوف حاليًا، فمش هتقدر تنضم لمجموعات أو تنزّل رحلات.
+              رفع الكارنيه تاني مش هيفك الإيقاف — لو شايف إن ده غلط،
+              ابعتلنا من صفحة الأمان.
+            </div>
+          ) : profile.student_status === "verified" ? (
             <div className="rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-[14px] font-medium text-[var(--fs-accent-text)]">
-              بطاقتك الجامعية اتوثّقت. تمام، مش محتاج تعمل حاجة تانية.
+              حسابك كطالب متفعّل وموثّق. تمام، مش محتاج تعمل حاجة تانية.
             </div>
           ) : profile.student_status === "pending_review" ? (
             <div className="rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]">
@@ -1724,6 +1767,16 @@ function classifyUnblockZeroRows(args: {
             </p>
           )}
 
+          {profile.restricted_until &&
+          new Date(profile.restricted_until).getTime() > Date.now() ? (
+            <div className="mt-4 rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]">
+              حسابك مقيّد مؤقتًا لحد{" "}
+              {new Date(profile.restricted_until).toLocaleDateString("ar-EG", {
+                timeZone: "Africa/Cairo",
+              })}
+              .
+            </div>
+          ) : null}
           {latestSubmission && profile.student_status !== "verified" && (
             <div className="mt-4 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4">
               <div className="flex items-center justify-between gap-2">
@@ -1806,7 +1859,7 @@ function classifyUnblockZeroRows(args: {
             </form>
           )}
 
-          {uploadSuccess && (
+          {uploadSuccess && profile.student_status === "pending_review" && (
             <p
               aria-live="polite"
               className="mt-4 rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-sm font-medium text-[var(--fs-accent-text)]"

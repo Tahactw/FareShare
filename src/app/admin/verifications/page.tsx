@@ -459,6 +459,7 @@ export default function AdminVerificationsPage() {
     setBusyId(item.id);
     setActionError("");
     setNotice("");
+    let reviewedOk = false;
 
     try {
       if (preview) {
@@ -658,6 +659,7 @@ export default function AdminVerificationsPage() {
             setPendingCount((current) =>
               current === null ? null : Math.max(0, current - 1),
             );
+            reviewedOk = true;
             setNotice("الطلب ده اتراجع قبل كده. حدّث الصفحة عشان تشوف آخر حالة.");
             return;
           }
@@ -819,6 +821,7 @@ export default function AdminVerificationsPage() {
       setPendingCount((current) =>
         current === null ? null : Math.max(0, current - 1),
       );
+      reviewedOk = true;
       setNotice(
         alreadyReviewed
           ? // Name the RECORDED decision: the old notice never said whether
@@ -854,6 +857,10 @@ export default function AdminVerificationsPage() {
         actionLockRef.current = null;
         if (!stale()) setBusyId(null);
       }
+      // Refill the queue + exact count: the local decrement alone
+      // could show a false all-clear while submissions that arrived
+      // after load are still pending.
+      if (reviewedOk && !stale() && !preview) void load(true);
     }
   }
 

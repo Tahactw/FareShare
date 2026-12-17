@@ -514,11 +514,11 @@ export default function SafetyPage() {
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية قبل السماح بأي رحلة.</span>
+              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية قبل ما السائق ينزّل أي رحلة.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">خصوصية كاملة:</strong> رقم موبايلك ومستنداتك مش بيظهروا لحد، والتتبع المباشر لأعضاء الرحلة بس.</span>
+              <span><strong className="text-[var(--fs-text)]">خصوصية كاملة:</strong> رقم موبايلك مش بيظهر لأي طالب، ومستنداتك بتتراجع من الإدارة بس ومش بتظهر لأي طالب، والتتبع المباشر لأعضاء الرحلة بس.</span>
             </li>
           </ul>
         </section>
@@ -528,7 +528,7 @@ export default function SafetyPage() {
           className="fs-card rounded-[20px] p-5"
         >
           <div className="mb-5">
-            <h2 className="text-[20px] font-bold leading-snug">اعمل بلاغ عن رحلة</h2>
+            <h2 className="text-[20px] font-bold leading-snug">{category === "data_request" ? "طلب حذف أو تصدير بياناتك" : "اعمل بلاغ عن رحلة"}</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
               اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
               بطاقات الدفع.
