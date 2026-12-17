@@ -1287,7 +1287,7 @@ export default function OnboardingPage() {
         aria-label="بنتحقق من حسابك"
       >
         <div className="flex-1 px-5 pt-14">
-          <div className="animate-pulse space-y-4" aria-hidden="true">
+          <div className="animate-pulse motion-reduce:animate-none space-y-4" aria-hidden="true">
             <div className="h-8 w-2/3 rounded-xl bg-[var(--fs-surface-alt)]" />
             <div className="h-4 w-1/2 rounded bg-[var(--fs-surface-alt)]" />
             <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />

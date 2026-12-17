@@ -1203,7 +1203,7 @@ export default function MeetupPage() {
             aria-live="polite"
             className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200"
           >
-            <span aria-hidden="true" className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-100 border-t-[#18725f]" />
+            <span aria-hidden="true" className="h-9 w-9 animate-spin motion-reduce:animate-none rounded-full border-4 border-emerald-100 border-t-[#18725f]" />
             <p className="text-sm font-semibold text-slate-600">
               بنجهز تفاصيل نقطة المقابلة...
             </p>
