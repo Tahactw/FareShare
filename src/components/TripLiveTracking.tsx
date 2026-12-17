@@ -1354,7 +1354,7 @@ export default function TripLiveTracking({
                       ? 'إيقاف متابعة العربية على الخريطة'
                       : 'متابعة العربية على الخريطة'
                 }
-                className={`tap absolute bottom-2 end-2 z-[500] min-h-[40px] rounded-xl border px-3 text-[12px] font-bold shadow-[var(--fs-shadow-card)] backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)] ${
+                className={`tap absolute bottom-2 end-2 z-[500] min-h-[44px] rounded-xl border px-3 text-[12px] font-bold shadow-[var(--fs-shadow-card)] backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)] ${
                   follow
                     ? 'border-[var(--fs-brand)] text-[var(--fs-brand-text)]'
                     : 'border-[var(--fs-border-subtle)] text-[var(--fs-text)]'
