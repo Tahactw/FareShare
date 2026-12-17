@@ -140,7 +140,7 @@ export default function BottomNav() {
   const renderSideItem = ({ href, label, Icon }: typeof profileItem) => {
     const active =
       pathname === href ||
-      (href !== "/home" && pathname.startsWith(`${href}/`));
+      (href !== "/home" && pathname?.startsWith(`${href}/`));
     return (
       <Link
         key={href}
@@ -177,6 +177,7 @@ export default function BottomNav() {
             onClick={() => setMenuOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
+            aria-controls={menuOpen ? "bottom-menu-sheet" : undefined}
             aria-label="افتح القائمة الرئيسية"
             className="tap relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-bold text-[var(--fs-text-subtle)]"
           >
@@ -195,9 +196,10 @@ export default function BottomNav() {
             ref={menuDialogRef}
             data-dialog-root
             className="fixed inset-0 z-[70] md:hidden"
+            id="bottom-menu-sheet"
             role="dialog"
             aria-modal="true"
-            aria-label="القائمة الرئيسية"
+            aria-labelledby="bottom-menu-heading"
           >
             <motion.button
               type="button"
@@ -218,14 +220,14 @@ export default function BottomNav() {
             >
               <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-[var(--fs-border)]" />
               <div className="mb-2 flex items-center justify-between">
-                <h2 className="text-base font-black text-[var(--fs-text)]">
+                <h2 id="bottom-menu-heading" className="text-base font-black text-[var(--fs-text)]">
                   القائمة الرئيسية
                 </h2>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="اقفل القائمة"
-                  className="tap flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
+                  className="tap flex h-11 w-11 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -240,7 +242,7 @@ export default function BottomNav() {
                   const active =
                     !href.includes("?") &&
                     (pathname === hrefPath ||
-                      pathname.startsWith(`${hrefPath}/`));
+                      pathname?.startsWith(`${hrefPath}/`));
                   return (
                     <Link
                       key={href + label}
