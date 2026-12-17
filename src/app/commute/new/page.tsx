@@ -19,6 +19,10 @@ import {
   type DriverSubscription,
 } from '@/lib/driver-subscription';
 import {
+  isMeetupPointId,
+  resolveRepeatPrefill,
+} from '@/lib/repeat-last-trip';
+import {
   BadgeCheck,
   Car,
   Clock3,
@@ -184,6 +188,13 @@ export default function NewCommutePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [driverNotice, setDriverNotice] = useState<string | null>(null);
+  // Repeat-last-trip prefill (#816): the notice makes the prefill (or
+  // the draft winning over it) visible instead of silent, and the
+  // meetup id from the student's last trip is honoured at submit
+  // only after re-validating it for this campus (see
+  // resolveMeetupPointId in handleSubmit).
+  const [repeatNotice, setRepeatNotice] = useState<string | null>(null);
+  const repeatMeetupIdRef = useRef<string | null>(null);
   const [existingIntent, setExistingIntent] = useState<ExistingIntent | null>(null);
   const [cancellingIntent, setCancellingIntent] = useState(false);
   // Issue #799: replacement trip published but retiring the old searching
@@ -320,6 +331,7 @@ export default function NewCommutePage() {
       }
     })();
 
+    let draftCorridorLabel: string | null = null;
     try {
       const rawDraft = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
 
@@ -343,6 +355,7 @@ export default function NewCommutePage() {
         );
 
         if (restoredCorridor) {
+          draftCorridorLabel = restoredCorridor.label;
           setSelectedCorridor(restoredCorridor.label);
           setDestinationPoint(
             `POINT(${restoredCorridor.lng} ${restoredCorridor.lat})`,
@@ -389,16 +402,46 @@ export default function NewCommutePage() {
       setStorageChecked(true);
     }
 
-    // Deep links from the home page (destination chips, drive CTA) win over the draft.
+    // Repeat-last-trip / deep-link prefill (#816): a saved draft is
+    // the student's own newer editing session, so the prefilled zone
+    // never overrides it silently — the draft stays and a notice
+    // explains. With no draft zone, the repeat zone prefills the
+    // form (editable) with its own notice. Only the zone and meetup
+    // point carry over; departure is always now and seats/price are
+    // chosen fresh. Draft restoration without a deep link is
+    // unchanged.
     const params = new URLSearchParams(window.location.search);
-    const destParam = params.get('dest');
-    const paramCorridor = destParam
-      ? CORRIDORS.find((corridor) => corridor.label === destParam)
-      : undefined;
-    if (paramCorridor) {
-      setDestination(paramCorridor.label);
-      setSelectedCorridor(paramCorridor.label);
-      setDestinationPoint(`POINT(${paramCorridor.lng} ${paramCorridor.lat})`);
+    const prefill = resolveRepeatPrefill({
+      draftDestination: draftCorridorLabel,
+      destParam: params.get('dest'),
+    });
+    if (prefill.notice) {
+      setRepeatNotice(prefill.notice);
+    }
+    if (prefill.kind === 'repeat') {
+      const paramCorridor = CORRIDORS.find(
+        (corridor) => corridor.label === prefill.destination,
+      );
+      if (paramCorridor) {
+        setDestination(paramCorridor.label);
+        setSelectedCorridor(paramCorridor.label);
+        setDestinationPoint(
+          `POINT(${paramCorridor.lng} ${paramCorridor.lat})`,
+        );
+      }
+    }
+    // The last trip's meetup point rides along only when the repeat
+    // zone actually applied (or already matched the draft zone) —
+    // never mixed into a different draft trip.
+    if (
+      prefill.kind !== 'none' &&
+      (prefill.kind === 'repeat' ||
+        params.get('dest') === draftCorridorLabel)
+    ) {
+      const meetupParam = params.get('meetup');
+      repeatMeetupIdRef.current = isMeetupPointId(meetupParam)
+        ? meetupParam
+        : null;
     }
     if (params.get('mode') === 'drive') {
       setMode('driver_carpool');
@@ -698,6 +741,12 @@ export default function NewCommutePage() {
     setPublishedReplacementTripId(null);
     actionLockRef.current = null;
     setPriceError(null);
+    // The repeat prefill notice/meetup came from the previous
+    // account's last trip: drop both so they never render or submit
+    // under the next account (the visible zone chip stays as this
+    // tab's own editable form choice, like a manual selection).
+    setRepeatNotice(null);
+    repeatMeetupIdRef.current = null;
     // The driver gate (car + plate, subscription status) is the previous
     // account's too: clear it synchronously so it neither renders for
     // the next account nor feeds handleSubmit's vehicle/subscription
@@ -896,6 +945,39 @@ export default function NewCommutePage() {
       // its creator) for half an hour, and people join after he left.
       const end = new Date(start.getTime() + maxWaitMinutes * 60 * 1000);
 
+      // Meetup point (#816): a repeat trip reuses the last trip's
+      // meetup point, but only after re-validating it is still an
+      // active point of this campus — a stale, inactive, or
+      // other-campus id falls back to the usual first active point
+      // instead of failing the trip. Shared by the rider and driver
+      // publish paths below.
+      const resolveMeetupPointId = async (): Promise<string | null> => {
+        if (!db) return null;
+        if (repeatMeetupIdRef.current) {
+          const { data, error } = await db
+            .from('campus_meetup_points')
+            .select('id')
+            .eq('id', repeatMeetupIdRef.current)
+            .eq('campus_id', campusId)
+            .eq('is_active', true)
+            .maybeSingle();
+          if (!error && data) {
+            return (data as { id: string }).id;
+          }
+        }
+        const { data, error } = await db
+          .from('campus_meetup_points')
+          .select('id')
+          .eq('campus_id', campusId)
+          .eq('is_active', true)
+          .order('name', { ascending: true })
+          .limit(1);
+        if (error) {
+          throw error;
+        }
+        return ((data ?? []) as Array<{ id: string }>)[0]?.id ?? null;
+      };
+
       // Taha's group model (2026-12-10): «إنشاء رحلة» means the person
       // STARTS A GROUP — the trip is created now, the creator lands inside
       // its lobby and waits, and people who tap «دوّر على رحلة» see the
@@ -970,22 +1052,9 @@ export default function NewCommutePage() {
           return;
         }
 
-        const { data: pointData, error: pointError } = await db
-          .from('campus_meetup_points')
-          .select('id')
-          .eq('campus_id', campusId)
-          .eq('is_active', true)
-          .order('name', { ascending: true })
-          .limit(1);
+        const meetupPointId = await resolveMeetupPointId();
 
-        if (pointError) {
-          throw pointError;
-        }
-
-        const meetupPoint =
-          ((pointData ?? []) as Array<{ id: string }>)[0] ?? null;
-
-        if (!meetupPoint) {
+        if (!meetupPointId) {
           fail('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
           return;
         }
@@ -1002,7 +1071,7 @@ export default function NewCommutePage() {
             creator_id: activeUserId,
             trip_mode: 'rider_split',
             vehicle_id: null,
-            meetup_point_id: meetupPoint.id,
+            meetup_point_id: meetupPointId,
             destination_label: tripLabel,
             destination_point: destinationPoint,
             departure_window_start: start.toISOString(),
@@ -1203,17 +1272,8 @@ export default function NewCommutePage() {
         return;
       }
 
-      const { data: pointData, error: pointError } = await db
-        .from('campus_meetup_points')
-        .select('id')
-        .eq('campus_id', campusId)
-        .eq('is_active', true)
-        .order('name', { ascending: true })
-        .limit(1);
-      if (pointError) throw pointError;
-      const meetupPoint =
-        ((pointData ?? []) as Array<{ id: string }>)[0] ?? null;
-      if (!meetupPoint) {
+      const meetupPointId = await resolveMeetupPointId();
+      if (!meetupPointId) {
         fail('لسه مفيش نقطة مقابلة متاحة لجامعتك. جرّب كمان شوية.');
         return;
       }
@@ -1226,7 +1286,7 @@ export default function NewCommutePage() {
           creator_id: activeUserId,
           trip_mode: 'driver_carpool',
           vehicle_id: driverVehicle?.id,
-          meetup_point_id: meetupPoint.id,
+          meetup_point_id: meetupPointId,
           destination_label: selectedCorridor,
           destination_point: destinationPoint,
           departure_window_start: start.toISOString(),
@@ -1491,6 +1551,12 @@ export default function NewCommutePage() {
                 ? 'شوف حالة طلبك كسائق من هنا'
                 : 'سجّل كسائق من هنا'}
             </Link>
+          </div>
+        )}
+
+        {repeatNotice && (
+          <div role="status" className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
+            <p>{repeatNotice}</p>
           </div>
         )}
 

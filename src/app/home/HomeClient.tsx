@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, Plus, Search, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, Plus, RotateCcw, Search, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -23,6 +23,12 @@ import {
   daysRemainingInMonth,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
+import {
+  buildRepeatHref,
+  pickRepeatLastTrip,
+  type RepeatLastTrip,
+  type RepeatTripRow,
+} from "@/lib/repeat-last-trip";
 
 const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
@@ -140,6 +146,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     tripMode: string;
   } | null>(null);
   const activeGroupSeqRef = useRef(0);
+  // Repeat-last-trip shortcut (#816): the student's own last finished
+  // campus→home zone as a one-tap card. Null for first-time students
+  // (no placeholder) and cleared synchronously on account switch, so
+  // the previous account's destination never shows under a new session.
+  const [repeatTrip, setRepeatTrip] = useState<
+    (RepeatLastTrip & { meetupName: string | null }) | null
+  >(null);
+  const repeatTripSeqRef = useRef(0);
   const [driverSubscriptionActive, setDriverSubscriptionActive] =
     useState<boolean | null>(null);
   const [driverSubscriptionDays, setDriverSubscriptionDays] =
@@ -289,6 +303,84 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     }
   }, [browse]);
 
+  const loadRepeatTrip = useCallback(async (silent = false) => {
+    if (browse) return;
+    const seq = ++repeatTripSeqRef.current;
+    const active = () => seq === repeatTripSeqRef.current;
+    const db = getDb();
+    const userId = await getLiveSessionUserId();
+    if (!active()) return;
+    if (!db || !userId) {
+      // Same rule as the active-group card: silent refresh preserves
+      // on a transient hiccup; sign-out/switch clears non-silently
+      // via the identity-invalidation handler below.
+      if (!silent) setRepeatTrip(null);
+      return;
+    }
+    // Own history only: trips the student created, plus trips they
+    // joined (their own dropoff zone). RLS already scopes both reads
+    // to the signed-in student; the explicit user filters keep it
+    // that way even if a policy widens later.
+    const [ownTrip, joined] = await Promise.all([
+      db
+        .from("trips")
+        .select(
+          "destination_label,meetup_point_id,status,created_at,departure_window_end",
+        )
+        .eq("creator_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+      db
+        .from("trip_participants")
+        .select(
+          "dropoff_label,created_at,trips(destination_label,meetup_point_id,status,created_at,departure_window_end)",
+        )
+        .eq("user_id", userId)
+        .neq("status", "cancelled")
+        .order("created_at", { ascending: false })
+        .limit(10),
+    ]);
+    if (!active()) return;
+    // A failed query proves nothing about history: preserve the card
+    // instead of clearing it on a transient error (active-group rule).
+    if (ownTrip.error || joined.error) return;
+    const rows: RepeatTripRow[] = [
+      ...((ownTrip.data ?? []) as RepeatTripRow[]),
+      ...(
+        (joined.data ?? []) as Array<{
+          dropoff_label?: string | null;
+          trips?: RepeatTripRow | RepeatTripRow[] | null;
+        }>
+      ).flatMap((row) => {
+        const trip = Array.isArray(row.trips) ? row.trips[0] : row.trips;
+        return trip
+          ? [{ ...trip, dropoff_label: row.dropoff_label ?? null }]
+          : [];
+      }),
+    ];
+    const picked = pickRepeatLastTrip(rows);
+    if (!picked) {
+      setRepeatTrip(null);
+      return;
+    }
+    // Meetup name is decoration on the card; a failed lookup keeps
+    // the shortcut and just drops the name.
+    let meetupName: string | null = null;
+    if (picked.meetupPointId) {
+      const meetup = await db
+        .from("campus_meetup_points")
+        .select("name")
+        .eq("id", picked.meetupPointId)
+        .maybeSingle();
+      if (!active()) return;
+      if (!meetup.error && meetup.data) {
+        meetupName =
+          String((meetup.data as { name?: unknown }).name ?? "") || null;
+      }
+    }
+    if (active()) setRepeatTrip({ ...picked, meetupName });
+  }, [browse]);
+
   const loadDriverSubscription = useCallback(async (_silent = false) => {
     // Guard branch below always clears (role/mode change is
     // authoritative); query errors already preserve current state,
@@ -336,10 +428,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
   useEffect(() => {
     void loadActiveGroup();
+    void loadRepeatTrip();
     return () => {
       activeGroupSeqRef.current += 1;
+      repeatTripSeqRef.current += 1;
     };
-  }, [loadActiveGroup]);
+  }, [loadActiveGroup, loadRepeatTrip]);
 
   // Hub silent refresh (2026-12-16): staying on /home, the active
   // group card and the driver-subscription CTA used to freeze at
@@ -355,6 +449,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       if (document.visibilityState !== "visible") return;
       void loadActiveGroup(true);
       void loadDriverSubscription(true);
+      void loadRepeatTrip(true);
     };
     const timer = window.setInterval(refresh, 15000);
     window.addEventListener("focus", refresh);
@@ -364,7 +459,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [browse, loadActiveGroup, loadDriverSubscription]);
+  }, [browse, loadActiveGroup, loadDriverSubscription, loadRepeatTrip]);
   const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
 
@@ -424,6 +519,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setDriverSubscriptionCancelRequested(false);
     setTripsHasMore(false);
     setActiveGroup(null);
+    // The repeat card is the previous account's destination: clear it
+    // synchronously and drop any in-flight load before reloading.
+    repeatTripSeqRef.current += 1;
+    setRepeatTrip(null);
     cardRequestRef.current += 1;
     setCardTrip(null);
     setCardMembers(null);
@@ -434,6 +533,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardAvatarUrls({});
     void loadActiveGroup();
     void loadDriverSubscription();
+    void loadRepeatTrip();
   });
 
 
@@ -1079,6 +1179,35 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </span>
               </span>
               <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
+            </Link>
+          ) : null}
+          {/* Repeat-last-trip (#816): one tap into a prefilled, editable
+              form. Hidden while a live group card is up (starting a
+              second trip would only hit the one-active-trip guard) and
+              absent entirely for first-time students. Only the zone
+              (and meetup point) carry over — never a stale time,
+              seats, or price. */}
+          {repeatTrip && !activeGroup ? (
+            <Link
+              href={buildRepeatHref(repeatTrip, {
+                driverMode: role === "driver_verified",
+              })}
+              className="tap fs-pop-in mt-5 flex min-h-[44px] items-center gap-3 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
+            >
+              <span className="fs-icon-tile shrink-0">
+                <RotateCcw className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[16px] font-semibold text-[#F2F6F7]">
+                  كرّر مشوارك لـ{repeatTrip.destination}
+                </span>
+                <span className="mt-0.5 block text-[13px] leading-5 text-[#9BAEB3]">
+                  {repeatTrip.meetupName
+                    ? `من الجامعة • نقطة المقابلة اللي فاتت: ${repeatTrip.meetupName} — دوس وأكّد التفاصيل`
+                    : "من الجامعة لنفس منطقتك — دوس وأكّد التفاصيل"}
+                </span>
+              </span>
+              <ArrowLeft className="h-5 w-5 shrink-0 text-[var(--fs-text-muted)]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
           ) : null}
           <div className="fs-stagger mt-5 space-y-3">
