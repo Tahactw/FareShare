@@ -965,7 +965,7 @@ export default function OnboardingPage() {
 
       if (statusError || !statusRows || statusRows.length === 0) {
         setError(
-          "الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. حدّث الصفحة ولو الحالة ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.",
+          "الطلب اتسجل، بس حالة التوثيق ما اتحدّثتش. افتح البروفايل وشوف الحالة هناك، ولو ما اتغيّرتش بلّغ عن مشكلة من صفحة الأمان.",
         );
         setSaving(false);
         return;
@@ -1076,7 +1076,7 @@ export default function OnboardingPage() {
                 : approved
                   ? "تم التفعيل"
                   : rejected
-                    ? "محتاج مراجعة البطاقة"
+                    ? "البطاقة اترفضت — ارفع صورة جديدة"
                     : instant
                       ? "جاهز للانطلاق"
                       : "قيد المراجعة"}
@@ -1100,7 +1100,7 @@ export default function OnboardingPage() {
                   ? "الإدارة رفضت تفعيل حسابك بالبطاقة الحالية. ادخل على البروفايل: لو الإدارة سايبة سبب للرفض هتلاقيه هناك، وارفع صورة جديدة أوضح للبطاقة."
                   : doneInstant
                     ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات زمايلك وتحجز مقعدك على طول."
-                : "بياناتك وصورة بطاقة الجامعة اتبعتوا وحسابك قيد المراجعة. الانضمام للرحلات ونشرها بيفتح بعد ما الإدارة تراجع البطاقة وتوافق وتفعّل حسابك، ولو اترفضت الصورة هتقدر ترفع واحدة جديدة من البروفايل."}
+                : "بياناتك وصورة بطاقة الجامعة اتبعتوا وحسابك قيد المراجعة. الانضمام للرحلات ونشرها بيفتح بعد ما الإدارة تراجع البطاقة وتوافق وتفعّل حسابك، ولو اترفضت الصورة هتقدر ترفع واحدة جديدة من البروفايل. مفيش ميعاد ثابت لانتهاء المراجعة، ولو فضلت فاتح الصفحة دي الحالة هتتحدث هنا أول ما الإدارة تقرر."}
           </p>
           <div className="fs-ob-rise mx-auto mt-6 w-full max-w-[340px] rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-4 text-start shadow-[var(--fs-shadow-card)]">
             <div className="flex items-center gap-3">
@@ -1284,7 +1284,7 @@ export default function OnboardingPage() {
   const stepSubs = [
     "اسمك إيه؟ ده اللي هيظهر لزمايلك وقت المشوار.",
     "بتظهر في ملفك، وبتساعد زمايلك يعرفوك قبل المشوار.",
-    "بنستخدمه عشان نعرض لك المشاوير المناسبة ليك (زي «بنات بس» و«ولاد بس») وتختار تركب مع مين براحتك.",
+    "بنستخدمه عشان نعرض لك المشاوير المناسبة ليك (زي «بنات بس» و«ولاد بس») وبيحدد المشاوير اللي تظهر لك حسب النوع.",
     "خطوة أمان نتأكد بيها إنك طالب في هليوبوليس. الصورة بتراجعها إدارة المنصة بس ومش بتظهر للطلبة.",
   ];
 
@@ -1547,7 +1547,7 @@ export default function OnboardingPage() {
                         />
                         <span className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-[var(--fs-surface)] px-3 py-1.5 text-[12px] font-semibold text-[var(--fs-accent-text)] shadow-[var(--fs-shadow-card)]">
                           <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
-                          الكارنيه جاهز، دوس عشان تغيّر الصورة
+                          الصورة اتختارت، دوس عشان تغيّرها
                         </span>
                       </span>
                     ) : (
@@ -1604,7 +1604,7 @@ export default function OnboardingPage() {
             </div>
           </div>
 
-          {campusError && step === lastStep ? (
+          {campusError ? (
             <div
               role="alert"
               className="mt-5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-1,var(--fs-surface))] p-4 text-[13.5px] font-normal leading-6 text-[var(--fs-text)]"
@@ -1655,6 +1655,7 @@ export default function OnboardingPage() {
               <button
                 type="submit"
                 disabled={saving || campusLoading || campus === null}
+                aria-disabled={validateStep(step) ? true : undefined}
                 className={
                   saving || campusLoading || campus === null || validateStep(step)
                     ? ctaIdle
