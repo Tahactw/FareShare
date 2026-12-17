@@ -1218,7 +1218,7 @@ function classifySendMessageWriteConflict(args: {
       // raises message_rate_limited (23514) — honest wait message, not the
       // generic retry.
       if (/trip_chat_closed/i.test(message)) {
-        setChatError('الشات اتقفل — الرحلة خلصت أو اتلغت أو وقتها عدى. حدّثنا حالة الرحلة.');
+        setChatError('الشات اتقفل لأن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. حدّث الصفحة وشوف حالة الرحلة.');
         void fetchLobby(false);
       } else if (/message_rate_limited/i.test(message)) {
         setChatError('بتبعت رسايل بسرعة أوي. استنى دقيقة وجرّب تاني.');
@@ -1313,9 +1313,9 @@ function classifySendMessageWriteConflict(args: {
             : String(e ?? "");
 setLeaveError(
         /trip_not_open/i.test(message)
-          ? 'حالة الرحلة اتغيّرت، مينفعش تسيب الجروب دلوقتي.'
+          ? 'حالة الرحلة اتغيّرت ومينفعش تخرج دلوقتي.'
           : /not_a_member/i.test(message)
-            ? 'مبقتش عضو نشط في الجروب ده.'
+            ? 'مبقيتش عضو نشط في الرحلة دي.'
             : /trip_not_found/i.test(message)
               ? 'الرحلة دي مش موجودة خلاص.'
               : /not_authenticated/i.test(message)
@@ -1489,7 +1489,7 @@ setLeaveError(
   // Gemini nav spec: status pill + departure time in the lobby header
   // for creator and riders alike (riders previously saw neither).
   const statusLabel = tripExpired
-    ? 'وقت التحرك خلص'
+    ? 'وقت التحرك عدى'
     : status === 'matching'
       ? 'لسه بنتجمّع'
       : status === 'locked'
@@ -1581,7 +1581,7 @@ setLeaveError(
       : status === 'completed'
         ? 'الشات اتقفل عشان الرحلة خلصت.'
         : tripExpired
-          ? 'الشات اتقفل عشان وقت التحرك خلص.'
+          ? 'الشات اتقفل عشان وقت التحرك عدى.'
           : 'الشات مقفول دلوقتي.';
   const canChat =
     isPreview ||
@@ -1746,7 +1746,7 @@ setLeaveError(
               {meetup?.name
                 ? `التجمع عند ${arabicDigits(meetup.name)}`
                 : status === 'cancelled' || status === 'completed' || tripExpired
-                  ? 'نقطة التجمع ما اتحددتش'
+                  ? 'نقطة التجمع مش متحددة'
                   : 'نقطة التجمع هتتأكد في الشات'}
             </p>
           </div>
@@ -1807,7 +1807,7 @@ setLeaveError(
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </div>
                 <span className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
-                  {status === 'matching' && !windowEnded ? 'متاح' : 'فاضي'}
+                  {status === 'matching' && !windowEnded ? 'متاح' : 'مش متاح'}
                 </span>
               </div>
             ))}
@@ -2068,7 +2068,7 @@ setLeaveError(
                 {showAllMessages
                   ? 'عرض آخر رسالتين'
                   : messages.length >= 200
-                    ? 'عرض آخر الرسائل اللي وصلتنا'
+                    ? 'عرض آخر ٢٠٠ رسالة'
                     : 'عرض كل الرسائل'}
               </button>
             ) : null}
@@ -2077,7 +2077,7 @@ setLeaveError(
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
-                  {canChat ? 'الشات لسه هادي — ابعت سلام 👋' : 'الشات لسه هادي.'}
+                  {canChat ? 'الشات لسه هادي — ابعت سلام 👋' : 'مفيش رسايل لسه.'}
                 </p>
               </div>
             ) : (
@@ -2158,7 +2158,7 @@ setLeaveError(
                   : canJoin
                     ? 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'
                     : ownParticipant !== null
-                      ? 'حالتك في الرحلة دي مش بتسمح بالشات دلوقتي.'
+                      ? 'مش متاح ليك تبعت رسايل في الرحلة دي دلوقتي.'
                       : 'الشات للأعضاء النشطين بس.'}
             </p>
           )}

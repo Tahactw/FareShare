@@ -1572,8 +1572,8 @@ function classifyUnblockZeroRows(args: {
             </h2>
             <p className="text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               طلب التسجيل كسائق قيد المراجعة — استلمنا بيانات عربيتك ورخصتك.
-              لو اتقبل الطلب هتظهر لك هنا الخطوة اللي بعدها، ولو اترفض
-              هنوضح لك اللي محتاج يتعدّل.
+              لو اتقبل الطلب هتظهر لك الخطوة الجاية هنا، ولو اترفض
+              هنقول لك إيه اللي محتاج يتعدّل.
             </p>
           </section>
         ) : (
@@ -1592,7 +1592,7 @@ function classifyUnblockZeroRows(args: {
               {profile.driver_status === "rejected"
                 ? "راجع بياناتك كسوّاق وعدّل اللي محتاج يتظبط، وبعدين ابعت طلب تسجيل جديد."
                 : profile.driver_status === "suspended"
-                  ? "مش هتقدر تنشر رحلات طول ما حسابك كسوّاق موقوف، والتسجيل من جديد مش هيفك الإيقاف — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."
+                  ? "مش هتقدر تنشر رحلات طول ما حسابك موقوف، والتسجيل من جديد مش هيفك الإيقاف — لو شايف إن ده غلط، تواصل معانا من صفحة الأمان."
                   : profile.driver_status === "inactive"
                     ? "حسابك كسوّاق غير نشط حاليًا، فمش هتقدر تنشر رحلات. راجع بياناتك عشان تعرف الخطوة الجاية لتفعيله."
                     : "سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق مع طلبة زيك. الاشتراك ٢٠٠ جنيه/شهر بس، والأجرة كلها ليك كاش من غير عمولة."}
@@ -1602,7 +1602,7 @@ function classifyUnblockZeroRows(args: {
               className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               {profile.driver_status === "suspended"
-                ? "كلّمنا من صفحة الأمان"
+                ? "تواصل من صفحة الأمان"
                 : profile.driver_status === "rejected" ||
                     profile.driver_status === "inactive"
                   ? "مراجعة بيانات السوّاق"
@@ -1943,7 +1943,7 @@ function classifyUnblockZeroRows(args: {
           </h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
             المحظور مش هيظهر لك في المطابقات الجاية، ومش هتقدروا تنضموا
-            لرحلات بعض. تقدر تحظر حد من صفحة لوبي الرحلة.
+            لرحلات بعض. تقدر تحظر حد من صفحة تفاصيل الرحلة.
           </p>
           {blockListError && (
             <p

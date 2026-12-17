@@ -91,8 +91,8 @@ function sonarCaption(
   }
   if (loadedCount > visibleCount) {
     return loadedCount === 20
-      ? `لقينا ٢٠+ رحلة — بنعرض أول ١٠ في الموعد. ${action}`
-      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ في الموعد. ${action}`;
+      ? `لقينا رحلات كتير — بنعرض أول ١٠ حسب موعد التحرك. ${action}`
+      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ حسب موعد التحرك. ${action}`;
   }
   if (visibleCount === 1) {
     return "لقينا رحلة واحدة — دوس عليها شوف التفاصيل";
@@ -584,7 +584,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             // «وضع المعاينة» and don't wipe trips already on the sonar
             // during the 20s sweep — show the load error + retry instead.
             setPreviewMode(false);
-            setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن النت أو جلستك انتهت — جرّب تاني، ولو استمرت سجّل دخول من جديد.");
+            setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن يكون في مشكلة في النت أو جلستك انتهت — جرّب تاني، ولو فضلت المشكلة سجّل دخول من جديد.");
           } else {
             setPreviewMode(true);
             setTrips([]);
@@ -790,7 +790,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         setTripsHasMore(hasMoreBeyondCap);
       } catch {
         if (active) {
-          setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن النت أو جلستك انتهت — جرّب تاني، ولو استمرت سجّل دخول من جديد.");
+          setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن يكون في مشكلة في النت أو جلستك انتهت — جرّب تاني، ولو فضلت المشكلة سجّل دخول من جديد.");
         }
       } finally {
         if (active) {
@@ -1260,7 +1260,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
                   {tripsHasMore
-                    ? "فحصنا أول رحلات في الموعد ولسه في رحلات تانية بمواعيد أبعد — السونار هيكمّل تحديث، أو ابدأ إنت جروب على خطك وزمايلك هيلاقوك هنا."
+                    ? "فحصنا أول رحلات حسب موعد التحرك ولسه في رحلات تانية بمواعيد أبعد — السونار هيكمّل تحديث، أو ابدأ إنت رحلة على خطك وزمايلك هيلاقوك هنا."
                     : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه هيلاقوك هنا على السونار."}
                 </p>
               </>
