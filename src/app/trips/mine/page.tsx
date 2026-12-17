@@ -5,7 +5,7 @@ import { Car, Route } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { getDb, getLiveSessionUserId, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
+import { getDb, getLiveSessionUserId, isBackendConfigured, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type TripRow = {
@@ -220,6 +220,11 @@ export default function MyTripsPage() {
 
     if (!db) {
       if (silent) return;
+      if (isBackendConfigured()) {
+        setLoadError("حصلت مشكلة وإحنا بنحمّل رحلاتك. جرّب تاني.");
+        setLoading(false);
+        return;
+      }
       const previewUserId = storedUserId ?? "preview-user";
       setPreview(true);
       setUserId(previewUserId);
@@ -344,10 +349,14 @@ export default function MyTripsPage() {
           .filter((trip) => trip.status === "completed")
           .map((trip) => trip.id);
         if (completedIds.length > 0) {
-          const [settlementsRes, ratingsRes] = await Promise.all([
+          const [settlementsRes, participantsRes, ratingsRes] = await Promise.all([
             db
               .from("settlements")
               .select("trip_id,payer_id,payee_id,status")
+              .in("trip_id", completedIds),
+            db
+              .from("trip_participants")
+              .select("trip_id,user_id,status")
               .in("trip_id", completedIds),
             db
               .from("trip_ratings")
@@ -355,7 +364,7 @@ export default function MyTripsPage() {
               .eq("rater_id", storedUserId)
               .in("trip_id", completedIds),
           ]);
-          if (!settlementsRes.error && !ratingsRes.error) {
+          if (!settlementsRes.error && !ratingsRes.error && !participantsRes.error) {
             const ratedIds = new Set(
               ((ratingsRes.data ?? []) as Array<{ trip_id?: string }>).map(
                 (row) => row.trip_id,
@@ -378,6 +387,32 @@ export default function MyTripsPage() {
                 )
                 .map((row) => row.trip_id),
             );
+            // Absent settlement row = cash still owed (row is only
+            // created on «دفعت»): neutral card requires every boarded
+            // non-creator participant to have a settled row.
+            const settledPayers = new Map<string, Set<string>>();
+            for (const row of (settlementsRes.data ?? []) as Array<{trip_id?:string;payer_id?:string;status?:string}>) {
+              if (row.trip_id && row.payer_id && row.status === "settled") {
+                if (!settledPayers.has(row.trip_id)) settledPayers.set(row.trip_id, new Set());
+                settledPayers.get(row.trip_id)!.add(row.payer_id);
+              }
+            }
+            const expectedPayers = new Map<string, Set<string>>();
+            for (const trip of mergedTrips) {
+              if (trip.status !== "completed") continue;
+              const set = new Set<string>();
+              for (const row of (participantsRes.data ?? []) as Array<{trip_id?:string;user_id?:string;status?:string}>) {
+                if (row.trip_id === trip.id && row.user_id && row.user_id !== trip.creator_id
+                    && ["boarded","completed"].includes(row.status ?? "")) set.add(row.user_id);
+              }
+              expectedPayers.set(trip.id, set);
+            }
+            const cashDone = (trip: TripRow) => {
+              const expected = expectedPayers.get(trip.id) ?? new Set();
+              if (expected.size === 0) return !unsettledIds.has(trip.id);
+              const settled = settledPayers.get(trip.id) ?? new Set();
+              return [...expected].every((id) => settled.has(id));
+            };
             if (!stale() && !silentBlocked()) {
               setSettledRatedIds(
                 new Set(
@@ -385,7 +420,7 @@ export default function MyTripsPage() {
                     .filter(
                       (trip) =>
                         trip.status === "completed" &&
-                        !unsettledIds.has(trip.id) &&
+                        cashDone(trip) &&
                         (ratedIds.has(trip.id) ||
                           trip.creator_id === storedUserId),
                     )
