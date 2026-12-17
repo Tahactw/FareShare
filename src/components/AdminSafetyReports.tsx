@@ -11,6 +11,18 @@ import { ShieldAlert } from "lucide-react";
 // and no status path at all, despite /safety promising manual review.
 
 type ReportStatus = "open" | "investigating" | "resolved" | "dismissed";
+// Issue #797: the queue itself and the DB triage guard already exist;
+// this filter adds the missing triage views (incl. closed reports, so
+// resolved/dismissed states and their audit note stay inspectable and
+// a closed report can be reopened, which the DB guard already allows).
+type ReportFilter = "actionable" | ReportStatus;
+const FILTERS: Array<{ id: ReportFilter; label: string; statuses: ReportStatus[] }> = [
+  { id: "actionable", label: "محتاج إجراء", statuses: ["open", "investigating"] },
+  { id: "open", label: "مفتوح", statuses: ["open"] },
+  { id: "investigating", label: "قيد الفحص", statuses: ["investigating"] },
+  { id: "resolved", label: "تم الحل", statuses: ["resolved"] },
+  { id: "dismissed", label: "مرفوض", statuses: ["dismissed"] },
+];
 type ReportRow = {
   id: string;
   trip_id: string | null;
@@ -21,9 +33,13 @@ type ReportRow = {
   description: string;
   status: ReportStatus;
   resolution_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
   reporterName: string;
   reportedName: string | null;
+  reviewerName: string | null;
+  tripLabel: string | null;
 };
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -71,6 +87,8 @@ function waitingCaseLabel(count: number, capped = false): string {
 export default function AdminSafetyReports() {
   const headingId = useId();
   const [rows, setRows] = useState<ReportRow[]>([]);
+  const [filter, setFilter] = useState<ReportFilter>("actionable");
+  const filterRef = useRef<ReportFilter>("actionable");
   const [openCount, setOpenCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -101,6 +119,8 @@ export default function AdminSafetyReports() {
     loadSeqRef.current += 1;
     actionLockRef.current = null;
     setRows([]);
+    filterRef.current = "actionable";
+    setFilter("actionable");
     setOpenCount(null);
     setClosing(null);
     setNote("");
@@ -109,7 +129,13 @@ export default function AdminSafetyReports() {
     setError(null);
   });
 
-  const load = useCallback(async (silent = false) => {
+  const load = useCallback(async (silent = false, forFilter?: ReportFilter) => {
+    const activeFilter = forFilter ?? filterRef.current;
+    const statuses =
+      FILTERS.find((f) => f.id === activeFilter)?.statuses ??
+      FILTERS[0].statuses;
+    const closedView =
+      activeFilter === "resolved" || activeFilter === "dismissed";
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     const silentBlocked = () => silent && actionLockRef.current !== null;
@@ -123,7 +149,9 @@ export default function AdminSafetyReports() {
         return;
       }
       if (!silent) {
-        setRows([
+        setRows(
+          statuses.includes("open")
+            ? [
           {
             id: "preview-report-1",
             trip_id: null,
@@ -134,26 +162,33 @@ export default function AdminSafetyReports() {
             description: "عايز نسخة من بياناتي.",
             status: "open",
             resolution_note: null,
+            reviewed_by: null,
+            reviewed_at: null,
             created_at: new Date().toISOString(),
             reporterName: "طالب تجريبي",
             reportedName: null,
+            reviewerName: null,
+            tripLabel: null,
           },
-        ]);
+              ]
+            : [],
+        );
         setOpenCount(1);
         setLoading(false);
       }
       return;
     }
-    // Actionable only, oldest first; exact count keeps the pill honest
-    // past the 100 cap (AdminDriverSubscriptions pattern).
+    // Actionable views oldest first (triage order); closed views newest
+    // first (audit order). The pill count always tracks actionable work,
+    // exact past the 100 cap (AdminDriverSubscriptions pattern).
     const [rowsResult, countResult] = await Promise.all([
       db
         .from("safety_reports")
         .select(
-          "id, trip_id, reporter_id, reported_user_id, category, severity, description, status, resolution_note, created_at",
+          "id, trip_id, reporter_id, reported_user_id, category, severity, description, status, resolution_note, reviewed_by, reviewed_at, created_at",
         )
-        .in("status", ["open", "investigating"])
-        .order("created_at", { ascending: true })
+        .in("status", statuses)
+        .order("created_at", { ascending: !closedView })
         .limit(100),
       db
         .from("safety_reports")
@@ -169,15 +204,15 @@ export default function AdminSafetyReports() {
       return;
     }
     const reports = (rowsResult.data ?? []) as Array<
-      Omit<ReportRow, "reporterName" | "reportedName">
+      Omit<ReportRow, "reporterName" | "reportedName" | "reviewerName" | "tripLabel">
     >;
     const names = new Map<string, string>();
     const uniqueIds = [
       ...new Set(
         reports.flatMap((r) =>
-          r.reported_user_id
-            ? [r.reporter_id, r.reported_user_id]
-            : [r.reporter_id],
+          [r.reporter_id, r.reported_user_id, r.reviewed_by].filter(
+            (id): id is string => Boolean(id),
+          ),
         ),
       ),
     ];
@@ -198,6 +233,44 @@ export default function AdminSafetyReports() {
         );
       }
     }
+    // Trip inspection without leaving the queue: destination, departure
+    // and trip status only (no participant/contact details). A failed
+    // lookup degrades to the generic "linked trip" label, never blocks
+    // triage.
+    const tripLabels = new Map<string, string>();
+    const tripIds = [
+      ...new Set(
+        reports
+          .map((r) => r.trip_id)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    for (let i = 0; i < tripIds.length; i += 50) {
+      const { data: trips, error: tripsError } = await db
+        .from("trips")
+        .select("id, destination_label, departure_window_start, status")
+        .in("id", tripIds.slice(i, i + 50));
+      if (tripsError) break;
+      for (const t of (trips ?? []) as Array<{
+        id: string;
+        destination_label: string | null;
+        departure_window_start: string | null;
+        status: string | null;
+      }>) {
+        tripLabels.set(
+          t.id,
+          [
+            t.destination_label ? `رحلة إلى ${t.destination_label}` : "رحلة مرتبطة",
+            t.departure_window_start
+              ? dateFormatter.format(new Date(t.departure_window_start))
+              : null,
+            t.status ? `حالة الرحلة: ${t.status}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        );
+      }
+    }
     if (stale() || silentBlocked()) return;
     setOpenCount(countResult.error ? null : (countResult.count ?? null));
     setRows(
@@ -207,6 +280,10 @@ export default function AdminSafetyReports() {
         reportedName: r.reported_user_id
           ? (names.get(r.reported_user_id) ?? "طالب")
           : null,
+        reviewerName: r.reviewed_by
+          ? (names.get(r.reviewed_by) ?? "مشرف")
+          : null,
+        tripLabel: r.trip_id ? (tripLabels.get(r.trip_id) ?? null) : null,
       })),
     );
     setLoading(false);
@@ -288,7 +365,9 @@ export default function AdminSafetyReports() {
       setNote("");
       setFeedback(
         to === "investigating"
-          ? "البلاغ بقى قيد الفحص."
+          ? row.status === "resolved" || row.status === "dismissed"
+            ? "البلاغ اتفتح تاني وبقى قيد الفحص."
+            : "البلاغ بقى قيد الفحص."
           : to === "resolved"
             ? "البلاغ اتقفل: تم الحل."
             : "البلاغ اترفض واتقفل.",
@@ -314,8 +393,8 @@ export default function AdminSafetyReports() {
             بلاغات الأمان وطلبات البيانات
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
-            البلاغات وطلبات البيانات المفتوحة وقيد الفحص مترتبة من
-            الأقدم للأحدث — راجعها وحدّث حالتها أول بأول.
+            راجع البلاغات وطلبات البيانات حسب حالتها — اللي محتاج إجراء
+            مترتب من الأقدم، والمقفول من الأحدث عشان تراجع قراره.
           </p>
         </div>
         {!loading && (
@@ -326,6 +405,38 @@ export default function AdminSafetyReports() {
             )}
           </span>
         )}
+      </div>
+
+      <div
+        role="group"
+        aria-label="تصفية البلاغات حسب الحالة"
+        className="flex flex-wrap gap-2"
+      >
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={filter === f.id}
+            disabled={busyId !== null || closing !== null || loading}
+            onClick={() => {
+              if (f.id === filter) return;
+              filterRef.current = f.id;
+              setFilter(f.id);
+              setRows([]);
+              setError(null);
+              setFeedback(null);
+              setLoading(true);
+              void load(false, f.id);
+            }}
+            className={`tap flex min-h-[44px] items-center justify-center rounded-full px-4 text-[13px] font-bold transition active:scale-[0.97] disabled:opacity-50 ${
+              filter === f.id
+                ? "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)]"
+                : "border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)]"
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
 
       {error && (
@@ -348,7 +459,11 @@ export default function AdminSafetyReports() {
           بنحمّل البلاغات وطلبات البيانات…
         </p>
       ) : rows.length === 0 ? (
-        openCount !== 0 ? (
+        filter !== "actionable" ? (
+          <p className="py-6 text-center text-[14px] font-semibold text-[var(--fs-text-muted)]">
+            مفيش بلاغات أو طلبات بيانات في الحالة دي دلوقتي.
+          </p>
+        ) : openCount !== 0 ? (
           <p className="py-6 text-center text-[14px] font-semibold text-[var(--fs-text-muted)]">
             {openCount !== null
               ? `لسه فيه ${waitingCaseLabel(openCount)} — حدّث عشان تشوف اللي بعدها.`
@@ -402,8 +517,31 @@ export default function AdminSafetyReports() {
                 <p className="mt-2 text-[13px] text-[var(--fs-text-muted)]">
                   من: {row.reporterName}
                   {row.reportedName ? ` · عن: ${row.reportedName}` : ""}
-                  {row.trip_id ? " · مرتبط برحلة" : ""}
                 </p>
+                {row.trip_id && (
+                  <p className="mt-1 text-[13px] text-[var(--fs-text-muted)]">
+                    {row.tripLabel ?? "مرتبط برحلة"}
+                  </p>
+                )}
+                {(row.resolution_note || row.reviewed_at) && (
+                  <div className="mt-3 rounded-2xl bg-[var(--fs-surface-1)] p-3 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+                    {row.resolution_note && (
+                      <p className="whitespace-pre-wrap">
+                        ملحوظة القفل: {row.resolution_note}
+                      </p>
+                    )}
+                    {row.reviewed_at && (
+                      <p className="mt-1">
+                        آخر مراجعة
+                        {row.reviewerName ? ` بواسطة ${row.reviewerName}` : ""}{" "}
+                        ·{" "}
+                        <time dateTime={row.reviewed_at}>
+                          {dateFormatter.format(new Date(row.reviewed_at))}
+                        </time>
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {closing?.id === row.id ? (
                   <div className="mt-4 space-y-3">
@@ -458,6 +596,19 @@ export default function AdminSafetyReports() {
                         إلغاء
                       </button>
                     </div>
+                  </div>
+                ) : row.status === "resolved" || row.status === "dismissed" ? (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId !== null}
+                      aria-busy={busyId === row.id}
+                      aria-label={`إعادة فتح ${isData ? "طلب بيانات" : "بلاغ"} ${row.reporterName}`}
+                      onClick={() => void transition(row, "investigating")}
+                      className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.97] disabled:opacity-50"
+                    >
+                      إعادة الفتح للفحص
+                    </button>
                   </div>
                 ) : (
                   <div className="mt-4 flex flex-wrap gap-2">
