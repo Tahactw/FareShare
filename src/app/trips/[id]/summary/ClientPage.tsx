@@ -1424,7 +1424,7 @@ export default function TripSummaryPage() {
             </div>
             <div className="text-left">
               <p className="text-xs text-slate-500">معاد الخروج</p>
-              <p className="mt-1 text-sm font-bold">{dateTime(trip.departure_window_start, true)}</p>
+              <p className="mt-1 text-sm font-bold"><time dateTime={trip.departure_window_start ?? undefined}>{dateTime(trip.departure_window_start, true)}</time></p>
             </div>
           </div>
 
@@ -1608,11 +1608,11 @@ export default function TripSummaryPage() {
                       </div>
                       <div>
                         <dt className="inline">تسجيل الدفع: </dt>
-                        <dd className="inline">{dateTime(settlement.payer_marked_paid_at)}</dd>
+                        <dd className="inline"><time dateTime={settlement.payer_marked_paid_at ?? undefined}>{dateTime(settlement.payer_marked_paid_at)}</time></dd>
                       </div>
                       <div>
                         <dt className="inline">تأكيد الاستلام: </dt>
-                        <dd className="inline">{dateTime(settlement.payee_confirmed_at)}</dd>
+                        <dd className="inline"><time dateTime={settlement.payee_confirmed_at ?? undefined}>{dateTime(settlement.payee_confirmed_at)}</time></dd>
                       </div>
                     </dl>
 
