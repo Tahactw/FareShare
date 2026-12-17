@@ -1734,7 +1734,7 @@ setLeaveError(
             <div className="flex items-center justify-between gap-2">
               <Link
                 href="/home?browse=1"
-                className="tap inline-flex h-8 !min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
+                className="tap inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
                 aria-label="رجوع للسونار"
               >
                 <span aria-hidden="true">→</span>
@@ -1746,7 +1746,7 @@ setLeaveError(
                   type="button"
                   disabled={leavePending}
                   onClick={onLeaveTap}
-                  className="tap inline-flex h-8 !min-h-8 shrink-0 items-center rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-2.5 text-[11.5px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
+                  className="tap inline-flex h-11 shrink-0 items-center rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-2.5 text-[11.5px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
                 >
                   {leavePending
                     ? 'بنخرجك…'
