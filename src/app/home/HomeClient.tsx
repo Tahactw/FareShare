@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getDb, getLiveSessionUserId, isBackendConfigured, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
+import JoinCountdown from "@/components/JoinCountdown";
 import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
@@ -1367,7 +1368,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[var(--fs-text-muted)]">
                     {cardMeetup ? `التجمع من ${cardMeetup} • ` : ""}
-                    موعد التحرك من {formatDeparture(cardTrip.departure_window_start)} — آخر موعد للانضمام {formatDeparture(cardTrip.departure_window_end)}
+                    موعد التحرك من {formatDeparture(cardTrip.departure_window_start)} — آخر موعد للانضمام {formatDeparture(cardTrip.departure_window_end)}{" "}
+                    <JoinCountdown windowEnd={cardTrip.departure_window_end} />
                   </p>
                 </div>
                 <button
