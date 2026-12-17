@@ -293,7 +293,7 @@ export default function DriverSubscriptionPage() {
             </ol>
             <p className="mt-2.5 flex items-start gap-2 border-t border-[var(--fs-border-subtle)] pt-2.5 text-[12px] font-semibold leading-5 text-[var(--fs-text-muted)]">
               <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              بعد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة دلوقتي ومحادثتها هيكملوا عادي لآخرهم.
+              بعد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة أو جروب مفتوح هيكمّل عادي لآخره.
             </p>
           </section>
         ) : null}
