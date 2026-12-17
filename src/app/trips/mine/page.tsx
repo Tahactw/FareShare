@@ -571,9 +571,9 @@ export default function MyTripsPage() {
             <div className="fs-skel h-48 rounded-[20px]" aria-hidden="true" />
           </div>
         ) : needsAuth ? (
-          <section className="fs-card rounded-[20px] p-6 text-center">
-            <Car className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} />
-            <h2 className="mb-2 text-[16px] font-bold">سجّل دخول الأول</h2>
+          <section aria-labelledby="trips-mine-signin-heading" className="fs-card rounded-[20px] p-6 text-center">
+            <Car className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} aria-hidden="true" />
+            <h2 id="trips-mine-signin-heading" className="mb-2 text-[16px] font-bold">سجّل دخول الأول</h2>
             <p className="mb-5 text-[14px] text-[var(--fs-text-muted)]">
               عشان نقدر نعرض الرحلات المرتبطة بحسابك.
             </p>
@@ -596,9 +596,9 @@ export default function MyTripsPage() {
             </button>
           </section>
         ) : trips.length === 0 ? (
-          <section className="fs-card rounded-[20px] p-6 text-center">
-            <Route className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} />
-            <h2 className="mb-2 text-[16px] font-bold">
+          <section aria-labelledby="trips-mine-empty-heading" className="fs-card rounded-[20px] p-6 text-center">
+            <Route className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} aria-hidden="true" />
+            <h2 id="trips-mine-empty-heading" className="mb-2 text-[16px] font-bold">
               مفيش رحلات ظاهرة هنا
             </h2>
             <p className="text-[14px] leading-6 text-[var(--fs-text-muted)]">
@@ -679,7 +679,7 @@ export default function MyTripsPage() {
             ) : null}
 
             {visibleTrips.length === 0 ? (
-              <div className="fs-card rounded-[20px] p-6 text-center">
+              <div className="fs-card rounded-[20px] p-6 text-center" role="status" aria-live="polite">
                 <p className="text-[14px] text-[var(--fs-text-muted)]">
                   {isDriver && roleFilter !== "all"
                     ? "مفيش رحلات مطابقة للتصفية دي."
@@ -883,13 +883,13 @@ export default function MyTripsPage() {
                       <Link
                         href={lobbyHref}
                         aria-label={`${trip.status === "completed" ? "شوف شات" : "ارجع لشات"} رحلة ${trip.destination_label ?? "وجهتها غير محددة"}`}
-                        className="tap py-1 text-[14px] font-semibold text-[var(--fs-brand-text)] underline-offset-4 transition hover:underline"
+                        className="tap inline-flex min-h-[44px] items-center py-1 text-[14px] font-semibold text-[var(--fs-brand-text)] underline-offset-4 transition hover:underline"
                       >
                         {trip.status === "completed" ? "💬 شوف الشات" : "💬 ارجع للشات"}
                       </Link>
                       <Link
                         href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
-                        className="tap py-1 text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
+                        className="tap inline-flex min-h-[44px] items-center py-1 text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
                       >
                         بلّغ عن مشكلة في الرحلة دي
                       </Link>
@@ -897,7 +897,7 @@ export default function MyTripsPage() {
                   ) : (
                     <Link
                       href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
-                      className="tap block py-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
+                      className="tap flex min-h-[44px] items-center justify-center py-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
                     >
                       بلّغ عن مشكلة في الرحلة دي
                     </Link>
