@@ -300,7 +300,7 @@ function DriverJourney({
                 subscriptionActive === false &&
                 !subscriptionPendingProof &&
                 !subscriptionCancelRequested
-              ? "عربيتك موثّقة — فاضل الاشتراك"
+              ? "عربيتك موثّقة — فاضل تفعيل الاشتراك (بيغطي الشهر الميلادي الحالي لحد آخر يوم في الشهر)"
               : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
         </h2>
         <span className="fs-pill fs-pill-wait">{"٠١٢٣٤"[doneCount]}/٤ خلصت</span>

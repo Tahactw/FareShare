@@ -23,6 +23,10 @@ import {
   renewalWindowOpen,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
+import {
+  driverPublishable,
+  type DriverEligibility,
+} from "@/lib/driver-eligibility";
 
 const dateFormatter = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" });
 // Subscription starts_at is the first instant of a Cairo month
@@ -82,6 +86,25 @@ function remainingDaysText(days: number): string {
   return `فاضل ${moneyFormatter.format(days)} يوم`;
 }
 
+// Gemini disclosure grammar (2026-12-17): days received, not days left.
+function receivedDaysText(days: number): string {
+  if (days === 1) return "يوم واحد";
+  if (days === 2) return "يومين";
+  if (days <= 10) return `${moneyFormatter.format(days)} أيام`;
+  return `${moneyFormatter.format(days)} يوم`;
+}
+
+function cairoTodayParts(): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(new Date());
+  const get = (t: string) => Number(parts.find((x) => x.type === t)?.value);
+  return { year: get("year"), month: get("month"), day: get("day") };
+}
+
 function formatMoney(value: number): string {
   return `${moneyFormatter.format(value)} جنيه`;
 }
@@ -103,7 +126,13 @@ function coverageMonthLabel(sub: DriverSubscription | null): string {
  * cancel-anytime with a pro-rata refund of the remaining days
  * (server computes the real amount; this only estimates).
  */
-export default function DriverSubscriptionCard({ userId }: { userId: string }) {
+export default function DriverSubscriptionCard({
+  userId,
+  eligibility = null,
+}: {
+  userId: string;
+  eligibility?: DriverEligibility | null;
+}) {
   const [rows, setRows] = useState<DriverSubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -379,10 +408,15 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
           ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى الشهر الجاي جاهز من أوله، ومش هتقف ولا يوم.`
           : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هنبلغك أول ما يتأكد.",
       );
-    } catch {
+    } catch (err) {
       if (current()) {
+        const message = err instanceof Error ? err.message : String(err);
         setError(
-          "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
+          message.includes("student_not_verified")
+            ? "لازم توثّق حسابك كطالب الأول قبل ما تدفع الاشتراك."
+            : message.includes("verified_vehicle_required")
+              ? "ضيف عربيتك الأول قبل الاشتراك — الدفع بيفتح بعد توثيق العربية."
+              : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
         );
       }
     } finally {
@@ -582,13 +616,58 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
   // second, unrecorded 200 EGP. mode "rejected": keep the transfer
   // step (money may never have arrived) but warn against re-paying
   // when rejection was only about the photo.
+  // Paid-days disclosure (Gemini 2026-12-17): the subscription
+  // covers the calendar month, not 30 days from payment — exact
+  // expiry + days received BEFORE the transfer step, amber from
+  // day 20 of a current-month payment. Term model unchanged
+  // (owner has not decided calendar vs rolling-30).
+  const disclosureBox = (kind: "current" | "renewal" | "rejected") => {
+    const { year, month, day } = cairoTodayParts();
+    const target =
+      kind === "renewal"
+        ? { year: month === 12 ? year + 1 : year, month: month === 12 ? 1 : month + 1 }
+        : { year, month };
+    const daysInMonth = new Date(Date.UTC(target.year, target.month, 0)).getUTCDate();
+    const days = kind === "renewal" ? daysInMonth : daysInMonth - day + 1;
+    const date = dayMonthFormatter.format(
+      new Date(Date.UTC(target.year, target.month - 1, daysInMonth, 12)),
+    );
+    const monthLabel = monthFormatter.format(
+      new Date(Date.UTC(target.year, target.month - 1, 15)),
+    ).split(" ")[0];
+    const late = kind !== "renewal" && day >= 20;
+    const text =
+      kind === "renewal"
+        ? `تجديد مبكر لشهر ${monthLabel}: اشتراكك هيغطي الشهر بالكامل (${receivedDaysText(days)}) من يوم ١ لحد نهاية يوم ${date}.`
+        : kind === "rejected"
+          ? late
+            ? `تنبيه: إعادة الدفع دي بتغطي باقي شهر ${monthLabel} بس — يعني ${receivedDaysText(days)} (لحد نهاية يوم ${date})، مش ٣٠ يوم كاملين.`
+            : `إعادة محاولة الدفع لشهر ${monthLabel}: الاشتراك هيغطي باقي الشهر (${receivedDaysText(days)}) وينتهي بنهاية يوم ${date}.`
+          : late
+            ? `تنبيه: الاشتراك بيغطي الشهر الحالي بس ومش ٣٠ يوم من تاريخ الدفع. لو دفعت النهاردة، الـ ٢٠٠ جنيه هتغطي ${receivedDaysText(days)} بس (لحد نهاية يوم ${date}).`
+            : `الاشتراك الشهري بيغطي الشهر الميلادي الحالي بس. لو دفعت النهاردة، اشتراكك هيغطي ${receivedDaysText(days)} وينتهي بنهاية يوم ${date}.`;
+    return (
+      <p
+        className={
+          late
+            ? "rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]"
+            : "rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-3.5 text-sm font-semibold leading-6 text-[var(--fs-text-muted)]"
+        }
+      >
+        {text}
+      </p>
+    );
+  };
+
   const paySection = (
     heading: string,
     target: DriverSubscription | null,
     uploadLabel: string,
     mode: "pay" | "alreadyPaid" | "rejected" = "pay",
+    disclosure: "current" | "renewal" | "rejected" | null = "current",
   ) => (
     <>
+      {mode !== "alreadyPaid" && disclosure ? disclosureBox(disclosure) : null}
       {mode === "alreadyPaid" ? (
         <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-3.5 text-sm leading-6 text-[var(--fs-text)]">
           <p className="text-[15px] font-bold leading-6">{heading}</p>
@@ -728,8 +807,98 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
     )
   ) : null;
 
+  // Publishability gate (Gemini 2026-12-17): verified docs with no
+  // verified car/student must not be sold a month he cannot use.
+  // Blocked state replaces the pay prompt; a legacy paid driver
+  // keeps cancel/manage and gets an amber banner instead (Q3).
+  const publishable = driverPublishable(eligibility);
+  const blockedCopy = !eligibility
+    ? null
+    : !eligibility.studentVerified
+      ? {
+          pill: "توثيق الطالب مطلوب",
+          title: "لازم توثّق حسابك كطالب الأول",
+          body: "تفعيل اشتراك السواق ونشر المشاوير متاحين لطلبة جامعة هليوبوليس الموثّقين بس. كمّل توثيق كارنيه الجامعة الأول.",
+          cta: "توثيق حساب الطالب",
+          href: "/profile",
+          banner:
+            "اشتراكك شغال، بس مش هتقدر تنزل مشاوير غير لما توثّق كارنيه الجامعة.",
+          bannerLink: "وثّق دلوقتي",
+        }
+      : eligibility.vehicleStatus === null
+        ? {
+            pill: "مطلوب إضافة عربية",
+            title: "ضيف عربيتك الأول قبل الاشتراك",
+            body: "بياناتك كسواق اتوثّقت، بس لسه مفيش عربية متسجلة على حسابك. ضيف بيانات العربية واستنى توثيقها عشان تقدر تدفع الاشتراك وتنزل مشاوير.",
+            cta: "إضافة عربية دلوقتي",
+            href: "/driver/vehicles",
+            banner:
+              "اشتراكك شغال وبيعدّ، بس مش هتقدر تنزل مشاوير غير لما عربيتك تتوثّق.",
+            bannerLink: "روح لصفحة العربيات",
+          }
+        : eligibility.vehicleStatus === "rejected"
+          ? {
+              pill: "العربية مرفوضة",
+              title: "بيانات عربيتك محتاجة تعديل",
+              body: "توثيق عربيتك اترفض. ادخل راجع سبب الرفض وعدّل البيانات أو الصور، وبعد التوثيق هيتفتحلك الاشتراك.",
+              cta: "تعديل بيانات العربية",
+              href: "/driver/vehicles",
+              banner:
+                "اشتراكك شغال وبيعدّ، بس مش هتقدر تنزل مشاوير غير لما عربيتك تتوثّق.",
+              bannerLink: "روح لصفحة العربيات",
+            }
+          : {
+              pill: "عربيتك قيد المراجعة",
+              title: "مستنيين توثيق عربيتك",
+              body: "مراجعة بيانات عربيتك شغالة دلوقتي. أول ما تتوثّق هيتفتحلك دفع الاشتراك وتقدر تنزل مشاوير علطول، عشان متدفعش أيام على الفاضي.",
+              cta: "متابعة حالة العربية",
+              href: "/driver/vehicles",
+              banner:
+                "اشتراكك شغال وبيعدّ، بس مش هتقدر تنزل مشاوير غير لما عربيتك تتوثّق.",
+              bannerLink: "روح لصفحة العربيات",
+            };
+  if (
+    !publishable &&
+    blockedCopy &&
+    !current &&
+    !future &&
+    !pending &&
+    cancels.length === 0
+  ) {
+    return (
+      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
+        <span className="fs-pill w-fit border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] text-[var(--fs-amber-text)]">
+          {blockedCopy.pill}
+        </span>
+        <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
+          {blockedCopy.title}
+        </h2>
+        <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
+          {blockedCopy.body}
+        </p>
+        <Link
+          href={blockedCopy.href}
+          className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+        >
+          {blockedCopy.cta}
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
+      {!publishable && blockedCopy ? (
+        <p className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]">
+          {blockedCopy.banner}{" "}
+          <Link
+            href={blockedCopy.href}
+            className="tap font-black underline underline-offset-[3px]"
+          >
+            {blockedCopy.bannerLink}
+          </Link>
+        </p>
+      ) : null}
       <div className="px-1 pt-1">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -825,11 +994,11 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
                 ارفع صورة أوضح وهنراجعها تاني.
               </p>
-              {paySection("حوّل تجديد الشهر الجاي", rejected, "ارفع صورة تحويل جديدة", "rejected")}
+              {paySection("حوّل تجديد الشهر الجاي", rejected, "ارفع صورة تحويل جديدة", "rejected", "renewal")}
             </>
           ) : renewalWindowOpen(current) ? (
             <>
-              {paySection("حوّل تجديد الشهر الجاي", null, "ارفع صورة تحويل التجديد")}
+              {paySection("حوّل تجديد الشهر الجاي", null, "ارفع صورة تحويل التجديد", "pay", "renewal")}
             </>
           ) : (
             <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
@@ -906,7 +1075,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 إثبات دفع الشهر الحالي ما اتقبلش
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}
               </p>
-              {paySection("حوّل اشتراك الشهر الحالي", rejected, "ارفع صورة تحويل جديدة", "rejected")}
+              {paySection("حوّل اشتراك الشهر الحالي", rejected, "ارفع صورة تحويل جديدة", "rejected", "rejected")}
             </>
           ) : (
             <>
@@ -965,6 +1134,7 @@ export default function DriverSubscriptionCard({ userId }: { userId: string }) {
                 ? "ارفع صورة تحويل جديدة"
                 : "ارفع صورة تحويل إنستاباي",
               currentRejected ? "rejected" : "pay",
+              currentRejected ? "rejected" : "current",
             )
           )}
         </>

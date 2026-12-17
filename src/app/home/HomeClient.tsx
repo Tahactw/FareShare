@@ -14,6 +14,11 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
 import { tripAdmitsGender } from "@/lib/gender-policy";
 import {
+  driverPublishable,
+  loadDriverEligibility,
+  type DriverEligibility,
+} from "@/lib/driver-eligibility";
+import {
   coveringSubscription,
   daysRemainingInMonth,
   type DriverSubscription,
@@ -141,6 +146,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setDriverSubscriptionCancelRequested,
   ] = useState(false);
   const driverSubscriptionSeqRef = useRef(0);
+  const [driverEligibility, setDriverEligibility] =
+    useState<DriverEligibility | null>(null);
   const loadActiveGroup = useCallback(async (silent = false) => {
     if (browse) return;
     const seq = ++activeGroupSeqRef.current;
@@ -282,6 +289,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         setDriverSubscriptionDays(null);
         setDriverSubscriptionPendingProof(false);
         setDriverSubscriptionCancelRequested(false);
+        setDriverEligibility(null);
       }
       return;
     }
@@ -306,6 +314,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setDriverSubscriptionDays(
       covering ? daysRemainingInMonth(covering) : null,
     );
+    const elig = await loadDriverEligibility(db, profile.user_id);
+    if (active() && elig) setDriverEligibility(elig);
   }, [browse, profile?.user_id, role]);
 
   useEffect(() => {
@@ -919,10 +929,27 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     ? "طلب إلغاء اشتراكك قيد المراجعة"
                     : driverSubscriptionPendingProof
                       ? "إثبات دفعك قيد المراجعة — متدفعش تاني"
-                      : "عربيتك موثّقة — اشتراكك مش مفعّل"}
+                      : !driverPublishable(driverEligibility)
+                        ? driverEligibility && !driverEligibility.studentVerified
+                          ? "حسابك كطالب لسه متوثّقش — كمّل التوثيق"
+                          : driverEligibility?.vehicleStatus === null
+                            ? "حساب السواق جاهز — ضيف عربيتك للتوثيق"
+                            : driverEligibility?.vehicleStatus === "rejected"
+                              ? "توثيق عربيتك اترفض — عدّل البيانات"
+                              : "عربيتك بتتراجع دلوقتي — الاشتراك هيفتح بعد التوثيق"
+                        : "عربيتك موثّقة — اشتراكك مش مفعّل"}
               </span>
               <Link
-                href="/driver/subscription"
+                href={
+                  !driverSubscriptionActive &&
+                  !driverSubscriptionCancelRequested &&
+                  !driverSubscriptionPendingProof &&
+                  !driverPublishable(driverEligibility)
+                    ? driverEligibility && !driverEligibility.studentVerified
+                      ? "/profile"
+                      : "/driver/vehicles"
+                    : "/driver/subscription"
+                }
                 className="tap inline-flex min-h-[36px] items-center font-bold text-[var(--fs-brand-text)] underline underline-offset-[3px]"
               >
                 {driverSubscriptionActive
@@ -930,7 +957,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   : driverSubscriptionCancelRequested ||
                       driverSubscriptionPendingProof
                     ? "شوف حالة الاشتراك"
-                    : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
+                    : !driverPublishable(driverEligibility)
+                      ? driverEligibility && !driverEligibility.studentVerified
+                        ? "توثيق حساب الطالب"
+                        : driverEligibility?.vehicleStatus === null
+                          ? "إضافة عربية"
+                          : driverEligibility?.vehicleStatus === "rejected"
+                            ? "تعديل"
+                            : "التفاصيل"
+                      : "فعّل اشتراك الشهر بـ ٢٠٠ جنيه"}
               </Link>
             </p>
           ) : null}
