@@ -87,6 +87,7 @@ export default function ErrorPage({
       className="flex min-h-[70svh] items-center justify-center px-5 text-[var(--fs-text)]"
     >
       <section
+        aria-labelledby="error-page-title"
         aria-busy={autoUpdating || undefined}
         className="w-full max-w-[430px] rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-7 text-center"
       >
