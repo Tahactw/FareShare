@@ -234,6 +234,7 @@ export default function NotificationsBell() {
         rowsRef.current = null;
         setRows(null);
         setUnread(0);
+        setMarkAllFailed(false);
       }
       userIdRef.current = user.id;
       const [rowsResult, countResult] = await Promise.all([
@@ -397,6 +398,7 @@ export default function NotificationsBell() {
     setUnread(0);
     setOpen(false);
     setLoadFailed(false);
+    setMarkAllFailed(false);
   }, [signedIn, profileUserId]);
 
   // Badge freshness: on mount, on focus/visibility, and a slow poll
