@@ -1676,6 +1676,7 @@ export default function NewCommutePage() {
                   <input
                     id="seat-price"
                     inputMode="decimal"
+                    autoComplete="off"
                     dir="ltr"
                     value={offerPrice}
                     aria-invalid={priceError ? true : undefined}
