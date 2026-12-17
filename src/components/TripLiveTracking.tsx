@@ -1255,6 +1255,7 @@ export default function TripLiveTracking({
           <button
             type="button"
             disabled={retryingDelete}
+            aria-busy={retryingDelete || undefined}
             onClick={() => void retryDelete()}
             className="tap mx-auto mt-2 flex h-11 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-5 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
           >
