@@ -112,7 +112,7 @@ export default function AuthClient({
     // a non-university email is rejected before it reaches the backend.
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
-      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — سجّل بإيميلك الجامعي.");
+      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — استخدم إيميلك الجامعي.");
       return;
     }
     const auth = getAuth();
@@ -194,7 +194,7 @@ export default function AuthClient({
       return;
     }
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
-      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — سجّل بإيميلك الجامعي.");
+      setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — اكتب إيميلك الجامعي اللي سجلت بيه.");
       return;
     }
     const auth = getAuth() as unknown as {
@@ -227,7 +227,7 @@ export default function AuthClient({
       // name it instead of the admin notice.
       const raw = err instanceof Error ? err.message : "";
       if (/rate limit|after \d+ seconds/i.test(raw)) {
-        setNotice("طلبت روابط كتير في وقت قصير. استنى دقيقة وجرّب تاني.");
+        setNotice("طلبت رابط استعادة من قريب. استنى دقيقة وجرّب تاني.");
         return;
       }
       setNotice(
@@ -254,7 +254,7 @@ export default function AuthClient({
       setError(
         configured
           ? "حصلت مشكلة في الاتصال بالخادم. جرّب تاني."
-          : "تسجيل Google مش متاح في وضع المعاينة. سجّل بالإيميل وكلمة السر.",
+          : "تسجيل Google مش متاح في وضع المعاينة. كمّل بالإيميل وكلمة السر تحت.",
       );
       return;
     }
@@ -269,7 +269,7 @@ export default function AuthClient({
       }
       const { error: googleError, providerEnabled } = await auth.signIn.google();
       if (!providerEnabled) {
-        setError("تسجيل Google لسه بيتربط. سجّل دلوقتي بإيميلك الجامعي وكلمة السر.");
+        setError("تسجيل Google مش متاح دلوقتي. سجّل بإيميلك الجامعي وكلمة السر تحت.");
         return;
       }
       if (googleError) throw new Error(googleError.message ?? "google sign-in failed");
@@ -293,8 +293,9 @@ export default function AuthClient({
           "اكتب كلمة سر جديدة لحسابك (٨ حروف على الأقل)، وبعدها سجّل دخولك بيها."
         ) : (
           <>
-            سجّل بإيميلك الجامعي <bdi dir="ltr">@hu.edu.eg</bdi> وادخل شبكة
-            طلبة هليوبوليس بعد تفعيل حسابك — مشاوير من الجامعة للبيت.
+            {mode === "signin" ? "ادخل" : "اعمل حساب"} بإيميلك الجامعي{" "}
+            <bdi dir="ltr">@hu.edu.eg</bdi> — شبكة طلبة هليوبوليس بعد تفعيل
+            حسابك، مشاوير من الجامعة للبيت.
           </>
         )}
       </p>
@@ -327,7 +328,7 @@ export default function AuthClient({
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
-            للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه
+            للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -357,7 +358,7 @@ export default function AuthClient({
               onChange={(e) => setName(e.target.value)}
               required
             />
-            <p className="fs-field-hint">٢٠٠ حرف كحد أقصى.</p>
+            <p className="fs-field-hint">٣ حروف على الأقل، و٢٠٠ حرف كحد أقصى.</p>
           </div>
         )}
         {!recovery && (<div>
@@ -445,8 +446,8 @@ export default function AuthClient({
           )}
           {!recovery && mode === "signin" && (
             <p className="fs-field-hint">
-              لو نسيتها، اكتب إيميلك الجامعي فوق ودوس «نسيت كلمة السر؟»
-              وهيوصلك رابط تغييرها على الإيميل.
+              لو نسيتها، اكتب إيميلك الجامعي فوق ودوس «نسيت كلمة السر؟» —
+              لو الإيميل مسجل عندنا هيوصلك رابط تغييرها عليه.
             </p>
           )}
         </div>
@@ -552,13 +553,13 @@ function friendlyAuthError(err: unknown): string {
     return "حصلت مشكلة في اتصال التطبيق بالخادم. جرّب تاني بعد شوية، ولو اتكررت كلّم إدارة المنصة.";
   }
   if (msg.includes("invalid email or password") || msg.includes("invalid_email_or_password") || msg.includes("credentials")) {
-    return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني.";
+    return "الإيميل أو كلمة السر مش صح. راجعهم وجرّب تاني، ولو حسابك معمول بحساب الجامعة على Google ادخل بيه بدل كلمة السر.";
   }
   if (msg.includes("already exists") || msg.includes("user_already_exists") || msg.includes("already registered")) {
-    return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب.";
+    return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب، ولو عملته بحساب الجامعة على Google كمّل بيه فوق.";
   }
   if (msg.includes("password") && (msg.includes("short") || msg.includes("at least") || msg.includes("too weak"))) {
-    return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر ٨ حروف على الأقل وجرّب تاني.";
+    return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.";
   }
   if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("over_request_rate_limit")) {
     return "محاولات كتير في وقت قصير. استنى شوية وجرّب تاني.";
