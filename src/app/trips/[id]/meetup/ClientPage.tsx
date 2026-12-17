@@ -172,8 +172,14 @@ function tripStatusLabel(status: string): string {
       return "الرحلة خلصت";
     case "cancelled":
       return "الرحلة اتلغت";
-    default:
+    case "boarding":
+      return "بنركب دلوقتي";
+    case "matching":
+    case "locked":
+    case "confirmed":
       return "لسه بنتجمع";
+    default:
+      return "بنجهز الرحلة";
   }
 }
 
@@ -1127,6 +1133,7 @@ export default function MeetupPage() {
           </Link>
           <Link
             href={`/trips/${tripId}/lobby`}
+            aria-label="شات الرحلة في اللوبي"
             className="rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
           >
             💬 الشات
@@ -1138,8 +1145,8 @@ export default function MeetupPage() {
             <strong className="block font-extrabold">
               إنت في وضع المعاينة
             </strong>
-            مفيش اتصال بقاعدة البيانات دلوقتي، فبنعرض بيانات تجريبية. أي وصول أو
-            ركوب هتسجله هيفضل مؤقت على الصفحة دي ومش هيتبعت للسيرفر.
+            دي بيانات تجريبية للمعاينة بس، مش رحلة حقيقية. أي وصول أو ركوب
+            هتسجله هنا هيفضل مؤقت على الصفحة دي ومش هيتبعت للسيرفر.
           </div>
         )}
 
@@ -1152,28 +1159,33 @@ export default function MeetupPage() {
           </h1>
           {trip && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-              <span>رايحين: {trip.destination_label ?? "الوجهة المتفق عليها"}</span>
+              <span>رايحين: {trip.destination_label ?? "الوجهة لسه مش متحددة"}</span>
               <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
-                {tripStatusLabel(trip.status)}
+                {tripExpired ? "وقت الرحلة خلص" : tripStatusLabel(trip.status)}
               </span>
             </div>
           )}
         </header>
 
         {loading ? (
-          <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-            <span className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-100 border-t-[#18725f]" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200"
+          >
+            <span aria-hidden="true" className="h-9 w-9 animate-spin rounded-full border-4 border-emerald-100 border-t-[#18725f]" />
             <p className="text-sm font-semibold text-slate-600">
               بنجهز تفاصيل نقطة المقابلة...
             </p>
           </div>
         ) : loadError ? (
-          <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-red-100">
+          <div role="alert" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-red-100">
             <MapPinOff className="mx-auto mb-3 h-10 w-10 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">الصفحة مش راضية تفتح</h2>
             <p className="mb-5 leading-7 text-slate-600">{loadError}</p>
             <button
               type="button"
+              aria-label="جرّب تحميل تفاصيل نقطة المقابلة تاني"
               onClick={() => setReloadKey((value) => value + 1)}
               className="rounded-xl bg-[#185347] px-5 py-3 font-bold text-white transition hover:bg-[#103f35]"
             >
@@ -1188,17 +1200,26 @@ export default function MeetupPage() {
                   <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <p className="mb-1 text-sm text-emerald-100">
-                  {meetupPoint ? "مكان التجمع المتفق عليه" : "نقطة التجمع"}
+                  {meetupPoint
+                    ? "مكان التجمع المتفق عليه"
+                    : trip.meetup_point_id
+                      ? "مكان التجمع"
+                      : "نقطة التجمع"}
                 </p>
                 <h2 className="text-2xl font-black">
-                  {meetupPoint?.name ?? "لسه مش متحددة"}
+                  {meetupPoint?.name ??
+                    (trip.meetup_point_id
+                      ? "مش قادرين نعرض اسم نقطة التجمع دلوقتي"
+                      : "لسه مش متحددة")}
                 </h2>
                 <p className="mt-4 leading-8 text-emerald-50">
                   {meetupPoint?.landmark_hint ??
                     (!meetupPoint
-                      ? isCreator
-                        ? "حدّد نقطة التجمع من اللوبي عشان الكل يعرف يقابلك فين."
-                        : "الكابتن لسه محدّدش نقطة التجمع — تابع الشات، واستنى في مكان آمن وبعيد عن حركة العربيات."
+                      ? trip.meetup_point_id
+                        ? "نقطة التجمع متحددة، بس اسمها مش ظاهر دلوقتي. تابع شات الرحلة، واستنى في مكان آمن وبعيد عن حركة العربيات."
+                        : isCreator
+                          ? "حدّد نقطة التجمع من اللوبي عشان الكل يعرف يقابلك فين."
+                          : "الكابتن لسه محدّدش نقطة التجمع — تابع الشات، واستنى في مكان آمن وبعيد عن حركة العربيات."
                       : isCreator
                         ? "استنى باقي المشاركين في مكان آمن وبعيد عن حركة العربيات."
                         : "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات.")}
@@ -1207,7 +1228,7 @@ export default function MeetupPage() {
               <div className="bg-white/5 px-6 py-4 text-xs leading-6 text-emerald-100 sm:px-7">
                 {isCreator
                   ? "لو مش لاقيين بعض، كلمهم من شات الرحلة بدل ما تتحرك لمكان تاني."
-                  : "لو مش لاقي بعض، كلم الكابتن من شات الرحلة بدل ما تتحرك لمكان تاني."}
+                  : "لو مش لاقي الكابتن، كلمه من شات الرحلة بدل ما تتحرك لمكان تاني."}
               </div>
             </section>
 
@@ -1239,7 +1260,8 @@ export default function MeetupPage() {
 
             {(actionMessage || actionError) && (
               <div
-                role="status"
+                role={actionError ? "alert" : "status"}
+                aria-live={actionError ? "assertive" : "polite"}
                 className={`rounded-2xl p-4 text-sm font-semibold leading-7 ${
                   actionError
                     ? "border border-red-200 bg-red-50 text-red-900"
@@ -1259,7 +1281,9 @@ export default function MeetupPage() {
                   {meetupBlocked || !ownParticipant
                     ? "تسجيل الوصول مش متاح لحسابك في الرحلة دي دلوقتي."
                     : hasArrived
-                      ? "وصولك متسجل خلاص، مفيش حاجة تانية تعملها هنا."
+                      ? hasBoarded
+                        ? "وصولك وركوبك متسجلين خلاص."
+                        : "وصولك متسجل خلاص. بعد ما تركب فعلًا، كمّل خطوة رقم الركوب اللي تحت."
                       : "دوس الزرار لما تكون وصلت فعلًا. هنطلب إذن الموقع لو متاح، ولو رفضته أو الجهاز مش بيدعمه هنسجل وصولك عادي."}
                 </p>
               </div>
@@ -1315,7 +1339,7 @@ export default function MeetupPage() {
                     value={pin}
                     onChange={(event) => setPin(normalizePin(event.target.value))}
                     inputMode="numeric"
-                    autoComplete="one-time-code"
+                    autoComplete="off"
                     maxLength={4}
                     dir="ltr"
                     placeholder="••••"
@@ -1329,7 +1353,7 @@ export default function MeetupPage() {
                     للتجربة في وضع المعاينة، الرقم هو 2468
                   </p>
                 )}
-                {creatorPin && (
+                {creatorPin && !meetupBlocked && (
                   <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-900">
                     إنت الكابتن — رقم الركوب اللي هتديه للركاب:{" "}
                     <span dir="ltr" className="tracking-[0.3em]">{creatorPin}</span>
@@ -1350,7 +1374,7 @@ export default function MeetupPage() {
                 >
                   {hasBoarded
                     ? "ركوبك اتأكد ✓"
-                    : busy
+                    : busy && hasArrived
                       ? "بنتأكد من الرقم..."
                       : "أنا ركبت، أكّد الرقم"}
                 </button>
@@ -1388,7 +1412,9 @@ export default function MeetupPage() {
                 <span className="mt-1 block text-xs font-semibold text-slate-500">
                   {trip.status === "completed"
                     ? "نصيبك، طريقة الدفع، وتأكيد التسوية"
-                    : "الحساب والتسوية بيتحددوا بعد انتهاء المشوار"}
+                    : trip.status === "cancelled"
+                      ? "مفيش نصيب ولا دفع ولا تسوية للرحلة دي"
+                      : "الحساب والتسوية بيتحددوا بعد انتهاء المشوار"}
                 </span>
               </span>
               <span aria-hidden="true" className="text-2xl">
