@@ -20,7 +20,7 @@ export default function FaqList({ faqs }: { faqs: readonly Faq[] }) {
               type="button"
               onClick={() => setOpen(isOpen ? -1 : i)}
               aria-expanded={isOpen}
-              aria-controls={`faq-panel-${i}`}
+              aria-controls={isOpen ? `faq-panel-${i}` : undefined}
               id={`faq-button-${i}`}
               className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start text-[15px] font-bold text-[var(--fs-text)]"
             >
