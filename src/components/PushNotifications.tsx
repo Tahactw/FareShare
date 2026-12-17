@@ -61,11 +61,7 @@ export function PushManager() {
           className="fixed inset-0 z-[80]"
           role="dialog"
           aria-modal="true"
-          aria-label={
-            sheet === "ios"
-              ? "الإشعارات على الآيفون والآيباد"
-              : "الإشعارات مقفولة من الإعدادات"
-          }
+          aria-labelledby="push-sheet-heading"
         >
           <motion.button
             type="button"
@@ -97,11 +93,14 @@ export function PushManager() {
                 <BellOff className="h-7 w-7" strokeWidth={2.2} aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-lg font-black leading-6 text-[#F2F6F7]">
+                <h2
+                  id="push-sheet-heading"
+                  className="text-lg font-black leading-6 text-[#F2F6F7]"
+                >
                   {sheet === "ios"
                     ? "الإشعارات على الآيفون والآيباد"
                     : "الإشعارات مقفولة من الإعدادات"}
-                </p>
+                </h2>
                 <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
                   {sheet === "ios"
                     ? "آبل بتسمح بالإشعارات بس من التطبيق المثبّت على iOS 16.4 أو أحدث؛ لو جهازك أقدم من كده هتلاقي إشعاراتك في جرس الإشعارات."
@@ -118,9 +117,9 @@ export function PushManager() {
               </button>
             </div>
 
-            <div className="mt-5 space-y-3">
+            <ol className="mt-5 space-y-3">
               {steps.map((step, i) => (
-                <div
+                <li
                   key={step}
                   className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5"
                 >
@@ -133,9 +132,9 @@ export function PushManager() {
                   <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
                     {step}
                   </p>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
 
             {sheet === "ios" ? (
               <button
@@ -282,6 +281,11 @@ export function PushMenuItem() {
           : undefined
       }
       aria-busy={busy || undefined}
+      aria-haspopup={
+        state === "denied" || state === "ios-needs-install"
+          ? "dialog"
+          : undefined
+      }
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[var(--fs-brand-text)]">
         {on ? (
