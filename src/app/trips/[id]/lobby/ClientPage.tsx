@@ -1809,6 +1809,68 @@ setLeaveError(
             </p>
           </div>
 
+          {/* Issue #801: trip progress at a glance. The status pill alone
+              never showed where the trip sits in its journey or what
+              comes next; this stepper mirrors the lifecycle order and
+              announces the current step to screen readers. Hidden for
+              cancelled/expired trips, where progress no longer applies. */}
+          {!tripExpired && status !== 'cancelled' ? (
+            <ol
+              aria-label={`تقدم الرحلة: ${statusLabel}`}
+              className="flex items-start gap-1 px-4 pb-3 pt-1"
+            >
+              {[
+                ['matching', 'التجميع'],
+                ['locked', 'قفل الحجز'],
+                ['boarding', 'التجمع'],
+                ['in_progress', 'جارية'],
+                ['completed', 'خلصت'],
+              ].map(([key, label], index, steps) => {
+                const currentIndex = steps.findIndex(([k]) => k === status);
+                const state =
+                  currentIndex === -1
+                    ? 'upcoming'
+                    : index < currentIndex
+                      ? 'done'
+                      : index === currentIndex
+                        ? 'current'
+                        : 'upcoming';
+                return (
+                  <li
+                    key={key}
+                    aria-current={state === 'current' ? 'step' : undefined}
+                    className="min-w-0 flex-1 text-center"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`block h-1.5 rounded-full ${
+                        state === 'upcoming'
+                          ? 'bg-[var(--fs-border-subtle)]'
+                          : 'bg-[image:var(--fs-brand-grad)]'
+                      }`}
+                    />
+                    <span
+                      className={`mt-1 block truncate text-[11px] leading-4 ${
+                        state === 'current'
+                          ? 'font-bold text-[var(--fs-text)]'
+                          : 'font-semibold text-[var(--fs-text-subtle)]'
+                      }`}
+                    >
+                      {state === 'done' ? '✓ ' : ''}
+                      {label}
+                      <span className="sr-only">
+                        {state === 'done'
+                          ? ' (خلصت)'
+                          : state === 'current'
+                            ? ' (الخطوة الحالية)'
+                            : ' (لسه جاية)'}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
           {/* Circles = members + seats_available (driver capacity may
               make the group < 4, driver slot may make it 5): one nowrap
               row, each circle sized to the real total — no wrap, no
@@ -1900,7 +1962,7 @@ setLeaveError(
                     disabled={blockPendingId === slot.userId}
                     aria-pressed={blockedIds.has(slot.userId)}
                     onClick={() => void toggleBlock(slot.userId)}
-                    className="tap px-2 py-1 text-[12px] font-semibold text-[var(--fs-text-subtle)] underline-offset-2 transition hover:text-[var(--fs-danger)] hover:underline disabled:opacity-50"
+                    className="tap inline-flex min-h-[44px] items-center px-2 py-1 text-[12px] font-semibold text-[var(--fs-text-subtle)] underline-offset-2 transition hover:text-[var(--fs-danger)] hover:underline disabled:opacity-50"
                   >
                     {blockPendingId === slot.userId
                       ? 'لحظة…'
@@ -1949,7 +2011,7 @@ setLeaveError(
                   <button
                     type="button"
                     onClick={() => setMeetupPickerOpen(false)}
-                    className="tap px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)] underline underline-offset-4"
+                    className="tap inline-flex min-h-[44px] items-center px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)] underline underline-offset-4"
                   >
                     إلغاء
                   </button>
@@ -2314,13 +2376,13 @@ setLeaveError(
                   disabled={sending}
                   placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
                   aria-label="رسالتك للجروب"
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={sending || draft.trim() === ''}
                   aria-busy={sending || undefined}
-                  className="tap h-10 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
+                  className="tap h-11 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
                   {sending ? 'بيتبعت…' : 'ابعت'}
                 </button>
