@@ -2069,7 +2069,7 @@ function classifyMatchesLoadError(args: {
             </div>
           </section>
         ) : loading ? (
-          <div aria-label="بندوّر على مشاوير على خطك">
+          <div role="status" aria-busy="true" aria-label="بندوّر على مشاوير على خطك">
             <div className="fs-skeleton min-h-[420px] w-full !rounded-[24px]" />
             <p className="pt-3 text-center text-sm font-extrabold text-[var(--fs-text-muted)]">
               بندوّر على مشاوير على خطك…
