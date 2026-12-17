@@ -5,13 +5,26 @@ import { MapPin, MapPinOff } from "lucide-react";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import {
   getDb,
   getLiveSessionUserId,
   isBackendConfigured,
   TRIP_PUBLIC_COLUMNS,
 } from "@/lib/backend";
+import {
+  meetupCoordinatesForName,
+  meetupDirectionsUrl,
+  walkingDistanceLabel,
+  type MeetupCoordinates,
+} from "@/lib/meetup-points";
 import { resolveTripId } from "@/lib/trip-id";
 import { tripLifecycleStep } from "@/lib/trip-lifecycle";
 import { haptic } from "@/lib/haptics";
@@ -184,17 +197,23 @@ function tripStatusLabel(status: string): string {
   }
 }
 
-type LocationResult = "located" | "unavailable";
-
-function requestLocation(): Promise<LocationResult> {
+// The student's position is used ONLY on this device (approximate
+// walking distance to the meetup point, issue #822). It is never sent
+// to the backend or shared with anyone — this is not live tracking,
+// which stays driver-trips-only.
+function requestLocation(): Promise<MeetupCoordinates | null> {
   if (!("geolocation" in navigator)) {
-    return Promise.resolve("unavailable");
+    return Promise.resolve(null);
   }
 
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
-      () => resolve("located"),
-      () => resolve("unavailable"),
+      (position) =>
+        resolve({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        }),
+      () => resolve(null),
       {
         enableHighAccuracy: false,
         timeout: 7000,
@@ -243,6 +262,20 @@ export default function MeetupPage() {
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  // On-device position for the approximate distance-to-meetup label
+  // (#822). Null until permission is granted; never leaves the device.
+  const [ownPosition, setOwnPosition] = useState<MeetupCoordinates | null>(
+    null,
+  );
+  const [locationDenied, setLocationDenied] = useState(false);
+  const [watchOwnPosition, setWatchOwnPosition] = useState(false);
+  // Client-only value without a setState-in-effect: server snapshot is
+  // "" (Google Maps href), client snapshot swaps in Apple Maps on iOS.
+  const directionsUserAgent = useSyncExternalStore(
+    () => () => {},
+    () => navigator.userAgent,
+    () => "",
+  );
   // Identity epoch (profile/subcard pattern): bumped on cross-tab
   // invalidation; arrival/boarding handlers capture it and abort
   // before writes / drop post-await state if the account changed.
@@ -290,6 +323,9 @@ export default function MeetupPage() {
     setParticipants([]);
     setActorId(null);
     setCreatorPin(null);
+    setOwnPosition(null);
+    setLocationDenied(false);
+    setWatchOwnPosition(false);
     setPin("");
     setActionError(null);
     setActionMessage(null);
@@ -393,7 +429,7 @@ export default function MeetupPage() {
         });
         setMeetupPoint({
           id: "preview-meetup-point",
-          name: "بوابة الجامعة الرئيسية",
+          name: "بوابة 1",
           landmark_hint:
             "جنب كشك الأمن، عند المظلة الكبيرة. اقف في مكان آمن ومتعترضش دخول العربيات.",
         });
@@ -547,6 +583,98 @@ export default function MeetupPage() {
   // Copy audit: the creator is the captain — rider copy ("wait for the
   // captain", "the PIN the captain will give you") must not address him.
   const isCreator = Boolean(actorId && trip && trip.creator_id === actorId);
+
+  // Meetup coordinates (#822): keyed by the existing point name in
+  // src/lib/meetup-points.ts. Unknown/legacy points get null and keep
+  // today's name-only card — no broken link, no invented distance.
+  const meetupCoordinates = meetupCoordinatesForName(meetupPoint?.name);
+  const meetupLat = meetupCoordinates?.lat;
+  const meetupLng = meetupCoordinates?.lng;
+  const distanceLabel = walkingDistanceLabel(ownPosition, meetupCoordinates);
+  const directionsUrl = meetupCoordinates
+    ? meetupDirectionsUrl(meetupCoordinates, directionsUserAgent)
+    : null;
+
+  // Location: never prompt on load. If permission was already granted
+  // we may watch on-device; if denied we quietly show no distance
+  // (no error wall); if undecided the student opts in with the button.
+  useEffect(() => {
+    if (!("permissions" in navigator) || !navigator.permissions?.query) {
+      return;
+    }
+    let cancelled = false;
+    let permissionStatus: PermissionStatus | null = null;
+    const applyState = () => {
+      if (cancelled || !permissionStatus) return;
+      if (permissionStatus.state === "granted") {
+        setLocationDenied(false);
+        setWatchOwnPosition(true);
+      } else if (permissionStatus.state === "denied") {
+        setLocationDenied(true);
+        setWatchOwnPosition(false);
+        setOwnPosition(null);
+      }
+    };
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((status) => {
+        permissionStatus = status;
+        applyState();
+        status.addEventListener("change", applyState);
+      })
+      .catch(() => {
+        // Permissions API unavailable (older Safari): the opt-in
+        // button still works via getCurrentPosition.
+      });
+    return () => {
+      cancelled = true;
+      permissionStatus?.removeEventListener("change", applyState);
+    };
+  }, []);
+
+  // On-device watch while the meetup card is shown, so the approximate
+  // distance updates as the student walks. The position stays in this
+  // tab's state only — nothing is sent or shared.
+  useEffect(() => {
+    if (
+      !watchOwnPosition ||
+      meetupLat === undefined ||
+      meetupLng === undefined ||
+      !("geolocation" in navigator)
+    ) {
+      return;
+    }
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        setOwnPosition({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+      },
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationDenied(true);
+          setWatchOwnPosition(false);
+          setOwnPosition(null);
+        }
+        // Transient timeouts keep the last label; no error wall.
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 },
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [watchOwnPosition, meetupLat, meetupLng]);
+
+  async function handleShowDistance() {
+    const position = await requestLocation();
+    if (position) {
+      setOwnPosition(position);
+      setLocationDenied(false);
+      setWatchOwnPosition(true);
+    } else {
+      // Denied/unavailable: quietly drop the distance affordance.
+      setLocationDenied(true);
+    }
+  }
 
   // Round 20: arrival/boarding used to stay enabled on a cancelled or
   // completed trip, and for a rider who had already left it — the RLS
@@ -735,7 +863,7 @@ export default function MeetupPage() {
 
     if (!stale()) setActionMessage("ثواني، بنسجل وصولك...");
 
-    const locationResult = await requestLocation();
+    const arrivalPosition = await requestLocation();
     // Geolocation can take seconds (permission prompt); leaving from
     // another tab meanwhile must not be resurrected by this write.
     if (!(await checkMeetupStillOpen(currentTrip, participant, stale, "arrival"))) {
@@ -802,10 +930,16 @@ export default function MeetupPage() {
         ),
       );
 
-      // We do not have a coordinates-by-point-name map yet. Location permission
-      // is therefore only an arrival aid; no inaccurate distance is calculated.
+      // Coordinates-by-point-name now live in src/lib/meetup-points.ts
+      // (#822). The arrival position only feeds the on-device
+      // approximate distance label; it is never sent anywhere.
+      if (arrivalPosition && !stale()) {
+        setOwnPosition(arrivalPosition);
+        setLocationDenied(false);
+        setWatchOwnPosition(true);
+      }
       if (!stale()) setActionMessage(
-        locationResult === "located"
+        arrivalPosition
           ? isCreator
             ? "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى باقي المشاركين في مكان آمن."
             : "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى الكابتن في مكان آمن."
@@ -1258,6 +1392,45 @@ export default function MeetupPage() {
                         ? "استنى باقي المشاركين في مكان آمن وبعيد عن حركة العربيات."
                         : "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات.")}
                 </p>
+                {directionsUrl ? (
+                  <div className="mt-5 space-y-3">
+                    {distanceLabel ? (
+                      <p
+                        role="status"
+                        aria-live="polite"
+                        className="text-sm font-bold text-emerald-50"
+                      >
+                        {distanceLabel}
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={directionsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`الاتجاهات لنقطة التجمع ${meetupPoint?.name ?? ""}`}
+                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#f2b84b] px-4 py-2.5 text-sm font-black text-[#243a32] transition hover:bg-[#e8aa35]"
+                      >
+                        الاتجاهات
+                      </a>
+                      {!distanceLabel && !locationDenied ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleShowDistance();
+                          }}
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/20"
+                        >
+                          شوف المسافة من مكانك
+                        </button>
+                      ) : null}
+                    </div>
+                    <p className="text-xs leading-6 text-emerald-100">
+                      المسافة تقريبية وبتتحسب على جهازك بس، ومكانك مش
+                      بيتبعت لحد.
+                    </p>
+                  </div>
+                ) : null}
               </div>
               <div className="bg-white/5 px-6 py-4 text-xs leading-6 text-emerald-100 sm:px-7">
                 {isCreator
