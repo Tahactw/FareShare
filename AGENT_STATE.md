@@ -2310,3 +2310,8 @@ Independently audited Agent 4 PRs #504 (meetup captain/sonar copy), #505 (join u
 
 ## 2026-12-17 ~11:29 EET — Remy remy-work: driver rejected-car dead ends + pay pitch + tracking honesty
 Fresh driver-journey hunt (Agent 4 #513-#515 claimed by pr-watch, merged #518/#520 in parallel; #516/#517 still open). Four Gemini-verified fixes above; details in claims row. Multi-vehicle edit from Gemini not applicable: one car per driver (unique index), page loads limit 1.
+
+## 2026-12-17 ~16:29 EET — Remy remy-work: push endpoint host allowlist (SSRF)
+- Agent 4 batch 1556/1600/1605/1607/1616 already merged+deployed by parallel pr-watch PR #638 (live home chunk carries new copy) — duplicate local merge discarded. Gemini web2api 502 on gemini-3.1-pro after relaunch check (already-running, /models 200) — known outage already reported to Taha; no copy/design decision taken this run.
+- FIX (audit-1022 NEXT QUEUE): claim_push_subscription/guard only required https://, so any authenticated user could register an arbitrary https URL and send-push would POST payload+VAPID headers there on notification triggers. Migration 20261217163000 adds push_endpoint_allowed() (fcm/android.googleapis.com, updates.push.services.mozilla.com, web.push.apple.com, *.notify.windows.com; COALESCE false so http/null cannot slip the IF), wired into claim + guard; send-push filters by same list. Live stored hosts before: only updates.push.services.mozilla.com (1), 0 disallowed after.
+- VERIFICATION: bundle 112/113 verify exit 0; migration applied live 201; helper probe fcm/mozilla/apple/wns true, evil/suffix-spoof/userinfo/http/null false; send-push deployed ACTIVE v3 via Management API, unauth POST 401.
