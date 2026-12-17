@@ -2,7 +2,13 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   getDb,
   getSessionUser,
@@ -11,6 +17,10 @@ import {
 } from '@/lib/backend';
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
+import {
+  meetupCoordinatesForName,
+  meetupDirectionsUrl,
+} from '@/lib/meetup-points';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
@@ -224,7 +234,7 @@ function createMockLobby(id: string): MockLobby {
     meetup: {
       id: 'preview-meetup',
       campus_id: 'preview-campus',
-      name: 'البوابة الرئيسية',
+      name: 'بوابة 1',
       landmark_hint: 'جنب كشك الأمن، ناحية موقف الميكروباص',
     } as unknown as MeetupPoint,
   };
@@ -287,6 +297,22 @@ export default function TripLobbyPage() {
   >([]);
   const [meetupSaving, setMeetupSaving] = useState(false);
   const [meetupMsg, setMeetupMsg] = useState<string | null>(null);
+  // Meetup coordinates (#822) come from src/lib/meetup-points.ts keyed
+  // by point name — NOT the DB `location` column, whose seeded value
+  // is a placeholder ~10 km from the real campus. Unknown/legacy
+  // points get null: name-only header, no directions link, and the
+  // driver tracking card falls back to the destination target.
+  const meetupCoordinates = meetupCoordinatesForName(meetup?.name);
+  // Client-only value without a setState-in-effect: server snapshot is
+  // '' (Google Maps href), client snapshot swaps in Apple Maps on iOS.
+  const directionsUserAgent = useSyncExternalStore(
+    () => () => {},
+    () => navigator.userAgent,
+    () => '',
+  );
+  const meetupDirections = meetupCoordinates
+    ? meetupDirectionsUrl(meetupCoordinates, directionsUserAgent)
+    : null;
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
   // Avatar signed URLs expire after 300s (upload.ts) and the lobby is
@@ -610,7 +636,7 @@ export default function TripLobbyPage() {
           meetupPointId
             ? db
                 .from('campus_meetup_points')
-                .select('id, campus_id, name, landmark_hint, location')
+                .select('id, campus_id, name, landmark_hint')
                 .eq('id', meetupPointId)
                 .maybeSingle()
             : Promise.resolve(null),
@@ -1807,6 +1833,20 @@ setLeaveError(
                     ? 'نقطة التجمع مش متحددة'
                     : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
+            {meetupDirections &&
+            status !== 'cancelled' &&
+            status !== 'completed' &&
+            !tripExpired ? (
+              <a
+                href={meetupDirections}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`الاتجاهات لنقطة التجمع ${meetup?.name ?? ''}`}
+                className="tap mt-1 inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
+              >
+                📍 الاتجاهات لنقطة التجمع
+              </a>
+            ) : null}
           </div>
 
           {/* Issue #801: trip progress at a glance. The status pill alone
@@ -2157,7 +2197,7 @@ setLeaveError(
             destinationLabel={destination}
             destinationPoint={tripRow.destination_point ?? null}
             meetupLabel={meetup?.name}
-            meetupPoint={meetup?.location ?? null}
+            meetupPoint={meetupCoordinates}
             isPreview={isPreview}
           />
         ) : null}
