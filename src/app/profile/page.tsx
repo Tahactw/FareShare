@@ -1288,7 +1288,7 @@ function classifyUnblockZeroRows(args: {
         : compactPhone;
       normalizedPhone = `+20${localPhone.replace(/^0/, "")}`;
       if (!/^\+201[0-9]{9}$/.test(normalizedPhone)) {
-        setEditError("اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01) أو سيبه فاضي.");
+        setEditError("اكتب رقم موبايل مصري صحيح (١١ رقم يبدأ بـ 01، أو بصيغة +20) أو سيبه فاضي.");
         return;
       }
     }
@@ -1673,12 +1673,13 @@ function classifyUnblockZeroRows(args: {
                     className="fs-input text-right"
                   />
                   <p className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
-                    رقمك مش بيظهر لباقي الطلبة في التطبيق (الإدارة بس بتشوفه).
+                    رقمك مش بيظهر لباقي الطلبة في التطبيق (الإدارة بس بتشوفه). سيب الخانة فاضية واحفظ لو عايز تشيل الرقم من حسابك.
                   </p>
                 </div>
                 <p className="text-[12.5px] leading-[1.6] text-[var(--fs-text-muted)]">
                   الإيميل الجامعي والاسم مش بيتعدّلوا عشان التوثيق، وصورة
-                  البروفايل بتتغيّر بالضغط عليها فوق.
+                  البروفايل بتتغيّر بالضغط عليها فوق (JPG أو PNG أو WebP،
+                  ١٠ ميجا أو أقل).
                 </p>
                 {editError ? (
                   <p role="alert" className="text-sm font-medium text-[var(--fs-danger)]">
@@ -1771,9 +1772,9 @@ function classifyUnblockZeroRows(args: {
           {profile.student_status === "suspended" ||
           profile.driver_status === "suspended" ? (
             <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
-              حسابك موقوف حاليًا، فمش هتقدر تحجز أو تنشر رحلات.
-              رفع الكارنيه تاني مش هيفك الإيقاف — لو شايف إن ده غلط،
-              ابعتلنا من صفحة الأمان.
+              {profile.student_status === "suspended"
+                ? "حسابك موقوف حاليًا، فمش هتقدر تحجز أو تنشر رحلات. رفع الكارنيه تاني مش هيفك الإيقاف — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."
+                : "حسابك كسوّاق موقوف حاليًا، فمش هتقدر تنشر رحلات. رفع الكارنيه تاني مش هيفك إيقاف السوّاق — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."}
             </div>
           ) : profile.student_status === "verified" ? (
             <div className="rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-[14px] font-medium text-[var(--fs-accent-text)]">
@@ -1806,7 +1807,12 @@ function classifyUnblockZeroRows(args: {
           new Date(profile.restricted_until).getTime() > Date.now() ? (
             <div className="mt-4 rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]">
               حسابك مقيّد مؤقتًا لحد{" "}
-              {new Date(profile.restricted_until).toLocaleDateString("ar-EG", {
+              {new Date(profile.restricted_until).toLocaleString("ar-EG", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
                 timeZone: "Africa/Cairo",
               })}
               .
@@ -1926,8 +1932,9 @@ function classifyUnblockZeroRows(args: {
         <section className={cardCls}>
           <h2 className="mb-1 text-[17px] font-bold">المظهر</h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
-            اختار ثيم التطبيق: نهاري أبيض أو ليلي غامق. اختيارك هيتحفظ على
-            جهازك.
+            اختار ثيم التطبيق: نهاري أبيض أو ليلي غامق. لحد ما تختار،
+            التطبيق بيتبع إعداد جهازك، واختيارك بيتحفظ في المتصفح ده بس —
+            مش على حسابك، فممكن يختلف على جهاز تاني.
           </p>
           <ThemeSegmentedControl />
         </section>
@@ -1942,7 +1949,8 @@ function classifyUnblockZeroRows(args: {
           </h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
             المحظور مش هيظهر لك في المطابقات الجاية، ومش هتقدروا تنضموا
-            لرحلات بعض. تقدر تحظر حد من صفحة تفاصيل الرحلة.
+            لرحلات بعض، ورسايله في شات الرحلة هتتخفي عنك إنت بس. تقدر
+            تحظر حد من قائمة المشاركين في لوبي الرحلة.
           </p>
           {blockListError && (
             <p
@@ -1955,7 +1963,9 @@ function classifyUnblockZeroRows(args: {
           {blockedUsers.length === 0 ? (
             <p className="flex items-center gap-2.5 rounded-2xl bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-4 py-3.5 text-[13.5px] font-medium text-[var(--fs-text-muted)]">
               <UserX className="h-5 w-5 shrink-0" strokeWidth={2} aria-hidden="true" />
-              مفيش أي مستخدمين محظورين في قائمتك.
+              {blockListError
+                ? "قائمة المحظورين مش ظاهرة دلوقتي — حدّث الصفحة عشان تشوفها."
+                : "مفيش أي مستخدمين محظورين في قائمتك."}
             </p>
           ) : (
             <ul className="space-y-2">
