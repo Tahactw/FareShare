@@ -113,12 +113,14 @@ export default function HeaderNav() {
  * and unresolved sessions render nothing.
  */
 export function HeaderAvatar() {
+  const pathname = usePathname();
   const { role, profile, sessionHint } = useUserRole();
   if (role === "loading" || role === "guest" || sessionHint && !profile) return null;
   const initial = profile?.full_name?.trim().charAt(0) || "؟";
   return (
     <Link
       href="/profile"
+      aria-current={pathname === "/profile" ? "page" : undefined}
       aria-label={
         profile?.full_name?.trim()
           ? `حسابي: ${profile.full_name.trim()}`

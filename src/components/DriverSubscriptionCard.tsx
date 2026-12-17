@@ -843,7 +843,7 @@ export default function DriverSubscriptionCard({
         htmlFor="driver-subscription-proof"
         className={`tap fs-doc-drop flex min-h-[60px] w-full flex-col items-center justify-center gap-1 rounded-[20px] px-4 py-2.5 text-sm font-bold text-[var(--fs-brand-text)] peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand-text)] active:scale-[0.985] ${
           uploading || cancelling
-            ? "pointer-events-none opacity-50"
+            ? "pointer-events-none cursor-not-allowed opacity-50"
             : "cursor-pointer"
         }`}
       >

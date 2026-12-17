@@ -86,7 +86,7 @@ export default function PrivacyPage() {
         })}
       </div>
       <FsLegalCrossNav current="privacy" />
-      <Footer />
+      <Footer current="privacy" />
     </main>
   );
 }

@@ -1898,6 +1898,7 @@ setLeaveError(
                     key={`block-${slot.key}`}
                     type="button"
                     disabled={blockPendingId === slot.userId}
+                    aria-pressed={blockedIds.has(slot.userId)}
                     onClick={() => void toggleBlock(slot.userId)}
                     className="tap px-2 py-1 text-[12px] font-semibold text-[var(--fs-text-subtle)] underline-offset-2 transition hover:text-[var(--fs-danger)] hover:underline disabled:opacity-50"
                   >
@@ -1933,6 +1934,7 @@ setLeaveError(
                       key={point.id}
                       type="button"
                       disabled={meetupSaving}
+                      aria-pressed={meetup?.id === point.id}
                       onClick={() => void saveMeetupPoint(point.id)}
                       className="tap block min-h-[52px] w-full rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 py-2.5 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
                     >
