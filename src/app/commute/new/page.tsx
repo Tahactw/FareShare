@@ -1206,9 +1206,9 @@ export default function NewCommutePage() {
       } else if (/verified_vehicle_required/i.test(message)) {
         setError('عربيتك مش موثّقة حاليًا، فمش هتقدر تنشر رحلات بيها — راجع حالة توثيقها من صفحة عربيتي.');
       } else if (/trip_creation_rate_limited/i.test(message)) {
-        setError('وصلت لحد إنشاء الرحلات: ١٠ رحلات في الساعة — استنى لما تعدي ساعة من أول رحلة فيهم وبعدين جرب تاني.');
+        setError('وصلت للحد الأقصى لإنشاء الرحلات: ١٠ رحلات في الساعة — استنى لما تعدي ساعة من أول رحلة فيهم وبعدين جرب تاني.');
       } else if (/intent_creation_rate_limited/i.test(message)) {
-        setError('وصلت لحد إنشاء الطلبات: ١٠ طلبات في الساعة — استنى لما تعدي ساعة من أول طلب فيهم وبعدين جرب تاني.');
+        setError('وصلت للحد الأقصى لإنشاء الطلبات: ١٠ طلبات في الساعة — استنى لما تعدي ساعة من أول طلب فيهم وبعدين جرب تاني.');
       } else if (/gender policy does not match/i.test(message)) {
         setError('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
