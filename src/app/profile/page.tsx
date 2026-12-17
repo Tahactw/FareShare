@@ -1205,7 +1205,7 @@ function classifyUnblockZeroRows(args: {
               {
                 icon: GraduationCap,
                 title: "مجتمع جامعي موثّق",
-                sub: "كل الركاب والسوّاقين طلبة هليوبوليس ومتوثقين قبل ما ينزّلوا رحلات.",
+                sub: "كل الركاب والسوّاقين طلبة هليوبوليس، والتوثيق شرط قبل الحجز أو نشر رحلة.",
               },
               {
                 icon: ShieldCheck,
@@ -1376,7 +1376,8 @@ function classifyUnblockZeroRows(args: {
   const hasPendingSubmission = latestSubmission?.status === "pending";
   const showStudentUpload =
     (profile.student_status === "unverified" ||
-      profile.student_status === "rejected") &&
+      profile.student_status === "rejected" ||
+      profile.student_status === "expired") &&
     !hasPendingSubmission;
 
   const cardCls =
@@ -1479,7 +1480,7 @@ function classifyUnblockZeroRows(args: {
               </span>
               <div className="min-w-0 flex-1">
                 <dt className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">
-                  رقم الموبايل (اختياري وخاص، محدش بيشوفه غيرك)
+                  رقم الموبايل (اختياري وخاص، مش بيظهر لأي مستخدم تاني)
                 </dt>
                 <dd dir="ltr" className="text-right text-[14px] font-semibold leading-6">
                   {profile.phone_e164 ?? "مش مضاف"}
@@ -1571,25 +1572,41 @@ function classifyUnblockZeroRows(args: {
             </h2>
             <p className="text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               طلب التسجيل كسائق قيد المراجعة — استلمنا بيانات عربيتك ورخصتك.
-              أول ما المراجعة تخلص هتتفتح لك أدوات السائق هنا.
+              لو اتقبل الطلب هتظهر لك الخطوة الجاية هنا، ولو اترفض
+              هنقول لك إيه اللي محتاج يتعدّل.
             </p>
           </section>
         ) : (
           <section className={cardCls}>
             <h2 className="mb-1 flex items-center gap-2 text-[17px] font-bold">
               <Car className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.2} aria-hidden="true" />
-              عندك عربية؟
+              {profile.driver_status === "rejected"
+                ? "طلب التسجيل كسوّاق اترفض"
+                : profile.driver_status === "suspended"
+                  ? "حسابك كسوّاق موقوف"
+                  : profile.driver_status === "inactive"
+                    ? "حسابك كسوّاق غير نشط"
+                    : "عندك عربية؟"}
             </h2>
             <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
-              سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق
-              مع طلبة زيك. الاشتراك ٢٠٠ جنيه/شهر بس، والأجرة كلها ليك كاش من
-              غير عمولة.
+              {profile.driver_status === "rejected"
+                ? "راجع بياناتك كسوّاق وعدّل اللي محتاج يتظبط، وبعدين ابعت طلب تسجيل جديد."
+                : profile.driver_status === "suspended"
+                  ? "مش هتقدر تنشر رحلات طول ما حسابك موقوف، والتسجيل من جديد مش هيفك الإيقاف — لو شايف إن ده غلط، تواصل معانا من صفحة الأمان."
+                  : profile.driver_status === "inactive"
+                    ? "حسابك كسوّاق غير نشط حاليًا، فمش هتقدر تنشر رحلات. راجع بياناتك عشان تعرف الخطوة الجاية لتفعيله."
+                    : "سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق مع طلبة زيك. الاشتراك ٢٠٠ جنيه/شهر بس، والأجرة كلها ليك كاش من غير عمولة."}
             </p>
             <Link
-              href="/driver/vehicles"
+              href={profile.driver_status === "suspended" ? "/safety" : "/driver/vehicles"}
               className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
-              سجّل كسائق
+              {profile.driver_status === "suspended"
+                ? "تواصل من صفحة الأمان"
+                : profile.driver_status === "rejected" ||
+                    profile.driver_status === "inactive"
+                  ? "مراجعة بيانات السوّاق"
+                  : "سجّل كسائق"}
             </Link>
           </section>
         )}
@@ -1773,6 +1790,11 @@ function classifyUnblockZeroRows(args: {
               طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع صورة أوضح
               لبطاقة الجامعة عشان تبعت طلب جديد.
             </div>
+          ) : profile.student_status === "expired" ? (
+            <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
+              توثيقك كطالب انتهى. ارفع صورة حديثة لبطاقة الجامعة تحت عشان
+              تجدّده وترجع تفعّل الحجز والمطابقة.
+            </div>
           ) : (
             <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               صوّر بطاقة الجامعة بشكل واضح، وبحيث الاسم والصورة والبيانات يكونوا
@@ -1855,9 +1877,10 @@ function classifyUnblockZeroRows(args: {
               </label>
 
               <p className="mt-2.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
-                ارفع صورة واضحة لكارنيه جامعة هليوبوليس. الصورة بتترفع بشكل
-                خاص ومش بتظهر لأي طالب تاني، وبتتراجع من الإدارة خلال ٢٤ ساعة
-                عشان تفعيل الحجز والمطابقة.
+                ارفع صورة واضحة لكارنيه جامعة هليوبوليس (صورة أو PDF لحد
+                ١٠ ميجا). الصورة بتترفع بشكل خاص ومش بتظهر لأي طالب تاني،
+                وغالبًا بتتراجع من الإدارة خلال ٢٤ ساعة عشان تفعيل الحجز
+                والمطابقة.
               </p>
 
               {uploadError && (
@@ -1919,8 +1942,8 @@ function classifyUnblockZeroRows(args: {
             </span>
           </h2>
           <p className="mb-3.5 text-[13px] leading-[1.65] text-[var(--fs-text-muted)]">
-            المحظور مش هيظهر لك في المطابقات الجاية. تقدر تحظر حد من صفحة
-            لوبي الرحلة.
+            المحظور مش هيظهر لك في المطابقات الجاية، ومش هتقدروا تنضموا
+            لرحلات بعض. تقدر تحظر حد من صفحة تفاصيل الرحلة.
           </p>
           {blockListError && (
             <p
@@ -1954,6 +1977,7 @@ function classifyUnblockZeroRows(args: {
                             day: "numeric",
                             month: "long",
                             year: "numeric",
+                            timeZone: "Africa/Cairo",
                           },
                         )}
                       </p>
