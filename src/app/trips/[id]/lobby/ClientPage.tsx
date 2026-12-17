@@ -1921,7 +1921,7 @@ setLeaveError(
             <p className="text-[15px] font-bold leading-6">
               {status === 'boarding'
                 ? isCreator
-                  ? 'التجمع بدأ — اعرض كود الركوب للطلبة'
+                  ? 'التجمع بدأ — ادي كود الركوب للطلبة بعد ما يركبوا فعلًا'
                   : 'التجمع بدأ عند نقطة الالتقاء'
                 : status === 'in_progress'
                   ? isCreator
@@ -1944,7 +1944,7 @@ setLeaveError(
               {status === 'boarding'
                 ? isCreator
                   ? 'افتح شاشة التجمع والكود'
-                  : 'وصلت للنقطة؟ أكّد ركوبك'
+                  : 'وصلت للنقطة؟ سجّل وصولك وبعدين ركوبك'
                 : status === 'in_progress'
                   ? isCreator
                     ? 'شاشة الكود والتجمع'
@@ -2067,7 +2067,7 @@ setLeaveError(
               >
                 {showAllMessages
                   ? 'عرض آخر رسالتين'
-                  : messages.length >= 200
+                  : visibleMessages.length >= 200
                     ? 'عرض آخر ٢٠٠ رسالة'
                     : 'عرض كل الرسائل'}
               </button>
@@ -2171,7 +2171,7 @@ setLeaveError(
                 </p>
               )}
               <div className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة">
-                {['أنا عند البوابة', 'في الطريق', '٥ دقايق وأوصل'].map(
+                {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
                     <button
                       key={quickReply}
