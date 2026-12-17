@@ -238,7 +238,6 @@ export default function AdminVerificationsPage() {
         setItems([]);
         setPendingCount(null);
         setDeniedHref("/auth?next=/admin/verifications");
-        setDeniedHref("/auth?next=/admin/verifications");
         setPhase("denied");
         return;
       }
@@ -263,8 +262,9 @@ export default function AdminVerificationsPage() {
         setAdminId("");
         setItems([]);
         setPendingCount(null);
+        // Signed-in non-admin goes home — sending him to /auth loops:
+        // sign-in returns to ?next=/admin/verifications, denied again.
         setDeniedHref("/home");
-        setDeniedHref("/auth?next=/admin/verifications");
         setPhase("denied");
         return;
       }
