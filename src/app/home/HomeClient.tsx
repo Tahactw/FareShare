@@ -538,7 +538,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         /driver_car_under_review/i.test(message)
           ? "عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني."
           : /not verified|temporarily restricted/i.test(message)
-          ? "لازم توثّق حسابك الأول عشان تنضم لرحلة."
+          ? "حسابك لسه مش موثّق أو موقوف مؤقتًا من الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص."
           : /no longer accepting|Insufficient seats/i.test(message)
             ? "الرحلة دي اكتملت أو قفلت خلاص."
             : /departure window has ended/i.test(message)
@@ -548,7 +548,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 : /gender policy/i.test(message)
                   ? trip.gender_policy === "female_only"
                     ? "المجموعة دي للبنات بس."
-                    : "المجموعة دي للولاد بس."
+                    : trip.gender_policy === "male_only"
+                      ? "المجموعة دي للولاد بس."
+                      : "المجموعة دي مخصصة لنوع معيّن."
                   : /blocked user/i.test(message)
                     ? "مش هينفع تنضم لمجموعة فيها حد حاظرك أو إنت حاظره."
                     : /unauthorized/i.test(message)
