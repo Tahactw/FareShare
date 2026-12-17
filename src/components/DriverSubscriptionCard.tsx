@@ -415,7 +415,7 @@ export default function DriverSubscriptionCard({
         // The guard kept the old row, so the just-uploaded file is
         // referenced by nothing — clean it up best-effort instead of
         // leaving it to burn the per-user storage quota.
-        void deleteVerificationFile(objectKey);
+        void deleteVerificationFile(objectKey).catch(() => {});
         void load();
         setError(
           "حالة اشتراكك اتغيّرت أثناء الرفع، فالإثبات ده ما اتسجّلش للمراجعة. حدّث الصفحة وشوف حالتك الحالية قبل ما ترفع تاني.",
@@ -433,7 +433,7 @@ export default function DriverSubscriptionCard({
       // orphaned — clean it up best-effort (delete policy is
       // fail-closed for referenced keys, so this cannot remove a
       // proof a row actually points at).
-      void deleteVerificationFile(objectKey);
+      void deleteVerificationFile(objectKey).catch(() => {});
       if (current()) {
         const message = err instanceof Error ? err.message : String(err);
         setError(
