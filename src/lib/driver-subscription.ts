@@ -133,11 +133,14 @@ export function driverGateSubscription(rows: DriverSubscription[]): {
   );
   if (futureProof)
     return { state: "future_proof_pending", subscription: futureProof };
-  // Inactive: surface a current-month rejection over a newer
-  // awaiting row so the gate's rejected note is not shadowed; a
-  // future-month rejection must not drive the pitch (#416).
+  // Inactive: surface a current- or past-month rejection over a
+  // newer awaiting row so the gate's rejected note is not shadowed
+  // (a past-month proof can still be rescued: resubmit + confirm
+  // bumps coverage to this month, so the pitch must not read as a
+  // plain fresh payment); a future-month rejection must not drive
+  // the pitch (#416).
   const rejected = rows.find(
-    (row) => row.status === "rejected" && isCurrentCoverage(row),
+    (row) => row.status === "rejected" && !isFutureCoverage(row),
   );
   return { state: "inactive", subscription: rejected ?? rows[0] ?? null };
 }
@@ -166,9 +169,11 @@ export function isFutureCoverage(
 
 /**
  * True only when the row pays for exactly the current Cairo month.
- * A rejected row is retryable as "this month" only then: the DB pins
- * coverage_month on update, so retrying a future- or past-month row
- * would allocate the new payment to that other month.
+ * A rejected future-month row is not retryable as "this month": the
+ * DB pins coverage_month on update, so retrying it would allocate
+ * the payment to that future month. A past-month rejected row IS
+ * retryable — admin confirm bumps past coverage to the current
+ * month (guard 20261217130000).
  */
 export function isCurrentCoverage(
   sub: DriverSubscription | null | undefined,
