@@ -132,6 +132,10 @@ export default function TripLiveTracking({
   const [driverState, setDriverState] = useState<TrackingState>('en_route');
   const [consentShown, setConsentShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Rider read failed (network/permission): distinct from 'driver has
+  // not started sharing', which an ignored fetch error used to fake
+  // by clearing the position to null.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [route, setRoute] = useState<RouteEstimate | null>(null);
   const [vehicleLabel, setVehicleLabel] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -346,11 +350,21 @@ export default function TripLiveTracking({
       fetchInFlight = true;
       const startSeq = applySeqRef.current;
       try {
-        const { data } = await db
+        const { data, error: fetchError } = await db
           .from('trip_live_positions')
           .select('*')
           .eq('trip_id', tripId)
           .maybeSingle();
+        if (fetchError) {
+          // A failed read is not 'sharing stopped': keep the last
+          // known position and say the read failed; the 8s poll
+          // retries on its own. (RLS-filtered non-members get an
+          // empty result, not an error — the lobby gate now keeps
+          // non-confirmed participants off this card entirely.)
+          if (!cancelled) setLoadFailed(true);
+          return;
+        }
+        if (!cancelled) setLoadFailed(false);
         // A Realtime event (or the driver's local stop) applied newer
         // state while this read was in flight: discard the stale
         // snapshot instead of overwriting it — the next poll re-reads
@@ -937,7 +951,9 @@ export default function TripLiveTracking({
                 ? `بيتابع العربية • ${statusLabel}`
                 : live
                   ? 'آخر موقع معروف للسواق'
-                  : 'لسه السواق مبدأش مشاركة الموقع'}
+                  : loadFailed
+                    ? 'مش قادرين نجيب موقع السواق دلوقتي'
+                    : 'لسه السواق مبدأش مشاركة الموقع'}
           </span>
           {/* No truncate: the privacy line must read in full (Gemini
               Hydrogen 2026-12-16 P0 — it was clipped with …). */}
@@ -950,7 +966,9 @@ export default function TripLiveTracking({
                 ? stale
                   ? `آخر تحديث ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق مؤقتًا.`
                   : 'أعضاء الرحلة بس • مفيش سجل مواقع'
-                : 'أول ما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا مباشرة (لأعضاء الرحلة بس).'}
+                : loadFailed
+                  ? 'اتأكد من النت — هنحاول نجيب الموقع تاني لوحدنا.'
+                  : 'أول ما السواق يشغّل التتبع وهو جاي، عربيته هتظهر لك هنا مباشرة (لأعضاء الرحلة بس).'}
           </span>
         </span>
         {etaPill ? (
@@ -1056,7 +1074,9 @@ export default function TripLiveTracking({
               <p className="mx-auto mt-3 max-w-[320px] text-[14px] font-semibold leading-7 text-[var(--fs-text-muted)]">
                 {isDriver
                   ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلهم — زي أوبر بالظبط.'
-                  : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا على الخريطة لحد ما يوصلك.'}
+                  : loadFailed
+                    ? 'مش قادرين نجيب موقع السواق دلوقتي — اتأكد من النت وهنحاول تاني لوحدنا.'
+                    : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا على الخريطة لحد ما يوصلك.'}
               </p>
               <p className="mt-2 text-[12px] font-semibold text-[var(--fs-text-subtle)]">
                 أعضاء الرحلة بس اللي شايفين — مفيش لينك خارجي ولا تسجيل لخط السير
