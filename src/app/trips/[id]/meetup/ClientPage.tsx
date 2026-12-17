@@ -4,7 +4,7 @@ import { MapPin, MapPinOff } from "lucide-react";
 
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   getDb,
@@ -13,6 +13,7 @@ import {
   TRIP_PUBLIC_COLUMNS,
 } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
+import { tripLifecycleStep } from "@/lib/trip-lifecycle";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type MeetupTrip = {
@@ -217,6 +218,11 @@ export default function MeetupPage() {
   const [pin, setPin] = useState("");
   const [creatorPin, setCreatorPin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  // Gemini nav spec: creator lifecycle mirror on meetup (ابدأ الرحلة /
+  // انهي الرحلة) so the physical flow finishes without bouncing to lobby.
+  const [lifecycleArmed, setLifecycleArmed] = useState(false);
+  const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   // Identity epoch (profile/subcard pattern): bumped on cross-tab
@@ -1031,6 +1037,59 @@ export default function MeetupPage() {
     }
   }
 
+  async function advanceLifecycleFromMeetup() {
+    if (!trip || lifecycleBusy) return;
+    const step = tripLifecycleStep(trip.status, false);
+    if (!step || (trip.status !== "boarding" && trip.status !== "in_progress"))
+      return;
+    if (!lifecycleArmed) {
+      setLifecycleArmed(true);
+      return;
+    }
+    setLifecycleArmed(false);
+    if (isPreview || !db) {
+      setTrip((current) =>
+        current ? { ...current, status: step.next } : current,
+      );
+      if (step.next === "completed") router.push(`/trips/${tripId}/summary`);
+      return;
+    }
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const epoch = identityEpochRef.current;
+    setLifecycleBusy(true);
+    setActionError(null);
+    try {
+      const { data, error } = await db
+        .from("trips")
+        .update({ status: step.next })
+        .eq("id", trip.id)
+        .eq("status", trip.status)
+        .select("id");
+      if (error) throw error;
+      if (epoch !== identityEpochRef.current) return;
+      if ((data?.length ?? 0) !== 1) {
+        setActionError("حالة الرحلة اتغيّرت من مكان تاني. حدّث الصفحة وشوف الحالة الجديدة.");
+        setReloadKey((value) => value + 1);
+        return;
+      }
+      setTrip((current) =>
+        current ? { ...current, status: step.next } : current,
+      );
+      if (step.next === "completed") {
+        router.push(`/trips/${tripId}/summary`);
+      }
+    } catch {
+      if (epoch === identityEpochRef.current) {
+        setActionError("معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.");
+      }
+    } finally {
+      releaseActionLock(token);
+      setLifecycleBusy(false);
+    }
+  }
+
   return (
     <main
       dir="rtl"
@@ -1041,13 +1100,17 @@ export default function MeetupPage() {
         <div className="mb-5 flex items-center justify-between gap-3">
           <Link
             href={`/trips/${tripId}/lobby`}
+            aria-label="رجوع للوبي"
             className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
           >
-            → الرحلة
+            → رجوع للوبي
           </Link>
-          <span className="text-xs font-semibold text-slate-500">
-            FareShare
-          </span>
+          <Link
+            href={`/trips/${tripId}/lobby`}
+            className="rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
+          >
+            💬 الشات
+          </Link>
         </div>
 
         {isPreview && (
@@ -1256,12 +1319,32 @@ export default function MeetupPage() {
               </form>
             </section>
 
+            {actorId && trip.creator_id === actorId &&
+            (trip.status === "boarding" || trip.status === "in_progress") ? (
+              <button
+                type="button"
+                disabled={lifecycleBusy}
+                onClick={() => void advanceLifecycleFromMeetup()}
+                className="min-h-[52px] w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:opacity-60"
+              >
+                {lifecycleBusy
+                  ? "بنحدّث حالة الرحلة…"
+                  : lifecycleArmed
+                    ? tripLifecycleStep(trip.status, false)?.confirmLabel
+                    : tripLifecycleStep(trip.status, false)?.label}
+              </button>
+            ) : null}
+
             <Link
               href={`/trips/${tripId}/summary`}
               className="flex items-center justify-between rounded-3xl border-2 border-[#185347] bg-white p-5 font-black text-[#185347] shadow-sm transition hover:bg-emerald-50"
             >
               <span>
-                <span className="block text-lg">روح لملخص الرحلة والحساب</span>
+                <span className="block text-lg">
+                  {trip.status === "completed"
+                    ? "المشوار خلص — روح للحساب والتقييم"
+                    : "روح لملخص الرحلة والحساب"}
+                </span>
                 <span className="mt-1 block text-xs font-semibold text-slate-500">
                   نصيبك، طريقة الدفع، وتأكيد التسوية
                 </span>

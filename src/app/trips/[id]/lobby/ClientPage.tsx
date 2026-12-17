@@ -1397,6 +1397,14 @@ setLeaveError(
         setTrip((current) =>
           current ? { ...current, status: step.next } : current,
         );
+        // Gemini nav spec: ending the trip lands the creator on the
+        // cash/rating summary, not stranded in a closed lobby.
+        if (step.next === 'completed') {
+          router.push(
+            `/trips/${encodeURIComponent(asText(tripRowNow.id) || routeId)}/summary`,
+          );
+          return;
+        }
         void fetchLobby(false);
       }
     } catch {
@@ -1480,6 +1488,31 @@ setLeaveError(
   const tripExpired =
     windowEnded && (status === 'matching' || status === 'locked');
   const destination = asText(tripRow.destination_label) || 'الوجهة لسه بتتحدد';
+  // Gemini nav spec: status pill + departure time in the lobby header
+  // for creator and riders alike (riders previously saw neither).
+  const statusLabel =
+    status === 'matching'
+      ? 'لسه بنتجمّع'
+      : status === 'locked'
+        ? 'اتأكدت'
+        : status === 'boarding'
+          ? 'التجمع بدأ'
+          : status === 'in_progress'
+            ? 'جارية دلوقتي'
+            : status === 'completed'
+              ? 'خلصت'
+              : status === 'cancelled'
+                ? 'اتلغت'
+                : status;
+  const departureStartMs = Date.parse(asText(tripRow.departure_window_start));
+  const departureTimeLabel = Number.isFinite(departureStartMs)
+    ? new Intl.DateTimeFormat('ar-EG', {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: 'Africa/Cairo',
+      }).format(new Date(departureStartMs))
+    : null;
+
   const creatorId = asText(tripRow.creator_id);
   // Round 16: the trip-owner controls (lock / start boarding) are only
   // usable by the creator (trips_update_creator RLS). In preview mode
@@ -1529,6 +1562,9 @@ setLeaveError(
       ));
   // Round 20: leave is for riders only, while the trip can still change
   // (matching/locked). The creator leaves instead (admin transfers).
+  const ownBoarded =
+    ownParticipant !== null &&
+    asText(asRecord(ownParticipant).status) === 'boarded';
   const canLeave =
     !isPreview &&
     !isCreator &&
@@ -1649,6 +1685,9 @@ setLeaveError(
                       : 'مغادرة الجروب'}
                 </button>
               ) : null}
+              <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] px-2.5 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
+                {statusLabel}
+              </span>
               <span
                 className={`inline-flex h-8 shrink-0 items-center rounded-full border px-2.5 text-[11.5px] font-bold tabular-nums ${
                   emptySlots > 0
@@ -1669,6 +1708,7 @@ setLeaveError(
               {asText(tripRow.trip_mode) === 'driver_carpool'
                 ? 'رحلة سائق موثّق'
                 : 'جروب طلبة'}
+              {departureTimeLabel ? ` • التحرك ${departureTimeLabel}` : ''}
               {' • '}
               {meetup?.name ? `التجمع عند ${arabicDigits(meetup.name)}` : 'نقطة التجمع هتتأكد في الشات'}
             </p>
@@ -1818,6 +1858,59 @@ setLeaveError(
             </p>
           ) : null}
         </section>
+
+        {/* Gemini nav spec: action gateway card — meetup/summary were
+            orphaned pages. Hidden while matching/locked (no premature
+            check-ins); prominent at boarding/completed, compact while
+            in progress. The 2s lobby poll pops it in live when the
+            creator advances the status. */}
+        {(status === 'boarding' ||
+          status === 'in_progress' ||
+          status === 'completed') &&
+        (isPreview || isCreator || ownActiveParticipant !== null) ? (
+          <section
+            aria-label={status === 'completed' ? 'حساب المشوار' : 'التجمع والركوب'}
+            className={`fs-card rounded-[20px] border border-[rgba(255,150,5,0.4)] ${
+              status === 'in_progress' ? 'p-3.5' : 'p-4'
+            }`}
+          >
+            <p className="text-[15px] font-bold leading-6">
+              {status === 'boarding'
+                ? isCreator
+                  ? 'التجمع بدأ — اعرض كود الركوب للطلبة'
+                  : 'التجمع بدأ عند نقطة الالتقاء'
+                : status === 'in_progress'
+                  ? isCreator
+                    ? 'لسه حد ما أكّدش الكود؟'
+                    : ownBoarded
+                      ? 'ركوبك متأكّد ✓ — مستنيين الوصول'
+                      : 'لسه ما أكّدتش ركوبك بالكود!'
+                  : 'الحمد لله على السلامة! المشوار خلص'}
+            </p>
+            <Link
+              href={`/trips/${encodeURIComponent(asText(tripRow.id) || routeId)}/${
+                status === 'completed' ? 'summary' : 'meetup'
+              }`}
+              className={`tap mt-3 flex w-full items-center justify-center rounded-2xl px-4 font-bold transition active:scale-[0.985] ${
+                status === 'in_progress' && !isCreator && ownBoarded
+                  ? 'min-h-[44px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[14px] text-[var(--fs-brand-text)]'
+                  : 'h-[52px] bg-[image:var(--fs-brand-grad)] text-[15px] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]'
+              }`}
+            >
+              {status === 'boarding'
+                ? isCreator
+                  ? 'افتح شاشة التجمع والكود'
+                  : 'وصلت للنقطة؟ أكّد ركوبك'
+                : status === 'in_progress'
+                  ? isCreator
+                    ? 'شاشة الكود والتجمع'
+                    : ownBoarded
+                      ? 'صفحة التجمع'
+                      : 'أكّد ركوبك دلوقتي'
+                  : 'افتح حساب المشوار والتقييم'}
+            </Link>
+          </section>
+        ) : null}
 
         {isCreator && tripLifecycleStep(status, windowEnded) ? (
           <div>

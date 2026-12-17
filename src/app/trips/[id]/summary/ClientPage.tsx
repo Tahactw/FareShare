@@ -1381,10 +1381,10 @@ export default function TripSummaryPage() {
 
         <header>
           <Link
-            href={`/trips/${tripId}/lobby`}
+            href="/trips/mine"
             className="text-sm font-bold text-emerald-700 hover:underline"
           >
-            → رجوع للمشوار
+            → رجوع لرحلاتي
           </Link>
           <h1 className="mt-3 text-2xl font-black sm:text-3xl">حساب المشوار</h1>
           <p className="mt-1 text-sm leading-6 text-slate-600">
@@ -1686,6 +1686,13 @@ export default function TripSummaryPage() {
             </p>
           )}
         </section>
+
+        <Link
+          href={`/trips/${tripId}/lobby`}
+          className="block py-1 text-center text-sm font-semibold text-slate-500 underline-offset-4 transition hover:text-emerald-700 hover:underline"
+        >
+          عرض شات وتفاصيل الرحلة
+        </Link>
       </div>
     </main>
   );

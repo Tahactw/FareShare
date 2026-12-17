@@ -151,6 +151,12 @@ export default function MyTripsPage() {
   const [needsAuth, setNeedsAuth] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [trips, setTrips] = useState<TripRow[]>([]);
+  // Gemini nav spec: a completed card's primary button stays orange
+  // («حساب المشوار والتقييم») until cash is settled AND rated, then
+  // goes neutral («ملخص المشوار»). Best-effort set of done trip ids.
+  const [settledRatedIds, setSettledRatedIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [isDriver, setIsDriver] = useState(false);
   const [roleFilter, setRoleFilter] = useState<"all" | "driver" | "rider">("all");
   const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
@@ -328,6 +334,70 @@ export default function MyTripsPage() {
       const mergedTrips = Array.from(tripsById.values()).sort(
         (first, second) => sortValue(second) - sortValue(first),
       );
+
+      // Best-effort settled+rated truth for completed cards (Gemini nav
+      // spec): done = no unsettled own settlement AND (rated, or the
+      // creator who never rates their own trip). Any failure leaves the
+      // orange «حساب المشوار والتقييم» primary in place.
+      try {
+        const completedIds = mergedTrips
+          .filter((trip) => trip.status === "completed")
+          .map((trip) => trip.id);
+        if (completedIds.length > 0) {
+          const [settlementsRes, ratingsRes] = await Promise.all([
+            db
+              .from("settlements")
+              .select("trip_id,payer_id,payee_id,status")
+              .in("trip_id", completedIds),
+            db
+              .from("trip_ratings")
+              .select("trip_id")
+              .eq("rater_id", storedUserId)
+              .in("trip_id", completedIds),
+          ]);
+          if (!settlementsRes.error && !ratingsRes.error) {
+            const ratedIds = new Set(
+              ((ratingsRes.data ?? []) as Array<{ trip_id?: string }>).map(
+                (row) => row.trip_id,
+              ),
+            );
+            const unsettledIds = new Set(
+              (
+                (settlementsRes.data ?? []) as Array<{
+                  trip_id?: string;
+                  payer_id?: string;
+                  payee_id?: string;
+                  status?: string;
+                }>
+              )
+                .filter(
+                  (row) =>
+                    (row.payer_id === storedUserId ||
+                      row.payee_id === storedUserId) &&
+                    row.status !== "settled",
+                )
+                .map((row) => row.trip_id),
+            );
+            if (!stale() && !silentBlocked()) {
+              setSettledRatedIds(
+                new Set(
+                  mergedTrips
+                    .filter(
+                      (trip) =>
+                        trip.status === "completed" &&
+                        !unsettledIds.has(trip.id) &&
+                        (ratedIds.has(trip.id) ||
+                          trip.creator_id === storedUserId),
+                    )
+                    .map((trip) => trip.id),
+                ),
+              );
+            }
+          }
+        }
+      } catch {
+        // Enhancement only; the card primary stays orange.
+      }
 
       if (!stale() && !silentBlocked()) {
         setTrips(mergedTrips);
@@ -575,6 +645,61 @@ export default function MyTripsPage() {
               const isCreator =
                 trip.creator_id === userId || trip.created_by === userId;
               const lobbyHref = `/trips/${encodeURIComponent(trip.id)}/lobby`;
+              // Gemini nav spec (2026-12-17): the card primary follows
+              // the trip status so meetup (PIN/arrival) and summary
+              // (cash/rating) are never orphaned pages.
+              const meetupHref = `/trips/${encodeURIComponent(trip.id)}/meetup`;
+              const summaryHref = `/trips/${encodeURIComponent(trip.id)}/summary`;
+              const primary =
+                trip.status === "boarding"
+                  ? {
+                      href: meetupHref,
+                      label: isCreator
+                        ? "أكّد وصولك واعرض كود الركوب"
+                        : "وصلت للنقطة؟ أكّد ركوبك",
+                      neutral: false,
+                      live: true,
+                    }
+                  : trip.status === "in_progress"
+                    ? {
+                        href: meetupHref,
+                        label: isCreator
+                          ? "متابعة الركاب وإنهاء الرحلة"
+                          : "متابعة الرحلة وتأكيد الركوب",
+                        neutral: false,
+                        live: false,
+                      }
+                    : trip.status === "completed"
+                      ? settledRatedIds.has(trip.id)
+                        ? {
+                            href: summaryHref,
+                            label: "ملخص المشوار",
+                            neutral: true,
+                            live: false,
+                          }
+                        : {
+                            href: summaryHref,
+                            label: "حساب المشوار والتقييم",
+                            neutral: false,
+                            live: false,
+                          }
+                      : trip.status === "cancelled"
+                        ? {
+                            href: lobbyHref,
+                            label: "شوف تفاصيل الإلغاء",
+                            neutral: true,
+                            live: false,
+                          }
+                        : {
+                            href: lobbyHref,
+                            label: "افتح اللوبي والشات",
+                            neutral: false,
+                            live: false,
+                          };
+              const showChatLink =
+                trip.status === "boarding" ||
+                trip.status === "in_progress" ||
+                trip.status === "completed";
 
               return (
                 <article
@@ -648,16 +773,46 @@ export default function MyTripsPage() {
                     </div>
                   </dl>
 
-                  <Link href={lobbyHref} className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]">
-                    افتح اللوبي
+                  <Link
+                    href={primary.href}
+                    className={`tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition active:scale-[0.985] ${
+                      primary.neutral
+                        ? "bg-[var(--fs-surface-2)] text-[var(--fs-text)]"
+                        : "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
+                    }`}
+                  >
+                    {primary.live ? (
+                      <span
+                        className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--fs-on-brand)]"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    {primary.label}
                   </Link>
 
-                  <Link
-                    href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
-                    className="tap block py-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
-                  >
-                    بلّغ عن مشكلة في الرحلة دي
-                  </Link>
+                  {showChatLink ? (
+                    <div className="mt-3 flex items-center justify-between px-1">
+                      <Link
+                        href={lobbyHref}
+                        className="tap py-1 text-[14px] font-semibold text-[var(--fs-brand-text)] underline-offset-4 transition hover:underline"
+                      >
+                        💬 ارجع للشات
+                      </Link>
+                      <Link
+                        href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
+                        className="tap py-1 text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
+                      >
+                        بلّغ عن مشكلة في الرحلة دي
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link
+                      href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
+                      className="tap block py-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-danger)] hover:underline"
+                    >
+                      بلّغ عن مشكلة في الرحلة دي
+                    </Link>
+                  )}
                 </article>
               );
             })}
