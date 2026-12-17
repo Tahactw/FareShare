@@ -1014,10 +1014,10 @@ export default function TripLiveTracking({
             {isDriver
               ? sharing
                 ? 'التطبيق مفتوح في المقدمة • مفيش سجل مواقع بيتحفظ.'
-                : 'لما تتحرك ناحية بوابة الجامعة، شغّل المشاركة عشان الركاب يشوفوك على الخريطة. المشاركة شغالة طول ما التطبيق مفتوح قدامك بس.'
+                : 'شغّل المشاركة لما تتحرك عشان الركاب يشوفوك على الخريطة — طول ما التطبيق مفتوح قدامك بس.'
               : live
                 ? stale
-                  ? `آخر تحديث ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو السواق قفل التطبيق مؤقتًا.`
+                  ? `آخر تحديث ${formatAge(ageMs)} — يمكن الشبكة ضعيفة أو التطبيق في الخلفية.`
                   : 'أعضاء الرحلة بس • مفيش سجل مواقع'
                 : loadFailed
                   ? 'اتأكد من النت — هنحاول نجيب الموقع تاني لوحدنا.'
@@ -1121,7 +1121,7 @@ export default function TripLiveTracking({
                 dir="ltr"
                 style={{ backgroundColor: 'transparent' }}
                 className="relative z-[1] h-[96px] w-full [&_.leaflet-control-attribution]:!text-[9px] [&_.leaflet-control-attribution]:opacity-80 [&_.leaflet-control-zoom]:hidden"
-                aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${destinationLabel}`}
+                aria-label={`خريطة موقع السواق المباشر في الطريق إلى ${routeTargetLabel}`}
               />
               {etaPill ? (
                 <span dir="ltr" className="absolute start-3 top-3 z-[500] rounded-full border border-[var(--fs-border-subtle)] px-3 py-1.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] backdrop-blur-md tabular-nums [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)]">
@@ -1138,7 +1138,7 @@ export default function TripLiveTracking({
                     : 'border-[var(--fs-border-subtle)] text-[var(--fs-text)]'
                 }`}
               >
-                {isDriver ? 'بث مباشر' : follow ? 'بيتابع العربية' : 'تابع العربية'}
+                {isDriver ? (follow ? 'بيتابع موقعك' : 'تابع موقعك') : follow ? 'بيتابع العربية' : 'تابع العربية'}
               </button>
             </div>
           ) : (
@@ -1146,10 +1146,10 @@ export default function TripLiveTracking({
               <MapPin className="mx-auto h-7 w-7 text-[var(--fs-text-subtle)]" aria-hidden="true" />
               <p className="mx-auto mt-3 max-w-[320px] text-[14px] font-semibold leading-7 text-[var(--fs-text-muted)]">
                 {isDriver
-                  ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلهم — زي أوبر بالظبط.'
+                  ? 'لما تبدأ المشاركة، الركاب هيشوفوا عربيتك بتتحرك على الخريطة لحد ما توصلوا — زي أوبر بالظبط.'
                   : loadFailed
                     ? 'مش قادرين نجيب موقع السواق دلوقتي — اتأكد من النت وهنحاول تاني لوحدنا.'
-                    : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا على الخريطة لحد ما يوصلك.'}
+                    : 'أول ما السواق يبدأ مشاركة موقعه، هتشوف عربيته بتتحرك هنا على الخريطة لحد ما توصلوا.'}
               </p>
               <p className="mt-2 text-[12px] font-semibold text-[var(--fs-text-subtle)]">
                 أعضاء الرحلة بس اللي شايفين — مفيش لينك خارجي ولا تسجيل لخط السير
@@ -1201,10 +1201,11 @@ export default function TripLiveTracking({
               {!sharing && consentShown ? (
                 <div className="rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-4">
                   <p className="text-[14px] font-semibold leading-6">
-                    موقعك المباشر هيظهر لأعضاء الرحلة دي بس طول المشوار، عشان
-                    الأمان. مفيش لينك خارجي، ومش بنسجل خط سيرك — أول ما تقفل
-                    المشاركة موقعك بيتمسح. خلي التطبيق مفتوح قدامك أثناء
-                    الرحلة عشان موقعك يفضل يتبعت.
+                    موقعك المباشر هيظهر لأعضاء الرحلة دي بس طول ما المشاركة
+                    شغالة، عشان الأمان، وتقدر تقفلها في أي وقت. مفيش لينك
+                    خارجي، ومش بنسجل خط سيرك — أول ما تقفل المشاركة موقعك
+                    بيتمسح. خلي التطبيق مفتوح قدامك أثناء الرحلة عشان موقعك
+                    يفضل يتبعت.
                   </p>
                   <div className="mt-3 flex gap-3">
                     <button
