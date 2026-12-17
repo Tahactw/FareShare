@@ -42,7 +42,7 @@ function formatDeparture(value: string): string {
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "الموعد هيتأكد قريب";
+    return "الموعد مش واضح دلوقتي";
   }
 
   // Campus departure is a Cairo wall-clock time; a device set to
@@ -1062,7 +1062,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                               : activeGroup.seatsAvailable === 2
                                 ? "لسه بنتجمّع — فاضل مكانين، دوس للشات"
                                 : `لسه بنتجمّع — فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} ${activeGroup.seatsAvailable <= 10 ? "أماكن" : "مكان"}، دوس للشات`
-                            : "الجروب اكتمل — دوس للشات"}
+                            : "المقاعد اكتملت ولسه التأكيد — دوس للشات"}
                 </span>
               </span>
               <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
@@ -1100,9 +1100,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </span>
                 <span className="fs-action-sub">
                   {role === "driver_verified"
-                    ? driverSubscriptionActive === false
-                      ? "كمّل اشتراكك وتوثيق عربيتك الأول عشان تنشر رحلاتك"
-                      : "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
+                    ? driverSubscriptionPendingProof
+                      ? "إثبات دفعك قيد المراجعة — النشر بيفتح بعد تفعيل الاشتراك"
+                      : driverSubscriptionCancelRequested
+                        ? "طلب إلغاء اشتراكك قيد المراجعة — راجع حالة الاشتراك قبل النشر"
+                        : !driverPublishable(driverEligibility)
+                          ? "كمّل توثيق حسابك وعربيتك الأول عشان تنشر رحلاتك"
+                          : driverSubscriptionActive === false
+                            ? "فعّل اشتراكك الأول عشان تنشر رحلاتك"
+                            : "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
                     : "ابدأ جروب وزمايلك هينضموا ليك"}
                 </span>
               </span>
@@ -1139,8 +1145,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         <section className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
           <p className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
-            أول ما يتوافق عليه هتفعّل اشتراكك الشهري وتنزّل رحلاتك وقت ما
-            تكون طالع من الجامعة.
+            أول ما يتوافق عليه كمّل توثيق عربيتك لو لسه مخلصش وفعّل اشتراكك
+            الشهري، وبعدها تنزّل رحلاتك وقت ما تكون طالع من الجامعة.
           </p>
         </section>
       ) : null}
@@ -1280,8 +1286,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     : tripsHasMore
                       ? "لسه ملقيناش رحلة مناسبة ليك في اللي فحصناه"
                       : profile?.user_id
-                        ? "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
-                        : "مفيش رحلات متاحة للانضمام دلوقتي"}
+                        ? role === "driver_verified"
+                          ? "مفيش رحلات مناسبة ليك دلوقتي — انشر رحلة على خطك من فوق"
+                          : "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
+                        : "مفيش رحلات ظاهرة دلوقتي"}
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
                   {previewMode
@@ -1289,8 +1297,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     : tripsHasMore
                       ? "فحصنا أول رحلات حسب بداية موعد التحرك ولسه في رحلات بمواعيد أبعد ما اتفحصتش — السونار بيحدّث كل ٢٠ ثانية وممكن تظهرلك رحلة لو اللي قبلها اكتملت أو موعدها عدّى، أو ابدأ إنت رحلة على خطك."
                       : profile?.user_id
-                        ? "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
-                        : "سجّل دخول بحساب طالب موثّق عشان تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
+                        ? role === "driver_verified"
+                          ? "انشر إنت رحلة على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
+                          : "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
+                        : "سجّل دخول بحساب طالب موثّق عشان تنضم لرحلة أو تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
                 </p>
               </>
             ) : (
@@ -1332,7 +1342,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
                     {cardMeetup ? `التجمع من ${cardMeetup} • ` : ""}
-                    {formatDeparture(cardTrip.departure_window_start)}
+                    بداية موعد التحرك {formatDeparture(cardTrip.departure_window_start)}
                   </p>
                 </div>
                 <button
@@ -1504,7 +1514,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <p className="mt-4 text-center text-[12px] font-bold leading-5 text-[#9BAEB3]">
                 {cardTrip.trip_mode === "driver_carpool"
                   ? "لوحة عربيته بتظهر لأعضاء الرحلة جوه اللوبي بس بعد ما تنضم، ورقم موبايله مبيظهرش لحد."
-                  : "التنسيق ونقطة التجمع جوه شات الرحلة بعد ما تنضم — رقم موبايلك مبيظهرش لحد."}
+                  : "التنسيق جوه شات الرحلة بعد ما تنضم — رقم موبايلك مبيظهرش لحد."}
               </p>
               {cardError ? (
                 <p ref={cardErrorRef} role="alert" className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
