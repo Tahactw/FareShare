@@ -337,7 +337,7 @@ export default function ProfilePage() {
     // /api/upload-url's allowlist, which used to surface as a futile "try again".
     // Verification documents keep accepting HEIC/PDF (admin-viewed); only the avatar is restricted.
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setAvatarError("اختار صورة JPG أو PNG أو WebP.");
+      setAvatarError("اختار صورة JPG أو PNG أو WebP (١٠ ميجا أو أقل).");
       return;
     }
     // Same 10MB guard as the student-ID upload; the avatar is served to every viewer, so
@@ -1197,7 +1197,7 @@ function classifyUnblockZeroRows(args: {
           <FsGuestGate
             icon={User}
             title="حسابك في فير شير"
-            sub="سجّل دخول عشان تتابع رحلاتك وتتحكم في بياناتك — بحساب الجامعة على Google التفعيل فوري، أو بإيميل الجامعة وكلمة سر مع مراجعة صورة الكارنيه."
+            sub="سجّل دخول عشان تتابع رحلاتك وتتحكم في بياناتك — بحساب Google الجامعي @hu.edu.eg التفعيل فوري بعد تأكيد الاسم واختيار الكلية والنوع، أو بإيميل الجامعة وكلمة سر مع مراجعة يدوية لصورة الكارنيه قبل التفعيل."
             ctaLabel="تسجيل الدخول"
             ctaHref="/auth?mode=signin&redirect=/profile"
             previewTitle="ليه تسجّل في فير شير؟"
@@ -1205,17 +1205,17 @@ function classifyUnblockZeroRows(args: {
               {
                 icon: GraduationCap,
                 title: "مجتمع جامعي موثّق",
-                sub: "كل الركاب والسوّاقين طلبة هليوبوليس موثّقين، والتوثيق شرط قبل الحجز — والسوّاق بيحتاج كمان توثيق العربية واشتراك شهري مفعّل قبل نشر رحلة.",
+                sub: "الحجز للطلبة الموثّقين بس، ونشر الرحلات بيحتاج توثيق الطالب والسوّاق والعربية واشتراك شهري مفعّل.",
               },
               {
                 icon: ShieldCheck,
-                title: "أمان وخصوصية كاملة",
-                sub: "رقم موبايلك مش بيظهر لأي مستخدم تاني — التنسيق من شات الرحلة بس.",
+                title: "خصوصية رقمك",
+                sub: "رقم موبايلك مش بيظهر للطلبة التانيين — التنسيق من شات الرحلة بس.",
               },
               {
                 icon: SlidersHorizontal,
                 title: "تحكم كامل في بياناتك",
-                sub: "تقدر تعدّل كليتك ورقم موبايلك وصورتك في أي وقت (الاسم والإيميل الجامعي ثابتين عشان التوثيق)، وتقدر تطلب حذف أو تصدير بياناتك.",
+                sub: "تقدر تعدّل كليتك ورقم موبايلك وصورتك من حسابك (الاسم والإيميل الجامعي ثابتين عشان التوثيق)، وتقدر تبعت طلب حذف أو تصدير بياناتك لمراجعته.",
               },
             ]}
           />
@@ -1504,7 +1504,7 @@ function classifyUnblockZeroRows(args: {
             </h2>
             <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               {driverSubscriptionActive === true
-                ? "اشتراكك الشهري شغال — راجع عربيتك وانشر رحلاتك وقت ما تكون طالع من الجامعة."
+                ? "اشتراكك الشهري شغال — ونشر الرحلات بيحتاج كمان توثيق الطالب والعربية يكونوا ساريين."
                 : driverSubscriptionCancelRequested
                   ? "طلب إلغاء اشتراكك قيد المراجعة — الاسترداد بالنسبة والتناسب عن باقي الشهر بما فيه يوم الإلغاء (والشهر الجاي المدفوع مقدمًا بيرجع كامل) على إنستاباي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص."
                   : driverGateState === "future_active"
@@ -1512,7 +1512,7 @@ function classifyUnblockZeroRows(args: {
                     : driverGateState === "future_proof_pending"
                       ? "إثبات تجديد الشهر الجاي بيتراجع — ده مش هيشغّل الشهر الحالي."
                       : driverSubscriptionPendingProof
-                        ? "إثبات دفعك قيد المراجعة — دفعت ورفعت الإيصال، وأول ما الإدارة تأكد الاستلام اشتراكك هيشتغل. متدفعش تاني."
+                        ? "إثبات دفعك قيد المراجعة — متدفعش تاني. الاشتراك بيشتغل بعد ما الإدارة تأكد الاستلام، ونشر الرحلات بيحتاج كمان توثيق الطالب والعربية."
                     : driverSubscriptionActive === false &&
                         !driverPublishable(driverEligibility)
                       ? driverEligibility && !driverEligibility.studentVerified
@@ -1595,7 +1595,7 @@ function classifyUnblockZeroRows(args: {
                   ? "مش هتقدر تنشر رحلات طول ما حسابك موقوف، والتسجيل من جديد مش هيفك الإيقاف — لو شايف إن ده غلط، تواصل معانا من صفحة الأمان."
                   : profile.driver_status === "inactive"
                     ? "حسابك كسوّاق غير نشط حاليًا، فمش هتقدر تنشر رحلات. راجع بياناتك عشان تعرف الخطوة الجاية لتفعيله."
-                    : "سجّل كسائق واعرض الكراسي الفاضية في مشاويرك، واقسّم تكلفة الطريق مع طلبة زيك. الاشتراك ٢٠٠ جنيه للشهر الميلادي بس، والأجرة كلها ليك كاش من غير عمولة."}
+                    : "سجّل كسائق واعرض الكراسي الفاضية في مشاويرك بسعر الكرسي اللي تحدده. الاشتراك ٢٠٠ جنيه للشهر الميلادي بس، والأجرة كلها ليك كاش من غير عمولة."}
             </p>
             <Link
               href={profile.driver_status === "suspended" ? "/safety" : "/driver/vehicles"}
@@ -1673,7 +1673,7 @@ function classifyUnblockZeroRows(args: {
                     className="fs-input text-right"
                   />
                   <p className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
-                    رقمك مش بيظهر لأي حد في التطبيق.
+                    رقمك مش بيظهر للطلبة التانيين في التطبيق.
                   </p>
                 </div>
                 <p className="text-[12.5px] leading-[1.6] text-[var(--fs-text-muted)]">
@@ -1777,7 +1777,7 @@ function classifyUnblockZeroRows(args: {
             </div>
           ) : profile.student_status === "verified" ? (
             <div className="rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-[14px] font-medium text-[var(--fs-accent-text)]">
-              حسابك كطالب متفعّل وموثّق. تمام، مش محتاج تعمل حاجة تانية.
+              حسابك كطالب متفعّل وموثّق حاليًا.
             </div>
           ) : profile.student_status === "pending_review" ||
             hasPendingSubmission ? (
@@ -1787,13 +1787,13 @@ function classifyUnblockZeroRows(args: {
             </div>
           ) : profile.student_status === "rejected" ? (
             <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
-              طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع صورة أوضح
-              لبطاقة الجامعة عشان تبعت طلب جديد.
+              طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع ملف جديد
+              لبطاقة الجامعة حسب السبب عشان تبعت طلب جديد.
             </div>
           ) : profile.student_status === "expired" ? (
             <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
-              توثيقك كطالب انتهى. ارفع صورة حديثة لبطاقة الجامعة تحت عشان
-              تجدّده وترجع تفعّل الحجز والمطابقة.
+              توثيقك كطالب انتهى. ارفع ملف حديث لبطاقة الجامعة تحت، وبعد
+              مراجعة الإدارة والموافقة هيتجدد التوثيق ويرجع الحجز والمطابقة.
             </div>
           ) : (
             <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
@@ -1833,9 +1833,8 @@ function classifyUnblockZeroRows(args: {
                   // Onboarding promises the reason is on the profile;
                   // legacy rejections may have none recorded.
                   <p className="mt-2 text-sm text-[var(--fs-danger)]">
-                    الإدارة ما سجّلتش سبب محدد للرفض — ارفع صورة أوضح
-                    لبطاقة الجامعة، بحيث الاسم والصورة والبيانات يكونوا
-                    ظاهرين.
+                    الإدارة ما سجّلتش سبب محدد للرفض — ارفع ملف جديد لبطاقة
+                    الجامعة، بحيث الاسم والصورة والبيانات يكونوا ظاهرين.
                   </p>
                 ))}
             </div>
