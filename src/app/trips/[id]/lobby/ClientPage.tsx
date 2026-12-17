@@ -2308,6 +2308,7 @@ setLeaveError(
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
+                  enterKeyHint="send"
                   disabled={sending}
                   placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
                   aria-label="رسالتك للجروب"
