@@ -35,6 +35,11 @@ export interface DriverSubscription {
   amount_egp: number;
   status: DriverSubscriptionStatus;
   proof_s3_key: string | null;
+  // SHA-256 of the proof file, computed client-side before upload
+  // (issue #940): the DB unique index rejects the same screenshot
+  // being spent on a second live cycle. NULL on rows submitted
+  // before fingerprinting existed.
+  proof_sha256: string | null;
   rejection_reason: string | null;
   submitted_at: string | null;
   reviewed_at: string | null;
@@ -76,6 +81,23 @@ export function coveringSubscription(
   rows: DriverSubscription[],
 ): DriverSubscription | null {
   return rows.find((row) => subscriptionIsActive(row)) ?? null;
+}
+
+/**
+ * SHA-256 fingerprint of a payment-proof file (issue #940), hex
+ * encoded. Stored with the subscription row; the DB unique index
+ * rejects the same screenshot being spent on a second live cycle.
+ * Literal-reuse layer only: re-photographing/cropping changes the
+ * bytes, so admin review of the money still stands.
+ */
+export async function proofFileSha256(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    await file.arrayBuffer(),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
 }
 
 /** Confirmed renewal whose month has not started yet. */

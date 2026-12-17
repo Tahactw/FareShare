@@ -171,6 +171,7 @@ export default function AdminDriverSubscriptions() {
             amount_egp: 200,
             status: "proof_submitted",
             proof_s3_key: "subscriptions/preview-driver-1/proof.jpg",
+            proof_sha256: null,
             rejection_reason: null,
             submitted_at: new Date().toISOString(),
             reviewed_at: null,
