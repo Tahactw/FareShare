@@ -217,7 +217,7 @@ export default function AuthClient({
       });
       if (error) throw new Error(error.message ?? "reset failed");
       setNotice(
-        "لو الإيميل ده مسجل عندنا، هيوصلك رابط تغيير كلمة السر على إيميلك الجامعي — بص كمان في الرسائل غير المرغوبة. لو موصلش حاجة، استنى دقيقة واطلب رابط جديد، ولو استمرت المشكلة كلّم إدارة المنصة.",
+        "لو الإيميل ده مسجل عندنا، هيوصلك رابط تغيير كلمة السر على إيميلك الجامعي — بص كمان في الرسائل غير المرغوبة. لو موصلش حاجة، استنى دقيقة وجرّب تطلب رابط جديد، ولو لسه موصلش كلّم إدارة المنصة.",
       );
     } catch (err) {
       // Rate-limit 429: Supabase /auth/v1/recover has a per-user 60s window —
@@ -381,7 +381,7 @@ export default function AuthClient({
           />
           {mode === "signup" && (
             <p className="fs-field-hint">
-              التسجيل بالإيميل وكلمة السر بيكمّل في خطوات تانية: الاسم والكلية والنوع، وبعدين رفع صورة كارنيه الجامعة ومراجعة يدوية قبل التفعيل (الأسرع تدخل بحساب Google الجامعي فوق).
+              التسجيل بالإيميل وكلمة السر بيكمّل في خطوات تانية: الاسم والكلية والنوع، وبعدها رفع صورة كارنيه الجامعة ومراجعة يدوية قبل التفعيل (الأسرع تدخل بحساب Google الجامعي فوق).
             </p>
           )}
         </div>)}
@@ -504,7 +504,7 @@ export default function AuthClient({
 
       {!recovery && (
         <p className="mt-4 text-center text-[12.5px] leading-[1.7] text-[var(--fs-text-muted)]">
-          بالدخول أو التسجيل إنت موافق على{" "}
+          بالدخول أو إنشاء الحساب إنت موافق على{" "}
         <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
           شروط الاستخدام
         </Link>{" "}
@@ -555,7 +555,7 @@ function friendlyAuthError(err: unknown): string {
     return "كلمة السر الجديدة لازم تكون مختلفة عن القديمة. اختار واحدة تانية وجرّب تاني.";
   }
   if (msg.includes("email not confirmed") || msg.includes("email_not_confirmed")) {
-    return "الإيميل ده لسه مش متأكد عندنا. كلّم إدارة المنصة من إيميلك الجامعي وهنساعدك تفعّل حسابك.";
+    return "الإيميل ده لسه مش مؤكد عندنا. كلّم إدارة المنصة من إيميلك الجامعي وهنساعدك تفعّل حسابك.";
   }
   if (msg.includes("fetch") || msg.includes("network") || msg.includes("failed to fetch")) {
     return "مش قادرين نوصل للخادم دلوقتي. اتأكد من النت وجرّب تاني.";
