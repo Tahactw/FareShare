@@ -457,7 +457,7 @@ export default function AuthClient({
               aria-describedby="auth-forgot-hint"
               aria-busy={forgotBusy}
               disabled={busy || googleBusy || forgotBusy}
-              className="tap mt-1 inline-flex min-h-[40px] items-center text-[13.5px] font-semibold text-[var(--fs-brand-text)] disabled:opacity-50"
+              className="tap mt-1 inline-flex min-h-[44px] items-center text-[13.5px] font-semibold text-[var(--fs-brand-text)] disabled:opacity-50"
             >
               {forgotBusy ? "بنبعت رابط الاستعادة…" : "نسيت كلمة السر؟"}
             </button>
@@ -541,12 +541,12 @@ export default function AuthClient({
       {!recovery && (
         <p className="mt-4 text-center text-[12.5px] leading-[1.7] text-[var(--fs-text-muted)]">
           بالدخول أو إنشاء الحساب إنت موافق على{" "}
-        <Link href="/terms" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
+        <Link href="/terms" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
           شروط الاستخدام
         </Link>{" "}
         <span className="whitespace-nowrap">
           و
-          <Link href="/privacy" className="inline-flex min-h-[32px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
+          <Link href="/privacy" className="inline-flex min-h-[44px] items-center px-1 font-semibold text-[var(--fs-brand-text)] underline underline-offset-[3px]">
             سياسة الخصوصية
           </Link>
           .
