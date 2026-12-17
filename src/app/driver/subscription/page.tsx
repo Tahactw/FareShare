@@ -184,8 +184,8 @@ export default function DriverSubscriptionPage() {
               مقدرناش نحمّل حالة توثيقك
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-              اتأكد من النت أو سجّل دخول تاني وحدّث الصفحة — اشتراكك
-              وحالته زي ما هم، دي مشكلة تحميل بس.
+              اتأكد من النت وحدّث الصفحة، ولو المشكلة فضلت سجّل دخول
+              تاني — دي مشكلة في تحميل حالة التوثيق بس.
             </p>
           </section>
         ) : (
@@ -205,13 +205,13 @@ export default function DriverSubscriptionPage() {
                 <span className="fs-icon-tile !h-8 !w-8 !rounded-[10px]">
                   <Car className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
                 </span>
-                <span>انشر رحلات بعربيتك وقت ما تكون طالع من الجامعة.</span>
+                <span>بعد التفعيل، انشر رحلات بعربيتك وقت ما تكون طالع من الجامعة.</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="fs-icon-tile !h-8 !w-8 !rounded-[10px]">
                   <MapPin className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
                 </span>
-                <span>رحلتك بتظهر على السونار كعربية سائق موثّق، وسعر الكرسي باين قبل الانضمام.</span>
+                <span>رحلتك المنشورة بتظهر للطلبة كرحلة سائق، وسعر الكرسي باين قبل الانضمام.</span>
               </li>
               <li className="flex items-start gap-3">
                 <span className="fs-icon-tile !h-8 !w-8 !rounded-[10px]">
@@ -221,7 +221,7 @@ export default function DriverSubscriptionPage() {
               </li>
             </ul>
             <p className="mt-3 rounded-xl border border-[rgba(52,211,153,0.25)] bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
-              مثال: ٣ ركاب × ٤٠ ج (سعر كرسي تختاره إنت) = ١٢٠ ج في المشوار الكامل — اشتراك الشهر بيتغطى من مشوارين كاملين
+              مثال لو عربيتك تشيل ٣ ركاب: ٣ × ٤٠ ج (سعر كرسي تختاره إنت) = ١٢٠ ج في المشوار الكامل — اشتراك الشهر بيتغطى من مشوارين كاملين
             </p>
             <Link
               href={
@@ -242,8 +242,9 @@ export default function DriverSubscriptionPage() {
             <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت،
-                والإدارة ترجّع لك يدويًا على رقم إنستاباي اللي تكتبه
+                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت من
+                الصفحة دي، والإدارة ترجّع لك يدويًا (فممكن ياخد وقت)
+                على رقم إنستاباي اللي تكتبه
                 قيمة الأيام الباقية بما فيها يوم الإلغاء نفسه
                 (٢٠٠ × الأيام الباقية ÷ أيام الشهر)، ولو دافع الشهر
                 الجاي مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد
@@ -267,15 +268,15 @@ export default function DriverSubscriptionPage() {
               {[
                 {
                   title: "وثّق عربيتك",
-                  text: "سجّل عربيتك وارفع رخصة القيادة ورخصة العربية، والإدارة بتراجعهم يدويًا. ولازم حسابك كطالب يكون موثّق كمان قبل ما تدفع.",
+                  text: "لازم حسابك كطالب يكون موثّق، وعربيتك موثّقة كمان: سجّل عربيتك وارفع رخصة القيادة ورخصة العربية، والإدارة بتراجعهم يدويًا — والدفع بيفتح بعد التوثيقين دول.",
                 },
                 {
                   title: "ادفع وارفع الإيصال",
-                  text: "بعد ما التوثيق يخلص، حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي، وهنأكد الاستلام ونفعّلك. الاشتراك بيغطي الشهر الميلادي الحالي بس (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠. مفيش تجديد تلقائي — تجديد الشهر الجاي بيفتح في آخر ١٠ أيام من الشهر من الصفحة دي.",
+                  text: "بعد ما التوثيق يخلص، حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي. الإدارة بتراجع الإيصال: لو اتأكد، اشتراكك بيتفعّل لآخر الشهر الميلادي اللي التأكيد حصل فيه (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠. ولو الإيصال ما اتقبلش هيبان لك السبب وتقدر ترفع إثبات أوضح. مفيش تجديد تلقائي — ولو اشتراكك شغال، تجديد الشهر الجاي بيفتح في آخر ١٠ أيام قبل ما يخلص.",
                 },
                 {
                   title: "انشر واكسب",
-                  text: "انشر رحلتك من الجامعة، والأجرة كاش من الركاب لما توصّلهم — كلها ليك.",
+                  text: "انشر رحلتك من الجامعة، والأجرة كاش من الركاب وكلها ليك من غير أي نسبة.",
                 },
               ].map((step, index) => (
                 <li key={step.title} className="flex items-start gap-3">
@@ -293,7 +294,7 @@ export default function DriverSubscriptionPage() {
             </ol>
             <p className="mt-2.5 flex items-start gap-2 border-t border-[var(--fs-border-subtle)] pt-2.5 text-[12px] font-semibold leading-5 text-[var(--fs-text-muted)]">
               <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
-              بعد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة أو جروب مفتوح هيكمّل عادي لآخره.
+              من لحظة طلب الإلغاء مش هتقدر تنزّل رحلات سائق جديدة، ورحلتك اللي اتنشرت خلاص بتفضل زي ما هي.
             </p>
           </section>
         ) : null}
