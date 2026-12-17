@@ -1172,10 +1172,11 @@ function classifyUnblockZeroRows(args: {
     return (
       <main
         dir="rtl"
+        aria-labelledby="profile-heading"
         className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
         <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
-          <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
+          <h1 id="profile-heading" className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
           <div role="status" aria-busy="true" aria-label="بنحمّل حسابك" className="space-y-4">
             <div className="fs-skel h-44 rounded-[20px]" />
             <div className="fs-skel h-32 rounded-[20px]" />
@@ -1235,8 +1236,8 @@ function classifyUnblockZeroRows(args: {
         className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
         <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
-          <section className="rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-6 text-center shadow-[var(--fs-shadow-card)]">
-            <h1 className="mb-2 text-xl font-extrabold">مش قادرين نعرض البروفايل</h1>
+          <section aria-labelledby="profile-error-heading" className="rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-6 text-center shadow-[var(--fs-shadow-card)]">
+            <h1 id="profile-error-heading" className="mb-2 text-xl font-extrabold">مش قادرين نعرض البروفايل</h1>
             <p className="mb-5 text-[var(--fs-text-muted)]">
               {loadError ?? "مفيش بيانات متاحة دلوقتي."}
             </p>
@@ -1396,10 +1397,11 @@ function classifyUnblockZeroRows(args: {
   return (
     <main
       dir="rtl"
+      aria-labelledby="profile-heading"
       className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto max-w-[430px] px-5 pb-32 pt-6">
-        <h1 className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
+        <h1 id="profile-heading" className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
 
         {preview ? (
           <p
@@ -1412,7 +1414,7 @@ function classifyUnblockZeroRows(args: {
         ) : null}
 
         {/* Identity */}
-        <section className={`fs-rise ${cardCls}`}>
+        <section className={`fs-rise ${cardCls}`} aria-labelledby="profile-identity-heading">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -1446,7 +1448,7 @@ function classifyUnblockZeroRows(args: {
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 dir="auto" title={displayName} className="truncate text-[19px] font-bold leading-[1.4]">{displayName}</h2>
+                <h2 id="profile-identity-heading" dir="auto" title={displayName} className="truncate text-[19px] font-bold leading-[1.4]">{displayName}</h2>
                 {isAdmin && <span className="fs-pill fs-pill-mute">أدمن</span>}
               </div>
               <p className="mt-0.5 flex items-center gap-1.5 text-[13.5px] font-medium text-[var(--fs-text-muted)]">

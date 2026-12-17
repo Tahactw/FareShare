@@ -842,19 +842,29 @@ export default function MyTripsPage() {
                     ) : null}
                     <div>
                       <dt className="font-bold text-[var(--fs-text)]">التحرك:</dt>
-                      <dd>{formatDateTime(trip.departure_window_start)}</dd>
+                      <dd>
+                        {trip.departure_window_start ? (
+                          <time dateTime={trip.departure_window_start}>
+                            {formatDateTime(trip.departure_window_start)}
+                          </time>
+                        ) : (
+                          formatDateTime(trip.departure_window_start)
+                        )}
+                      </dd>
                       {trip.departure_window_end && formatTime(trip.departure_window_end) && (
                         <dd className="text-[12px]">
                           لحد{" "}
-                          {trip.departure_window_start &&
+                          <time dateTime={trip.departure_window_end}>
+                            {trip.departure_window_start &&
                           new Intl.DateTimeFormat("en-CA", {
                             timeZone: "Africa/Cairo",
                           }).format(new Date(trip.departure_window_start)) ===
                             new Intl.DateTimeFormat("en-CA", {
                               timeZone: "Africa/Cairo",
                             }).format(new Date(trip.departure_window_end))
-                            ? formatTime(trip.departure_window_end)
-                            : formatDateTime(trip.departure_window_end)}
+                              ? formatTime(trip.departure_window_end)
+                              : formatDateTime(trip.departure_window_end)}
+                          </time>
                         </dd>
                       )}
                     </div>

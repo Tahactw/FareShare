@@ -82,6 +82,7 @@ export default function ErrorPage({
 
   return (
     <main
+      aria-labelledby="error-page-title"
       dir="rtl"
       className="flex min-h-[70svh] items-center justify-center px-5 text-[var(--fs-text)]"
     >
@@ -97,6 +98,7 @@ export default function ErrorPage({
           aria-live={autoUpdating ? "polite" : "assertive"}
         >
         <h1
+          id="error-page-title"
           ref={headingRef}
           tabIndex={-1}
           className="mt-4 text-2xl font-black focus:outline-none"
