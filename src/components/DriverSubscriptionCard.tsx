@@ -434,7 +434,7 @@ export default function DriverSubscriptionCard({
       void load();
       setFeedback(
         isFutureCoverage(saved)
-          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى اشتراك الشهر الجاي متأكد وبيبدأ من أول الشهر — ولو التأكيد حصل قبل بداية الشهر مش هتقف ولا يوم.`
+          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى اشتراك الشهر الجاي متأكد وبيبدأ من أول الشهر${coveringSubscription(rows) ? " — ولو التأكيد حصل قبل بداية الشهر مش هتقف ولا يوم." : " — والشهر الحالي لسه محتاج دفع وتفعيل لوحده عشان تنزّل رحلات فيه."}`
           : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هيوصلك إشعار داخل التطبيق أول ما يتأكد.",
       );
     } catch (err) {
@@ -763,7 +763,9 @@ export default function DriverSubscriptionCard({
       return (
         <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm font-bold leading-6 text-[var(--fs-text)]">
           بنراجع أهليتك للتشغيل دلوقتي... استنى ثواني، وماتحوّلش أي
-          فلوس لحد ما نتأكد إن حسابك وعربيتك جاهزين.
+          فلوس لحد ما نتأكد إن حسابك وعربيتك جاهزين. لو فضلت الرسالة
+          دي ظاهرة، حدّث الصفحة أو سجّل دخول تاني — وبرضه ماتحوّلش
+          قبل ما خطوة الدفع تظهر هنا.
         </p>
       );
     }
@@ -771,6 +773,13 @@ export default function DriverSubscriptionCard({
     return (
     <>
       {mode !== "alreadyPaid" && disclosure ? disclosureBox(disclosure) : null}
+      {mode === "rejected" ? (
+        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+          لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الإثبات أو
+          البيانات، ما تحوّلش تاني — ارفع إثبات أوضح لنفس التحويل. حوّل بس
+          لو الفلوس موصلتش.
+        </p>
+      ) : null}
       {mode === "alreadyPaid" ? (
         <div className="rounded-[20px] bg-[var(--fs-surface-2)] p-3.5 text-sm leading-6 text-[var(--fs-text)]">
           <p className="text-[15px] font-bold leading-6">{heading}</p>
@@ -794,6 +803,7 @@ export default function DriverSubscriptionCard({
             </span>
             <button
               type="button"
+              aria-live="polite"
               onClick={(event) => {
                 void copyDestination(event.currentTarget);
               }}
@@ -817,13 +827,6 @@ export default function DriverSubscriptionCard({
           رقم إنستاباي مش ظاهر دلوقتي، فماتحوّلش أي فلوس لحد ما يظهر هنا. حدّث الصفحة وجرّب تاني.
         </p>
       )}
-      {mode === "rejected" ? (
-        <p className="px-1 text-[12.5px] font-semibold leading-5 text-[var(--fs-text-muted)]">
-          لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الإثبات أو
-          البيانات، ما تحوّلش تاني — ارفع إثبات أوضح لنفس التحويل. حوّل بس
-          لو الفلوس موصلتش.
-        </p>
-      ) : null}
       <input
         id="driver-subscription-proof"
         type="file"
@@ -1015,6 +1018,14 @@ export default function DriverSubscriptionCard({
         <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
           {blockedCopy.body}
         </p>
+        {rejected ? (
+          <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+            إثبات دفع سابق ما اتقبلش
+            {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
+            بعد ما تكمّل التوثيق هتقدر ترفع إثبات أوضح من هنا — وما
+            تحوّلش تاني غير لو الفلوس موصلتش فعلاً.
+          </p>
+        ) : null}
         <Link
           href={blockedCopy.href}
           className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
@@ -1027,6 +1038,12 @@ export default function DriverSubscriptionCard({
 
   return (
     <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
+      {!isBackendConfigured() ? (
+        <p className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]">
+          معاينة تجريبية: الاشتراك اللي تحت ده بيانات وهمية للعرض، مش
+          اشتراكك الحقيقي — ماتحوّلش فلوس ولا ترفع إثبات من هنا.
+        </p>
+      ) : null}
       {manageOnly ? (
         <p className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]">
           {driverStatus === "suspended"
@@ -1114,7 +1131,11 @@ export default function DriverSubscriptionCard({
               {current.expires_at
                 ? `لحد ${formatDayMonth(current.expires_at, true)} • `
                 : ""}
-              رحلاتك المنشورة بتظهر على السونار للطلبة الموثّقين.
+              {manageOnly
+                ? "بس حسابك كسوّاق موقوف أو مرفوض، فمش هتقدر تنزّل رحلات جديدة لحد ما الحالة تتغيّر."
+                : !publishable
+                  ? "بس تنزيل رحلات جديدة محتاج كمان توثيقك كطالب وعربية موثّقة."
+                  : "رحلاتك المنشورة بتظهر على السونار للطلبة الموثّقين."}
             </p>
           </div>
 
@@ -1364,12 +1385,12 @@ export default function DriverSubscriptionCard({
       )}
 
       {error ? (
-        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
+        <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
+        <p role="status" className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
           {feedback}
         </p>
       ) : null}

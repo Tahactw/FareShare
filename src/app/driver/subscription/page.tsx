@@ -257,6 +257,7 @@ export default function DriverSubscriptionPage() {
         {/* 3-step activation (Gemini strong round 4) — one card, no
             repeated pitch. Verified drivers see their live card above. */}
         {!loading &&
+        !statusLoadFailed &&
         driverStatus !== "verified" &&
         driverStatus !== "suspended" &&
         driverStatus !== "rejected" ? (
