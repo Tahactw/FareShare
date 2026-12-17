@@ -12,11 +12,14 @@ import {
   TRIP_PUBLIC_COLUMNS,
 } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
+import {
+  mergeSettlements,
+  type SettlementStatus,
+} from "@/lib/settlement-merge";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
-type SettlementStatus = "pending" | "payer_sent" | "settled" | "disputed" | "waived";
 type Money = number | string | null;
 
 type TripRow = {
@@ -361,6 +364,12 @@ export default function TripSummaryPage() {
   // invalidation; async handlers capture it and drop post-await state
   // writes if the account changed mid-flight (profile/subcard pattern).
   const identityEpochRef = useRef(0);
+  // Load sequence: only the latest-started load may commit, so an
+  // older poll cannot land after a newer poll/oracle refresh and
+  // overwrite fresher state (Gemini review). Settlement rows also
+  // merge monotonically (settlement-merge.ts): a poll that read
+  // before a local «دفعت»/confirm write must not regress it.
+  const loadSeqRef = useRef(0);
   const refreshInFlightRef = useRef(false);
   // Synchronous cross-action locks (lobby/profile pattern): the
   // actionPending/ratingSubmitting state flags only disable buttons
@@ -378,7 +387,9 @@ export default function TripSummaryPage() {
   const load = useCallback(async (options: { silent?: boolean } = {}) => {
     const silent = options.silent === true;
     const epoch = loadEpochRef.current;
-    const epochIsCurrent = () => epoch === loadEpochRef.current;
+    const seq = ++loadSeqRef.current;
+    const epochIsCurrent = () =>
+      epoch === loadEpochRef.current && seq === loadSeqRef.current;
     if (!tripId) {
       if (!silent) {
         setLoadError("رقم المشوار مش موجود في اللينك.");
@@ -515,7 +526,9 @@ export default function TripSummaryPage() {
       setCurrentUserId(userId);
       setTrip(loadedTrip);
       setParticipants(loadedParticipants);
-      setSettlements(loadedSettlements);
+      setSettlements((current) =>
+        mergeSettlements(current, loadedSettlements, tripId),
+      );
       setProfiles(nextProfiles);
 
       // Rating sync is safe on silent refresh too: it only writes
