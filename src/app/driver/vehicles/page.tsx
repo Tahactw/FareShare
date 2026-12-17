@@ -1262,7 +1262,7 @@ export default function DriverVehiclesPage() {
           <p className="fs-eyebrow">فير شير للسائقين</p>
           <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">عربيتي وتوثيقي</h1>
           <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
-            {driverStatus === "verified" && subscriptionActive === true
+            {driverStatus === "verified" && studentStatus === "verified" && vehicle?.verification_status === "verified" && subscriptionActive === true
               ? "حسابك مفعّل — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة. من هنا تدير بيانات عربيتك ومستنداتك."
               : "وثّق عربيتك ورخصتك وفعّل الاشتراك الشهري، وبعدها انشر رحلات بعربيتك واكسب كاش — ١٠٠٪ ليك، من غير أي نسبة."}
           </p>
