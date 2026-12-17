@@ -85,6 +85,19 @@ function isInboxRow(row: unknown): row is InboxRow {
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
+  // A future-dated row (clock skew) is not "now": show its date instead
+  // of claiming it just arrived.
+  if (diff < -60000) {
+    const future = new Date(iso);
+    return future.toLocaleDateString("ar-EG", {
+      day: "numeric",
+      month: "long",
+      year:
+        future.getFullYear() === new Date().getFullYear()
+          ? undefined
+          : "numeric",
+    });
+  }
   const min = Math.floor(diff / 60000);
   if (min < 1) return "دلوقتي";
   if (min < 60)
@@ -158,12 +171,12 @@ function PushTogglePill() {
     : on
       ? "التنبيهات شغالة على الجهاز ده — دوس لإيقافها هنا بس"
       : state === "denied"
-        ? "مقفولة من الإعدادات — دوس للمساعدة"
+        ? "التنبيهات مقفولة من الإعدادات — دوس للمساعدة"
         : state === "ios-needs-install"
           ? "ثبّت التطبيق الأول"
           : state === "rebind-failed"
             ? "التنبيهات مش مربوطة بالحساب ده — دوس للمحاولة تاني"
-            : "فعّل التنبيهات";
+            : "فعّل التنبيهات على الجهاز ده";
   const Icon = on ? BellRing : state === "denied" ? BellOff : Bell;
 
   return (
@@ -635,7 +648,14 @@ export default function NotificationsBell() {
                   className="mt-1 shrink-0 text-[13px] font-bold text-[#FFB03A]"
                 >
                   مقدرناش نحدّث الإشعارات دلوقتي — اللي ظاهر ممكن يكون
-                  قديم، جرّب تقفل وتفتح تاني.
+                  قديم.{" "}
+                  <button
+                    type="button"
+                    onClick={() => void load()}
+                    className="tap font-black underline underline-offset-2"
+                  >
+                    جرّب التحديث تاني
+                  </button>
                 </p>
               ) : null}
 
@@ -662,7 +682,11 @@ export default function NotificationsBell() {
                     </button>
                   </div>
                 ) : rows === null ? (
-                  <p className="py-10 text-center text-sm font-bold text-[#9BAEB3]">
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="py-10 text-center text-sm font-bold text-[#9BAEB3]"
+                  >
                     بنحمّل إشعاراتك…
                   </p>
                 ) : rows.length === 0 ? (
@@ -675,9 +699,14 @@ export default function NotificationsBell() {
                       />
                     </span>
                     <p className="mt-4 text-base font-bold text-[var(--fs-text)]">
-                      مفيش إشعارات دلوقتي
+                      {unread > 0
+                        ? "في إشعارات جديدة مش ظاهرة هنا"
+                        : "مفيش إشعارات دلوقتي"}
                     </p>
                     <p className="mt-1 max-w-[260px] text-[13px] leading-5 text-[var(--fs-text-muted)]">
+                      {unread > 0
+                        ? `العداد بيقول إن عندك ${unreadLabel(unread)}، بس مقدرناش نعرضها هنا دلوقتي — اقفل القائمة وافتحها تاني، ولو استمرت سجّل دخول من جديد. `
+                        : ""}
                       لما حد ينضم لرحلتك أو يسيبها، أو رحلة تتملي مقاعدها
                       أو تتلغي، أو توصلك رسالة، أو يحصل تغيير في إدارة
                       رحلتك، أو يتحدّث توثيقك أو اشتراكك، هيظهر الإشعار
@@ -697,7 +726,7 @@ export default function NotificationsBell() {
                         <li key={row.id}>
                           <button
                             type="button"
-                            aria-label={`${row.is_read ? "" : "إشعار غير مقروء: "}${row.title} — ${row.body} (${relativeTime(row.created_at)})`}
+                            aria-label={`${row.is_read ? "" : "إشعار غير مقروء: "}${row.title} — ${row.body} (${relativeTime(row.created_at)}) — دوس للفتح${row.is_read ? "" : " وهيتعلّم كمقروء"}`}
                             onClick={() => void openRow(row)}
                             className={`tap relative flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-start transition hover:bg-[var(--fs-surface-alt)] ${
                               row.is_read ? "" : "bg-[var(--fs-c-unread-bg)]"
@@ -746,7 +775,7 @@ export default function NotificationsBell() {
 
               <p className="mt-3 shrink-0 text-center text-[11px] text-[var(--fs-text-muted)]">
                 {rows !== null && rows.length >= 50
-                  ? "بنعرض أحدث ٥٠ إشعار. "
+                  ? بنعرض أحدث ٥٠ إشعار، وممكن يكون في إشعارات أقدم مش ظاهرة هنا. "
                   : ""}
                 التنبيهات الفورية اختيارية؛ زرار التنبيهات فوق أو من
                 القائمة بيوريك حالتها على الجهاز ده وتقدر تفعّلها أو
