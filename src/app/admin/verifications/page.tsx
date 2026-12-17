@@ -119,7 +119,7 @@ function getJoinedProfile(item: QueueItem): JoinedProfile | null {
 
 function formatDate(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+  if (Number.isNaN(date.getTime())) return "تاريخ غير معروف";
   return new Intl.DateTimeFormat("ar-EG", {
     day: "numeric",
     month: "short",
@@ -127,6 +127,13 @@ function formatDate(value: string): string {
     hour: "numeric",
     minute: "2-digit",
   }).format(date);
+}
+
+function pendingLabel(count: number): string {
+  if (count === 1) return "طلب واحد مستني";
+  if (count === 2) return "طلبين مستنيين";
+  if (count >= 3 && count <= 10) return `${count} طلبات مستنية`;
+  return `${count} طلب مستني`;
 }
 
 export default function AdminVerificationsPage() {
@@ -841,7 +848,10 @@ export default function AdminVerificationsPage() {
           : effectiveDecision === "approved"
             ? shouldVerifyDriver
               ? "تمت الموافقة، وحالة السواق بقت موثّقة لأن المستندين اتقبلوا."
-              : "تمت الموافقة على الطلب بنجاح."
+              : item.submission_type === "driver_license" ||
+                  item.submission_type === "vehicle_registration"
+                ? "تمت الموافقة على المستند ده بس. حساب السواق مش هيبقى موثّق غير لما المستند التاني كمان يتقبل."
+                : "تمت الموافقة على الطلب بنجاح."
             : "تم رفض الطلب وتسجيل سبب الرفض.",
       );
     } catch (error) {
@@ -902,16 +912,16 @@ export default function AdminVerificationsPage() {
             {phase === "ready" && (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-                {pendingCount ?? items.length}
-                {pendingCount === null && items.length >= 100 ? "+" : ""} طلب
-                مستني
+                {pendingLabel(pendingCount ?? items.length)}
+                {pendingCount === null && items.length >= 100 ? "+" : ""}
               </span>
             )}
           </div>
           <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">مراجعة التوثيقات</h1>
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-            راجع مستندات الطلبة والسواقين وإثباتات الاشتراك. الموافقة
-            بتفعّل الحالة على طول في كل حتة في التطبيق.
+            راجع مستندات الطلبة والسواقين وإثباتات الاشتراك. موافقة
+            الطالب بتفعّل حسابه، وحساب السواق بيبقى موثّق بس لما
+            رخصة القيادة ورخصة العربية يتقبلوا.
           </p>
         </header>
 
@@ -946,8 +956,8 @@ export default function AdminVerificationsPage() {
               <aside className="rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                 <p className="text-[14px] font-bold text-[var(--fs-text)]">وضع المعاينة</p>
                 <p className="mt-1">
-                  قاعدة البيانات مش متصلة، فبنعرض بيانات تجريبية. أي موافقة أو
-                  رفض هنا مش بيتحفظ.
+                  الباك إند مش مهيّأ، فبنعرض بيانات تجريبية مش طلبات
+                  حقيقية. أي موافقة أو رفض هنا مش بيتحفظ.
                 </p>
               </aside>
             )}
@@ -975,6 +985,13 @@ export default function AdminVerificationsPage() {
                 تحديث
               </button>
             </div>
+
+            {pendingCount !== null && items.length > 0 && pendingCount > items.length && (
+              <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+                الظاهر هنا أقدم {items.length} طلب من {pendingCount}.
+                راجع دول الأول، وبعدين حدّث عشان تشوف اللي بعدهم.
+              </p>
+            )}
 
             {actionError && (
               <p
@@ -1004,7 +1021,7 @@ export default function AdminVerificationsPage() {
                   </span>
                   <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
                     {pendingCount !== null
-                      ? `لسه فيه ${pendingCount} طلب مستني`
+                      ? `باقي ${pendingLabel(pendingCount)}`
                       : "مش متأكدين إن القايمة فاضية"}
                   </h2>
                   <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
@@ -1031,11 +1048,14 @@ export default function AdminVerificationsPage() {
                     <BadgeCheck className="h-7 w-7" strokeWidth={2.2} />
                   </span>
                   <h2 className="mt-4 text-[20px] font-bold leading-snug tabular-nums text-[var(--fs-text)]">
-                    كله تمام! مفيش طلبات مستنية
+                    {preview
+                      ? "خلصت طلبات المعاينة"
+                      : "مفيش مستندات توثيق مستنية"}
                   </h2>
                   <p className="mx-auto mt-2 max-w-[320px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-                    كل مستندات الطلبة والسوّاقين اتراجعت. أول ما يوصل طلب
-                    جديد هيظهر هنا.
+                    {preview
+                      ? "دي كانت بيانات تجريبية، ومراجعتها هنا ما حفظتش أي قرار. حدّث الصفحة عشان تعيد المعاينة."
+                      : "قايمة مستندات التوثيق فاضية دلوقتي — ده ما يشملش إثباتات الاشتراك أو بلاغات السلامة اللي فوق. الصفحة بتتحدّث لوحدها كل ٣٠ ثانية وهي ظاهرة، أو حدّثها يدويًا."}
                   </p>
                 </section>
               )
@@ -1092,8 +1112,8 @@ export default function AdminVerificationsPage() {
                           </dt>
                           <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
                             {item.s3_object_key
-                              ? "مرفوع وجاهز للمراجعة"
-                              : "لسه ما اترفعش"}
+                              ? "فيه ملف مربوط بالطلب — افتحه وراجعه قبل أي قرار"
+                              : "مفيش ملف مرفوع مع الطلب ده — ما توافقش أو ترفض من غير مستند ظاهر"}
                           </dd>
                           {item.s3_object_key ? (
                             <button
@@ -1154,7 +1174,13 @@ export default function AdminVerificationsPage() {
                                   موديل {item.vehicle.model_year} ·{" "}
                                   {item.vehicle.color} · اللوحة{" "}
                                   {item.vehicle.plate_number} ·{" "}
-                                  {item.vehicle.max_passenger_seats} أماكن ·
+                                  {item.vehicle.max_passenger_seats}{" "}
+                                  {item.vehicle.max_passenger_seats === 1
+                                    ? "مكان"
+                                    : item.vehicle.max_passenger_seats === 2
+                                      ? "مكانين"
+                                      : "أماكن"}{" "}
+                                  ·
                                   الحالة{" "}
                                   {item.vehicle.verification_status ===
                                   "verified"
@@ -1165,10 +1191,10 @@ export default function AdminVerificationsPage() {
                                       : item.vehicle.verification_status ===
                                           "rejected"
                                         ? "مرفوضة"
-                                        : item.vehicle.verification_status}
+                                        : "حالة غير معروفة"}
                                 </>
                               ) : item.vehicle === null ? (
-                                "السائق لسه مضافش عربية. الموافقة هتوثّق حساب السائق بس، والعربية هتفضل قيد المراجعة لحد ما يضيفها ويرفع رخصة العربية تاني."
+                                "السائق لسه مضافش عربية، فالموافقة هنا مش هتوثّق عربية، وحساب السائق مش هيبقى موثّق غير لما رخصة القيادة كمان تكون مقبولة. العربية لازم تتضاف ويترفع مستندها وتتراجع من جديد."
                               ) : (
                                 "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة."
                               )}
@@ -1244,7 +1270,7 @@ export default function AdminVerificationsPage() {
                             onChange={(event) =>
                               setRejectReason(event.target.value)
                             }
-                            placeholder="أو اكتب سبب الرفض للطالب..."
+                            placeholder="أو اكتب سبب الرفض للمستخدم (٥٠٠ حرف بالكتير)..."
                             aria-label="سبب الرفض"
                             className="mt-3 h-12 w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[14px] text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-danger)]"
                           />

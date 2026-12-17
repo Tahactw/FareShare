@@ -163,6 +163,8 @@ function formatDeparture(value: string) {
   // Campus departure is a Cairo wall-clock time (see HomeClient).
   return new Intl.DateTimeFormat('ar-EG', {
     weekday: 'long',
+    day: 'numeric',
+    month: 'short',
     hour: 'numeric',
     minute: '2-digit',
     timeZone: 'Africa/Cairo',
@@ -1784,9 +1786,13 @@ function classifyMatchesLoadError(args: {
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--fs-success-text)]">
+              {/* Live ping only while a request is actually searching —
+                  expired/ended/missing/session states are not live. */}
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+                {!sessionExpired && !requestExpired && !requestEnded && !showNoRequestState ? (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
+                ) : null}
+                <span className={`relative inline-flex h-2 w-2 rounded-full ${!sessionExpired && !requestExpired && !requestEnded && !showNoRequestState ? 'bg-[#34D399]' : 'bg-[var(--fs-text-subtle)]'}`} />
               </span>
               طالع من جامعة هليوبوليس
             </p>
@@ -1800,7 +1806,7 @@ function classifyMatchesLoadError(args: {
                     ? 'طلب المشوار ده مبقاش شغال'
                     : showNoRequestState
                       ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
-                      : 'المشاوير المتاحة دلوقتي من الجامعة لكل المناطق'}
+                      : 'المشاوير اللي على خط طلبك وميعاده، طالعة من الجامعة'}
             </p>
           </div>
           {!showNoRequestState && !requestEnded && !requestExpired && (
@@ -1823,8 +1829,8 @@ function classifyMatchesLoadError(args: {
           >
             <p className="font-extrabold">حسابك لسه مش موثّق أو موقوف مؤقتًا</p>
             <p className="mt-1">
-              الانضمام بيكمل أول ما التوثيق يخلص، ولو الحساب موقوف مؤقتًا
-              جرّب تاني بعد ما فترة الإيقاف تخلص. تابع حالة المراجعة من
+              مش هتقدر تنضم غير بعد ما التوثيق يخلص، ولو الحساب موقوف
+              مؤقتًا جرّب تاني بعد ما فترة الإيقاف تخلص. تابع حالة المراجعة من
               ملفك الشخصي.
             </p>
             <Link
@@ -2091,8 +2097,9 @@ function classifyMatchesLoadError(args: {
                 </div>
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
-                  السونار شغّال، وممكن حد يظهر على خطك في أي لحظة. ولو
-                  مستعجل، ابدأ إنت رحلة جديدة والناس تنضم ليك.
+                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
+                  قدامك، فلو ظهر مشوار على خطك هيبان هنا. ولو مستعجل، ابدأ
+                  إنت رحلة جديدة والناس تنضم ليك.
                 </p>
               </section>
             ) : null}
@@ -2239,7 +2246,7 @@ function classifyMatchesLoadError(args: {
                     ) : (
                       <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
                         <Users className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" aria-hidden="true" />
-                        جروب طلبة هيتقاسم أجرة المشوار بعد ما يوصلوا
+                        جروب طلبة بيتقاسموا أجرة المشوار بينهم — اتفقوا على نصيب كل واحد في الشات
                       </p>
                     )}
 
@@ -2285,8 +2292,8 @@ function classifyMatchesLoadError(args: {
 
                     {verificationBlock ? (
                       <p role="alert" className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold leading-6 text-sky-950">
-                        حسابك لسه مش موثّق أو موقوف مؤقتًا — الانضمام
-                        بيكمل أول ما التوثيق يخلص أو فترة الإيقاف تخلص.
+                        حسابك لسه مش موثّق أو موقوف مؤقتًا — مش هتقدر تنضم
+                        غير بعد ما التوثيق يخلص أو فترة الإيقاف تخلص.
                         تابع الحالة من{' '}
                         <Link href="/profile" className="font-bold underline underline-offset-4">
                           ملفك الشخصي
