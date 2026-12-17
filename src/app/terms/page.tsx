@@ -59,7 +59,7 @@ export default function TermsPage() {
         href="/"
         className="tap inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--fs-brand-text)]"
       >
-        <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+        <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
         ارجع للرئيسية
       </Link>
       <header className="fs-rise">
@@ -71,8 +71,8 @@ export default function TermsPage() {
         </div>
       </header>
 
-      <section aria-label="ملخص سريع" className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-5 shadow-[var(--fs-shadow-card)]">
-        <h2 className="text-[16px] font-bold leading-snug">الملخص السريع ليك</h2>
+      <section aria-labelledby="legal-tldr-title" className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-5 shadow-[var(--fs-shadow-card)]">
+        <h2 id="legal-tldr-title" className="text-[16px] font-bold leading-snug">الملخص السريع ليك</h2>
         <ul className="mt-3 space-y-2.5">
           {tldr.map((line) => (
             <li key={line} className="flex gap-2.5 text-[14px] font-semibold leading-relaxed">

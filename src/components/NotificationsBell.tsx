@@ -198,6 +198,11 @@ function PushTogglePill() {
           : undefined
       }
       aria-label={label}
+      aria-haspopup={
+        state === "denied" || state === "ios-needs-install"
+          ? "dialog"
+          : undefined
+      }
       className={`tap flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
         on
           ? "border border-[#FF9605] bg-[rgba(255,150,5,0.14)] text-[#FFB03A]"
@@ -565,10 +570,12 @@ export default function NotificationsBell() {
           setOpen(true);
           void load();
         }}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         aria-label={
           unread > 0 ? `الإشعارات، ${unreadLabel(unread)}` : "الإشعارات"
         }
-        className="tap relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
+        className="tap relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
       >
         <Bell className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         {unread > 0 ? (
@@ -711,7 +718,10 @@ export default function NotificationsBell() {
                   </p>
                 ) : rows.length === 0 ? (
                   <div className="flex flex-col items-center px-6 py-12 text-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]"
+                    >
                       <Bell
                         className="h-8 w-8"
                         strokeWidth={2}
@@ -775,9 +785,12 @@ export default function NotificationsBell() {
                               <span className="mt-0.5 block text-[13px] leading-5 text-[var(--fs-text-muted)]">
                                 {row.body}
                               </span>
-                              <span className="mt-1 block text-[11px] text-[var(--fs-text-muted)] opacity-85">
+                              <time
+                                dateTime={row.created_at}
+                                className="mt-1 block text-[11px] text-[var(--fs-text-muted)] opacity-85"
+                              >
                                 {relativeTime(row.created_at)}
-                              </span>
+                              </time>
                             </span>
                             {!row.is_read ? (
                               <span

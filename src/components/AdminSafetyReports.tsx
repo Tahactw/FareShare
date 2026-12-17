@@ -53,13 +53,19 @@ const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
   timeStyle: "short",
 });
 
+// Counts/years in Arabic-Indic numerals, matching the rest of the
+// Arabic copy (٥٠٠ حرف، ٣٠ ثانية) instead of Latin digits.
+function arNum(value: number): string {
+  return String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+}
+
 /** Count includes data requests, so the neutral «حالة» covers both. */
 function waitingCaseLabel(count: number, capped = false): string {
-  if (capped) return `${count}+ حالة مستنية`;
+  if (capped) return `${arNum(count)}+ حالة مستنية`;
   if (count === 1) return "حالة واحدة مستنية";
   if (count === 2) return "حالتين مستنيين";
-  if (count >= 3 && count <= 10) return `${count} حالات مستنية`;
-  return `${count} حالة مستنية`;
+  if (count >= 3 && count <= 10) return `${arNum(count)} حالات مستنية`;
+  return `${arNum(count)} حالة مستنية`;
 }
 
 export default function AdminSafetyReports() {
@@ -303,7 +309,7 @@ export default function AdminSafetyReports() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-[20px] font-bold leading-snug text-[var(--fs-text)]">
-            <ShieldAlert className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.4} />
+            <ShieldAlert aria-hidden="true" className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.4} />
             بلاغات الأمان وطلبات البيانات
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
