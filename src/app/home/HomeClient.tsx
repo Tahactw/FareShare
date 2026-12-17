@@ -482,7 +482,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         return;
       }
       setCardError(
-        /not verified|temporarily restricted/i.test(message)
+        /driver_car_under_review/i.test(message)
+          ? "عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني."
+          : /not verified|temporarily restricted/i.test(message)
           ? "لازم توثّق حسابك الأول عشان تنضم لرحلة."
           : /no longer accepting|Insufficient seats/i.test(message)
             ? "الرحلة دي اكتملت أو قفلت خلاص."
