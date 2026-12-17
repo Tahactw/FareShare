@@ -800,7 +800,7 @@ export default function OnboardingPage() {
         if (!(await stillSameUser())) return;
         await getAuth()?.signOut();
         if (!isCurrentIdentity()) return;
-        setError("لازم تسجل بإيميل الجامعة \u2066@hu.edu.eg\u2069.");
+        setError("لازم تدخل بإيميل الجامعة \u2066@hu.edu.eg\u2069.");
         setSaving(false);
         router.replace("/auth?mode=signin&error=university_email");
         return;
@@ -841,7 +841,7 @@ export default function OnboardingPage() {
 
         if (storedStatus !== "verified") {
           setError(
-            "حسابك اتعمل، بس التفعيل الفوري ما كملش. ارفع صورة بطاقة الجامعة من صفحة حسابك وهنراجعها.",
+            "حسابك اتعمل وبياناتك اتحفظت، بس التفعيل الفوري ما كملش. افتح البروفايل وارفع صورة بطاقة الجامعة وهنراجعها.",
           );
           setSaving(false);
           return;
@@ -942,7 +942,7 @@ export default function OnboardingPage() {
           void deleteVerificationFile(objectKey);
           // Profile exists; the ID can be re-uploaded from the profile page.
           setError(
-            "حسابك اتعمل، بس صورة الـ ID ما اتبعتتش للمراجعة. ارفعها من صفحة حسابك.",
+            "حسابك اتعمل وبياناتك اتحفظت، بس صورة الـ ID ما اتبعتتش للمراجعة. افتح البروفايل وارفعها من هناك.",
           );
           setSaving(false);
           return;
@@ -1097,10 +1097,10 @@ export default function OnboardingPage() {
               : approved
                 ? "الإدارة راجعت بطاقة الجامعة ووافقت عليها. حسابك بقى مفعّل وجاهز تبدأ مشاويرك."
                 : rejected
-                  ? "الإدارة رفضت تفعيل حسابك بالبطاقة الحالية. ادخل على البروفايل عشان تشوف سبب الرفض وترفع صورة جديدة للبطاقة حسب السبب."
+                  ? "الإدارة رفضت تفعيل حسابك بالبطاقة الحالية. ادخل على البروفايل: لو الإدارة سايبة سبب للرفض هتلاقيه هناك، وارفع صورة جديدة أوضح للبطاقة."
                   : doneInstant
-                    ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات زمايلك وتحجز دلوقتي."
-                : "بياناتك وصورة بطاقة الجامعة اتبعتوا وحسابك قيد المراجعة. الانضمام للرحلات بيفتح بعد ما الإدارة تراجع البطاقة وتوافق وتفعّل حسابك، ولو اترفضت الصورة هتقدر ترفع واحدة جديدة من البروفايل."}
+                    ? "حسابك اتفعّل على طول عشان دخلت بإيميل الجامعة من Google، من غير صورة بطاقة ولا انتظار مراجعة. تقدر تدوّر على رحلات زمايلك وتطلب حجز مقعد، والسائق بيأكد الطلب."
+                : "بياناتك وصورة بطاقة الجامعة اتبعتوا وحسابك قيد المراجعة. الانضمام للرحلات ونشرها بيفتح بعد ما الإدارة تراجع البطاقة وتوافق وتفعّل حسابك، ولو اترفضت الصورة هتقدر ترفع واحدة جديدة من البروفايل."}
           </p>
           <div className="fs-ob-rise mx-auto mt-6 w-full max-w-[340px] rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-4 text-start shadow-[var(--fs-shadow-card)]">
             <div className="flex items-center gap-3">
@@ -1110,7 +1110,7 @@ export default function OnboardingPage() {
               <div className="min-w-0">
                 <p className="truncate text-[15px] font-bold leading-6 text-[var(--fs-text)]">{fullName.trim()}</p>
                 <p className="text-[12.5px] font-normal text-[var(--fs-text-muted)]">
-                  {facultyLabel} · الجامعة ← البيت
+                  كلية {facultyLabel}
                 </p>
               </div>
               <span className="ms-auto shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--fs-brand-text)]">
@@ -1279,12 +1279,12 @@ export default function OnboardingPage() {
     "يلا نبدأ مشوارك",
     "بتدرس في كلية إيه؟",
     "أنت ولد ولا بنت؟",
-    "صوّر كارنيه الجامعة",
+    "ارفع صورة كارنيه الجامعة",
   ];
   const stepSubs = [
     "اسمك إيه؟ ده اللي هيظهر لزمايلك وقت المشوار.",
     "بتظهر في ملفك، وبتساعد زمايلك يعرفوك قبل المشوار.",
-    "بنستخدمه عشان تقدر تختار تركب مع مين براحتك.",
+    "بنستخدمه عشان نعرض لك المشاوير المناسبة ليك (زي «بنات بس» و«ولاد بس») وتختار تركب مع مين براحتك.",
     "خطوة أمان نتأكد بيها إنك طالب في هليوبوليس. الصورة بتراجعها إدارة المنصة بس ومش بتظهر للطلبة.",
   ];
 
@@ -1345,15 +1345,16 @@ export default function OnboardingPage() {
               {stepSubs[step]}
             </p>
 
-            {step === 0 && googleInstant ? (
+            {step === 0 && (googleInstant || previewMode) ? (
               <p className="fs-ob-rise mb-4 flex items-start gap-2 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-[13.5px] font-medium leading-6 text-[var(--fs-text)]">
                 <ShieldCheck
                   className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-accent-text)]"
                   strokeWidth={2.4}
                   aria-hidden="true"
                 />
-                دخلت بإيميل الجامعة من Google، فبعد ما تكمّل الخطوات دي
-                حسابك هيتفعّل على طول من غير كارنيه ولا انتظار مراجعة.
+                {previewMode
+                  ? "وضع المعاينة: دي محاكاة للخطوات، ومفيش بيانات هتتحفظ على السيرفر."
+                  : "دخلت بإيميل الجامعة من Google، فبعد ما تكمّل الخطوات دي حسابك غالبًا هيتفعّل على طول من غير كارنيه ولا انتظار مراجعة — ولو التفعيل الفوري ما كملش، هنطلب صورة الكارنيه من البروفايل للمراجعة."}
               </p>
             ) : null}
 
@@ -1508,7 +1509,7 @@ export default function OnboardingPage() {
                         strokeWidth={2.4}
                         aria-hidden="true"
                       />
-                      أمانك أولوية: المشاوير اللي عليها علامة «بنات بس» للبنات فقط، اختاريها وانت بتدوّري
+                      أمانك أولوية: مشاوير «بنات بس» للبنات فقط و«المختلطة» متاحة ليكي، ومشاوير «ولاد بس» مش هتظهر لك
                     </p>
                   ) : gender === "male" ? (
                     <p className="fs-ob-rise mt-4 flex items-center gap-2 rounded-2xl bg-[var(--fs-orange-soft)] p-3.5 text-[13.5px] font-medium leading-6 text-[var(--fs-text)]">
@@ -1517,7 +1518,7 @@ export default function OnboardingPage() {
                         strokeWidth={2.4}
                         aria-hidden="true"
                       />
-                      تمام، المشاوير اللي عليها علامة «بنات بس» مش هتظهر لك
+                      تمام، مشاوير «ولاد بس» و«المختلطة» متاحة ليك، ومشاوير «بنات بس» مش هتظهر لك
                     </p>
                   ) : null}
                 </div>
@@ -1661,11 +1662,15 @@ export default function OnboardingPage() {
                 }
               >
                 {saving
-                  ? googleInstant
-                    ? "ثواني، بنفعّل حسابك…"
-                    : "ثواني، بنبعت الكارنيه للمراجعة…"
+                  ? previewMode
+                    ? "ثواني، بنجهّز المعاينة…"
+                    : googleInstant
+                      ? "ثواني، بنفعّل حسابك…"
+                      : "ثواني، بنبعت الكارنيه للمراجعة…"
                   : campusLoading
                     ? "ثواني، بنجهّز بيانات الجامعة…"
+                    : campus === null
+                      ? "بيانات الجامعة مش جاهزة"
                     : googleInstant
                     ? "فعّل حسابي وابدأ"
                     : idFile
