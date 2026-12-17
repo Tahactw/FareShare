@@ -1661,7 +1661,7 @@ function classifyUnblockZeroRows(args: {
             </button>
 
             {editing ? (
-              <form id="profile-edit-form" onSubmit={saveProfileEdits} className="space-y-3 py-4">
+              <form id="profile-edit-form" aria-label="تعديل البيانات" onSubmit={saveProfileEdits} className="space-y-3 py-4">
                 <div>
                   <label htmlFor="edit-faculty" className="mb-1.5 block text-[13.5px] font-semibold">
                     الكلية

@@ -1436,11 +1436,12 @@ export default function DriverVehiclesPage() {
               {showVehicleForm ? (
                 <form
                   id="vehicle-form"
+                  aria-labelledby="vehicle-form-heading"
                   onSubmit={handleSaveVehicle}
                   className="fs-card flex flex-col gap-3 rounded-[20px] p-5"
                 >
                   <div>
-                    <h3 className="text-[16px] font-bold text-[var(--fs-text)]">
+                    <h3 id="vehicle-form-heading" className="text-[16px] font-bold text-[var(--fs-text)]">
                       {vehicle ? "عدّل بيانات عربيتك" : "بيانات عربيتك"}
                     </h3>
                     <p className="mt-0.5 text-sm leading-6 text-[var(--fs-text-muted)]">
