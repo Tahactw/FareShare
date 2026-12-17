@@ -848,7 +848,7 @@ export default function TripLobbyPage() {
           : /Unauthorized/i.test(message)
           ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
           : /not verified|temporarily restricted/i.test(message)
-            ? 'حسابك لسه مش موثّق أو موقوف مؤقتًا من الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص.'
+            ? 'حسابك لسه مش موثّق أو موقوف مؤقتًا عن الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص.'
             : /no longer accepting|Insufficient seats/i.test(message)
               ? 'الرحلة دي اكتملت أو قفلت خلاص.'
               : /departure window has ended/i.test(message)
