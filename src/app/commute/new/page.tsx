@@ -1364,7 +1364,7 @@ export default function NewCommutePage() {
             <p>{driverNotice}</p>
             <Link
               href="/driver/vehicles"
-              className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
+              className="tap mt-1 inline-flex min-h-[44px] items-center font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
               {driverNotice === DRIVER_PENDING_NOTICE
                 ? 'شوف حالة طلبك كسائق من هنا'
@@ -1388,7 +1388,7 @@ export default function NewCommutePage() {
             </p>
             <Link
               href="/profile"
-              className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
+              className="tap mt-1 inline-flex min-h-[44px] items-center font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
               افتح ملفك الشخصي
             </Link>
@@ -1400,7 +1400,7 @@ export default function NewCommutePage() {
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
-              className="mt-2 inline-block font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
+              className="tap mt-1 inline-flex min-h-[44px] items-center font-semibold text-[var(--fs-brand-text)] underline underline-offset-4"
             >
               كمّل التعريف من هنا
             </Link>
@@ -1474,7 +1474,8 @@ export default function NewCommutePage() {
               {/* One car + subscription state, up front — never a surprise
                   error after filling the form. */}
               {driverGateLoading ? (
-                <div role="status" className="space-y-3" aria-label="بنجهّز عربيتك واشتراكك">
+                <div role="status" className="space-y-3">
+                  <span className="sr-only">بنجهّز عربيتك واشتراكك…</span>
                   <div className="fs-skeleton h-[68px] w-full rounded-[20px]" />
                   <div className="fs-skeleton h-[52px] w-full rounded-[20px]" />
                 </div>
@@ -1491,7 +1492,7 @@ export default function NewCommutePage() {
                         <Car className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px] font-bold leading-snug">
+                        <span className="block truncate text-[15px] font-bold leading-snug" title={`${driverVehicle.make} ${driverVehicle.model}`}>
                           {driverVehicle.make} {driverVehicle.model}
                           {driverVehicle.color ? ` • ${driverVehicle.color}` : ''}
                         </span>
@@ -1553,7 +1554,7 @@ export default function NewCommutePage() {
 
                   {subscriptionIsActive(driverSub) ? (
                     <p className="flex items-center gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 py-3 text-[12px] font-semibold text-[var(--fs-success-text)]">
-                      <ShieldCheck className="h-4.5 w-4.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      <ShieldCheck className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                       اشتراكك شغال — ١٠٠٪ ليك، من غير أي نسبة، والأجرة كاش لما توصّلهم.
                     </p>
                   ) : (driverVehicle?.verification_status !== 'verified' ||
@@ -1635,18 +1636,20 @@ export default function NewCommutePage() {
                   <button
                     type="button"
                     aria-label="قلّل كرسي"
+                    aria-describedby="offer-seats-value"
                     disabled={offerSeats <= 1}
                     onClick={() => { offerSeatsTouchedRef.current = true; setOfferSeats((v) => Math.max(1, v - 1)); }}
                     className="fs-stepper-btn tap !rounded-full"
                   >
                     <Minus className="h-5 w-5" aria-hidden="true" />
                   </button>
-                  <span className="min-w-[64px] text-center text-[16px] font-bold tabular-nums" aria-live="polite">
+                  <span id="offer-seats-value" className="min-w-[64px] text-center text-[16px] font-bold tabular-nums" aria-live="polite">
                     {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : `${numFmt.format(offerSeats)} ${offerSeats <= 10 ? 'كراسي' : 'كرسي'}`}
                   </span>
                   <button
                     type="button"
                     aria-label="زوّد كرسي"
+                    aria-describedby="offer-seats-value"
                     disabled={offerSeats >= (driverVehicle?.max_passenger_seats ?? 6)}
                     onClick={() => {
                       offerSeatsTouchedRef.current = true;
@@ -1665,7 +1668,7 @@ export default function NewCommutePage() {
                 <label htmlFor="seat-price" className="fs-field-label">
                   سعر الكرسي الواحد
                 </label>
-                <p className="fs-field-hint">لحد ٥٠٠٠ جنيه، وبحد أقصى رقمين بعد العلامة العشرية — وكل راكب يدفع كاش لما توصّله.</p>
+                <p id="seat-price-hint" className="fs-field-hint">لحد ٥٠٠٠ جنيه، وبحد أقصى رقمين بعد العلامة العشرية — وكل راكب يدفع كاش لما توصّله.</p>
                 <div className="relative">
                   {/* Text + inputMode, not type="number": number inputs sanitize
                       Arabic-Indic digits (٤٠) to empty before onChange sees them.
@@ -1676,7 +1679,7 @@ export default function NewCommutePage() {
                     dir="ltr"
                     value={offerPrice}
                     aria-invalid={priceError ? true : undefined}
-                    aria-describedby={priceError ? 'seat-price-error' : undefined}
+                    aria-describedby={priceError ? 'seat-price-hint seat-price-error' : 'seat-price-hint'}
                     onChange={(event) => {
                       setOfferPrice(normalizeDigits(event.target.value));
                       setPriceError(null);
@@ -1684,7 +1687,7 @@ export default function NewCommutePage() {
                     placeholder="40"
                     className="fs-field !h-12 !min-h-12 !rounded-xl !border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-2)] !ps-24 text-center !text-[20px] !font-bold tabular-nums"
                   />
-                  <span className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[12px] font-medium text-[var(--fs-text-muted)]">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-[12px] font-medium text-[var(--fs-text-muted)]">
                     جنيه / راكب
                   </span>
                 </div>
@@ -1785,7 +1788,7 @@ export default function NewCommutePage() {
                 <span className="fs-field-label" id="seats-label">
                   محتاج كام مكان ليك وللي معاك؟
                 </span>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="seats-label">
+                <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="seats-label" aria-describedby="seats-hint">
                   {[
                     { value: 1, label: 'مكان واحد' },
                     { value: 2, label: 'مكانين' },
@@ -1802,7 +1805,7 @@ export default function NewCommutePage() {
                     </button>
                   ))}
                 </div>
-                <p className="fs-field-hint">الجروب كله ٤ أماكن بالكتير، والأماكن اللي تختارها ليك وللي معاك بتتحسب منهم — والباقي هو اللي هيظهر فاضي لزمايلك.</p>
+                <p id="seats-hint" className="fs-field-hint">الجروب كله ٤ أماكن بالكتير، والأماكن اللي تختارها ليك وللي معاك بتتحسب منهم — والباقي هو اللي هيظهر فاضي لزمايلك.</p>
               </div>
             ) : null}
 
@@ -1812,7 +1815,7 @@ export default function NewCommutePage() {
                   ? 'الركاب مين؟'
                   : 'الجروب لمين؟'}
               </span>
-              <div className="flex gap-2" role="group" aria-labelledby="gender-label">
+              <div className="flex gap-2" role="group" aria-labelledby="gender-label" aria-describedby="gender-hint">
                 <button
                   type="button"
                   aria-pressed={genderPolicy === 'any'}
@@ -1842,13 +1845,13 @@ export default function NewCommutePage() {
                   </button>
                 ) : null}
               </div>
-              <p className="fs-field-hint">
+              <p id="gender-hint" className="fs-field-hint">
                 {profile?.gender === 'female'
                   ? '«بنات بس» يعني البنات الموثّقات بس اللي يقدروا ينضموا لو في مكان، واللي نوعها مش متسجّل في حسابها مش هتقدر تنضم. «أي حد» يعني أي طالب موثّق يقدر ينضم لو في مكان.'
                   : profile?.gender === 'male'
-                    ? '«ولاد بس» يعني الولاد الموثّقين بس اللي يقدروا ينضموا للرحلة لو في مكان، واللي نوعه مش متسجل في حسابه مش هيقدر ينضم. «أي حد» يعني أي طالب موثّق يقدر ينضم لو في مكان.'
+                    ? '«ولاد بس» يعني الولاد الموثّقين بس اللي يقدروا ينضموا للرحلة لو في مكان، واللي نوعه مش متسجّل في حسابه مش هيقدر ينضم. «أي حد» يعني أي طالب موثّق يقدر ينضم لو في مكان.'
                     : role !== 'loading' && profile
-                      ? 'خيار الرحلة المقيدة («بنات بس» أو «ولاد بس») بيظهر بس لو النوع متسجل في حسابك، لأن الرحلة المقيدة لازم تكون على نوع صاحبها — فالمتاح دلوقتي «أي حد»، وأي طالب موثّق يقدر ينضم لو في مكان.'
+                      ? 'خيار الرحلة المقيدة («بنات بس» أو «ولاد بس») بيظهر بس لو النوع متسجّل في حسابك، لأن الرحلة المقيدة لازم تكون على نوع صاحبها — فالمتاح دلوقتي «أي حد»، وأي طالب موثّق يقدر ينضم لو في مكان.'
                       : '«أي حد» يعني مفيش تحديد للنوع — أي طالب موثّق يقدر ينضم لو في مكان.'}
               </p>
             </div>
@@ -1860,7 +1863,7 @@ export default function NewCommutePage() {
                   هتتحرك دلوقتي — تستنى الناس قد إيه؟
                 </span>
               </span>
-              <div className="grid grid-cols-5 gap-1.5" role="group" aria-labelledby="wait-label">
+              <div className="grid grid-cols-5 gap-1.5" role="group" aria-labelledby="wait-label" aria-describedby="wait-hint">
                 {[5, 10, 15, 20, 30].map((minutes) => (
                   <button
                     key={minutes}
@@ -1874,7 +1877,7 @@ export default function NewCommutePage() {
                   </button>
                 ))}
               </div>
-              <p className="fs-field-hint">
+              <p id="wait-hint" className="fs-field-hint">
                 الانضمام بيفتح دلوقتي وبيقفل بعد مدة الانتظار اللي تختارها أو لما الأماكن تخلص أو لو الرحلة اتقفلت قبل كده — مفيش ميعاد تحرك بعدين يتحجز من هنا. ونقطة التجمع في الجامعة بتتحدد تلقائيًا وبتظهر في الجروب بعد الإنشاء، وصاحب الرحلة يقدر يغيّرها من هناك طول ما الانضمام مفتوح أو الرحلة مقفولة على أعضائها.
               </p>
             </div>
