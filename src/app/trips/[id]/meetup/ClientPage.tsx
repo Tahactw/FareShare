@@ -1127,14 +1127,14 @@ export default function MeetupPage() {
           <Link
             href={`/trips/${tripId}/lobby`}
             aria-label="رجوع للوبي"
-            className="rounded-full bg-white px-4 py-2 text-sm font-bold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
+            className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-bold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
           >
             → رجوع للوبي
           </Link>
           <Link
             href={`/trips/${tripId}/lobby`}
             aria-label="شات الرحلة في اللوبي"
-            className="rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
+            className="inline-flex min-h-11 items-center rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
           >
             💬 الشات
           </Link>
@@ -1180,7 +1180,7 @@ export default function MeetupPage() {
           </div>
         ) : loadError ? (
           <div role="alert" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-red-100">
-            <MapPinOff className="mx-auto mb-3 h-10 w-10 text-slate-300" strokeWidth={1.5} />
+            <MapPinOff aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-slate-300" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">الصفحة مش راضية تفتح</h2>
             <p className="mb-5 leading-7 text-slate-600">{loadError}</p>
             <button
@@ -1194,7 +1194,7 @@ export default function MeetupPage() {
           </div>
         ) : trip ? (
           <div className="space-y-5">
-            <section className="overflow-hidden rounded-3xl bg-[#173f38] text-white shadow-lg shadow-emerald-950/10">
+            <section aria-labelledby="meetup-point-heading" className="overflow-hidden rounded-3xl bg-[#173f38] text-white shadow-lg shadow-emerald-950/10">
               <div className="p-6 sm:p-7">
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-2xl">
                   <MapPin className="h-6 w-6" aria-hidden="true" />
@@ -1206,7 +1206,7 @@ export default function MeetupPage() {
                       ? "مكان التجمع"
                       : "نقطة التجمع"}
                 </p>
-                <h2 className="text-2xl font-black">
+                <h2 id="meetup-point-heading" className="text-2xl font-black">
                   {meetupPoint?.name ??
                     (trip.meetup_point_id
                       ? "مش قادرين نعرض اسم نقطة التجمع دلوقتي"
@@ -1273,10 +1273,10 @@ export default function MeetupPage() {
               </div>
             )}
 
-            <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+            <section aria-labelledby="meetup-arrival-heading" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
               <div className="mb-5">
                 <span className="text-xs font-black text-[#18725f]">١</span>
-                <h2 className="mt-1 text-xl font-black">وصلت للنقطة؟</h2>
+                <h2 id="meetup-arrival-heading" className="mt-1 text-xl font-black">وصلت للنقطة؟</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
                   {meetupBlocked || !ownParticipant
                     ? "تسجيل الوصول مش متاح لحسابك في الرحلة دي دلوقتي."
@@ -1291,6 +1291,7 @@ export default function MeetupPage() {
               <button
                 type="button"
                 disabled={busy || hasArrived || !ownParticipant || meetupBlocked}
+                aria-busy={busy && !hasArrived}
                 onClick={() => {
                   void handleArrival();
                 }}
@@ -1310,10 +1311,10 @@ export default function MeetupPage() {
               )}
             </section>
 
-            <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+            <section aria-labelledby="meetup-boarding-heading" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
               <div className="mb-5">
                 <span className="text-xs font-black text-[#18725f]">٢</span>
-                <h2 className="mt-1 text-xl font-black">رقم الركوب السري</h2>
+                <h2 id="meetup-boarding-heading" className="mt-1 text-xl font-black">رقم الركوب السري</h2>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
                   {meetupBlocked || !ownParticipant
                     ? "تأكيد الركوب بالرقم مش متاح لحسابك في الرحلة دي دلوقتي."
@@ -1370,6 +1371,7 @@ export default function MeetupPage() {
                     pin.length !== 4 ||
                     meetupBlocked
                   }
+                  aria-busy={busy && hasArrived && !hasBoarded}
                   className="min-h-13 w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                 >
                   {hasBoarded
@@ -1386,6 +1388,7 @@ export default function MeetupPage() {
               <button
                 type="button"
                 disabled={lifecycleBusy}
+                aria-busy={lifecycleBusy}
                 onClick={() => void advanceLifecycleFromMeetup()}
                 className="min-h-[52px] w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:opacity-60"
               >
