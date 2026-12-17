@@ -1433,6 +1433,8 @@ function classifyMatchesLoadError(args: {
         setOfferError(
           'اشتراكك الشهري مش شغال أو خلص. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين اعرض رحلتك.',
         );
+      } else if (/driver_price_required/i.test(caughtMessage)) {
+        setOfferError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
       } else if (/seats_exceed_vehicle_capacity/i.test(caughtMessage)) {
         setOfferError(
           'عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.',

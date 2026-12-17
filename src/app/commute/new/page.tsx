@@ -1133,6 +1133,8 @@ export default function NewCommutePage() {
         /duplicate|unique|conflict/i.test(message);
       if (/driver_subscription_required/i.test(message)) {
         setError('اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك.');
+      } else if (/driver_price_required/i.test(message)) {
+        setError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
       } else if (/seats_exceed_vehicle_capacity/i.test(message)) {
         setError('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
       } else if (/verified_driver_required/i.test(message)) {
