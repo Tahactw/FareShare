@@ -554,6 +554,78 @@ The built-in email service is heavily rate-limited. The free project may pause a
 | Exact live RLS policy count | **UNKNOWN** without querying the DB |
 | Automated repo tests | No test script; ad-hoc external probes are not established repo tests |
 
+### 9.4 Monitoring, backup, and recovery procedures (#800) — Derived; live setup UNVERIFIED
+
+Added for issue #800 from the verified facts above only. No production
+dashboard was inspected and no production change was made for this section,
+so anything marked **UNVERIFIED** below must be confirmed by the deployment
+owner (Remy, escalating to Taha) before the team relies on it.
+
+#### Health checks and alert ownership
+
+There is still **no monitoring or alerting automation in this repository**.
+The keepalive workflow (Section 7.3) is not monitoring: it only pings
+`/auth/v1/health` every two days, and whether anyone is notified when it
+fails is **UNKNOWN**, and a succeeding keepalive run is not by itself a health signal for Auth/Data API. Until an owner-approved alerting setup exists, the
+checks below are manual/derived, owned by Remy as sole deployer, with
+escalation to Taha per Section 10.
+
+| Check | Expected result | First response |
+|---|---|---|
+| `https://fare-share.me`, `https://www.fare-share.me`, `https://fareshare-7i8.pages.dev`, and `/home` | HTTP 200 (allowing the normal trailing-slash redirect) | Isolate DNS/custom domain vs Pages per Section 7.2 |
+| Supabase Auth health (`/auth/v1/health`, publishable apikey header; never print it) | Healthy response; keepalive workflow runs succeeding on schedule `17 5 */2 * *` | Check pause state and keepalive run history per Section 7.3 |
+| Supabase Data API / app data load (sign in and load a trip list) | Data loads without auth or RLS errors | Section 7.3: pause state, build-time env names, live migration state |
+| Google sign-in preflight (`/auth/v1/settings`, `external.google`) | Google provider reported enabled | Section 7.4 |
+
+#### Backup and restore — provider capability UNVERIFIED
+
+- **Do not assume** the current Supabase free-tier project provides
+  automated backups, point-in-time recovery, or a tested restore. No
+  backup artifact or restore drill is recorded in this repository; the
+  plan's actual backup capability is **UNVERIFIED** until Taha/Remy confirm
+  it in the Supabase dashboard and record the result here.
+- Self-managed approach to verify (not yet established procedure — no dump script, schedule, or retention policy exists in this repo yet): a
+  logical database dump (for example `pg_dump` or the Supabase CLI
+  `db dump`) taken with credentials supplied only through the Secure Vault,
+  stored encrypted outside this repository, and never committed. Any sample
+  command added here must use placeholders only — no connection strings,
+  passwords, or tokens.
+- A database dump does not by itself preserve Storage objects (for example
+  verification documents); bucket contents need their own export/restore
+  plan, currently **UNKNOWN/GAP**.
+- Safe restore verification, once a dump exists: restore only into a
+  disposable, non-production project (confirm the target project ref is not production before starting, and delete the disposable project after the drill); then verify table/RLS presence, Auth
+  sign-in, and a representative data read. Never test a restore against
+  production. Until such a drill is done and recorded, restore is
+  **UNVERIFIED**.
+- Escalation path if no supported backup exists on the current plan:
+  Taha decides on plan/billing changes (Section 10); agents must not
+  upgrade, subscribe, or spend.
+
+#### Rollback and paused-project recovery — owner verification pending
+
+- Pages rollback: redeploying a known-good build (Section 4, Option A) is
+  the derived fallback for the frontend only — it does not reverse migrations (Section 4 schema caution). Dashboard rollback (Option B) remains
+  **UNVERIFIED**; Remy/Taha verification means confirming in the Pages
+  dashboard that a prior deployment can be promoted, without performing an
+  unplanned production rollback to test it, then recording the exact steps
+  here.
+- Paused Supabase project: the free project may pause after roughly one
+  week idle despite keepalive; whether keepalive reliably prevents pausing
+  is **UNVERIFIED**. Restoration is a dashboard action by Taha or Remy;
+  exact steps and recovery time are **UNKNOWN** from this repo. After any
+  restore, re-run the health checks above (site, Auth, Data API, Google
+  preflight) and record the outcome and duration here.
+- Owner checklist to close #800's verification gaps:
+  - [ ] Confirm current Supabase plan backup/PITR capability in dashboard.
+  - [ ] Produce one logical dump and restore it into a disposable project.
+  - [ ] Confirm Pages dashboard rollback availability and record steps.
+  - [ ] Confirm paused-project restore steps (from dashboard/docs, or after
+        a real incident) and record them.
+  - [ ] Decide whether external uptime alerting is wanted, who receives
+        alerts, and record the setup — or record the accepted manual-only
+        posture.
+
 ---
 
 ## 10. Escalation to Taha

@@ -742,6 +742,8 @@ Cloudflare Pages retains previous deployments. Rolling back through the Pages da
 
 Database migrations are forward-only. An application rollback must remain compatible with the live schema. Never hand-roll back production schema; create and apply a new forward migration instead.
 
+Monitoring checks, backup/restore posture, and the owner verification checklist for rollback and paused-project recovery are documented in `docs/RUNBOOK.md` Section 9.4 (#800); dashboard rollback and restore remain **UNVERIFIED** there.
+
 ---
 
 ## 16. Supabase configuration and migration model
@@ -768,7 +770,7 @@ Confirm email must remain disabled unless the entire signup/onboarding flow is d
 - `.github/workflows/keepalive.yml` uses cron `17 5 */2 * *` plus `workflow_dispatch`.
 - It requests `/auth/v1/health` with a publishable `apikey` header.
 - The workflow must not be deleted.
-- The dashboard procedure for restoring a paused free project is **UNKNOWN** from the repository.
+- The dashboard procedure for restoring a paused free project is **UNKNOWN** from the repository. Backup capability on the current plan is likewise **UNVERIFIED** — do not assume automated backups or PITR; see `docs/RUNBOOK.md` Section 9.4 for the self-managed dump approach to verify and the disposable-project restore drill.
 
 At migration time, the documented free-tier limits were 500 MB database, 1 GB storage, and 50k MAU. These are **at-cutover notes**; vendor limits can change.
 
