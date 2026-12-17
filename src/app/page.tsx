@@ -116,7 +116,7 @@ export default function LandingPage() {
     ],
   };
   return (
-    <main className="mx-auto w-full max-w-[560px] px-4 pb-24 pt-1.5 md:pb-12">
+    <main aria-labelledby="landing-hero-heading" className="mx-auto w-full max-w-[560px] px-4 pb-24 pt-1.5 md:pb-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
