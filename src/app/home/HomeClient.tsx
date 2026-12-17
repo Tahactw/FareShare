@@ -127,6 +127,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     useState<boolean | null>(null);
   const [driverSubscriptionDays, setDriverSubscriptionDays] =
     useState<number | null>(null);
+  // A paid proof awaiting admin confirmation (or a cancellation
+  // awaiting its refund) is not «not subscribed yet»: reducing the
+  // rows to the active boolean alone showed the pay-200 activation
+  // pitch here to a driver who already paid (double-pay invite) or
+  // is owed a refund — same fix as /driver/vehicles.
+  const [driverSubscriptionPendingProof, setDriverSubscriptionPendingProof] =
+    useState(false);
+  const [
+    driverSubscriptionCancelRequested,
+    setDriverSubscriptionCancelRequested,
+  ] = useState(false);
   const driverSubscriptionSeqRef = useRef(0);
   const loadActiveGroup = useCallback(async (silent = false) => {
     if (browse) return;
@@ -246,6 +257,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       if (active()) {
         setDriverSubscriptionActive(null);
         setDriverSubscriptionDays(null);
+        setDriverSubscriptionPendingProof(false);
+        setDriverSubscriptionCancelRequested(false);
       }
       return;
     }
@@ -258,10 +271,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       .order("created_at", { ascending: false })
       .limit(4);
     if (!active() || error) return;
-    const covering = coveringSubscription(
-      (data ?? []) as unknown as DriverSubscription[],
-    );
+    const rows = (data ?? []) as unknown as DriverSubscription[];
+    const covering = coveringSubscription(rows);
     setDriverSubscriptionActive(covering !== null);
+    setDriverSubscriptionPendingProof(
+      rows.some((row) => row.status === "proof_submitted"),
+    );
+    setDriverSubscriptionCancelRequested(
+      rows.some((row) => row.status === "cancel_requested"),
+    );
     setDriverSubscriptionDays(
       covering ? daysRemainingInMonth(covering) : null,
     );
@@ -357,6 +375,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     driverSubscriptionSeqRef.current += 1;
     setDriverSubscriptionActive(null);
     setDriverSubscriptionDays(null);
+    setDriverSubscriptionPendingProof(false);
+    setDriverSubscriptionCancelRequested(false);
     setTripsHasMore(false);
     setActiveGroup(null);
     cardRequestRef.current += 1;
@@ -846,13 +866,22 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <span className={driverSubscriptionActive ? "text-[var(--fs-success-text)]" : "text-[var(--fs-brand-text)]"}>
                 {driverSubscriptionActive
                   ? `سائق نشط${driverSubscriptionDays !== null ? ` • باقي ${numberFormatter.format(driverSubscriptionDays)} يوم` : ""}`
-                  : "عربيتك موثّقة — اشتراكك مش مفعّل"}
+                  : driverSubscriptionCancelRequested
+                    ? "طلب إلغاء اشتراكك قيد المراجعة"
+                    : driverSubscriptionPendingProof
+                      ? "إثبات دفعك قيد المراجعة — متدفعش تاني"
+                      : "عربيتك موثّقة — اشتراكك مش مفعّل"}
               </span>
               <Link
                 href="/driver/subscription"
                 className="tap inline-flex min-h-[36px] items-center font-bold text-[var(--fs-brand-text)] underline underline-offset-[3px]"
               >
-                {driverSubscriptionActive ? "إدارة الاشتراك" : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
+                {driverSubscriptionActive
+                  ? "إدارة الاشتراك"
+                  : driverSubscriptionCancelRequested ||
+                      driverSubscriptionPendingProof
+                    ? "شوف حالة الاشتراك"
+                    : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
               </Link>
             </p>
           ) : null}

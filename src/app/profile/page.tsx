@@ -194,6 +194,17 @@ export default function ProfilePage() {
   const [profileReloadKey, setProfileReloadKey] = useState(0);
   const [driverSubscriptionActive, setDriverSubscriptionActive] =
     useState<boolean | null>(null);
+  // A paid proof awaiting admin confirmation (or a cancellation
+  // awaiting its refund) is not «not subscribed yet»: reducing the
+  // rows to the active boolean alone showed the pay-200 activation
+  // pitch here to a driver who already paid (double-pay invite) or
+  // is owed a refund — same fix as /driver/vehicles.
+  const [driverSubscriptionPendingProof, setDriverSubscriptionPendingProof] =
+    useState(false);
+  const [
+    driverSubscriptionCancelRequested,
+    setDriverSubscriptionCancelRequested,
+  ] = useState(false);
   // Identity epoch: bumped on cross-tab sign-out / account switch so an
   // in-flight handler (avatar / student-ID upload, edit save, unblock)
   // cannot write the previous account's result into the new account's
@@ -248,6 +259,8 @@ export default function ProfilePage() {
     setUploading(false);
     setAvatarBusy(false);
     setDriverSubscriptionActive(null);
+    setDriverSubscriptionPendingProof(false);
+    setDriverSubscriptionCancelRequested(false);
     setSavingEdit(false);
     setUnblockPendingId(null);
     setLoading(true);
@@ -491,14 +504,26 @@ export default function ProfilePage() {
             .order("created_at", { ascending: false })
             .limit(4);
           if (commit() && !subscriptionResponse.error) {
+            const subscriptionRows = (subscriptionResponse.data ??
+              []) as unknown as DriverSubscription[];
             setDriverSubscriptionActive(
-              coveringSubscription(
-                (subscriptionResponse.data ?? []) as unknown as DriverSubscription[],
-              ) !== null,
+              coveringSubscription(subscriptionRows) !== null,
+            );
+            setDriverSubscriptionPendingProof(
+              subscriptionRows.some(
+                (row) => row.status === "proof_submitted",
+              ),
+            );
+            setDriverSubscriptionCancelRequested(
+              subscriptionRows.some(
+                (row) => row.status === "cancel_requested",
+              ),
             );
           }
         } else if (commit()) {
           setDriverSubscriptionActive(false);
+          setDriverSubscriptionPendingProof(false);
+          setDriverSubscriptionCancelRequested(false);
         }
 
         const submissionResponse = await db
@@ -612,7 +637,13 @@ export default function ProfilePage() {
     userId !== null &&
     (profile?.student_status === "pending_review" ||
       profile?.driver_status === "pending_review" ||
-      latestSubmission?.status === "pending");
+      latestSubmission?.status === "pending" ||
+      // A subscription proof/cancellation awaiting the admin must
+      // also flip here without a manual reload (vehicles pattern);
+      // a covering active subscription needs no poll.
+      (driverSubscriptionActive !== true &&
+        (driverSubscriptionPendingProof ||
+          driverSubscriptionCancelRequested)));
   useEffect(() => {
     if (preview || userId === null) return;
     let refreshInFlight = false;
@@ -1423,9 +1454,13 @@ function classifyUnblockZeroRows(args: {
             <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
               {driverSubscriptionActive === true
                 ? "اشتراكك الشهري شغال — راجع عربيتك وانشر رحلاتك وقت ما تكون طالع من الجامعة."
-                : driverSubscriptionActive === false
-                  ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش — من غير أي عمولة."
-                  : "راجع عربيتك وحالة اشتراكك من هنا."}
+                : driverSubscriptionCancelRequested
+                  ? "طلب إلغاء اشتراكك قيد المراجعة — هنرجّع لك باقي الشهر على إنستاباي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص."
+                  : driverSubscriptionPendingProof
+                    ? "إثبات دفعك قيد المراجعة — دفعت ورفعت الإيصال، وأول ما الإدارة تأكد الاستلام اشتراكك هيشتغل. متدفعش تاني."
+                    : driverSubscriptionActive === false
+                      ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش — من غير أي عمولة."
+                      : "راجع عربيتك وحالة اشتراكك من هنا."}
             </p>
             <Link
               href={
@@ -1440,9 +1475,13 @@ function classifyUnblockZeroRows(args: {
               }`}
             >
               <Car className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-              {driverSubscriptionActive === false
-                ? "فعّل الاشتراك"
-                : "إدارة العربية والاشتراك"}
+              {driverSubscriptionActive !== true &&
+              (driverSubscriptionCancelRequested ||
+                driverSubscriptionPendingProof)
+                ? "شوف حالة الاشتراك"
+                : driverSubscriptionActive === false
+                  ? "فعّل الاشتراك"
+                  : "إدارة العربية والاشتراك"}
             </Link>
           </section>
         ) : profile.driver_status === "pending_review" ? (
