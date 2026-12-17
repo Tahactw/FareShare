@@ -7,6 +7,7 @@
  * instead of one card floating over an empty viewport.
  * FsLegalCrossNav ends the terms/privacy/safety dead-end footer.
  */
+import { useId } from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ChevronLeft } from "lucide-react";
@@ -36,13 +37,15 @@ export function FsGuestGate({
   rows?: FsGateRow[];
   secondary?: { label: string; href: string };
 }) {
+  const gateTitleId = useId();
+  const previewTitleId = useId();
   return (
     <div className="fs-c-gate-wrap">
-      <section className="fs-c-card p-5">
+      <section className="fs-c-card p-5" aria-labelledby={gateTitleId}>
         <span className="fs-c-gate-icon" aria-hidden="true">
           <Icon className="h-6 w-6" strokeWidth={2} />
         </span>
-        <h2 className="mt-3.5 text-[18px] font-bold leading-snug text-[var(--fs-text)]">
+        <h2 id={gateTitleId} className="mt-3.5 text-[18px] font-bold leading-snug text-[var(--fs-text)]">
           {title}
         </h2>
         <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
@@ -62,9 +65,12 @@ export function FsGuestGate({
       </section>
 
       {rows && rows.length > 0 ? (
-        <section className="fs-c-card p-5" aria-label={previewTitle}>
+        <section
+          className="fs-c-card p-5"
+          aria-labelledby={previewTitle ? previewTitleId : undefined}
+        >
           {previewTitle ? (
-            <h3 className="text-[13px] font-bold text-[var(--fs-text-muted)]">
+            <h3 id={previewTitleId} className="text-[13px] font-bold text-[var(--fs-text-muted)]">
               {previewTitle}
             </h3>
           ) : null}
