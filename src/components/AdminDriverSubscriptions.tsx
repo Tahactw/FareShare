@@ -26,6 +26,12 @@ const monthFormatter = new Intl.DateTimeFormat("ar-EG", {
 });
 
 /** Arabic month label for a row's coverage month (plain date, no TZ shift). */
+// Counts/years in Arabic-Indic numerals, matching the rest of the
+// Arabic copy (٥٠٠ حرف، ٣٠ ثانية) instead of Latin digits.
+function arNum(value: number): string {
+  return String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+}
+
 function coverageMonthLabel(row: DriverSubscription): string {
   if (!row.coverage_month) return "الشهر الحالي";
   const [year, month] = row.coverage_month.split("-").map(Number);
@@ -41,42 +47,42 @@ function coverageMonthPhrase(row: DriverSubscription): string {
 
 /** Arabic count phrases so 1/2 do not read as «١ إثبات مستني». */
 function pendingProofLabel(count: number, capped = false): string {
-  if (capped) return `${count}+ إثبات مستني`;
+  if (capped) return `${arNum(count)}+ إثبات مستني`;
   if (count === 1) return "إثبات واحد مستني";
   if (count === 2) return "إثباتين مستنيين";
-  if (count >= 3 && count <= 10) return `${count} إثباتات مستنية`;
-  return `${count} إثبات مستني`;
+  if (count >= 3 && count <= 10) return `${arNum(count)} إثباتات مستنية`;
+  return `${arNum(count)} إثبات مستني`;
 }
 function cancellationLabel(count: number, capped = false): string {
-  if (capped) return `${count}+ طلب إلغاء`;
+  if (capped) return `${arNum(count)}+ طلب إلغاء`;
   if (count === 1) return "طلب إلغاء واحد";
   if (count === 2) return "طلبين إلغاء";
-  if (count >= 3 && count <= 10) return `${count} طلبات إلغاء`;
-  return `${count} طلب إلغاء`;
+  if (count >= 3 && count <= 10) return `${arNum(count)} طلبات إلغاء`;
+  return `${arNum(count)} طلب إلغاء`;
 }
 function oldestProofLabel(count: number): string {
   if (count === 1) return "أقدم إثبات دفع واحد";
   if (count === 2) return "أقدم إثباتين دفع";
-  if (count >= 3 && count <= 10) return `أقدم ${count} إثباتات دفع`;
-  return `أقدم ${count} إثبات دفع`;
+  if (count >= 3 && count <= 10) return `أقدم ${arNum(count)} إثباتات دفع`;
+  return `أقدم ${arNum(count)} إثبات دفع`;
 }
 function oldestCancellationLabel(count: number): string {
   if (count === 1) return "أقدم طلب إلغاء واحد";
   if (count === 2) return "أقدم طلبين إلغاء";
-  if (count >= 3 && count <= 10) return `أقدم ${count} طلبات إلغاء`;
-  return `أقدم ${count} طلب إلغاء`;
+  if (count >= 3 && count <= 10) return `أقدم ${arNum(count)} طلبات إلغاء`;
+  return `أقدم ${arNum(count)} طلب إلغاء`;
 }
 function activeSubscriptionLabel(count: number): string {
   if (count === 1) return "اشتراك واحد مفعّل";
   if (count === 2) return "اشتراكين مفعّلين";
-  if (count >= 3 && count <= 10) return `${count} اشتراكات مفعّلة`;
-  return `${count} اشتراك مفعّل`;
+  if (count >= 3 && count <= 10) return `${arNum(count)} اشتراكات مفعّلة`;
+  return `${arNum(count)} اشتراك مفعّل`;
 }
 function remainingDaysLabel(count: number): string {
   if (count === 1) return "يوم واحد";
   if (count === 2) return "يومين";
-  if (count >= 3 && count <= 10) return `${count} أيام`;
-  return `${count} يوم`;
+  if (count >= 3 && count <= 10) return `${arNum(count)} أيام`;
+  return `${arNum(count)} يوم`;
 }
 
 /**
@@ -448,7 +454,7 @@ export default function AdminDriverSubscriptions() {
     }
   }
 
-  if (loading) return <div aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
+  if (loading) return <div role="status" aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
 
   const pending = rows.filter((r) => r.status === "proof_submitted");
   const cancellations = rows.filter((r) => r.status === "cancel_requested");
@@ -506,7 +512,7 @@ export default function AdminDriverSubscriptions() {
     <section className="fs-card flex flex-col gap-3 rounded-[20px] p-5">
       <div className="flex items-start gap-3">
         <span className="fs-icon-tile">
-          <Wallet className="h-5 w-5" strokeWidth={2.2} />
+          <Wallet aria-hidden="true" className="h-5 w-5" strokeWidth={2.2} />
         </span>
         <div>
         <h2 className="text-[20px] font-bold leading-[1.4] tabular-nums text-[var(--fs-text)]">
@@ -611,7 +617,7 @@ export default function AdminDriverSubscriptions() {
               aria-label={`شوف صورة تحويل ${row.driverName}`}
               className="tap flex h-[52px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
             >
-              <Eye className="h-4 w-4" strokeWidth={2.4} />
+              <Eye aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
               شوف صورة التحويل
             </button>
           ) : null}
@@ -638,7 +644,7 @@ export default function AdminDriverSubscriptions() {
 
       {pending.length === 0 ? (
         <p className="fs-c-empty-inline">
-          <BadgeCheck className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
+          <BadgeCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
           {loadFailed
             ? "مقدرناش نحمّل إثباتات الدفع المستنية — حدّث الصفحة قبل ما تعتبر القائمة فاضية."
             : pendingCount !== null && pendingCount > 0
@@ -697,7 +703,7 @@ export default function AdminDriverSubscriptions() {
                 aria-label={`شوف صورة تحويل ${row.driverName}`}
                 className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-1)] px-4 font-bold text-[var(--fs-brand-text)] transition active:scale-[0.985]"
               >
-                <Eye className="h-4 w-4" strokeWidth={2.4} />
+                <Eye aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
                 شوف صورة التحويل
               </button>
               ) : null}
@@ -709,7 +715,7 @@ export default function AdminDriverSubscriptions() {
                 onClick={() => void review(row, true)}
                 className="tap flex h-[52px] flex-[1.4] items-center justify-center gap-1.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-4 font-bold text-[var(--fs-success-text)] transition active:scale-[0.985] disabled:opacity-50"
               >
-                <Check className="h-5 w-5" strokeWidth={2.6} />
+                <Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                 {busyId === row.id ? "بنسجّل..." : "أكّد الاستلام وفعّل"}
               </button>
               <button
@@ -720,7 +726,7 @@ export default function AdminDriverSubscriptions() {
                 onClick={() => void review(row, false)}
                 className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >
-                <X className="h-5 w-5" strokeWidth={2.6} />
+                <X aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                 ارفض
               </button>
             </div>
