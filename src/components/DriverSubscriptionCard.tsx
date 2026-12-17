@@ -447,7 +447,7 @@ export default function DriverSubscriptionCard({
                   ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
                   : message.includes("upload_url_failed:413")
                     ? "الملف كبير. اختار صورة أو PDF لحد ١٠ ميجا."
-                    : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
+                    : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت أو سجّل دخول تاني وجرّب تاني — ولو حوّلت فعلاً متحوّلش تاني، ارفع نفس الإيصال.",
         );
       }
     } finally {
@@ -495,7 +495,7 @@ export default function DriverSubscriptionCard({
       setFeedback("تم حفظ رقم إنستا باي الجديد.");
     } catch {
       if (current()) {
-        setError("مقدرناش نحفظ الرقم الجديد. اتأكد من النت وجرّب تاني.");
+        setError("مقدرناش نحفظ الرقم الجديد. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.");
       }
     } finally {
       releaseAction(token);
@@ -540,11 +540,11 @@ export default function DriverSubscriptionCard({
       void load();
       setCancelOpen(false);
       setFeedback(
-        "اتسجّل إلغاء الاشتراك. هنرجّع لك باقي الشهر على إنستاباي اللي كتبته، وهنأكد لك هنا أول ما الفلوس تتبعت.",
+        "اتسجّل إلغاء الاشتراك. هنرجّع لك مبلغ الاسترداد على إنستاباي اللي كتبته، وهنأكد لك هنا أول ما الفلوس تتبعت.",
       );
     } catch {
       if (current()) {
-        setError("مقدرناش نسجّل الإلغاء. اتأكد من النت وجرّب تاني.");
+        setError("مقدرناش نسجّل الإلغاء. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.");
       }
     } finally {
       releaseAction(token);
@@ -560,7 +560,7 @@ export default function DriverSubscriptionCard({
         <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">اشتراك السائق</h2>
         <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
           مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
-          حالة مش متأكدين منها. اتأكد من النت وجرّب تاني.
+          حالة مش متأكدين منها. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.
         </p>
         <button
           type="button"
@@ -629,15 +629,17 @@ export default function DriverSubscriptionCard({
       ? "الإلغاء اتسجّل"
       : future
         ? "الشهر الجاي جاهز"
-        : pending
+        : pending?.status === "proof_submitted"
           ? "قيد المراجعة"
-          : rejected
-            ? "مرفوض"
-            : latest?.status === "cancelled"
-              ? "اتلغى"
-              : latest?.status === "expired" || latest?.status === "active"
-                ? "الشهر خلص"
-                : "لسه ما اتفعّلش";
+          : pending
+            ? "مستني الدفع"
+            : rejected
+              ? "مرفوض"
+              : latest?.status === "cancelled"
+                ? "اتلغى"
+                : latest?.status === "expired" || latest?.status === "active"
+                  ? "الشهر خلص"
+                  : "لسه ما اتفعّلش";
 
 
   // Copy the InstaPay destination. navigator.clipboard is absent in
@@ -844,7 +846,7 @@ export default function DriverSubscriptionCard({
           {future
             ? ` وشهر ${coverageMonthLabel(future)} هيرجع كامل (٢٠٠ جنيه) لأنه لسه ما بدأش.`
             : ""}
-          {pending && isFutureCoverage(pending)
+          {pending?.status === "proof_submitted" && isFutureCoverage(pending)
             ? " إثبات تجديد الشهر الجاي اللي لسه بيتراجع هيتقفل، والإدارة هتراجع وصول فلوسه قبل ما تقفل الاسترداد."
             : ""}{" "}
           بعد تأكيد الإلغاء مش هتقدر تنزّل رحلات جديدة، وأي رحلة شغالة
@@ -888,7 +890,9 @@ export default function DriverSubscriptionCard({
         onClick={() => setCancelOpen(true)}
         className="tap flex h-12 w-full items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 text-sm font-bold text-[var(--fs-text-muted)] transition active:scale-[0.985] disabled:opacity-50"
       >
-        إلغاء الاشتراك واسترداد باقي الشهر
+        {future && !current
+          ? "إلغاء اشتراك الشهر الجاي واسترداده كامل"
+          : "إلغاء الاشتراك واسترداد باقي الشهر"}
       </button>
     )
   ) : null;
@@ -948,7 +952,7 @@ export default function DriverSubscriptionCard({
     blockedCopy &&
     !current &&
     !future &&
-    !pending &&
+    pending?.status !== "proof_submitted" &&
     cancels.length === 0
   ) {
     return (
@@ -998,7 +1002,7 @@ export default function DriverSubscriptionCard({
             </p>
             {/* Active driver: no repeated pitch (Gemini round 8) — the
                 status card below carries the one selling line. */}
-            {!current ? (
+            {!current && !future && cancels.length === 0 ? (
               <p className="mt-2 text-sm leading-6 text-[var(--fs-text-muted)]">
                 ٢٠٠ جنيه للشهر الميلادي (مش ٣٠ يوم من الدفع) تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
                 من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم.
@@ -1017,7 +1021,7 @@ export default function DriverSubscriptionCard({
         </div>
       </div>
 
-      {!current ? (
+      {!current && !future && cancels.length === 0 ? (
         <ul className="space-y-1.5 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
           <li>✓ ١٠٠٪ ليك — من غير أي نسبة، الأجرة كاش كاملة</li>
           <li>✓ انشر رحلات بعربيتك واكسب كاش وقت ما تكون طالع من الجامعة</li>
@@ -1061,18 +1065,28 @@ export default function DriverSubscriptionCard({
               من أول الشهر، ومش هتقف ولا يوم.
             </p>
           ) : pending && isFutureCoverage(pending) ? (
-            <>
-              <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
-                إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع.
-                أول ما يتأكد، الشهر الجاي هيبقى جاهز من أوله.
-              </p>
-              {paySection(
-                "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+            pending.status === "proof_submitted" ? (
+              <>
+                <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
+                  إثبات تجديد شهر {coverageMonthLabel(pending)} وصل وبيتراجع.
+                  أول ما يتأكد، الشهر الجاي هيبقى جاهز من أوله.
+                </p>
+                {paySection(
+                  "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+                  pending,
+                  "ارفع صورة أوضح لنفس التحويل",
+                  "alreadyPaid",
+                )}
+              </>
+            ) : (
+              paySection(
+                "حوّل تجديد الشهر الجاي",
                 pending,
-                "ارفع صورة أوضح لنفس التحويل",
-                "alreadyPaid",
-              )}
-            </>
+                "ارفع صورة تحويل التجديد",
+                "pay",
+                "renewal",
+              )
+            )
           ) : rejected && isFutureCoverage(rejected) ? (
             <>
               <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
@@ -1187,18 +1201,26 @@ export default function DriverSubscriptionCard({
             يوم {formatCairoDate(future.starts_at)} وهيشتغل لوحده من أول الشهر.
           </p>
           {pending && !isFutureCoverage(pending) ? (
-            <>
-              <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
-                إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد هتقدر
-                تنزّل رحلات على طول.
-              </p>
-              {paySection(
-                "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+            pending.status === "proof_submitted" ? (
+              <>
+                <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
+                  إثبات دفع الشهر الحالي وصل وبيتراجع. أول ما يتأكد هتقدر
+                  تنزّل رحلات على طول.
+                </p>
+                {paySection(
+                  "الصورة مش واضحة؟ ارفع صورة أوضح لنفس التحويل",
+                  pending,
+                  "ارفع صورة أوضح لنفس التحويل",
+                  "alreadyPaid",
+                )}
+              </>
+            ) : (
+              paySection(
+                "حوّل اشتراك الشهر الحالي",
                 pending,
-                "ارفع صورة أوضح لنفس التحويل",
-                "alreadyPaid",
-              )}
-            </>
+                "ارفع صورة تحويل إنستاباي",
+              )
+            )
           ) : rejected && isCurrentCoverage(rejected) ? (
             <>
               <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
@@ -1243,7 +1265,7 @@ export default function DriverSubscriptionCard({
               للشهر الجاي من هنا.
             </p>
           ) : null}
-          {pending ? (
+          {pending?.status === "proof_submitted" ? (
             <>
               <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
                 إثبات الدفع وصل وبيتراجع. التفعيل يدوي، فممكن ياخد شوية
@@ -1256,6 +1278,12 @@ export default function DriverSubscriptionCard({
                 "alreadyPaid",
               )}
             </>
+          ) : pending ? (
+            paySection(
+              "حوّل اشتراك الشهر",
+              pending,
+              "ارفع صورة تحويل إنستاباي",
+            )
           ) : (
             paySection(
               "حوّل اشتراك الشهر",
