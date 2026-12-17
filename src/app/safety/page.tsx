@@ -448,6 +448,7 @@ export default function SafetyPage() {
   return (
     <main
       dir="rtl"
+      aria-labelledby="safety-heading"
       className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto w-full max-w-[430px] space-y-6 px-4 pb-28 pt-6">
@@ -460,7 +461,7 @@ export default function SafetyPage() {
         </Link>
         <header className="fs-rise">
           <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">فير شير</p>
-          <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">الأمان والمساعدة</h1>
+          <h1 id="safety-heading" className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">الأمان والمساعدة</h1>
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             لو في خطر دلوقتي، كلم الطوارئ فورًا. لأي مشكلة في رحلة أو طلب يخص
             بياناتك، سجّل دخول وابعتلنا التفاصيل من النموذج تحت، وإحنا بنراجعها يدويًا.
