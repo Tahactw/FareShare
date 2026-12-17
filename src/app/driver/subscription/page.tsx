@@ -6,6 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import {
+  loadDriverEligibility,
+  type DriverEligibility,
+} from "@/lib/driver-eligibility";
 
 /**
  * «الاشتراك» — the driver's subscription page (Taha, 2026-12-15:
@@ -27,6 +31,11 @@ export default function DriverSubscriptionPage() {
     isPreview ? "verified" : null,
   );
   const [statusLoadFailed, setStatusLoadFailed] = useState(false);
+  // Publishability (student + verified car): driver_status alone
+  // must not open the pay prompt (Gemini 2026-12-17).
+  const [eligibility, setEligibility] = useState<DriverEligibility | null>(
+    isPreview ? { studentVerified: true, vehicleStatus: "verified" } : null,
+  );
   const [loading, setLoading] = useState(!isPreview);
   const loadSeqRef = useRef(0);
   const refreshInFlightRef = useRef(false);
@@ -70,6 +79,8 @@ export default function DriverSubscriptionPage() {
             (data as { driver_status?: string } | null)?.driver_status ?? "",
           );
         }
+        const elig = await loadDriverEligibility(db, id);
+        if (!stale() && elig) setEligibility(elig);
       }
     }
     if (!stale()) setLoading(false);
@@ -94,7 +105,11 @@ export default function DriverSubscriptionPage() {
   const awaitingVerification =
     !loading &&
     userId !== null &&
-    (statusLoadFailed || driverStatus === "pending_review");
+    (statusLoadFailed ||
+      driverStatus === "pending_review" ||
+      (driverStatus === "verified" &&
+        eligibility !== null &&
+        !(eligibility.studentVerified && eligibility.vehicleStatus === "verified")));
   useEffect(() => {
     if (loading || userId === null) return;
     const refreshSilently = () => {
@@ -129,6 +144,7 @@ export default function DriverSubscriptionPage() {
     loadSeqRef.current += 1;
     setUserId(null);
     setDriverStatus(null);
+    setEligibility(null);
     setStatusLoadFailed(false);
     setLoading(true);
     void load();
@@ -153,7 +169,7 @@ export default function DriverSubscriptionPage() {
             <div className="fs-skel h-28 rounded-[20px]" />
           </div>
         ) : driverStatus === "verified" && userId ? (
-          <DriverSubscriptionCard userId={userId} />
+          <DriverSubscriptionCard userId={userId} eligibility={eligibility} />
         ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
           <section className="fs-card rounded-[20px] p-5">
             <h2 className="text-[16px] font-bold">

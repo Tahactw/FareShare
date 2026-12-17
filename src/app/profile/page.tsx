@@ -18,6 +18,11 @@ import {
   coveringSubscription,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
+import {
+  driverPublishable,
+  loadDriverEligibility,
+  type DriverEligibility,
+} from "@/lib/driver-eligibility";
 
 type ProfileRow = {
   id: string;
@@ -205,6 +210,8 @@ export default function ProfilePage() {
     driverSubscriptionCancelRequested,
     setDriverSubscriptionCancelRequested,
   ] = useState(false);
+  const [driverEligibility, setDriverEligibility] =
+    useState<DriverEligibility | null>(null);
   // Identity epoch: bumped on cross-tab sign-out / account switch so an
   // in-flight handler (avatar / student-ID upload, edit save, unblock)
   // cannot write the previous account's result into the new account's
@@ -520,6 +527,8 @@ export default function ProfilePage() {
               ),
             );
           }
+          const elig = await loadDriverEligibility(db, liveUserId);
+          if (commit() && elig) setDriverEligibility(elig);
         } else if (commit()) {
           setDriverSubscriptionActive(false);
           setDriverSubscriptionPendingProof(false);
@@ -1458,15 +1467,29 @@ function classifyUnblockZeroRows(args: {
                   ? "طلب إلغاء اشتراكك قيد المراجعة — هنرجّع لك باقي الشهر على إنستاباي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص."
                   : driverSubscriptionPendingProof
                     ? "إثبات دفعك قيد المراجعة — دفعت ورفعت الإيصال، وأول ما الإدارة تأكد الاستلام اشتراكك هيشتغل. متدفعش تاني."
-                    : driverSubscriptionActive === false
-                      ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش — من غير أي عمولة."
-                      : "راجع عربيتك وحالة اشتراكك من هنا."}
+                    : driverSubscriptionActive === false &&
+                        !driverPublishable(driverEligibility)
+                      ? driverEligibility && !driverEligibility.studentVerified
+                        ? "بياناتك كسواق اتوثّقت، بس لازم توثّق كارنيه الجامعة الأول قبل ما تقدر توثّق عربيتك أو تفعّل الاشتراك."
+                        : driverEligibility?.vehicleStatus === null
+                          ? "بياناتك كسواق اتوثّقت، بس لسه مفيش عربية متسجلة. ضيف عربيتك عشان تتوثّق وتقدر تفعّل اشتراك السواق."
+                          : driverEligibility?.vehicleStatus === "rejected"
+                            ? "بياناتك كسواق اتوثّقت، بس توثيق عربيتك اترفض. عدّل بيانات العربية عشان تقدر تفعّل الاشتراك."
+                            : "بياناتك كسواق اتوثّقت، وعربيتك قيد المراجعة حالياً. أول ما تتوثّق هيفتحلك دفع الاشتراك."
+                      : driverSubscriptionActive === false
+                        ? "عربيتك موثّقة، بس اشتراك السواق مش مفعّل. فعّله بـ ٢٠٠ جنيه/شهر عشان تنشر رحلاتك وتاخد الأجرة كلها كاش — من غير أي عمولة."
+                        : "راجع عربيتك وحالة اشتراكك من هنا."}
             </p>
             <Link
               href={
-                driverSubscriptionActive === false
+                driverSubscriptionActive === false &&
+                driverPublishable(driverEligibility)
                   ? "/driver/subscription"
-                  : "/driver/vehicles"
+                  : driverSubscriptionActive === false &&
+                      driverEligibility &&
+                      !driverEligibility.studentVerified
+                    ? "/profile"
+                    : "/driver/vehicles"
               }
               className={`tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition active:scale-[0.985] ${
                 driverSubscriptionActive === false
@@ -1479,9 +1502,18 @@ function classifyUnblockZeroRows(args: {
               (driverSubscriptionCancelRequested ||
                 driverSubscriptionPendingProof)
                 ? "شوف حالة الاشتراك"
-                : driverSubscriptionActive === false
-                  ? "فعّل الاشتراك"
-                  : "إدارة العربية والاشتراك"}
+                : driverSubscriptionActive === false &&
+                    !driverPublishable(driverEligibility)
+                  ? driverEligibility && !driverEligibility.studentVerified
+                    ? "توثيق الكارنيه"
+                    : driverEligibility?.vehicleStatus === null
+                      ? "إضافة عربية"
+                      : driverEligibility?.vehicleStatus === "rejected"
+                        ? "تعديل العربية"
+                        : "حالة العربية"
+                  : driverSubscriptionActive === false
+                    ? "تفعيل اشتراك الشهر (٢٠٠ ج)"
+                    : "إدارة العربية والاشتراك"}
             </Link>
           </section>
         ) : profile.driver_status === "pending_review" ? (
