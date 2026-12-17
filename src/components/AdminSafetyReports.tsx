@@ -53,13 +53,13 @@ const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
   timeStyle: "short",
 });
 
-/** Count includes data requests, so the neutral «حالة» covers both. */
 // Counts/years in Arabic-Indic numerals, matching the rest of the
 // Arabic copy (٥٠٠ حرف، ٣٠ ثانية) instead of Latin digits.
 function arNum(value: number): string {
   return String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 }
 
+/** Count includes data requests, so the neutral «حالة» covers both. */
 function waitingCaseLabel(count: number, capped = false): string {
   if (capped) return `${arNum(count)}+ حالة مستنية`;
   if (count === 1) return "حالة واحدة مستنية";

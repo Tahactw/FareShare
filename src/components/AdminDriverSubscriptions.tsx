@@ -25,13 +25,13 @@ const monthFormatter = new Intl.DateTimeFormat("ar-EG", {
   timeZone: "Africa/Cairo",
 });
 
-/** Arabic month label for a row's coverage month (plain date, no TZ shift). */
 // Counts/years in Arabic-Indic numerals, matching the rest of the
 // Arabic copy (٥٠٠ حرف، ٣٠ ثانية) instead of Latin digits.
 function arNum(value: number): string {
   return String(value).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
 }
 
+/** Arabic month label for a row's coverage month (plain date, no TZ shift). */
 function coverageMonthLabel(row: DriverSubscription): string {
   if (!row.coverage_month) return "الشهر الحالي";
   const [year, month] = row.coverage_month.split("-").map(Number);

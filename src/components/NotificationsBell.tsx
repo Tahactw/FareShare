@@ -575,7 +575,7 @@ export default function NotificationsBell() {
         aria-label={
           unread > 0 ? `الإشعارات، ${unreadLabel(unread)}` : "الإشعارات"
         }
-        className="tap relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
+        className="tap relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
       >
         <Bell className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         {unread > 0 ? (
