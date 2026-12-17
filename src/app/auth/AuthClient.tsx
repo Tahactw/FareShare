@@ -299,6 +299,16 @@ export default function AuthClient({
           </>
         )}
       </p>
+      {!configured && !recovery && (
+        <p role="status" className="mt-4 rounded-2xl bg-[var(--fs-teal-soft)] px-4 py-3 text-sm leading-6 text-[var(--fs-accent-text)]">
+          إنت في وضع المعاينة دلوقتي: الدخول بالإيميل هنا مش هيعمل حساب حقيقي ولا هيحفظ بياناتك، وتسجيل Google مش متاح في المعاينة.
+        </p>
+      )}
+      {redirectTo && !recovery && (
+        <p className="fs-field-hint mt-3">
+          بعد الدخول هنرجّعك للصفحة اللي كنت رايح لها لو حسابك مكتمل — ولو لسه مش مكتمل، هتكمّل خطوات التفعيل الأول.
+        </p>
+      )}
 
       {!recovery && (<div className="fs-segmented mt-6 grid-cols-2" style={{ height: 52 }} role="tablist" aria-label="تسجيل الدخول أو حساب جديد">
         {(["signin", "signup"] as const).map((m) => (
@@ -330,7 +340,7 @@ export default function AuthClient({
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
             {mode === "signup"
               ? "للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه"
-              : "لو حسابك معمول بالإيميل وكلمة السر، الدخول بحساب Google الجامعي بنفس الإيميل بيوصّلك لنفس حسابك — مش هيتعمل حساب تاني"}
+              : "لو حسابك معمول بالإيميل وكلمة السر، الدخول بحساب Google الجامعي بنفس الإيميل بيوصّلك لنفس حسابك — مش هيتعمل حساب تاني، وحالة تفعيل حسابك هتفضل زي ما هي"}
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -434,7 +444,7 @@ export default function AuthClient({
           </div>
           {(recovery || mode === "signup") && (
             <p className="fs-field-hint">
-              اختار كلمة سر مختلفة عن كلمة سر إيميلك الجامعي.
+              اختار كلمة سر مختلفة عن كلمة سر إيميلك الجامعي{recovery ? " وعن كلمة سرك القديمة" : ""}.
             </p>
           )}
           {!recovery && mode === "signin" && (
@@ -444,7 +454,7 @@ export default function AuthClient({
               disabled={busy || googleBusy || forgotBusy}
               className="tap mt-1 inline-flex min-h-[40px] items-center text-[13.5px] font-semibold text-[var(--fs-brand-text)] disabled:opacity-50"
             >
-              نسيت كلمة السر؟
+              {forgotBusy ? "بنبعت رابط الاستعادة…" : "نسيت كلمة السر؟"}
             </button>
           )}
           {!recovery && mode === "signin" && (
@@ -496,7 +506,7 @@ export default function AuthClient({
           disabled={busy || googleBusy || forgotBusy}
           className="tap fs-a-submit mt-1.5 h-[52px]"
         >
-          {busy ? (recovery ? "بنعيّن كلمة السر…" : mode === "signin" ? "بندخّلك…" : "بنعمل حسابك…") : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
+          {busy ? (recovery ? "بنعيّن كلمة السر…" : mode === "signin" ? "بندخّلك…" : "بنعمل حسابك…") : googleBusy ? "استنى… بنحوّلك لـ Google" : forgotBusy ? "استنى… بنبعت رابط الاستعادة" : recovery ? "عيّن كلمة السر الجديدة" : mode === "signin" ? "دخول" : "اعمل حساب"}
         </button>
       </form>
 
