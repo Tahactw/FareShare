@@ -100,6 +100,25 @@ test("commute replacement publishes before retiring the old intent (#799)", () =
   );
 });
 
+test("leaving a trip restores the searching intent (#852)", () => {
+  assertGuard(
+    "20261217224500_leave_trip_restore_intent.sql",
+    [
+      "restore_intent_after_leave",
+      "WHEN expires_at > now() THEN 'searching'",
+      "EXCEPTION WHEN unique_violation",
+      "v_cancelled.user_id, v_cancelled.intent_id",
+      "restore_intent_after_leave(v_uid, v_leaver_intent_id)",
+    ],
+    "intent restore on leave",
+  );
+  // All three leave paths must call the helper: driver-cancel loop,
+  // creator transfer/empty, and member leave.
+  const sql = migration("20261217224500_leave_trip_restore_intent.sql");
+  const calls = sql.split("PERFORM public.restore_intent_after_leave").length - 1;
+  assert.equal(calls, 3, "leave_trip must restore intents on all three paths");
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))
