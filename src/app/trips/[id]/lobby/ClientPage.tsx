@@ -1223,7 +1223,7 @@ function classifySendMessageWriteConflict(args: {
         setChatError('الشات اتقفل لأن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. حدّث الصفحة وشوف حالة الرحلة.');
         void fetchLobby(false);
       } else if (/message_rate_limited/i.test(message)) {
-        setChatError('وصلت لحد ٢٠ رسالة في الدقيقة. استنى شوية وجرّب تاني.');
+        setChatError('وصلت لحد ٢٠ رسالة في الدقيقة (الردود السريعة بتتحسب منهم). استنى شوية وجرّب تاني.');
       } else if (code === "WRITE_CONFLICT") {
         // Session expiry / account switch after mount fails the same RLS
         // policy (sender_id must equal the LIVE uid) and folds into the
@@ -1853,6 +1853,9 @@ setLeaveError(
                         : `⋮ حظر ${slot.name.split(' ')[0]}`}
                   </button>
                 ))}
+              <p className="w-full text-center text-[11px] font-medium text-[var(--fs-text-subtle)]">
+                الحظر بيخفي رسايل الشخص عنك إنت بس، ومش بيمنعه يبعت للجروب.
+              </p>
             </div>
           ) : null}
           {blockError && (
@@ -2069,7 +2072,7 @@ setLeaveError(
             flow — the old fixed composer floated over the tracking map
             and covered the «بيتابع العربية» button + quick replies.
             Messages, quick replies, input and leave all live here. */}
-        <section aria-label="شات الرحلة" className="fs-card rounded-[20px] p-2.5">
+        <section aria-label="شات الجروب" className="fs-card rounded-[20px] p-2.5">
           <div className="mb-1 flex items-center justify-between gap-3">
             <h2 className="text-[15px] font-bold">شات الجروب</h2>
             {visibleMessages.length > 2 ? (
@@ -2082,8 +2085,8 @@ setLeaveError(
                 {showAllMessages
                   ? 'عرض آخر رسالتين'
                   : visibleMessages.length >= 200
-                    ? 'عرض آخر ٢٠٠ رسالة'
-                    : 'عرض باقي الرسائل'}
+                    ? 'عرض آخر ٢٠٠ رسالة ظاهرة'
+                    : 'عرض كل الرسائل الظاهرة'}
               </button>
             ) : null}
           </div>
@@ -2091,7 +2094,7 @@ setLeaveError(
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
-                  {canChat ? 'الشات لسه هادي — ابعت سلام 👋' : 'مفيش رسايل ظاهرة ليك لسه.'}
+                  {canChat ? 'مفيش رسايل ظاهرة ليك لسه — ابعت سلام 👋' : 'مفيش رسايل ظاهرة ليك لسه.'}
                 </p>
               </div>
             ) : (
@@ -2120,7 +2123,7 @@ setLeaveError(
                 const senderProfile = participantProfile(senderParticipant);
                 const senderName =
                   asText(senderProfile.full_name) ||
-                  (senderId === creatorId ? 'صاحب الرحلة' : 'عضو في الرحلة');
+                  (senderId === creatorId ? 'صاحب الرحلة' : 'طالب معانا');
                 const isMine = senderId !== '' && senderId === currentUserId;
                 const isQuickStatus = messageType === 'quick_status';
 
@@ -2168,12 +2171,12 @@ setLeaveError(
                 : currentUserId === ''
                   ? status === 'matching' && availableSeats > 0 && !windowEnded
                     ? 'سجّل دخول كطالب موثّق وانضم للرحلة عشان تتكلم في الشات.'
-                    : 'الشات للمشاركين المؤكدين في الرحلة بس.'
+                    : 'الشات للمشاركين المؤكدين أو اللي وصلوا/ركبوا بس.'
                   : canJoin
-                    ? 'الشات للمشاركين المؤكدين بس — انضم للرحلة عشان تتكلم معاهم.'
+                    ? 'الشات للمشاركين المؤكدين أو اللي وصلوا/ركبوا بس — انضم للرحلة عشان تتكلم معاهم.'
                     : ownParticipant !== null
-                      ? 'الشات بيفتح للمشاركين المؤكدين بس — حالتك الحالية مش بتسمح تبعت رسايل.'
-                      : 'الشات للمشاركين المؤكدين في الرحلة بس.'}
+                      ? 'الشات بيفتح للمشاركين المؤكدين أو اللي وصلوا/ركبوا بس — حالتك الحالية مش بتسمح تبعت رسايل.'
+                      : 'الشات للمشاركين المؤكدين أو اللي وصلوا/ركبوا بس.'}
             </p>
           )}
 
@@ -2184,7 +2187,7 @@ setLeaveError(
                   {chatError}
                 </p>
               )}
-              <div className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة">
+              <div className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل'].map(
                   (quickReply) => (
                     <button
@@ -2213,8 +2216,8 @@ setLeaveError(
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
                   disabled={sending}
-                  placeholder="اكتب رسالة للمجموعة (٥٠٠ حرف بالكتير)…"
-                  aria-label="رسالتك للمجموعة"
+                  placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
+                  aria-label="رسالتك للجروب"
                   className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
                 />
                 <button
@@ -2222,7 +2225,7 @@ setLeaveError(
                   disabled={sending || draft.trim() === ''}
                   className="tap h-10 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
-                  {sending ? '…' : 'ابعت'}
+                  {sending ? 'بنبعت…' : 'ابعت'}
                 </button>
               </form>
             </div>
