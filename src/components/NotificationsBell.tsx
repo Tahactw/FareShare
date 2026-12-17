@@ -83,20 +83,25 @@ function isInboxRow(row: unknown): row is InboxRow {
   );
 }
 
+/** Arabic-Indic digits, matching the sheet footer (٥٠/٣٠/٩٠) and ar-EG dates. */
+function arNum(n: number): string {
+  return n.toLocaleString("ar-EG", { useGrouping: false });
+}
+
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   // A future-dated row (clock skew) is not "now": show its date instead
   // of claiming it just arrived.
   if (diff < -60000) {
     const future = new Date(iso);
-    return future.toLocaleDateString("ar-EG", {
+    return `بتاريخ ${future.toLocaleDateString("ar-EG", {
       day: "numeric",
       month: "long",
       year:
         future.getFullYear() === new Date().getFullYear()
           ? undefined
           : "numeric",
-    });
+    })}`;
   }
   const min = Math.floor(diff / 60000);
   if (min < 1) return "دلوقتي";
@@ -106,8 +111,8 @@ function relativeTime(iso: string): string {
       : min === 2
         ? "من دقيقتين"
         : min <= 10
-          ? `من ${min} دقايق`
-          : `من ${min} دقيقة`;
+          ? `من ${arNum(min)} دقايق`
+          : `من ${arNum(min)} دقيقة`;
   const hours = Math.floor(min / 60);
   if (hours < 24)
     return hours === 1
@@ -115,11 +120,11 @@ function relativeTime(iso: string): string {
       : hours === 2
         ? "من ساعتين"
         : hours <= 10
-          ? `من ${hours} ساعات`
-          : `من ${hours} ساعة`;
+          ? `من ${arNum(hours)} ساعات`
+          : `من ${arNum(hours)} ساعة`;
   const days = Math.floor(hours / 24);
   if (days === 1) return "امبارح";
-  if (days < 7) return days === 2 ? "من يومين" : `من ${days} أيام`;
+  if (days < 7) return days === 2 ? "من يومين" : `من ${arNum(days)} أيام`;
   const date = new Date(iso);
   return date.toLocaleDateString("ar-EG", {
     day: "numeric",
@@ -133,8 +138,8 @@ function relativeTime(iso: string): string {
 function unreadLabel(unread: number): string {
   if (unread === 1) return "إشعار جديد";
   if (unread === 2) return "إشعارين جداد";
-  if (unread <= 10) return `${unread} إشعارات جديدة`;
-  return `${unread} إشعار جديد`;
+  if (unread <= 10) return `${arNum(unread)} إشعارات جديدة`;
+  return `${arNum(unread)} إشعار جديد`;
 }
 
 /**
@@ -183,8 +188,15 @@ function PushTogglePill() {
     <button
       type="button"
       disabled={busy}
+      aria-busy={busy || undefined}
       onClick={() => void toggle()}
-      aria-pressed={on}
+      aria-pressed={
+        state === "subscribed" ||
+        state === "unsubscribed" ||
+        state === "default"
+          ? on
+          : undefined
+      }
       aria-label={label}
       className={`tap flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
         on
@@ -209,6 +221,7 @@ export default function NotificationsBell() {
   const [unread, setUnread] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [markAllFailed, setMarkAllFailed] = useState(false);
+  const [markAllBusy, setMarkAllBusy] = useState(false);
   const userIdRef = useRef<string | null>(null);
   const rowsRef = useRef<InboxRow[] | null>(null);
   const reboundForUserRef = useRef<string | null>(null);
@@ -444,6 +457,7 @@ export default function NotificationsBell() {
     if (actionLockRef.current) return;
     const token = Symbol("markAll");
     actionLockRef.current = { token, kind: "markAll" };
+    setMarkAllBusy(true);
     try {
       const epoch = identityEpochRef.current;
       const uid = userIdRef.current;
@@ -485,6 +499,7 @@ export default function NotificationsBell() {
         setMarkAllFailed(false);
       }
     } finally {
+      setMarkAllBusy(false);
       if (actionLockRef.current?.token === token)
         actionLockRef.current = null;
     }
@@ -561,7 +576,7 @@ export default function NotificationsBell() {
             aria-hidden="true"
             className="absolute -top-1 start-[-4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#161E21] bg-[#FF9605] px-1 text-[10px] font-black leading-none text-[#171717]"
           >
-            {unread > 9 ? "9+" : unread}
+            {unread > 9 ? "٩+" : arNum(unread)}
           </span>
         ) : null}
       </motion.button>
@@ -574,7 +589,7 @@ export default function NotificationsBell() {
             className="fixed inset-0 z-[80]"
             role="dialog"
             aria-modal="true"
-            aria-label="الإشعارات"
+            aria-labelledby="notifications-heading"
           >
             <motion.button
               type="button"
@@ -602,14 +617,17 @@ export default function NotificationsBell() {
                 aria-hidden="true"
               />
               <div className="flex shrink-0 items-center gap-2">
-                <p className="flex items-center gap-2 text-lg font-bold text-[var(--fs-text)]">
+                <h2
+                  id="notifications-heading"
+                  className="flex items-center gap-2 text-lg font-bold text-[var(--fs-text)]"
+                >
                   الإشعارات
                   {unread > 0 ? (
                     <span className="fs-c-pill fs-c-pill-amber">
                       {unreadLabel(unread)}
                     </span>
                   ) : null}
-                </p>
+                </h2>
                 <span className="flex-1" />
                 <PushTogglePill />
                 <button
@@ -625,12 +643,14 @@ export default function NotificationsBell() {
               {unread > 0 ? (
                 <button
                   type="button"
+                  disabled={markAllBusy}
+                  aria-busy={markAllBusy || undefined}
                   aria-label="علّم كل إشعاراتك كمقروء، حتى اللي مش ظاهرة هنا"
                   onClick={() => void markAllRead()}
-                  className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605]"
+                  className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605] disabled:opacity-60"
                 >
                   <CheckCheck className="h-4 w-4" aria-hidden="true" />
-                  علّم الكل كمقروء
+                  {markAllBusy ? "بنعلّم الكل كمقروء…" : "علّم الكل كمقروء"}
                 </button>
               ) : null}
               {markAllFailed && unread > 0 ? (
@@ -692,7 +712,7 @@ export default function NotificationsBell() {
                 ) : rows.length === 0 ? (
                   <div className="flex flex-col items-center px-6 py-12 text-center">
                     <span className="flex h-16 w-16 items-center justify-center rounded-[20px] bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
-                      <BellOff
+                      <Bell
                         className="h-8 w-8"
                         strokeWidth={2}
                         aria-hidden="true"
