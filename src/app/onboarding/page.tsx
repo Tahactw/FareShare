@@ -1190,7 +1190,7 @@ export default function OnboardingPage() {
               }
               setPassShareError(true);
             }}
-            className="tap mx-auto mt-3 flex items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
+            className="tap mx-auto mt-3 flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
           >
             <Share2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             {passShared === "copied"
@@ -1267,7 +1267,7 @@ export default function OnboardingPage() {
             <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />
             <div className="h-14 rounded-[18px] bg-[var(--fs-surface-alt)]" />
           </div>
-          <p className="mt-6 text-center text-[13.5px] font-medium text-[var(--fs-text-muted)]">
+          <p role="status" className="mt-6 text-center text-[13.5px] font-medium text-[var(--fs-text-muted)]">
             ثواني، بنتأكد من حسابك…
           </p>
         </div>
@@ -1529,9 +1529,46 @@ export default function OnboardingPage() {
                   <label htmlFor="student-id" className="sr-only">
                     صورة بطاقة الجامعة (الـ ID)
                   </label>
+                  {/* sr-only (not hidden/display:none) so keyboard users can
+                      tab to the ID upload; peer-focus-visible ring on the
+                      label below shows where focus is. Input must precede
+                      the label for the peer selector to reach it. */}
+                  <input
+                    id="student-id"
+                    name="student-id"
+                    type="file"
+                    accept={ID_IMAGE_ACCEPT}
+                    className="peer sr-only"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null;
+                      // Reset unconditionally (avatar pattern): state holds
+                      // the File, and identity invalidation clears that
+                      // state without touching this input — a kept value
+                      // would make re-picking the same photo fire no
+                      // change event, leaving idFile null with no feedback.
+                      event.target.value = "";
+                      if (file && file.size > 10 * 1024 * 1024) {
+                        setIdFile(null);
+                        setError("الصورة كبيرة. اختار صورة ١٠ ميجا أو أقل.");
+                        return;
+                      }
+                      if (
+                        file &&
+                        !isAllowedUploadFile(file, ID_IMAGE_MIME_TYPES)
+                      ) {
+                        setIdFile(null);
+                        setError(
+                          "نوع الصورة ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو HEIC/HEIF.",
+                        );
+                        return;
+                      }
+                      if (file) setError(null);
+                      setIdFile(file);
+                    }}
+                  />
                   <label
                     htmlFor="student-id"
-                    className={`tap relative block cursor-pointer overflow-hidden rounded-[20px] border-2 border-dashed transition ${
+                    className={`tap relative block cursor-pointer overflow-hidden rounded-[20px] border-2 border-dashed transition peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--fs-bg)] ${
                       idFile
                         ? "border-[var(--fs-teal)]"
                         : "border-[var(--fs-border-strong,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))]"
@@ -1566,39 +1603,6 @@ export default function OnboardingPage() {
                       </span>
                     )}
                   </label>
-                  <input
-                    id="student-id"
-                    name="student-id"
-                    type="file"
-                    accept={ID_IMAGE_ACCEPT}
-                    className="hidden"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0] ?? null;
-                      // Reset unconditionally (avatar pattern): state holds
-                      // the File, and identity invalidation clears that
-                      // state without touching this input — a kept value
-                      // would make re-picking the same photo fire no
-                      // change event, leaving idFile null with no feedback.
-                      event.target.value = "";
-                      if (file && file.size > 10 * 1024 * 1024) {
-                        setIdFile(null);
-                        setError("الصورة كبيرة. اختار صورة ١٠ ميجا أو أقل.");
-                        return;
-                      }
-                      if (
-                        file &&
-                        !isAllowedUploadFile(file, ID_IMAGE_MIME_TYPES)
-                      ) {
-                        setIdFile(null);
-                        setError(
-                          "نوع الصورة ده مش مدعوم. اختار صورة JPG أو PNG أو WebP أو HEIC/HEIF.",
-                        );
-                        return;
-                      }
-                      if (file) setError(null);
-                      setIdFile(file);
-                    }}
-                  />
                 </div>
               ) : null}
             </div>
@@ -1634,7 +1638,7 @@ export default function OnboardingPage() {
           {duplicateProfile ? (
             <Link
               href="/home"
-              className="tap mt-3 flex items-center justify-center text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
+              className="tap mt-3 flex min-h-[44px] items-center justify-center text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
             >
               كمّل للرئيسية
             </Link>
