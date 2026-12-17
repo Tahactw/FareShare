@@ -136,6 +136,41 @@ function hasBoardingMetadata(participant: ParticipantRow): boolean {
   );
 }
 
+// Boarding evidence (issue #798): PIN-confirmed boarding stamps
+// boarded_at and flips status to 'boarded'; 'completed' is the future
+// lifecycle equivalent. checked_in_at / seats_boarded are legacy
+// equivalents totalBoardedSeats already counts. A rider with none of
+// these on a completed trip never boarded and must not be charged.
+function hasBoardingEvidence(participant: ParticipantRow): boolean {
+  return (
+    participant.boarded_at != null ||
+    participant.checked_in_at != null ||
+    toNumber(participant.seats_boarded) > 0 ||
+    toNumber(participant.boarded_seats) > 0 ||
+    participant.status === "boarded" ||
+    participant.status === "completed"
+  );
+}
+
+// Older trips recorded no boarding metadata for anyone; totalBoardedSeats
+// treats all reserved seats as boarded there, so payment eligibility
+// must not suddenly block those riders either.
+function assumeAllBoardedLegacy(participants: ParticipantRow[]): boolean {
+  const riders = participants.filter(
+    (participant) =>
+      participant.role !== "driver" &&
+      participant.status !== "cancelled" &&
+      participant.status !== "left",
+  );
+  return (
+    riders.length > 0 &&
+    !riders.some(
+      (participant) =>
+        hasBoardingEvidence(participant) || participant.status === "no_show",
+    )
+  );
+}
+
 function totalBoardedSeats(participants: ParticipantRow[]): number {
   // Round 18: the driver is a participant row too (role 'driver', since R18)
   // but never a paying rider — their seat must not count as a boarded seat.
@@ -681,7 +716,14 @@ export default function TripSummaryPage() {
             )
             .map((participant) => ({
               participant,
-              share: calculateShare(trip, participant, boardedSeats),
+              // Issue #798: after completion, a rider with no boarding
+              // evidence owes nothing — never display a fare for them.
+              share:
+                trip.status === "completed" &&
+                !hasBoardingEvidence(participant) &&
+                !assumeAllBoardedLegacy(participants)
+                  ? 0
+                  : calculateShare(trip, participant, boardedSeats),
             }))
         : [],
     [boardedSeats, participants, trip],
@@ -739,10 +781,26 @@ export default function TripSummaryPage() {
     ["confirmed", "arrived_meetup", "boarded", "completed"].includes(
       myParticipant?.status ?? "",
     );
-  const myShare =
-    trip && myParticipant ? calculateShare(trip, myParticipant, boardedSeats) : 0;
   const paymentLocked =
     ownSettlement?.status === "payer_sent" || ownSettlement?.status === "settled";
+  // Issue #798: cash can change hands at the curb before boarding, so
+  // confirmed/arrived riders may pay while the trip is live. Once the
+  // trip completes, initiating a settlement requires boarding evidence
+  // (legacy trips with no boarding metadata for anyone excepted, same
+  // fallback as totalBoardedSeats). An already-recorded payer_sent /
+  // settled row stays visible — that cash really moved before boarding.
+  const unboardedAfterCompletion =
+    trip?.status === "completed" &&
+    myParticipant != null &&
+    !hasBoardingEvidence(myParticipant) &&
+    !assumeAllBoardedLegacy(participants);
+  const canInitiatePayment = canPay && !unboardedAfterCompletion;
+  const myShare =
+    trip && myParticipant
+      ? unboardedAfterCompletion && !paymentLocked
+        ? 0
+        : calculateShare(trip, myParticipant, boardedSeats)
+      : 0;
 
   function nameOf(userId: string): string {
     if (userId === currentUserId) return "إنت";
@@ -781,7 +839,7 @@ export default function TripSummaryPage() {
       !payeeId ||
       currentUserId === payeeId ||
       paymentLocked ||
-      !canPay
+      !canInitiatePayment
     ) {
       return;
     }
@@ -1490,7 +1548,9 @@ export default function TripSummaryPage() {
           </section>
         )}
 
-        {trip.trip_mode === "driver_carpool" && canPay && (
+        {trip.trip_mode === "driver_carpool" &&
+          canPay &&
+          (!unboardedAfterCompletion || paymentLocked) && (
           <section className={CARD} aria-labelledby="summary-pay-share">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1540,7 +1600,7 @@ export default function TripSummaryPage() {
                 <p className="rounded-2xl bg-blue-50 p-4 text-center text-sm font-bold text-blue-800">
                   تسجيل الدفع تم — مستني تأكيد الاستلام.
                 </p>
-              ) : (
+              ) : !canInitiatePayment ? null : (
                 <button
                   type="button"
                   aria-label={`دفعت ${money(myShare)} كاش إلى ${nameOf(payeeId)}`}
