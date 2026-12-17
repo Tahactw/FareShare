@@ -1,3 +1,5 @@
+"use client";
+
 // Taha's ink-edged logo (sent 2026-12-10, replacing the dark tactile
 // push-button badge): a flat hand-drawn white ink ring with
 // variable-thickness strokes boiling through 3 frames, curly swirls,
