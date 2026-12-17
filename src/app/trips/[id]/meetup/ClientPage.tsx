@@ -227,7 +227,18 @@ export default function MeetupPage() {
   const router = useRouter();
   // Gemini nav spec: creator lifecycle mirror on meetup (ابدأ الرحلة /
   // انهي الرحلة) so the physical flow finishes without bouncing to lobby.
-  const [lifecycleArmed, setLifecycleArmed] = useState(false);
+  // Armed state is keyed to the status it was armed under (lobby
+  // pattern): a bare boolean survived the boarding auto-start / silent
+  // poll flipping boarding -> in_progress, so the button rendered
+  // already-armed «متأكد؟ انهي الرحلة» and one tap completed the trip
+  // at the meetup point — the two-tap confirm for the terminal action
+  // was never given. Auto-disarm after 6s like the lobby.
+  const [lifecycleArmedFor, setLifecycleArmedFor] = useState<string | null>(
+    null,
+  );
+  const lifecycleArmTimerRef = useRef<number | null>(null);
+  const lifecycleArmed =
+    lifecycleArmedFor !== null && lifecycleArmedFor === trip?.status;
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -267,6 +278,11 @@ export default function MeetupPage() {
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
     actionLockRef.current = null;
+    if (lifecycleArmTimerRef.current !== null) {
+      window.clearTimeout(lifecycleArmTimerRef.current);
+      lifecycleArmTimerRef.current = null;
+    }
+    setLifecycleArmedFor(null);
     setBusy(false);
     setTrip(null);
     setMeetupPoint(null);
@@ -1068,11 +1084,25 @@ export default function MeetupPage() {
     const step = tripLifecycleStep(trip.status, false);
     if (!step || (trip.status !== "boarding" && trip.status !== "in_progress"))
       return;
-    if (!lifecycleArmed) {
-      setLifecycleArmed(true);
+    if (lifecycleArmedFor !== trip.status) {
+      setLifecycleArmedFor(trip.status);
+      if (lifecycleArmTimerRef.current !== null) {
+        window.clearTimeout(lifecycleArmTimerRef.current);
+      }
+      const armedStatus = trip.status;
+      lifecycleArmTimerRef.current = window.setTimeout(() => {
+        lifecycleArmTimerRef.current = null;
+        setLifecycleArmedFor((armed) =>
+          armed === armedStatus ? null : armed,
+        );
+      }, 6000);
       return;
     }
-    setLifecycleArmed(false);
+    if (lifecycleArmTimerRef.current !== null) {
+      window.clearTimeout(lifecycleArmTimerRef.current);
+      lifecycleArmTimerRef.current = null;
+    }
+    setLifecycleArmedFor(null);
     if (isPreview || !db) {
       setTrip((current) =>
         current ? { ...current, status: step.next } : current,
