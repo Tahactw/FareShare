@@ -512,11 +512,11 @@ export default function SafetyPage() {
           <ul className="space-y-3 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> كل حساب متفعّل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> أو كارنيه متراجع.</span>
+              <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> التفعيل يا إما بدخول جوجل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> مع تأكيد الاسم والكلية والنوع، يا إما بإثبات طالب بيتراجع يدويًا من الإدارة.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية، والسائق ما ينزّلش أي رحلة غير باشتراك مفعّل وعربية معتمدة.</span>
+              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية يدويًا، والنشر محتاج كمان طالب موثّق واعتماد سواق وعربية معتمدة واشتراك مفعّل — مش أي شرط لوحده بيكفي.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
@@ -530,7 +530,7 @@ export default function SafetyPage() {
           className="fs-card rounded-[20px] p-5"
         >
           <div className="mb-5">
-            <h2 className="text-[20px] font-bold leading-snug">{category === "data_request" ? "طلب حذف أو تصدير بياناتك" : "اعمل بلاغ عن رحلة"}</h2>
+            <h2 className="text-[20px] font-bold leading-snug">{category === "data_request" ? "طلب حذف أو تصدير بياناتك" : "اعمل بلاغ"}</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
               اكتب اللي حصل من غير ما تحط بيانات حساسة زي كلمات السر أو بيانات
               بطاقات الدفع.
@@ -539,7 +539,7 @@ export default function SafetyPage() {
 
           {!preview && ready && !reporterId && (
             <div className="mb-5 rounded-[20px] border border-[var(--fs-amber-border,var(--fs-border-subtle))] bg-[var(--fs-c-amber-bg)] p-4 text-[14px] leading-relaxed text-[var(--fs-c-amber-text)]">
-              <p>لازم تسجّل دخول عشان نربط البلاغ بحسابك ونتابع معاك.</p>
+              <p>لازم تسجّل دخول عشان نربط البلاغ بحسابك، ولو احتجنا تفاصيل ممكن نتابع معاك على بيانات حسابك.</p>
               <Link
                 href="/auth?mode=signin&redirect=/safety"
                 className="tap mt-3 inline-flex min-h-[48px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
@@ -623,7 +623,7 @@ export default function SafetyPage() {
                 className="mb-2 block text-[14px] font-semibold"
               >
                 {category === "data_request" ? "اكتب طلبك بالتفصيل" : "إيه اللي حصل؟"}{" "}
-                <span className="font-medium text-[var(--fs-text-muted)]">(١٠ حروف على الأقل)</span>
+                <span className="font-medium text-[var(--fs-text-muted)]">(١٠ حروف على الأقل، المسافات في الأول والآخر مش بتتحسب)</span>
               </label>
               <textarea
                 id="report-description"
@@ -680,7 +680,9 @@ export default function SafetyPage() {
             className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100 mt-5"
           >
             {submitting
-              ? "بنبعت البلاغ..."
+              ? category === "data_request"
+                ? "بنبعت الطلب..."
+                : "بنبعت البلاغ..."
               : !preview && ready && !reporterId
                 ? "سجّل دخول لإرسال البلاغ"
                 : category === "data_request"
@@ -695,8 +697,10 @@ export default function SafetyPage() {
             إزاي بنتعامل مع البلاغات؟
           </h2>
           <p className="text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-            كل بلاغ بيتراجع يدويًا من إدارة المنصة، ومفيش إجراء تلقائي
-            بمجرد إرسال البلاغ. لو البلاغ ثبت، ممكن نقيّد حساب المخالف أو
+            بلاغك بيظهر لك ولإدارة المنصة بس، والشخص المبلّغ عنه مش
+            بيشوفه في التطبيق. كل بلاغ بيتراجع يدويًا من الإدارة، ومفيش
+            إجراء تلقائي بمجرد إرسال البلاغ، ومفيش صفحة لمتابعة حالته —
+            لو احتجنا تفاصيل ممكن نتواصل معاك على بيانات حسابك. لو البلاغ ثبت، ممكن نقيّد حساب المخالف أو
             نوقفه خالص، حسب خطورة اللي عمله. وتكرار عدم الحضور للرحلات من
             غير ما تغادر الجروب قبلها ممكن يتحسب عليك في المراجعة.
             ولو في خطر فوري، استخدم أرقام الطوارئ فوق قبل أي حاجة.
