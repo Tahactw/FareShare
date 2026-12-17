@@ -189,7 +189,7 @@ export default function DriverSubscriptionPage() {
               </h2>
               <p className="flex shrink-0 items-center gap-1.5">
                 <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
-                <span className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / شهر</span>
+                <span className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / الشهر الميلادي</span>
               </p>
             </div>
             <ul className="mt-2.5 space-y-2 text-sm leading-5 text-[var(--fs-text-muted)]">
@@ -228,9 +228,12 @@ export default function DriverSubscriptionPage() {
             <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: تلغي في أي وقت، والإدارة ترجّع لك على
-                إنستاباي قيمة الأيام الباقية من يوم الإلغاء لآخر الشهر
-                (٢٠٠ × الأيام الباقية ÷ أيام الشهر).
+                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت،
+                والإدارة ترجّع لك يدويًا على رقم إنستاباي اللي تكتبه
+                قيمة الأيام الباقية بما فيها يوم الإلغاء نفسه
+                (٢٠٠ × الأيام الباقية ÷ أيام الشهر)، ولو دافع الشهر
+                الجاي مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد
+                ما الاسترداد يخلص.
               </span>
             </p>
           </section>

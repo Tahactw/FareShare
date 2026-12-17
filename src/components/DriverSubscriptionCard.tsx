@@ -988,20 +988,20 @@ export default function DriverSubscriptionCard({
             </p>
             <p className="mt-1 flex items-center gap-1.5 leading-none">
               <span className="text-[32px] font-bold leading-none tabular-nums">٢٠٠</span>
-              <span className="text-sm font-medium leading-none text-[var(--fs-text-muted)]">جنيه / شهر</span>
+              <span className="text-sm font-medium leading-none text-[var(--fs-text-muted)]">جنيه / الشهر الميلادي</span>
             </p>
             {/* Active driver: no repeated pitch (Gemini round 8) — the
                 status card below carries the one selling line. */}
             {!current ? (
               <p className="mt-2 text-sm leading-6 text-[var(--fs-text-muted)]">
-                ٢٠٠ جنيه/شهر تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
+                ٢٠٠ جنيه للشهر الميلادي (مش ٣٠ يوم من الدفع) تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
                 من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم.
               </p>
             ) : null}
             <p className="mt-2 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: تلغي في أي وقت، ويرجع لك باقي الشهر على إنستاباي بحسبة الأيام الباقية.
+                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت، ويرجع لك يدويًا على رقم إنستاباي اللي تكتبه باقي الشهر تناسبيًا (٢٠٠ × الأيام الباقية بما فيها يوم الإلغاء ÷ أيام الشهر)، والشهر الجاي المدفوع مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.
               </span>
             </p>
           </div>
@@ -1015,7 +1015,7 @@ export default function DriverSubscriptionCard({
         <ul className="space-y-1.5 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
           <li>✓ ١٠٠٪ ليك — من غير أي نسبة، الأجرة كاش كاملة</li>
           <li>✓ انشر رحلات بعربيتك واكسب كاش وقت ما تكون طالع من الجامعة</li>
-          <li>✓ إلغاء في أي وقت واسترداد باقي الشهر</li>
+          <li>✓ إلغاء بعد التفعيل في أي وقت واسترداد باقي الشهر تناسبيًا</li>
         </ul>
       ) : null}
 
