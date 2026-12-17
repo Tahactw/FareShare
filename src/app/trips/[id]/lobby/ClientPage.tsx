@@ -1449,7 +1449,7 @@ setLeaveError(
 
   if (!trip) {
     return (
-      <main dir="rtl" className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
+      <main dir="rtl" aria-labelledby={loading ? undefined : "lobby-empty-heading"} className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
         <div className="mx-auto max-w-[430px]">
           {loading ? (
             <div className="space-y-3" aria-label="بنجهّز الرحلة">
@@ -1467,7 +1467,7 @@ setLeaveError(
             </div>
           ) : (
             <div className="fs-card rounded-[20px] p-6 text-center">
-              <h1 className="text-[20px] font-bold leading-[1.35]">الرحلة مش ظاهرة قدامنا</h1>
+              <h1 id="lobby-empty-heading" className="text-[20px] font-bold leading-[1.35]">الرحلة مش ظاهرة قدامنا</h1>
               <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[var(--fs-text-muted)]">
                 {error ?? 'ممكن الرحلة تكون اتلغت أو اللينك مش صح.'}
               </p>
@@ -1706,6 +1706,7 @@ setLeaveError(
   return (
     <main
       dir="rtl"
+      aria-labelledby="lobby-heading"
       className={`bg-[var(--fs-bg)] px-4 pt-1.5 text-[14px] leading-relaxed text-[var(--fs-text)] ${
         'pb-28'
       }`}
@@ -1782,7 +1783,7 @@ setLeaveError(
               ) : null}
               </span>
             </div>
-            <h1 className="mt-1.5 truncate text-[19px] font-bold leading-[1.3]">
+            <h1 id="lobby-heading" className="mt-1.5 truncate text-[19px] font-bold leading-[1.3]">
               {destination}
             </h1>
             <p className="mt-0.5 truncate text-[13px] font-semibold text-[var(--fs-text-muted)]">
