@@ -1218,7 +1218,7 @@ function classifySendMessageWriteConflict(args: {
       // raises message_rate_limited (23514) — honest wait message, not the
       // generic retry.
       if (/trip_chat_closed/i.test(message)) {
-        setChatError('الشات اتقفل عشان الرحلة خلصت.');
+        setChatError('الشات اتقفل — الرحلة خلصت أو اتلغت أو وقتها عدى. حدّثنا حالة الرحلة.');
         void fetchLobby(false);
       } else if (/message_rate_limited/i.test(message)) {
         setChatError('بتبعت رسايل بسرعة أوي. استنى دقيقة وجرّب تاني.');
@@ -1313,9 +1313,9 @@ function classifySendMessageWriteConflict(args: {
             : String(e ?? "");
 setLeaveError(
         /trip_not_open/i.test(message)
-          ? 'الرحلة دي بدأت خلاص، مينفعش تلغي حجزك دلوقتي.'
+          ? 'حالة الرحلة اتغيّرت، مينفعش تسيب الجروب دلوقتي.'
           : /not_a_member/i.test(message)
-            ? 'حجزك في الرحلة دي ملغي أصلًا.'
+            ? 'مبقتش عضو نشط في الجروب ده.'
             : /trip_not_found/i.test(message)
               ? 'الرحلة دي مش موجودة خلاص.'
               : /not_authenticated/i.test(message)
@@ -1488,8 +1488,9 @@ setLeaveError(
   const destination = asText(tripRow.destination_label) || 'الوجهة لسه بتتحدد';
   // Gemini nav spec: status pill + departure time in the lobby header
   // for creator and riders alike (riders previously saw neither).
-  const statusLabel =
-    status === 'matching'
+  const statusLabel = tripExpired
+    ? 'وقت التحرك خلص'
+    : status === 'matching'
       ? 'لسه بنتجمّع'
       : status === 'locked'
         ? 'اتأكدت'
@@ -1504,11 +1505,31 @@ setLeaveError(
                 : status;
   const departureStartMs = Date.parse(asText(tripRow.departure_window_start));
   const departureTimeLabel = Number.isFinite(departureStartMs)
-    ? new Intl.DateTimeFormat('ar-EG', {
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone: 'Africa/Cairo',
-      }).format(new Date(departureStartMs))
+    ? (() => {
+        const start = new Date(departureStartMs);
+        const cairoDay = (date: Date) =>
+          new Intl.DateTimeFormat('en-CA', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            timeZone: 'Africa/Cairo',
+          }).format(date);
+        const time = new Intl.DateTimeFormat('ar-EG', {
+          hour: 'numeric',
+          minute: '2-digit',
+          timeZone: 'Africa/Cairo',
+        }).format(start);
+        // Time alone reads as today; a trip on another Cairo day must
+        // name its date or the header promises the wrong departure.
+        if (cairoDay(start) === cairoDay(new Date())) return time;
+        const day = new Intl.DateTimeFormat('ar-EG', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          timeZone: 'Africa/Cairo',
+        }).format(start);
+        return `${day}، ${time}`;
+      })()
     : null;
 
   const creatorId = asText(tripRow.creator_id);
@@ -1549,7 +1570,19 @@ setLeaveError(
   const chatTripOpen =
     status === 'boarding' ||
     status === 'in_progress' ||
-    ((status === 'matching' || status === 'locked') && !tripExpired);
+    ((status === 'matching' || status === 'locked') &&
+      Number.isFinite(windowEndMs) &&
+      windowEndMs > Date.now());
+  // trip_chat_closed fires for cancelled/completed/expired alike, so
+  // «الرحلة خلصت» alone mislabels a cancelled or timed-out trip.
+  const chatClosedLabel =
+    status === 'cancelled'
+      ? 'الشات اتقفل عشان الرحلة اتلغت.'
+      : status === 'completed'
+        ? 'الشات اتقفل عشان الرحلة خلصت.'
+        : tripExpired
+          ? 'الشات اتقفل عشان وقت التحرك خلص.'
+          : 'الشات مقفول دلوقتي.';
   const canChat =
     isPreview ||
     (chatTripOpen &&
@@ -1686,6 +1719,7 @@ setLeaveError(
               <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] px-2.5 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
                 {statusLabel}
               </span>
+              {status !== 'cancelled' && status !== 'completed' && !tripExpired ? (
               <span
                 className={`inline-flex h-8 shrink-0 items-center rounded-full border px-2.5 text-[11.5px] font-bold tabular-nums ${
                   emptySlots > 0
@@ -1697,6 +1731,7 @@ setLeaveError(
                   ? `فاضل ${formatNumber(emptySlots)} من ${formatNumber(memberSlots.length + emptySlots)}`
                   : 'اكتمل'}
               </span>
+              ) : null}
               </span>
             </div>
             <h1 className="mt-1.5 truncate text-[19px] font-bold leading-[1.3]">
@@ -1708,7 +1743,11 @@ setLeaveError(
                 : 'جروب طلبة'}
               {departureTimeLabel ? ` • التحرك ${departureTimeLabel}` : ''}
               {' • '}
-              {meetup?.name ? `التجمع عند ${arabicDigits(meetup.name)}` : 'نقطة التجمع هتتأكد في الشات'}
+              {meetup?.name
+                ? `التجمع عند ${arabicDigits(meetup.name)}`
+                : status === 'cancelled' || status === 'completed' || tripExpired
+                  ? 'نقطة التجمع ما اتحددتش'
+                  : 'نقطة التجمع هتتأكد في الشات'}
             </p>
           </div>
 
@@ -1754,7 +1793,12 @@ setLeaveError(
                 </span>
               </div>
             ))}
-            {Array.from({ length: emptySlots }).map((_, index) => (
+            {Array.from({
+              length:
+                status === 'cancelled' || status === 'completed' || tripExpired
+                  ? 0
+                  : emptySlots,
+            }).map((_, index) => (
               <div key={`empty-${index}`} className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
                 <div
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
@@ -1762,7 +1806,9 @@ setLeaveError(
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">متاح</span>
+                <span className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
+                  {status === 'matching' && !windowEnded ? 'متاح' : 'فاضي'}
+                </span>
               </div>
             ))}
           </div>
@@ -2019,7 +2065,11 @@ setLeaveError(
                 aria-expanded={showAllMessages}
                 className="tap shrink-0 rounded-full px-2 py-1 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-95"
               >
-                {showAllMessages ? 'عرض آخر رسالتين' : 'عرض كل الرسائل'}
+                {showAllMessages
+                  ? 'عرض آخر رسالتين'
+                  : messages.length >= 200
+                    ? 'عرض آخر الرسائل اللي وصلتنا'
+                    : 'عرض كل الرسائل'}
               </button>
             ) : null}
           </div>
@@ -2027,7 +2077,7 @@ setLeaveError(
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
-                  الشات لسه هادي — ابعت سلام 👋
+                  {canChat ? 'الشات لسه هادي — ابعت سلام 👋' : 'الشات لسه هادي.'}
                 </p>
               </div>
             ) : (
@@ -2099,15 +2149,17 @@ setLeaveError(
               server-side — inviting a join there is a dead end. */}
           {!canChat && !loading && (
             <p className="mt-4 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
-              {currentUserId === ''
-                ? status === 'matching' && availableSeats > 0 && !windowEnded
-                  ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
-                  : 'الشات للأعضاء النشطين بس.'
-                : !chatTripOpen && ownActiveParticipant !== null
-                  ? 'الشات اتقفل عشان الرحلة خلصت.'
+              {!chatTripOpen
+                ? chatClosedLabel
+                : currentUserId === ''
+                  ? status === 'matching' && availableSeats > 0 && !windowEnded
+                    ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
+                    : 'الشات للأعضاء النشطين بس.'
                   : canJoin
                     ? 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'
-                    : 'الشات للأعضاء النشطين بس.'}
+                    : ownParticipant !== null
+                      ? 'حالتك في الرحلة دي مش بتسمح بالشات دلوقتي.'
+                      : 'الشات للأعضاء النشطين بس.'}
             </p>
           )}
 
