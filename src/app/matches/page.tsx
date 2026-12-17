@@ -2487,12 +2487,18 @@ export default function MatchesPage() {
           dir="rtl"
           lang="ar"
           className="mx-auto w-full max-w-[560px] px-4 pt-6"
-          aria-label="بنجهّز نتائجك"
         >
-          <div className="space-y-3.5">
-            <div className="fs-skeleton h-24 w-full" />
-            <div className="fs-skeleton h-44 w-full" />
-            <div className="fs-skeleton h-44 w-full" />
+          <div
+            role="status"
+            aria-busy="true"
+            aria-label="بنجهّز نتائجك"
+            className="space-y-3.5"
+          >
+            <div aria-hidden="true" className="space-y-3.5">
+              <div className="fs-skeleton h-24 w-full" />
+              <div className="fs-skeleton h-44 w-full" />
+              <div className="fs-skeleton h-44 w-full" />
+            </div>
           </div>
         </main>
       }
