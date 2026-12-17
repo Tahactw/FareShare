@@ -105,10 +105,10 @@ export function ThemeMenuItem() {
           <Moon className="h-5 w-5" strokeWidth={2} />
         )}
       </span>
-      <span className="flex-1 text-[15px] font-bold text-[#F2F6F7]">
+      <span className="flex-1 text-[15px] font-bold text-[var(--fs-text)]">
         {theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
       </span>
-      <span className="text-xs font-bold text-[#9BAEB3]">
+      <span className="text-xs font-bold text-[var(--fs-text-muted)]">
         {theme === "dark" ? "دلوقتي: ليلي" : "دلوقتي: نهاري"}
       </span>
     </button>

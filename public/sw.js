@@ -63,8 +63,49 @@ async function matchCache(cacheName, request) {
   }
 }
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
   self.skipWaiting();
+  // Precache the app shells individually (never atomic addAll: one
+  // failure must not lose the rest). Without this the first visit is
+  // uncontrolled, so install -> close -> reopen offline was a cache
+  // miss on every route and the browser offline page. Trip
+  // placeholders let offline deep links serve the right shell.
+  event.waitUntil(
+    (async () => {
+      const shells = [
+        "/",
+        "/home/",
+        "/trips/_/lobby/",
+        "/trips/_/meetup/",
+        "/trips/_/summary/",
+      ];
+      await Promise.all(
+        shells.map(async (path) => {
+          try {
+            const response = await fetch(path);
+            if (response.ok) {
+              await putAndTrim(PAGE_CACHE, path, response, PAGE_LIMIT);
+            }
+          } catch {
+            // Best-effort; online navigations refill the cache.
+          }
+        }),
+      );
+      try {
+        const icon = await fetch("/icons/icon-192.png");
+        if (icon.ok) {
+          await putAndTrim(
+            MEDIA_CACHE,
+            "/icons/icon-192.png",
+            icon,
+            MEDIA_LIMIT,
+          );
+        }
+      } catch {
+        // Best-effort.
+      }
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -135,6 +176,19 @@ self.addEventListener("fetch", (event) => {
         } catch {
           const cached = await matchCache(PAGE_CACHE, request);
           if (cached) return cached;
+          // Offline deep link (e.g. a push tap): serve the matching
+          // trip placeholder shell, not the home shell under the
+          // wrong URL (hydration mismatch).
+          const tripShell = url.pathname.match(
+            /^\/trips\/[^/]+\/(lobby|meetup|summary)\/?$/,
+          );
+          if (tripShell) {
+            const shell = await matchCache(
+              PAGE_CACHE,
+              `/trips/_/${tripShell[1]}/`,
+            );
+            if (shell) return shell;
+          }
           // trailingSlash caches the shells as /home/ and /, not /home.
           const home =
             (await matchCache(PAGE_CACHE, "/home/")) ||
@@ -153,7 +207,9 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/lottie/")
   ) {
     const network = (async () => {
-      const response = await fetch(request);
+      // no-cache: the 1-day HTTP freshness on icons otherwise defeats
+      // SWR — a changed icon took ~1-2 days to land, not next visit.
+      const response = await fetch(request, { cache: "no-cache" });
       await putAndTrim(MEDIA_CACHE, request, response.clone(), MEDIA_LIMIT);
       return response;
     })();

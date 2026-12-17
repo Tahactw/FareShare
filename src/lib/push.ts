@@ -53,6 +53,19 @@ function urlBase64ToUint8Array(base64: string): Uint8Array {
   return out;
 }
 
+// A subscription created under a previous VAPID pair can never
+// receive sends signed with the current key (401/403, swallowed
+// server-side) while the UI kept saying «subscribed». Compare the
+// bound applicationServerKey so rotation self-heals on next enable.
+function subscriptionKeyMatches(sub: PushSubscription): boolean {
+  const bound = sub.options?.applicationServerKey;
+  if (!bound) return true;
+  const expected = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+  const actual = new Uint8Array(bound);
+  if (actual.length !== expected.length) return false;
+  return actual.every((byte, i) => byte === expected[i]);
+}
+
 export function isIOSDevice(): boolean {
   const ua = navigator.userAgent;
   return (
@@ -456,6 +469,11 @@ export async function currentPushState(): Promise<PushState> {
     return publishPushState("unsupported");
   }
 
+  if (sub && !subscriptionKeyMatches(sub)) {
+    // Stale-key subscription: not claimable as subscribed. Surface
+    // the enable state so the toggle offers a fresh subscribe.
+    return publishPushState(noSubscriptionState());
+  }
   if (sub) {
     if (generation !== pushGeneration) return noSubscriptionState();
 
@@ -492,6 +510,12 @@ export async function enablePush(): Promise<PushState> {
     PUSH_BROWSER_TIMEOUT_MS,
   );
   let createdSubscription = false;
+  if (sub && !subscriptionKeyMatches(sub)) {
+    await withTimeout(sub.unsubscribe(), PUSH_BROWSER_TIMEOUT_MS).catch(
+      () => false,
+    );
+    sub = null;
+  }
   if (!sub) {
     sub = await withTimeout(
       reg.pushManager.subscribe({

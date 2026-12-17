@@ -45,7 +45,7 @@ function coverageMonthPhrase(row: DriverSubscription): string {
  */
 export default function AdminDriverSubscriptions() {
   const [rows, setRows] = useState<SubscriptionRow[]>([]);
-  const [activeCount, setActiveCount] = useState(0);
+  const [activeCount, setActiveCount] = useState<number | null>(null);
   // Exact waiting counts per status; null when the count query failed
   // (the pill then falls back to the loaded length, '+' at the cap).
   const [pendingCount, setPendingCount] = useState<number | null>(null);
@@ -178,7 +178,7 @@ export default function AdminDriverSubscriptions() {
         .eq("status", "cancel_requested"),
     ]);
     if (stale() || silentBlocked()) return;
-    if (proofResult.error || cancellationResult.error || countResult.error) {
+    if (proofResult.error || cancellationResult.error) {
       // Silent failure keeps current rows + feedback; next poll retries.
       if (!silent) {
         setError("مقدرناش نحمّل طلبات الاشتراك.");
@@ -191,14 +191,13 @@ export default function AdminDriverSubscriptions() {
       ...((cancellationResult.data ?? []) as DriverSubscription[]),
     ];
     const names = new Map<string, string>();
-    if (subs.length > 0) {
-      const { data: profiles } = await db
+    const uniqueIds = [...new Set(subs.map((s) => s.user_id))];
+    for (let i = 0; i < uniqueIds.length; i += 50) {
+      const { data: profiles, error: namesError } = await db
         .from("user_profiles")
         .select("user_id, full_name")
-        .in(
-          "user_id",
-          subs.map((s) => s.user_id),
-        );
+        .in("user_id", uniqueIds.slice(i, i + 50));
+      if (namesError) break;
       for (const p of (profiles ?? []) as Array<{
         user_id: string;
         full_name: string | null;
@@ -207,7 +206,7 @@ export default function AdminDriverSubscriptions() {
       }
     }
     if (stale() || silentBlocked()) return;
-    setActiveCount(countResult.count ?? 0);
+    setActiveCount(countResult.error ? null : (countResult.count ?? 0));
     setPendingCount(
       pendingCountResult.error ? null : (pendingCountResult.count ?? null),
     );
@@ -371,7 +370,8 @@ export default function AdminDriverSubscriptions() {
       setError(
         "الطلب ده حالته اتغيّرت من ساعة ما فتحت الصفحة — ممكن يكون اتراجع قبل كده. حدّثنا القائمة، راجع الحالة الحالية قبل أي قرار.",
       );
-      void load();
+      setRows((prev) => prev.filter((r) => r.id !== row.id));
+      await load();
       return;
     }
     setFeedback(
@@ -381,7 +381,8 @@ export default function AdminDriverSubscriptions() {
           : `اتفعّل اشتراك ${row.driverName}.`
         : `اترفض إثبات دفع ${row.driverName} واتسجّل السبب.`,
     );
-    void load();
+    setRows((prev) => prev.filter((r) => r.id !== row.id));
+    await load();
     } finally {
       releaseAction(token);
     }
@@ -418,7 +419,8 @@ export default function AdminDriverSubscriptions() {
       return;
     }
     setFeedback(`اتسجّل إن باقي الشهر اتبعت لـ ${row.driverName} واشتراكه اتقفل.`);
-    void load();
+    setRows((prev) => prev.filter((r) => r.id !== row.id));
+    await load();
     } finally {
       releaseAction(token);
     }
@@ -530,7 +532,7 @@ export default function AdminDriverSubscriptions() {
           {pendingCount !== null && pendingCount > 0
             ? "فيه إثباتات دفع مستنية المراجعة بس مقدرناش نعرضها دلوقتي — حدّث الصفحة."
             : "مفيش إثباتات دفع مستنية المراجعة."}
-          {activeCount > 0
+          {activeCount !== null && activeCount > 0
             ? ` فيه ${activeCount} اشتراك مفعّل حاليًا.`
             : ""}
         </p>
