@@ -8,6 +8,7 @@ import {
   DOCUMENT_ACCEPT,
   DOCUMENT_MIME_TYPES,
   isAllowedUploadFile,
+  deleteVerificationFile,
   uploadVerificationFile,
   verificationObjectKey,
 } from "@/lib/upload";
@@ -142,6 +143,9 @@ export default function DriverSubscriptionCard({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [refundInstapay, setRefundInstapay] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const [refundEditOpen, setRefundEditOpen] = useState(false);
+  const [refundEditValue, setRefundEditValue] = useState("");
+  const [savingRefundEdit, setSavingRefundEdit] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const copyTimerRef = useRef<number | null>(null);
   const loadSeqRef = useRef(0);
@@ -395,6 +399,13 @@ export default function DriverSubscriptionCard({
       // upload). Only claim «وصلنا إثبات الدفع» when the stored row
       // really is proof_submitted with this exact proof key.
       if (!current()) return;
+      // Quota: a replaced proof orphans the old object and each orphan
+      // eats the 25-object storage cap; delete it once the new key is
+      // recorded (best effort, referenced-proof delete guard allows it
+      // only after the row points at the new key).
+      if (target?.proof_s3_key && target.proof_s3_key !== objectKey) {
+        void deleteVerificationFile(target.proof_s3_key).catch(() => {});
+      }
       if (saved.status !== "proof_submitted" || saved.proof_s3_key !== objectKey) {
         void load();
         setError(
@@ -412,17 +423,65 @@ export default function DriverSubscriptionCard({
       if (current()) {
         const message = err instanceof Error ? err.message : String(err);
         setError(
-          message.includes("student_not_verified")
-            ? "لازم توثّق حسابك كطالب الأول قبل ما تدفع الاشتراك."
-            : message.includes("verified_vehicle_required")
-              ? "ضيف عربيتك الأول قبل الاشتراك — الدفع بيفتح بعد توثيق العربية."
-              : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
+          message.includes("subscription_cancel_pending")
+            ? "مش هينفع تبعت إثبات تجديد طول ما في طلب إلغاء واسترداد شغال."
+            : message.includes("student_not_verified")
+              ? "لازم توثّق حسابك كطالب الأول قبل ما تدفع الاشتراك."
+              : message.includes("verified_vehicle_required")
+                ? "ضيف عربيتك الأول قبل الاشتراك — الدفع بيفتح بعد توثيق العربية."
+                : "مقدرناش نسجّل إثبات الدفع. اتأكد من النت وجرّب تاني — ولو المشكلة فضلت، ابعته للإدارة مباشرة.",
         );
       }
     } finally {
       releaseAction(token);
       if (current()) setUploading(false);
       input.value = "";
+    }
+  }
+
+
+  async function handleRefundEdit(target: DriverSubscription) {
+    const destination = normalizeDigits(refundEditValue.trim());
+    if (destination.length < 5) {
+      setError("اكتب رقم أو حساب إنستاباي الصح اللي نرجّع لك عليه باقي الشهر.");
+      return;
+    }
+    const token = acquireAction();
+    if (!token) {
+      setError("في عملية شغالة دلوقتي، استنى تخلص وجرّب تاني.");
+      return;
+    }
+    const epoch = identityEpochRef.current;
+    const current = () => epoch === identityEpochRef.current;
+    setSavingRefundEdit(true);
+    setError(null);
+    setFeedback(null);
+    try {
+      const db = getDb();
+      if (!db) throw new Error("Database unavailable");
+      const { data, error: updateError } = await db
+        .from("driver_subscriptions")
+        .update({ refund_instapay: destination })
+        .eq("id", target.id)
+        .eq("status", "cancel_requested")
+        .select("*")
+        .single();
+      if (updateError) throw updateError;
+      const updated = data as DriverSubscription;
+      if (updated.refund_instapay !== destination) {
+        throw new Error("refund destination not recorded");
+      }
+      if (!current()) return;
+      void load();
+      setRefundEditOpen(false);
+      setFeedback("تم حفظ رقم إنستا باي الجديد.");
+    } catch {
+      if (current()) {
+        setError("مقدرناش نحفظ الرقم الجديد. اتأكد من النت وجرّب تاني.");
+      }
+    } finally {
+      releaseAction(token);
+      if (current()) setSavingRefundEdit(false);
     }
   }
 
@@ -1049,6 +1108,50 @@ export default function DriverSubscriptionCard({
             جديدة. لو حبيت ترجع، الاشتراك من جديد بيفتح بعد ما الاسترداد
             يخلص.
           </p>
+          {refundEditOpen ? (
+            <div className="mt-3 space-y-2">
+              <label className="block text-sm font-bold" htmlFor="refund-edit-instapay">
+                اكتب رقم إنستا باي أو العنوان الصح قبل ما يتنفّذ الاسترداد.
+              </label>
+              <input
+                id="refund-edit-instapay"
+                dir="ltr"
+                value={refundEditValue}
+                onChange={(event) => setRefundEditValue(event.target.value)}
+                maxLength={120}
+                className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={savingRefundEdit}
+                  onClick={() => void handleRefundEdit(cancels[0])}
+                  className="tap h-11 flex-1 rounded-xl bg-[image:var(--fs-brand-grad)] font-bold text-[var(--fs-on-brand)] disabled:opacity-60"
+                >
+                  {savingRefundEdit ? "بنحفظ…" : "حفظ الرقم الجديد"}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingRefundEdit}
+                  onClick={() => setRefundEditOpen(false)}
+                  className="tap h-11 rounded-xl border border-[var(--fs-border)] px-4 font-bold disabled:opacity-60"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setRefundEditValue(cancels[0].refund_instapay ?? "");
+                setRefundEditOpen(true);
+              }}
+              className="tap mt-3 h-11 rounded-xl border border-[var(--fs-border)] px-4 font-bold"
+            >
+              تعديل رقم إنستا باي
+            </button>
+          )}
         </div>
       ) : future ? (
         <>
