@@ -201,11 +201,15 @@ function DriverJourney({
   submissions,
   driverStatus,
   subscriptionActive,
+  subscriptionPendingProof,
+  subscriptionCancelRequested,
 }: {
   vehicle: VehicleRow | null;
   submissions: SubmissionRow[];
   driverStatus: string;
   subscriptionActive: boolean | null;
+  subscriptionPendingProof: boolean;
+  subscriptionCancelRequested: boolean;
 }) {
   const latest = (type: string) =>
     submissions.find((row) => row.submission_type === type);
@@ -260,15 +264,21 @@ function DriverJourney({
       hint:
         subscriptionActive === true
           ? "مفعّل — ١٠٠٪ ليك كاش"
-          : driverStatus === "verified"
-            ? "٢٠٠ جنيه إنستاباي كل شهر"
-            : "بيتفتح بعد موافقة الإدارة",
+          : subscriptionPendingProof
+            ? "إثبات الدفع قيد المراجعة"
+            : subscriptionCancelRequested
+              ? "طلب الإلغاء والاسترداد قيد المراجعة"
+              : driverStatus === "verified"
+                ? "٢٠٠ جنيه إنستاباي كل شهر"
+                : "بيتفتح بعد موافقة الإدارة",
       state:
         subscriptionActive === true
           ? ("done" as const)
-          : driverStatus === "verified"
-            ? ("todo" as const)
-            : ("locked" as const),
+          : subscriptionPendingProof || subscriptionCancelRequested
+            ? ("wait" as const)
+            : driverStatus === "verified"
+              ? ("todo" as const)
+              : ("locked" as const),
       Icon: Wallet,
     },
   ];
@@ -287,7 +297,9 @@ function DriverJourney({
             ? "حسابك جاهز تنزّل رحلاتك"
             : driverStatus === "verified" &&
                 vehicle?.verification_status === "verified" &&
-                subscriptionActive === false
+                subscriptionActive === false &&
+                !subscriptionPendingProof &&
+                !subscriptionCancelRequested
               ? "عربيتك موثّقة — فاضل الاشتراك"
               : `خطوة ${"١٢٣٤"[Math.min(doneCount, 3)]} من ٤ لتفعيل حسابك`}
         </h2>
@@ -364,6 +376,14 @@ export default function DriverVehiclesPage() {
   const [savingVehicle, setSavingVehicle] = useState(false);
   const [driverStatus, setDriverStatus] = useState("");
   const [subscriptionActive, setSubscriptionActive] = useState<boolean | null>(null);
+  // A paid proof awaiting admin confirmation (or a cancellation awaiting
+  // its refund) is not «not subscribed yet»: reducing the rows to the
+  // active boolean alone showed the pay-200 activation pitch to a driver
+  // who already paid (double-pay invite) or is owed a refund.
+  const [subscriptionPendingProof, setSubscriptionPendingProof] =
+    useState(false);
+  const [subscriptionCancelRequested, setSubscriptionCancelRequested] =
+    useState(false);
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
@@ -524,13 +544,21 @@ export default function DriverVehiclesPage() {
         setDriverStatus(profile?.driver_status ?? "");
       }
       if (!subscriptionResult.error) {
-        setSubscriptionActive(
-          coveringSubscription(
-            (subscriptionResult.data ?? []) as unknown as DriverSubscription[],
-          ) !== null,
+        const subscriptionRows = (subscriptionResult.data ??
+          []) as unknown as DriverSubscription[];
+        setSubscriptionActive(coveringSubscription(subscriptionRows) !== null);
+        setSubscriptionPendingProof(
+          subscriptionRows.some((row) => row.status === "proof_submitted"),
+        );
+        setSubscriptionCancelRequested(
+          subscriptionRows.some((row) => row.status === "cancel_requested"),
         );
       }
-      if (submissionsResult.error || profileResult.error) {
+      if (
+        submissionsResult.error ||
+        profileResult.error ||
+        subscriptionResult.error
+      ) {
         if (!silent) {
           setError("جزء من بياناتك ما اتحمّلش. جرّب تحديث الصفحة.");
         }
@@ -572,7 +600,9 @@ export default function DriverVehiclesPage() {
     !isPreview &&
     identity.userId !== null &&
     (driverStatus === "pending_review" ||
-      submissions.some((row) => row.status === "pending"));
+      submissions.some((row) => row.status === "pending") ||
+      (subscriptionActive !== true &&
+        (subscriptionPendingProof || subscriptionCancelRequested)));
   useEffect(() => {
     if (isPreview || identity.userId === null) return;
     let refreshInFlight = false;
@@ -619,6 +649,8 @@ export default function DriverVehiclesPage() {
     setSubmissions([]);
     setDriverStatus("");
     setSubscriptionActive(null);
+    setSubscriptionPendingProof(false);
+    setSubscriptionCancelRequested(false);
     setForm(createEmptyVehicleForm());
     setShowVehicleForm(false);
     setError(null);
@@ -1223,6 +1255,8 @@ export default function DriverVehiclesPage() {
               submissions={submissions}
               driverStatus={driverStatus}
               subscriptionActive={subscriptionActive}
+              subscriptionPendingProof={subscriptionPendingProof}
+              subscriptionCancelRequested={subscriptionCancelRequested}
             />
             {/* Gemini Hydrogen round 1: verified car + inactive
                 subscription -> activation card right under the
@@ -1237,10 +1271,18 @@ export default function DriverVehiclesPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-bold text-[var(--fs-text)]">
-                      فعّل اشتراكك عشان تنزّل رحلاتك
+                      {subscriptionPendingProof
+                        ? "إثبات دفعك قيد المراجعة"
+                        : subscriptionCancelRequested
+                          ? "طلب إلغاء اشتراكك قيد المراجعة"
+                          : "فعّل اشتراكك عشان تنزّل رحلاتك"}
                     </span>
                     <span className="mt-0.5 block text-sm leading-6 text-[var(--fs-text-muted)]">
-                      ٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
+                      {subscriptionPendingProof
+                        ? "دفعت ورفعت الإيصال — أول ما الإدارة تأكد الاستلام اشتراكك هيشتغل وتنزّل رحلاتك. متدفعش تاني."
+                        : subscriptionCancelRequested
+                          ? "هنرجّع لك باقي الشهر على إنستاباي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص."
+                          : "٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة."}
                     </span>
                   </span>
                 </div>
@@ -1248,7 +1290,9 @@ export default function DriverVehiclesPage() {
                   href="/driver/subscription"
                   className="tap mt-4 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-4 font-bold text-[var(--fs-on-brand)] transition active:scale-[0.985]"
                 >
-                  فعّل الاشتراك بـ ٢٠٠ جنيه
+                  {subscriptionPendingProof || subscriptionCancelRequested
+                    ? "شوف حالة الاشتراك"
+                    : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
                 </Link>
               </section>
             ) : null}
@@ -1665,7 +1709,7 @@ export default function DriverVehiclesPage() {
               </p>
             </section>
 
-            {driverStatus === "verified" && !isPreview && subscriptionActive !== false ? (
+            {driverStatus === "verified" && !isPreview && subscriptionActive === true ? (
               <section className="fs-card rounded-[20px] p-5">
                 <div className="flex items-center gap-3">
                   <span className="fs-icon-tile">
@@ -1673,9 +1717,7 @@ export default function DriverVehiclesPage() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-bold text-[var(--fs-text)]">
-                      {subscriptionActive === true
-                        ? "اشتراكك الشهري شغال"
-                        : "فعّل اشتراكك عشان تنزّل رحلاتك"}
+                      اشتراكك الشهري شغال
                     </span>
                     <span className="mt-0.5 block text-sm leading-6 text-[var(--fs-text-muted)]">
                       ٢٠٠ جنيه/شهر بس — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة.
@@ -1690,9 +1732,7 @@ export default function DriverVehiclesPage() {
                       : "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
                   }`}
                 >
-                  {subscriptionActive === true
-                    ? "إدارة الاشتراك"
-                    : "فعّل الاشتراك بـ ٢٠٠ جنيه"}
+                  إدارة الاشتراك
                 </Link>
               </section>
             ) : null}
