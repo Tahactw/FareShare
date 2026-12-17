@@ -1449,7 +1449,7 @@ setLeaveError(
 
   if (!trip) {
     return (
-      <main dir="rtl" aria-labelledby="lobby-empty-heading" className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
+      <main dir="rtl" aria-labelledby={loading ? undefined : "lobby-empty-heading"} className="bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]">
         <div className="mx-auto max-w-[430px]">
           {loading ? (
             <div className="space-y-3" aria-label="بنجهّز الرحلة">
