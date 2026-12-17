@@ -678,10 +678,21 @@ export default function TripSummaryPage() {
   const myParticipant = participants.find(
     (participant) => participant.user_id === currentUserId,
   );
-  const ownSettlement = settlements.find(
-    (settlement) =>
-      settlement.payer_id === currentUserId && settlement.payee_id === payeeId,
+  // Match by payer only, never by current payee: leave_trip transfers
+  // creator_id to the next member when the creator leaves a matching
+  // rider_split trip, so a settlement already recorded to the previous
+  // creator must still count as this rider's payment — matching on
+  // payee_id === creator hid it and offered «دفعت» again, inserting a
+  // second settlement to the new creator for the same cash. Prefer a
+  // payer_sent/settled row if historical duplicates exist.
+  const ownSettlements = settlements.filter(
+    (settlement) => settlement.payer_id === currentUserId,
   );
+  const ownSettlement =
+    ownSettlements.find(
+      (settlement) =>
+        settlement.status === "payer_sent" || settlement.status === "settled",
+    ) ?? ownSettlements[0];
   // Cash only (Taha): a legacy instapay/mobile_wallet settlement must not
   // sync into the editable payment state — pressing «دفعت» would rewrite
   // the record as non-cash while the UI only offers cash. Historical
@@ -772,8 +783,9 @@ export default function TripSummaryPage() {
     }
 
     // Oracle: re-read the caller's settlement row for this trip (status only).
-    // The (trip_id, payer_id, payee_id) triple is unique per the
-    // settlements_trip_payer_payee_uidx index. Returns the row, or null when no
+    // Matched by (trip_id, payer_id) alone: the payee may be a previous
+    // creator (leave_trip succession), and guard_settlement_insert now
+    // rejects a second row for the same payer. Returns the row, or null when no
     // row is visible under RLS; throws on a read error (via requiredData).
     const reReadOwnSettlement = async (): Promise<Pick<SettlementRow, "status"> | null> => {
       if (!db) return null;
@@ -782,7 +794,6 @@ export default function TripSummaryPage() {
         .select("status")
         .eq("trip_id", trip.id)
         .eq("payer_id", currentUserId)
-        .eq("payee_id", payeeId)
         .limit(1)) as DbResult<Array<Pick<SettlementRow, "status">>>;
       const oracleRows = requiredData(oracleResult);
       return oracleRows[0] ?? null;
@@ -846,7 +857,7 @@ export default function TripSummaryPage() {
             .update(update)
             .eq("trip_id", trip.id)
             .eq("payer_id", currentUserId)
-            .eq("payee_id", payeeId)
+            .eq("payee_id", ownSettlement.payee_id)
             .eq("status", "pending")
             .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         }
@@ -887,7 +898,6 @@ export default function TripSummaryPage() {
           .select("id,status")
           .eq("trip_id", trip.id)
           .eq("payer_id", currentUserId)
-          .eq("payee_id", payeeId)
           .limit(1)) as DbResult<Array<Pick<SettlementRow, "id" | "status">>>;
         const existingRows = requiredData(existingResult);
         if (existingRows.length > 0) {
