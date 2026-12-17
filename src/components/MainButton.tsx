@@ -6,17 +6,24 @@
 // surface shows through. Used as THE logo everywhere: header, loading,
 // splash, and the centre «الرئيسية» button in the bottom nav.
 // Styles/animations live in globals.css under .fs-logo-*.
+import { useId } from "react";
+
 export default function MainButton({ className = "" }: { className?: string }) {
+  // Unique per instance: the logo renders several times on one page
+  // (header, bottom-nav centre button, loading), and a shared hard-coded
+  // gradient id duplicates in the DOM — url(#…) then resolves to the
+  // first instance, so unmounting it can blank the wordmark elsewhere.
+  const gradientId = `fsLogoCitrus-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg
       viewBox="38 24 354 354"
-      role="img"
       aria-hidden="true"
+      focusable="false"
       className={`fs-logo-svg ${className}`}
       style={{ overflow: "visible", display: "block" }}
     >
       <defs>
-        <linearGradient id="fsLogoCitrus" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#FFB703" />
           <stop offset="50%" stopColor="#FF8800" />
           <stop offset="100%" stopColor="#E8451E" />
@@ -204,10 +211,22 @@ export default function MainButton({ className = "" }: { className?: string }) {
       </g>
 
       <g>
-        <text x="200" y="190" textAnchor="middle" className="fs-logo-word">
+        <text
+          x="200"
+          y="190"
+          textAnchor="middle"
+          className="fs-logo-word"
+          style={{ fill: `url(#${gradientId})` }}
+        >
           Fare
         </text>
-        <text x="200" y="260" textAnchor="middle" className="fs-logo-word">
+        <text
+          x="200"
+          y="260"
+          textAnchor="middle"
+          className="fs-logo-word"
+          style={{ fill: `url(#${gradientId})` }}
+        >
           Share
         </text>
       </g>
