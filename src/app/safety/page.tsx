@@ -455,7 +455,7 @@ export default function SafetyPage() {
           href="/"
           className="tap inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--fs-brand-text)]"
         >
-          <ArrowRight className="h-4 w-4" strokeWidth={2.4} />
+          <ArrowRight className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
           ارجع للرئيسية
         </Link>
         <header className="fs-rise">
@@ -474,13 +474,13 @@ export default function SafetyPage() {
           </div>
         )}
 
-        <section className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-1)] p-5 shadow-[var(--fs-shadow-card)]">
+        <section aria-labelledby="safety-emergency-heading" className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-1)] p-5 shadow-[var(--fs-shadow-card)]">
           <div className="mb-4 flex items-center gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(220,38,38,0.12)] text-[var(--fs-danger)]">
-              <Siren className="h-5 w-5" strokeWidth={2.2} />
+              <Siren className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
             </span>
             <div>
-              <h2 className="text-[20px] font-bold leading-snug">خطر دلوقتي؟</h2>
+              <h2 id="safety-emergency-heading" className="text-[20px] font-bold leading-snug">خطر دلوقتي؟</h2>
               <p className="mt-0.5 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
                 متستناش تملا فورم؛ اتصل بالطوارئ على طول.
               </p>
@@ -489,14 +489,14 @@ export default function SafetyPage() {
           <div className="grid grid-cols-2 gap-3">
             <a href="tel:122" className="fs-emergency tap min-h-[96px] justify-between rounded-[20px] p-4 transition active:scale-[0.97]">
               <span className="flex items-center justify-between">
-                <PhoneCall className="h-5 w-5" strokeWidth={2.2} />
+                <PhoneCall className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                 <span dir="ltr" className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">122</span>
               </span>
               <span className="text-[14px] font-bold">النجدة · الشرطة</span>
             </a>
             <a href="tel:123" className="fs-emergency tap min-h-[96px] justify-between rounded-[20px] p-4 transition active:scale-[0.97]">
               <span className="flex items-center justify-between">
-                <PhoneCall className="h-5 w-5" strokeWidth={2.2} />
+                <PhoneCall className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                 <span dir="ltr" className="text-[36px] font-extrabold leading-none tracking-tight tabular-nums">123</span>
               </span>
               <span className="text-[14px] font-bold">الإسعاف</span>
@@ -504,9 +504,9 @@ export default function SafetyPage() {
           </div>
         </section>
 
-        <section className="fs-card rounded-[20px] p-5">
-          <h2 className="mb-4 flex items-center gap-2.5 text-[20px] font-bold leading-snug">
-            <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
+        <section aria-labelledby="safety-how-heading" className="fs-card rounded-[20px] p-5">
+          <h2 id="safety-how-heading" className="mb-4 flex items-center gap-2.5 text-[20px] font-bold leading-snug">
+            <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} aria-hidden="true" />
             إزاي بنحافظ على أمانك؟
           </h2>
           <ul className="space-y-3 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
@@ -604,6 +604,7 @@ export default function SafetyPage() {
               </label>
               <select
                 id="report-severity"
+                aria-describedby="report-severity-hint"
                 value={severity}
                 disabled={!preview && reporterId === null}
                 onChange={(event) => {
@@ -618,7 +619,7 @@ export default function SafetyPage() {
                   </option>
                 ))}
               </select>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--fs-text-muted)]">
+              <p id="report-severity-hint" className="mt-1.5 text-[12px] leading-relaxed text-[var(--fs-text-muted)]">
                 اختيار «حرجة» مش بيتصل بالطوارئ ولا بيضمن رد فوري؛ البلاغ بيتراجع يدويًا. لو في خطر دلوقتي اتصل بـ١٢٢ أو ١٢٣.
               </p>
             </div>
@@ -634,6 +635,7 @@ export default function SafetyPage() {
               </label>
               <textarea
                 id="report-description"
+                aria-describedby="report-description-count"
                 value={description}
                 disabled={!preview && reporterId === null}
                 onChange={(event) => setDescription(event.target.value)}
@@ -646,7 +648,7 @@ export default function SafetyPage() {
                 }
                 className="min-h-[160px] w-full resize-y rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-3.5 text-[14px] leading-relaxed text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-border-focus)] disabled:opacity-60"
               />
-              <p className="mt-1.5 text-left text-[12px] tabular-nums text-[var(--fs-text-muted)]" dir="ltr">
+              <p id="report-description-count" className="mt-1.5 text-left text-[12px] tabular-nums text-[var(--fs-text-muted)]" dir="ltr">
                 {description.length}/2000
               </p>
             </div>
@@ -702,7 +704,7 @@ export default function SafetyPage() {
 
         <section className="fs-card rounded-[20px] p-5">
           <h2 className="mb-3 flex items-center gap-2.5 text-[16px] font-bold leading-snug">
-            <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} />
+            <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} aria-hidden="true" />
             إزاي بنتعامل مع البلاغات؟
           </h2>
           <p className="text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
