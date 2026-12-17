@@ -556,8 +556,13 @@ export default function MyTripsPage() {
           </Link>
           <h1 className="text-[24px] font-bold leading-[1.35]">رحلاتي</h1>
           <p className="mt-1 text-[14px] text-[var(--fs-text-muted)]">
-            الرحلات اللي إنت عاملها أو مشارك فيها، كلها في مكان واحد.
+            الرحلات اللي إنت عاملها أو مشارك فيها، في مكان واحد.
           </p>
+          {preview ? (
+            <p className="mt-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
+              دي رحلات تجريبية للمعاينة، مش رحلات حقيقية على حسابك.
+            </p>
+          ) : null}
         </header>
 
         {loading ? (
@@ -716,7 +721,7 @@ export default function MyTripsPage() {
                         href: meetupHref,
                         label: isCreator
                           ? "متابعة الركاب وإنهاء الرحلة"
-                          : "متابعة الرحلة وتأكيد الركوب",
+                          : "متابعة الرحلة",
                         neutral: false,
                         live: false,
                       }

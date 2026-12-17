@@ -1045,7 +1045,7 @@ function MatchesContent() {
       if (/already have an active trip/i.test(caughtMessage)) {
         setError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين ابدأ لوبي جديد.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
-        setError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
+        setError('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern, same as
         // startDriverOffer PR #70): the button renders from mount-time
@@ -1441,7 +1441,7 @@ function classifyMatchesLoadError(args: {
       } else if (/already have an active trip/i.test(caughtMessage)) {
         setOfferError('عندك رحلة فعالة بالفعل — سيب الجروب الحالي الأول وبعدين اعرض واحدة جديدة.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
-        setOfferError('عملت رحلات كتير في وقت قصير — استنى شوية وبعدين جرب تاني.');
+        setOfferError('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern): the offer button
         // renders from mount-time role/profile state and useUserRole only
@@ -1530,7 +1530,7 @@ function classifyMatchesLoadError(args: {
     <p className="rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3.5 text-[15px] font-bold">
       {selectedOfferVehicle?.make} {selectedOfferVehicle?.model}
       <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
-        عربيتك الوحيدة • {selectedOfferVehicle?.plate_number} • موثّقة
+        العربية اللي هتنشر بيها • {selectedOfferVehicle?.plate_number} • موثّقة
       </span>
     </p>
   ) : null;
@@ -1808,6 +1808,11 @@ function classifyMatchesLoadError(args: {
                       ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
                       : 'المشاوير اللي على خط طلبك وميعاده، طالعة من الجامعة'}
             </p>
+            {previewMode ? (
+              <p className="mt-1 text-[12px] font-bold text-[var(--fs-amber-text)]">
+                دي مشاوير تجريبية للمعاينة، مش مشاوير حقيقية على حسابك.
+              </p>
+            ) : null}
           </div>
           {!showNoRequestState && !requestEnded && !requestExpired && (
             <button
@@ -2063,16 +2068,16 @@ function classifyMatchesLoadError(args: {
                           {isDriver && match.price_per_seat_egp != null ? (
                             <>
                               <span className="font-black text-[#FF9605]">
-                                {formatArabicNumber(Number(match.price_per_seat_egp))} ج كاش
+                                {formatArabicNumber(Number(match.price_per_seat_egp))} ج للكرسي كاش
                               </span>
                               {' • '}
                             </>
                           ) : null}
                           {isDriver
                             ? seats > 0
-                              ? `فاضل ${formatArabicNumber(seats)}`
+                              ? `فاضل ${formatSeatCount(seats)}`
                               : 'اتملى'
-                            : `تقسيم مشوار • ${seats > 0 ? `فاضل ${formatArabicNumber(seats)}` : 'اتملى'}`}
+                            : `تقسيم مشوار • ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'اتملى'}`}
                         </span>
                       </span>
                       <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
@@ -2280,12 +2285,15 @@ function classifyMatchesLoadError(args: {
                             {formatArabicNumber(Number(match.price_per_seat_egp))} ج كاش
                           </span>{' '}
                           <span className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
-                            للسائق لما توصّل
+                            للكرسي — كاش للسائق لما توصّل
+                            {seatsNeeded > 1
+                              ? ` • الإجمالي لـ ${formatSeatCount(seatsNeeded)}: ${formatArabicNumber(Number(match.price_per_seat_egp) * seatsNeeded)} ج`
+                              : ''}
                           </span>
                         </>
                       ) : (
                         <span className="text-[15px] font-bold">
-                          الأجرة بتتقسم على الجروب بعد المشوار
+                          مفيش سعر ثابت — الأجرة بتتقسم على الجروب
                         </span>
                       )}
                     </p>
@@ -2313,12 +2321,16 @@ function classifyMatchesLoadError(args: {
                       className="tap mt-4 h-[52px] w-full rounded-xl bg-[var(--fs-brand)] px-5 text-[15.5px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {reservingId === match.trip_id
-                        ? 'بنضمّك للجروب…'
+                        ? isDriver
+                          ? 'بنحجز مكانك…'
+                          : 'بنضمّك للجروب…'
                         : seats < 1
                           ? 'المشوار اتملى'
                           : notEnoughSeats
                             ? `مش كفاية — متاح ${formatSeatCount(seats)} بس`
-                            : 'انضم للجروب وادخل الشات'}
+                            : isDriver
+                              ? 'احجز مكانك وادخل الشات'
+                              : 'انضم للجروب وادخل الشات'}
                     </button>
                   </>
                 );
