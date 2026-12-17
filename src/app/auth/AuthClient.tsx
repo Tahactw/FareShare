@@ -83,7 +83,7 @@ export default function AuthClient({
         const { error } = await auth.updatePassword(password);
         if (error) throw new Error(error.message ?? "update failed");
         setRecovery(false);
-        setNotice("كلمة السر اتغيّرت ✅ تقدر تسجّل دخولك بيها دلوقتي.");
+        setNotice("كلمة السر اتغيّرت ✅ إنت مسجّل دخولك دلوقتي، كمّل من الصفحة الرئيسية — وكلمة السر الجديدة هي اللي هتستخدمها في أي دخول بعد كده.");
         setMode("signin");
       } catch (err) {
         // Expired/invalid recovery link: updateUser fails with
@@ -290,7 +290,7 @@ export default function AuthClient({
       <h1 className="text-[28px] leading-[1.3] text-[var(--fs-text)]" style={{ fontWeight: 800 }}>{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
       <p className="mt-2 text-[14.5px] font-normal leading-[1.6] text-[var(--fs-text-muted)]">
         {recovery ? (
-          "اكتب كلمة سر جديدة لحسابك (٨ حروف على الأقل)، وبعدها سجّل دخولك بيها."
+          "اكتب كلمة سر جديدة لحسابك (٨ حروف على الأقل). بعد الحفظ هتفضل مسجّل دخولك، وكلمة السر الجديدة هتكون لدخولك بعد كده."
         ) : (
           <>
             {mode === "signin" ? "ادخل" : "اعمل حساب"} بإيميلك الجامعي{" "}
@@ -328,7 +328,9 @@ export default function AuthClient({
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
-            للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه
+            {mode === "signup"
+              ? "للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه"
+              : "لو حسابك معمول بالإيميل وكلمة السر، الدخول بحساب Google الجامعي بنفس الإيميل بيوصّلك لنفس حسابك — مش هيتعمل حساب تاني"}
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -354,6 +356,7 @@ export default function AuthClient({
               // name prefills onboarding from auth metadata; cap it
               // here so signup cannot plant a name onboarding rejects.
               maxLength={200}
+              minLength={3}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -429,7 +432,7 @@ export default function AuthClient({
             </button>
           )}
           </div>
-          {!recovery && mode === "signup" && (
+          {(recovery || mode === "signup") && (
             <p className="fs-field-hint">
               اختار كلمة سر مختلفة عن كلمة سر إيميلك الجامعي.
             </p>
@@ -558,7 +561,13 @@ function friendlyAuthError(err: unknown): string {
   if (msg.includes("already exists") || msg.includes("user_already_exists") || msg.includes("already registered")) {
     return "الحساب ده موجود أصلًا بالإيميل ده. جرّب تسجيل الدخول بدل إنشاء حساب، ولو عملته بحساب الجامعة على Google كمّل بيه فوق.";
   }
-  if (msg.includes("password") && (msg.includes("short") || msg.includes("at least") || msg.includes("too weak"))) {
+  if (msg.includes("banned") || msg.includes("user_banned")) {
+    return "الحساب ده موقوف حاليًا ومش هيقدر يسجّل دخول. كلّم إدارة المنصة من إيميلك الجامعي لو شايف إن ده غلط.";
+  }
+  if (msg.includes("signups not allowed") || msg.includes("signup_disabled") || msg.includes("signups are disabled")) {
+    return "إنشاء حسابات جديدة مقفول مؤقتًا. لو عندك حساب سجّل دخول، ولو لأ جرّب تاني بعد شوية أو كلّم إدارة المنصة.";
+  }
+  if (msg.includes("weak_password") || (msg.includes("password") && (msg.includes("short") || msg.includes("at least") || msg.includes("weak")))) {
     return "كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.";
   }
   if (msg.includes("rate limit") || msg.includes("too many requests") || msg.includes("over_request_rate_limit")) {
