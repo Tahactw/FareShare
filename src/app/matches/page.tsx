@@ -17,8 +17,9 @@ import {
   SEAT_PRICE_MAX_EGP,
 } from '@/lib/normalize-digits';
 import {
-  coveringSubscription,
+  driverGateSubscription,
   subscriptionIsActive,
+  type DriverGateState,
   type DriverSubscription,
 } from '@/lib/driver-subscription';
 
@@ -246,6 +247,8 @@ function MatchesContent() {
   // with an active monthly subscription — an unsubscribed driver used to
   // fill seats/price and hit the DB guard's generic rejection.
   const [offerSub, setOfferSub] = useState<DriverSubscription | null>(null);
+  const [offerGateState, setOfferGateState] =
+    useState<DriverGateState>('inactive');
   const [offerSubError, setOfferSubError] = useState(false);
   const [offerVehicleReload, setOfferVehicleReload] = useState(0);
   const [offerLoading, setOfferLoading] = useState(false);
@@ -579,6 +582,7 @@ function MatchesContent() {
     setOfferVehicle(null);
     setOfferVehicleError(false);
     setOfferSub(null);
+    setOfferGateState('inactive');
     setOfferSubError(false);
     setOfferLoading(false);
     setOfferSeats('3');
@@ -633,6 +637,7 @@ function MatchesContent() {
           setOfferVehicle(null);
           setOfferVehicleError(false);
           setOfferSub(null);
+          setOfferGateState('inactive');
           setOfferSubError(false);
           setOfferLoading(false);
         }
@@ -688,7 +693,7 @@ function MatchesContent() {
             .select('*')
             .eq('user_id', offerIntentUserId)
             .order('created_at', { ascending: false })
-            .limit(4),
+            .limit(8),
         ]);
         if (!current()) return;
         if (silent && actionLockRef.current !== null) return;
@@ -705,20 +710,13 @@ function MatchesContent() {
             String(Math.max(1, Math.min(3, car.max_passenger_seats))),
           );
         }
-        // Early renewal: the latest row may be next month's renewal
-        // proof while the current month is still active — the gate
-        // must read the row covering now, not the newest row.
+        // Gate truth, not one picked row: cancel-pending, future
+        // renewal proof and confirmed future month each render
+        // differently from the plain pay pitch (driverGateSubscription).
         const subRows = (subRes.data ?? []) as unknown as DriverSubscription[];
-        setOfferSub(
-          coveringSubscription(subRows) ??
-            subRows.find(
-              (row) =>
-                row.status === 'proof_submitted' ||
-                row.status === 'awaiting_payment',
-            ) ??
-            subRows[0] ??
-            null,
-        );
+        const gate = driverGateSubscription(subRows);
+        setOfferSub(gate.subscription);
+        setOfferGateState(gate.state);
         setOfferVehicleError(false);
         setOfferSubError(false);
       } catch {
@@ -727,6 +725,7 @@ function MatchesContent() {
           setOfferVehicle(null);
           setOfferVehicleError(true);
           setOfferSub(null);
+          setOfferGateState('inactive');
           setOfferSubError(true);
         }
       } finally {
@@ -1430,6 +1429,7 @@ function classifyMatchesLoadError(args: {
         // submit): flip to the gate state and name the real cause
         // instead of the old generic retry message.
         setOfferSub(null);
+        setOfferGateState('inactive');
         setOfferError(
           'اشتراكك الشهري مش شغال أو خلص. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين اعرض رحلتك.',
         );
@@ -1524,7 +1524,11 @@ function classifyMatchesLoadError(args: {
 
   const selectedOfferVehicle = offerVehicle;
   const offerSubActive = subscriptionIsActive(offerSub);
-  const offerProofPending = offerSub?.status === 'proof_submitted';
+  const offerProofPending = offerGateState === 'proof_pending';
+  const offerGateWaiting =
+    offerProofPending ||
+    offerGateState === 'cancel_requested' ||
+    offerGateState === 'future_proof_pending';
 
   // Shown above the subscription gate too (Gemini 3.1 Pro spec,
   // 2026-12-15): the verified car proves the driver is ready — the
@@ -1614,13 +1618,15 @@ function classifyMatchesLoadError(args: {
             <div className="flex items-start gap-3">
               <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                  offerProofPending
+                  offerGateWaiting
                     ? 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
                     : 'bg-[rgba(255,150,5,0.15)] text-[#FF9605]'
                 }`}
               >
-                {offerProofPending ? (
+                {offerGateWaiting ? (
                   <Clock3 aria-hidden="true" className="h-5 w-5" />
+                ) : offerGateState === 'future_active' ? (
+                  <ShieldCheck aria-hidden="true" className="h-5 w-5" />
                 ) : (
                   <Wallet aria-hidden="true" className="h-5 w-5" />
                 )}
@@ -1629,7 +1635,13 @@ function classifyMatchesLoadError(args: {
                 <p className="text-sm font-bold">
                   {offerProofPending
                     ? 'إثبات دفع الاشتراك بيتراجع'
-                    : 'فعّل اشتراكك عشان تعرض رحلتك'}
+                    : offerGateState === 'cancel_requested'
+                      ? 'طلب إلغاء اشتراكك قيد المراجعة'
+                      : offerGateState === 'future_proof_pending'
+                        ? 'إثبات تجديد الشهر الجاي بيتراجع'
+                        : offerGateState === 'future_active'
+                          ? 'اشتراك الشهر الجاي مدفوع ومتأكد'
+                          : 'فعّل اشتراكك عشان تعرض رحلتك'}
                 </p>
                 {offerSub?.status === 'rejected' ? (
                   <p className="mt-1 text-xs font-bold leading-relaxed text-[#F87171]">
@@ -1639,21 +1651,29 @@ function classifyMatchesLoadError(args: {
                 <p className="mt-1 text-xs font-semibold leading-relaxed text-[var(--fs-text-muted)]">
                   {offerProofPending
                     ? 'أول ما الإدارة تأكد الدفع هتقدر تعرض رحلتك من هنا على طول وتاخد الأجرة كاش كاملة.'
-                    : '٢٠٠ جنيه في الشهر بس، ودي الحاجة الوحيدة اللي بنكسب منها. أجرة كل مشوار بتاخدها كاملة كاش من الركاب لما توصّلهم — من غير أي نسبة.'}
+                    : offerGateState === 'cancel_requested'
+                      ? 'الإلغاء اتسجّل وهنرجّع لك الباقي على إنستاباي. مش هتقدر تعرض رحلات جديدة، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.'
+                      : offerGateState === 'future_proof_pending'
+                        ? 'ده تجديد للشهر الجاي، واشتراك الشهر الحالي لسه مش شغال — فمش هتقدر تعرض رحلتك دلوقتي.'
+                        : offerGateState === 'future_active'
+                          ? 'هيشتغل لوحده من أول الشهر الجاي. الشهر الحالي لسه مش مدفوع، فمش هتقدر تعرض رحلتك لحد ما يبدأ — أو ادفع الشهر الحالي دلوقتي واشتغل على طول.'
+                          : '٢٠٠ جنيه في الشهر بس، ودي الحاجة الوحيدة اللي بنكسب منها. أجرة كل مشوار بتاخدها كاملة كاش من الركاب لما توصّلهم — من غير أي نسبة.'}
                 </p>
               </div>
             </div>
             <Link
               href="/driver/subscription"
               className={
-                offerProofPending
+                offerGateWaiting
                   ? 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--fs-border)] bg-transparent px-4 py-2.5 text-sm font-semibold transition'
                   : 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9605] px-4 py-2.5 text-sm font-bold text-[#171717] transition'
               }
             >
-              {offerProofPending
+              {offerGateWaiting
                 ? 'شوف حالة الاشتراك'
-                : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
+                : offerGateState === 'future_active'
+                  ? 'ادفع اشتراك الشهر الحالي'
+                  : 'اشترك بـ ٢٠٠ جنيه في الشهر'}
             </Link>
             <p className="mt-2 text-center text-[11px] font-semibold text-[var(--fs-text-muted)]">
               تقدر برضه تكمل تشوف السواقين المتاحين تحت كراكب.
