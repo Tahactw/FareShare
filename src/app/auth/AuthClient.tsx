@@ -290,7 +290,7 @@ export default function AuthClient({
       <h1 className="text-[28px] leading-[1.3] text-[var(--fs-text)]" style={{ fontWeight: 800 }}>{recovery ? "عيّن كلمة سر جديدة" : "أهلاً بيك في فير شير"}</h1>
       <p className="mt-2 text-[14.5px] font-normal leading-[1.6] text-[var(--fs-text-muted)]">
         {recovery ? (
-          "اكتب كلمة سر جديدة لحسابك، وبعدها هتدخل على طول."
+          "اكتب كلمة سر جديدة لحسابك، وبعدها سجّل دخولك بيها."
         ) : (
           <>
             سجّل بإيميلك الجامعي <bdi dir="ltr">@hu.edu.eg</bdi> وادخل شبكة
@@ -327,7 +327,7 @@ export default function AuthClient({
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
-            تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع كارنيه
+            للحساب الجديد: تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع كارنيه
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
