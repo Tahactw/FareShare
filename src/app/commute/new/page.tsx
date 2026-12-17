@@ -1339,6 +1339,26 @@ export default function NewCommutePage() {
           </p>
         </div>
 
+        {previewMode && (
+          <div className="fs-card mb-3 rounded-[20px] border border-dashed p-4 text-sm leading-6 text-[var(--fs-text)]">
+            <p className="font-bold">وضع تجريبي — مفيش رحلة حقيقية هتتنشئ</p>
+            <p className="mt-1">
+              اللي هتعمله هنا بيتحفظ على جهازك بس للتجربة: الرحلة مش هتظهر
+              لزمايلك، ومحدش هيقدر ينضم ليها، ومفيش نشر حقيقي هيحصل.
+            </p>
+          </div>
+        )}
+
+        {!previewMode && role === 'guest' && (
+          <div className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
+            <p>
+              تقدر تختار تفاصيل مشوارك دلوقتي، بس إنشاء الرحلة محتاج تسجيل
+              دخول الأول — اختياراتك هتفضل محفوظة في التبويب ده وترجع لها
+              بعد ما تسجّل دخولك.
+            </p>
+          </div>
+        )}
+
         {driverNotice && (
           <div className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
             <p>{driverNotice}</p>
@@ -1375,7 +1395,7 @@ export default function NewCommutePage() {
           </div>
         ) : null}
 
-        {missingOnboarding && (
+        {missingOnboarding && role !== 'guest' && !previewMode && (
           <div className="mb-3 rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
@@ -1598,6 +1618,7 @@ export default function NewCommutePage() {
                     </button>
                   ))}
                 </div>
+                <p className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
               </div>
 
               <div className="flex items-center justify-between gap-3">
@@ -1753,6 +1774,7 @@ export default function NewCommutePage() {
                     </button>
                   ))}
                 </div>
+                <p className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
               </div>
             ) : null}
 
@@ -1850,7 +1872,7 @@ export default function NewCommutePage() {
                 ))}
               </div>
               <p className="fs-field-hint">
-                الانضمام بيفتح دلوقتي وبيقفل بعد مدة الانتظار اللي تختارها أو لما الأماكن تخلص أو لو الرحلة اتقفلت قبل كده — مفيش ميعاد تحرك بعدين يتحجز من هنا.
+                الانضمام بيفتح دلوقتي وبيقفل بعد مدة الانتظار اللي تختارها أو لما الأماكن تخلص أو لو الرحلة اتقفلت قبل كده — مفيش ميعاد تحرك بعدين يتحجز من هنا. ونقطة التجمع في الجامعة بتتحدد تلقائيًا وبتظهر في الجروب بعد الإنشاء، وصاحب الرحلة يقدر يغيّرها من هناك طول ما الانضمام مفتوح أو الرحلة مقفولة على أعضائها.
               </p>
             </div>
           </section>
@@ -1900,8 +1922,20 @@ export default function NewCommutePage() {
                             : driverGateState === 'future_active'
                               ? 'الشهر الجاي مدفوع — ادفع الشهر الحالي عشان تنشر'
                               : 'فعّل اشتراكك بـ ٢٠٠ جنيه عشان تنشر'
-                      : 'انشر الرحلة وادخل اللوبي'
-                : 'أنشئ الرحلة وادخل الجروب'}
+                      : previewMode
+                        ? 'جرّب نشر رحلة تجريبية'
+                        : 'انشر الرحلة وادخل اللوبي'
+                : previewMode
+                  ? 'جرّب إنشاء رحلة تجريبية'
+                  : role === 'guest'
+                    ? 'سجّل دخول عشان تنشئ الرحلة'
+                    : missingOnboarding
+                      ? 'كمّل التعريف الأول عشان تنشئ الرحلة'
+                      : profile && profile.student_status !== 'verified'
+                        ? profile.student_status === 'suspended'
+                          ? 'حسابك موقوف — مش هتقدر تنشئ رحلة دلوقتي'
+                          : 'توثيق الطالب لازم يخلص الأول عشان تنشئ رحلة'
+                        : 'أنشئ الرحلة وادخل الجروب'}
             </button>
           </div>
         </form>
