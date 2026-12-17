@@ -1223,7 +1223,7 @@ function classifySendMessageWriteConflict(args: {
         setChatError('الشات اتقفل لأن الرحلة خلصت أو اتلغت أو وقت التحرك عدى. حدّث الصفحة وشوف حالة الرحلة.');
         void fetchLobby(false);
       } else if (/message_rate_limited/i.test(message)) {
-        setChatError('بتبعت رسايل بسرعة أوي. استنى دقيقة وجرّب تاني.');
+        setChatError('وصلت لحد ٢٠ رسالة في الدقيقة. استنى شوية وجرّب تاني.');
       } else if (code === "WRITE_CONFLICT") {
         // Session expiry / account switch after mount fails the same RLS
         // policy (sender_id must equal the LIVE uid) and folds into the
@@ -1756,7 +1756,7 @@ setLeaveError(
                 ? `التجمع عند ${arabicDigits(meetup.name)}`
                 : status === 'cancelled' || status === 'completed' || tripExpired
                   ? 'نقطة التجمع مش متحددة'
-                  : 'نقطة التجمع هتتأكد في الشات'}
+                  : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
           </div>
 
@@ -2083,7 +2083,7 @@ setLeaveError(
                   ? 'عرض آخر رسالتين'
                   : visibleMessages.length >= 200
                     ? 'عرض آخر ٢٠٠ رسالة'
-                    : 'عرض كل الرسائل'}
+                    : 'عرض باقي الرسائل'}
               </button>
             ) : null}
           </div>
@@ -2091,7 +2091,7 @@ setLeaveError(
             {visibleMessages.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
-                  {canChat ? 'الشات لسه هادي — ابعت سلام 👋' : 'مفيش رسايل لسه.'}
+                  {canChat ? 'الشات لسه هادي — ابعت سلام 👋' : 'مفيش رسايل ظاهرة ليك لسه.'}
                 </p>
               </div>
             ) : (
@@ -2167,13 +2167,13 @@ setLeaveError(
                 ? chatClosedLabel
                 : currentUserId === ''
                   ? status === 'matching' && availableSeats > 0 && !windowEnded
-                    ? 'سجّل دخول وانضم للرحلة عشان تتكلم في الشات.'
-                    : 'الشات للأعضاء النشطين بس.'
+                    ? 'سجّل دخول كطالب موثّق وانضم للرحلة عشان تتكلم في الشات.'
+                    : 'الشات للمشاركين المؤكدين في الرحلة بس.'
                   : canJoin
-                    ? 'الشات للأعضاء بس — انضم للرحلة عشان تتكلم معاهم.'
+                    ? 'الشات للمشاركين المؤكدين بس — انضم للرحلة عشان تتكلم معاهم.'
                     : ownParticipant !== null
-                      ? 'مش متاح ليك تبعت رسايل في الرحلة دي دلوقتي.'
-                      : 'الشات للأعضاء النشطين بس.'}
+                      ? 'الشات بيفتح للمشاركين المؤكدين بس — حالتك الحالية مش بتسمح تبعت رسايل.'
+                      : 'الشات للمشاركين المؤكدين في الرحلة بس.'}
             </p>
           )}
 
@@ -2213,7 +2213,7 @@ setLeaveError(
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
                   disabled={sending}
-                  placeholder="اكتب رسالة للمجموعة…"
+                  placeholder="اكتب رسالة للمجموعة (٥٠٠ حرف بالكتير)…"
                   aria-label="رسالتك للمجموعة"
                   className="h-10 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
                 />
