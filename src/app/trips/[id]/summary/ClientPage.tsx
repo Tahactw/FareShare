@@ -1484,7 +1484,7 @@ export default function TripSummaryPage() {
         </section>
 
         {!currentUserId && (
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">
+          <section aria-label="ملخص للقراءة فقط" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">
             بنعرض الملخص للقراءة بس لأننا مش قادرين نحدّد حسابك. سجّل دخول وافتح الصفحة
             تاني عشان تقدر تسجّل الدفع أو تؤكد الاستلام.
           </section>
