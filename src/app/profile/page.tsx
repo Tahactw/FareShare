@@ -1369,9 +1369,15 @@ function classifyUnblockZeroRows(args: {
   const studentStatus = studentStatusMeta(profile.student_status);
   const driverStatus = driverStatusMeta(profile.driver_status);
   const isAdmin = profile.role_flags?.includes("admin") ?? false;
+  // A pending submission is the source of truth for "already applied":
+  // if the profile status flip failed after the submission landed
+  // (student_status still unverified/rejected), showing the upload form
+  // again only loops the user into the one-pending pre-check error.
+  const hasPendingSubmission = latestSubmission?.status === "pending";
   const showStudentUpload =
-    profile.student_status === "unverified" ||
-    profile.student_status === "rejected";
+    (profile.student_status === "unverified" ||
+      profile.student_status === "rejected") &&
+    !hasPendingSubmission;
 
   const cardCls =
     "mb-4 rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-5 shadow-[var(--fs-shadow-card)]";
@@ -1756,9 +1762,16 @@ function classifyUnblockZeroRows(args: {
             <div className="rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-[14px] font-medium text-[var(--fs-accent-text)]">
               حسابك كطالب متفعّل وموثّق. تمام، مش محتاج تعمل حاجة تانية.
             </div>
-          ) : profile.student_status === "pending_review" ? (
+          ) : profile.student_status === "pending_review" ||
+            hasPendingSubmission ? (
             <div className="rounded-2xl bg-[var(--fs-orange-soft)] p-4 text-[14px] font-medium text-[var(--fs-brand-text)]">
-              طلبك قيد المراجعة. هنحدّث الحالة هنا بعد ما يتراجع.
+              طلبك قيد المراجعة. هنحدّث الحالة هنا بعد ما يتراجع —
+              متبعتش طلب تاني لحد ما تظهر النتيجة.
+            </div>
+          ) : profile.student_status === "rejected" ? (
+            <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
+              طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع صورة أوضح
+              لبطاقة الجامعة عشان تبعت طلب جديد.
             </div>
           ) : (
             <p className="mb-4 text-[14px] leading-[1.65] text-[var(--fs-text-muted)]">
@@ -1789,11 +1802,20 @@ function classifyUnblockZeroRows(args: {
                   {submissionStatusMeta(latestSubmission.status).label}
                 </span>
               </div>
-              {latestSubmission.rejection_reason && (
-                <p className="mt-2 text-sm text-[var(--fs-danger)]">
-                  سبب الرفض: {latestSubmission.rejection_reason}
-                </p>
-              )}
+              {latestSubmission.status === "rejected" &&
+                (latestSubmission.rejection_reason ? (
+                  <p className="mt-2 text-sm text-[var(--fs-danger)]">
+                    سبب الرفض: {latestSubmission.rejection_reason}
+                  </p>
+                ) : (
+                  // Onboarding promises the reason is on the profile;
+                  // legacy rejections may have none recorded.
+                  <p className="mt-2 text-sm text-[var(--fs-danger)]">
+                    الإدارة ما سجّلتش سبب محدد للرفض — ارفع صورة أوضح
+                    لبطاقة الجامعة، بحيث الاسم والصورة والبيانات يكونوا
+                    ظاهرين.
+                  </p>
+                ))}
             </div>
           )}
 

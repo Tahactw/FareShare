@@ -838,6 +838,12 @@ export default function DriverSubscriptionCard({
           ، فهنرجّع لك{" "}
           <span className="font-black">{formatMoney(cancelTotal)}</span>{" "}
           على إنستاباي.
+          {current && estimate
+            ? ` حسبة الشهر الحالي: ٢٠٠ جنيه × ${receivedDaysText(estimate.daysRemaining)} باقية ÷ ${moneyFormatter.format(estimate.daysInMonth)} يوم في الشهر، والنهاردة محسوب ضمن الأيام الباقية.`
+            : ""}
+          {future
+            ? ` وشهر ${coverageMonthLabel(future)} هيرجع كامل (٢٠٠ جنيه) لأنه لسه ما بدأش.`
+            : ""}
           {pending && isFutureCoverage(pending)
             ? " إثبات تجديد الشهر الجاي اللي لسه بيتراجع هيتقفل، والإدارة هتراجع وصول فلوسه قبل ما تقفل الاسترداد."
             : ""}{" "}
@@ -1001,7 +1007,7 @@ export default function DriverSubscriptionCard({
             <p className="mt-2 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
-                ضمان الاسترداد: تلغي في أي وقت، ويرجع لك باقي الشهر على إنستاباي بحسبة الأيام الباقية.
+                ضمان الاسترداد: تقدر تلغي في أي وقت وهيرجع لك على إنستاباي ٢٠٠ جنيه × الأيام الباقية ÷ أيام الشهر (والنهاردة محسوب من الباقي)، وأي شهر جاي مدفوع ولسه ما بدأش هيرجع لك كامل.
               </span>
             </p>
           </div>
