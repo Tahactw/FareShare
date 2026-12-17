@@ -294,7 +294,7 @@ export default function AuthClient({
         ) : (
           <>
             سجّل بإيميلك الجامعي <bdi dir="ltr">@hu.edu.eg</bdi> وادخل شبكة
-            طلبة هليوبوليس — مشاوير من الجامعة للبيت.
+            طلبة هليوبوليس بعد تفعيل حسابك — مشاوير من الجامعة للبيت.
           </>
         )}
       </p>
@@ -327,7 +327,7 @@ export default function AuthClient({
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
           <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
-            للحساب الجديد: تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع كارنيه
+            للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
@@ -381,7 +381,7 @@ export default function AuthClient({
           />
           {mode === "signup" && (
             <p className="fs-field-hint">
-              التسجيل بالإيميل وكلمة السر بيكمّل في خطوات تانية: الاسم والكلية والنوع، وبعدها رفع صورة كارنيه الجامعة ومراجعة يدوية قبل التفعيل (الأسرع تدخل بحساب Google الجامعي فوق).
+              التسجيل بالإيميل وكلمة السر بيكمّل في خطوات تانية: تأكيد الاسم واختيار الكلية والنوع، وبعدها رفع صورة كارنيه الجامعة (صورة بس، الـ PDF مش مقبول للكارنيه) ومراجعة يدوية من الإدارة قبل التفعيل (الأسرع تدخل بحساب Google الجامعي فوق).
             </p>
           )}
         </div>)}
