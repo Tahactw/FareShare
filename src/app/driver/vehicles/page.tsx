@@ -1256,11 +1256,12 @@ export default function DriverVehiclesPage() {
       lang="ar"
       className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
       data-campus-id={identity.campusId ?? ""}
+      aria-labelledby="driver-vehicles-heading"
     >
       <div className="mx-auto flex max-w-[430px] flex-col gap-6 px-4 pb-28 pt-6">
         <header className="fs-rise px-1">
           <p className="fs-eyebrow">فير شير للسائقين</p>
-          <h1 className="mt-3 text-[26px] font-bold leading-[1.35]">عربيتي وتوثيقي</h1>
+          <h1 id="driver-vehicles-heading" className="mt-3 text-[26px] font-bold leading-[1.35]">عربيتي وتوثيقي</h1>
           <p className="mt-1.5 max-w-[320px] text-sm leading-6 text-[var(--fs-text-muted)]">
             {driverStatus === "verified" && studentStatus === "verified" && vehicle?.verification_status === "verified" && subscriptionActive === true
               ? "حسابك مفعّل — انشر رحلات بعربيتك واكسب كاش، ١٠٠٪ ليك من غير أي نسبة. من هنا تدير بيانات عربيتك ومستنداتك."
