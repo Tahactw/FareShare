@@ -1005,6 +1005,11 @@ function MatchesContent() {
         });
 
       if (participantError) {
+          // trips_host_on_insert trigger (20261217101500) already created
+          // the host/driver row atomically; a duplicate here is success.
+          if (/duplicate|unique|conflict/i.test(String(participantError.message ?? "")) || participantError.code === "23505" || participantError.code === "WRITE_CONFLICT") {
+            // fall through to lobby
+          } else {
         if (stale()) return;
         // Round 18: never leave an orphaned trip behind when the host row
         // cannot be created — before the R18 migration added the missing
@@ -1020,6 +1025,7 @@ function MatchesContent() {
           console.warn(`Orphan trip cleanup did not delete trip ${createdTrip.id}`);
         }
         throw participantError;
+          }
       }
 
       if (stale()) return;
@@ -1375,6 +1381,11 @@ function classifyMatchesLoadError(args: {
         });
 
       if (driverParticipantError) {
+          // trips_host_on_insert trigger (20261217101500) already created
+          // the host/driver row atomically; a duplicate here is success.
+          if (/duplicate|unique|conflict/i.test(String(driverParticipantError.message ?? "")) || driverParticipantError.code === "23505" || driverParticipantError.code === "WRITE_CONFLICT") {
+            // fall through to lobby
+          } else {
         if (stale()) return;
         // Same orphan guard as the split lobby: no driver row, no trip.
         // تحقّق من حذف الرحلة فعليًا قبل رمي الخطأ الأصلي.
@@ -1387,6 +1398,7 @@ function classifyMatchesLoadError(args: {
           console.warn(`Orphan trip cleanup did not delete trip ${createdTrip.id}`);
         }
         throw driverParticipantError;
+          }
       }
 
       if (stale()) return;

@@ -97,7 +97,7 @@ USING (
   )
 );
 
--- Per-user quota (migration 20261211184500).
+-- Per-user quota (migration 20261211184500; settled-retention exclusion 20261217101500).
 
 CREATE OR REPLACE FUNCTION public.storage_quota_ok(p_name TEXT, p_metadata JSONB)
 RETURNS boolean
@@ -119,10 +119,21 @@ AS $$
         ),
         0
       ) AS other_bytes
-    FROM storage.objects
-    WHERE bucket_id = 'fareshare-uploads'
-      AND (storage.foldername(name))[2] = auth.uid()::text
-      AND name <> p_name
+    FROM storage.objects o
+    WHERE o.bucket_id = 'fareshare-uploads'
+      AND (storage.foldername(o.name))[2] = auth.uid()::text
+      AND o.name <> p_name
+      -- Settled retention does not eat the upload quota (see header).
+      AND NOT EXISTS (
+        SELECT 1 FROM public.driver_subscriptions ds
+        WHERE ds.proof_s3_key = o.name
+          AND ds.status IN ('active', 'expired', 'cancelled', 'rejected')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM public.verification_submissions vs
+        WHERE vs.s3_object_key = o.name
+          AND vs.status <> 'pending'
+      )
   ),
   new_object AS (
     SELECT CASE
