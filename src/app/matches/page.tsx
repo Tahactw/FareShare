@@ -2344,9 +2344,12 @@ function classifyMatchesLoadError(args: {
                     </h2>
                     <p className="mt-1 text-[13.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
                       من جامعة هليوبوليس • بداية نافذة التحرك{' '}
-                      <span className="font-bold text-[var(--fs-text)]">
+                      <time
+                        dateTime={match.departure_window_start}
+                        className="font-bold text-[var(--fs-text)]"
+                      >
                         {formatDeparture(match.departure_window_start)}
-                      </span>
+                      </time>
                     </p>
 
                     {isDriver ? (
