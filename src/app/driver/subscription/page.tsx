@@ -108,8 +108,9 @@ export default function DriverSubscriptionPage() {
     (statusLoadFailed ||
       driverStatus === "pending_review" ||
       (driverStatus === "verified" &&
-        eligibility !== null &&
-        !(eligibility.studentVerified && eligibility.vehicleStatus === "verified")));
+        (eligibility === null ||
+          !(eligibility.studentVerified &&
+            eligibility.vehicleStatus === "verified"))));
   useEffect(() => {
     if (loading || userId === null) return;
     const refreshSilently = () => {
@@ -168,8 +169,15 @@ export default function DriverSubscriptionPage() {
             <div className="fs-skel h-44 rounded-[20px]" />
             <div className="fs-skel h-28 rounded-[20px]" />
           </div>
-        ) : driverStatus === "verified" && userId ? (
-          <DriverSubscriptionCard userId={userId} eligibility={eligibility} />
+        ) : (driverStatus === "verified" ||
+            driverStatus === "suspended" ||
+            driverStatus === "rejected") &&
+          userId ? (
+          <DriverSubscriptionCard
+            userId={userId}
+            eligibility={eligibility}
+            driverStatus={driverStatus}
+          />
         ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
           <section className="fs-card rounded-[20px] p-5">
             <h2 className="text-[16px] font-bold">
@@ -247,7 +255,10 @@ export default function DriverSubscriptionPage() {
 
         {/* 3-step activation (Gemini strong round 4) — one card, no
             repeated pitch. Verified drivers see their live card above. */}
-        {!loading && driverStatus !== "verified" ? (
+        {!loading &&
+        driverStatus !== "verified" &&
+        driverStatus !== "suspended" &&
+        driverStatus !== "rejected" ? (
           <section className="fs-card rounded-[20px] p-4" aria-labelledby="activation-title">
             <h2 id="activation-title" className="text-[16px] font-bold">
               التفعيل في ٣ خطوات

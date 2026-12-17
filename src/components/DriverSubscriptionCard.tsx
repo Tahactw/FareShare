@@ -130,10 +130,19 @@ function coverageMonthLabel(sub: DriverSubscription | null): string {
 export default function DriverSubscriptionCard({
   userId,
   eligibility = null,
+  driverStatus = "verified",
 }: {
   userId: string;
   eligibility?: DriverEligibility | null;
+  driverStatus?: string;
 }) {
+  // Suspended/rejected drivers keep money management (status, cancel,
+  // pro-rata refund, proof status) but never see a pay/renewal/publish
+  // prompt: re-uploading documents cannot lift a suspension, and
+  // selling another month to a driver who cannot publish strands his
+  // money (Gemini GO-WITH-EDITS 2026-12-17).
+  const manageOnly =
+    driverStatus === "suspended" || driverStatus === "rejected";
   const [rows, setRows] = useState<DriverSubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -440,9 +449,9 @@ export default function DriverSubscriptionCard({
           message.includes("subscription_cancel_pending")
             ? "مش هينفع تبعت إثبات تجديد طول ما في طلب إلغاء واسترداد شغال."
             : message.includes("student_not_verified")
-              ? "لازم توثّق حسابك كطالب الأول قبل ما تدفع الاشتراك."
+              ? "مش هنقدر نسجّل إثبات الدفع دلوقتي لأن توثيق حسابك كطالب لسه مش مكتمل. ماتدفعش تاني؛ لو حوّلت الـ ٢٠٠ جنيه بالفعل، احتفظ بإيصال التحويل وكمّل توثيق حسابك الأول."
               : message.includes("verified_vehicle_required")
-                ? "ضيف عربيتك الأول قبل الاشتراك — الدفع بيفتح بعد توثيق العربية."
+                ? "مش هنقدر نسجّل إثبات الدفع دلوقتي لأن حسابك محتاج عربية متوثّقة الأول. ماتدفعش تاني؛ لو حوّلت الـ ٢٠٠ جنيه بالفعل، احتفظ بإيصال التحويل وراجع بيانات عربيتك الأول."
                 : /upload_url_failed:(401|403)/.test(message)
                   ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
                   : message.includes("upload_url_failed:413")
@@ -744,7 +753,22 @@ export default function DriverSubscriptionCard({
     uploadLabel: string,
     mode: "pay" | "alreadyPaid" | "rejected" = "pay",
     disclosure: "current" | "renewal" | "rejected" | null = "current",
-  ) => (
+  ) => {
+    // Fail closed on unknown eligibility: a failed eligibility read
+    // must never leave transfer instructions open — the DB guard
+    // refuses the proof after he already transferred (Gemini GO
+    // 2026-12-17). alreadyPaid only replaces a proof photo, no new
+    // transfer, so it stays available.
+    if (mode !== "alreadyPaid" && eligibility === null) {
+      return (
+        <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm font-bold leading-6 text-[var(--fs-text)]">
+          بنراجع أهليتك للتشغيل دلوقتي... استنى ثواني، وماتحوّلش أي
+          فلوس لحد ما نتأكد إن حسابك وعربيتك جاهزين.
+        </p>
+      );
+    }
+    if (manageOnly && mode !== "alreadyPaid") return null;
+    return (
     <>
       {mode !== "alreadyPaid" && disclosure ? disclosureBox(disclosure) : null}
       {mode === "alreadyPaid" ? (
@@ -753,6 +777,9 @@ export default function DriverSubscriptionCard({
           <p className="text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
             ما تحوّلش تاني؛ إحنا بنراجع نفس التحويل اللي بعتّه، والصورة
             الجديدة هتحل محل القديمة.
+            {manageOnly
+              ? " مراجعة الإثبات مش هتفك إيقاف أو رفض حسابك لوحدها."
+              : ""}
           </p>
         </div>
       ) : destination ? (
@@ -824,7 +851,8 @@ export default function DriverSubscriptionCard({
         </span>
       </label>
     </>
-  );
+    );
+  };
 
   const cancelSection = cancelTarget ? (
     cancelOpen ? (
@@ -947,7 +975,28 @@ export default function DriverSubscriptionCard({
                 "اشتراكك شغال وبيعدّ، بس مش هتقدر تنزل مشاوير غير لما عربيتك تتوثّق.",
               bannerLink: "روح لصفحة العربيات",
             };
+  if (manageOnly && rows.length === 0 && !loading && !loadFailed) {
+    return (
+      <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
+        <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
+          مفيش اشتراكات مسجلة على حسابك
+        </h2>
+        <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
+          حسابك دلوقتي في حالة إيقاف أو رفض، ومفيش عليه أي اشتراكات
+          نشطة أو سابقة. لو حولت فلوس بالغلط أو محتاج توضيح، احتفظ
+          بإيصال التحويل وتواصل معانا.
+        </p>
+        <Link
+          href="/safety"
+          className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+        >
+          روح لصفحة الأمان
+        </Link>
+      </section>
+    );
+  }
   if (
+    !manageOnly &&
     !publishable &&
     blockedCopy &&
     !current &&
@@ -978,7 +1027,17 @@ export default function DriverSubscriptionCard({
 
   return (
     <section className="fs-card flex flex-col gap-2.5 rounded-[20px] p-4 pb-6">
-      {!publishable && blockedCopy ? (
+      {manageOnly ? (
+        <p className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]">
+          {driverStatus === "suspended"
+            ? "حسابك كسوّاق موقوف حالياً. تقدر تراجع اشتراكك أو تلغيه وتطلب استرجاع باقي الشهر، ولو محتاج مساعدة تواصل معانا من "
+            : "طلبك كسوّاق مرفوض حالياً. لسه تقدر تتابع اشتراكك أو تلغيه وتطلب استرجاع المبلغ، ولو في استفسار تواصل معانا من "}
+          <Link href="/safety" className="tap font-black underline underline-offset-[3px]">
+            صفحة الأمان
+          </Link>
+          .
+        </p>
+      ) : !publishable && blockedCopy ? (
         <p className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-amber-text)]">
           {blockedCopy.banner}{" "}
           <Link
@@ -1002,7 +1061,7 @@ export default function DriverSubscriptionCard({
             </p>
             {/* Active driver: no repeated pitch (Gemini round 8) — the
                 status card below carries the one selling line. */}
-            {!current && !future && cancels.length === 0 ? (
+            {!manageOnly && !current && !future && cancels.length === 0 ? (
               <p className="mt-2 text-sm leading-6 text-[var(--fs-text-muted)]">
                 ٢٠٠ جنيه للشهر الميلادي (مش ٣٠ يوم من الدفع) تنشر بيهم رحلات بعربيتك وتكسب كاش. ١٠٠٪ ليك —
                 من غير أي نسبة، والأجرة بتاخدها كاش من الركاب لما توصّلهم.
@@ -1021,7 +1080,7 @@ export default function DriverSubscriptionCard({
         </div>
       </div>
 
-      {!current && !future && cancels.length === 0 ? (
+      {!manageOnly && !current && !future && cancels.length === 0 ? (
         <ul className="space-y-1.5 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
           <li>✓ ١٠٠٪ ليك — من غير أي نسبة، الأجرة كاش كاملة</li>
           <li>✓ انشر رحلات بعربيتك واكسب كاش وقت ما تكون طالع من الجامعة</li>
@@ -1102,20 +1161,23 @@ export default function DriverSubscriptionCard({
             </>
           ) : (
             <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
-              التجديد للشهر الجاي بيفتح في آخر ١٠ أيام من الشهر، وخطوة
-              الدفع هتظهر هنا وقتها — مفيش تجديد تلقائي.
+              {manageOnly
+                ? "التجديد مقفول طول ما حسابك كسوّاق موقوف أو مرفوض."
+                : "التجديد للشهر الجاي بيفتح في آخر ١٠ أيام من الشهر، وخطوة الدفع هتظهر هنا وقتها — مفيش تجديد تلقائي."}
             </p>
           )}
 
           {/* Gemini Hydrogen round 1: an active driver gets the
               publish action as the primary CTA; cancel stays a quiet
               secondary below it. */}
-          <Link
-            href={!publishable && blockedCopy ? blockedCopy.href : "/commute/new?mode=drive"}
-            className="tap flex h-12 w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
-          >
-            {!publishable && blockedCopy ? blockedCopy.cta : "انشر رحلة بعربيتك دلوقتي ←"}
-          </Link>
+          {manageOnly ? null : (
+            <Link
+              href={!publishable && blockedCopy ? blockedCopy.href : "/commute/new?mode=drive"}
+              className="tap flex h-12 w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+            >
+              {!publishable && blockedCopy ? blockedCopy.cta : "انشر رحلة بعربيتك دلوقتي ←"}
+            </Link>
+          )}
           {cancelSection}
         </>
       ) : cancels.length > 0 ? (
@@ -1231,11 +1293,13 @@ export default function DriverSubscriptionCard({
             </>
           ) : (
             <>
-              <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
-                الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما
-                يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي واشتغل على
-                طول.
-              </p>
+              {manageOnly ? null : (
+                <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
+                  الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما
+                  يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي واشتغل على
+                  طول.
+                </p>
+              )}
               {paySection("حوّل اشتراك الشهر الحالي", null, "ارفع صورة تحويل إنستاباي")}
             </>
           )}
@@ -1249,8 +1313,9 @@ export default function DriverSubscriptionCard({
               {latest.refund_sent_at
                 ? ` وباقي الشهر (${formatMoney(Number(latest.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(latest.refund_sent_at)}`
                 : ""}
-              . لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع إثبات
-              التحويل هنا.
+              {manageOnly
+                ? "."
+                : ". لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع إثبات التحويل هنا."}
             </p>
           ) : null}
           {currentRejected && currentRejected.rejection_reason ? (
