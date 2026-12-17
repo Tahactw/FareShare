@@ -520,7 +520,7 @@ export default function SafetyPage() {
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">خصوصية بياناتك:</strong> رقم موبايلك الخاص مش بيظهر لأي طالب، ومستنداتك بتتراجع من الإدارة بس ومش بتظهر لأي طالب. والتتبع المباشر اختياري: ما بيشتغلش غير لو فعّلته بنفسك، وساعتها بيظهر لأعضاء رحلتك بس.</span>
+              <span><strong className="text-[var(--fs-text)]">خصوصية بياناتك:</strong> رقم موبايلك الخاص مش بيظهر لأي طالب، ومستنداتك بتتراجع من الإدارة بس ومش بتظهر لأي طالب. والتتبع المباشر للسواق بس: بيبدأ لما السواق يفعّله بنفسه، وساعتها بيظهر لأعضاء الرحلة بس.</span>
             </li>
           </ul>
         </section>

@@ -1673,7 +1673,7 @@ function classifyUnblockZeroRows(args: {
                     className="fs-input text-right"
                   />
                   <p className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
-                    رقمك مش بيظهر للطلبة التانيين في التطبيق.
+                    رقمك مش بيظهر لباقي الطلبة في التطبيق (الإدارة بس بتشوفه).
                   </p>
                 </div>
                 <p className="text-[12.5px] leading-[1.6] text-[var(--fs-text-muted)]">
@@ -1787,12 +1787,12 @@ function classifyUnblockZeroRows(args: {
             </div>
           ) : profile.student_status === "rejected" ? (
             <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
-              طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع ملف جديد
+              طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع صورة أو ملف PDF جديد
               لبطاقة الجامعة حسب السبب عشان تبعت طلب جديد.
             </div>
           ) : profile.student_status === "expired" ? (
             <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
-              توثيقك كطالب انتهى. ارفع ملف حديث لبطاقة الجامعة تحت، وبعد
+              توثيقك كطالب انتهى. ارفع صورة أو ملف PDF حديث لبطاقة الجامعة تحت، وبعد
               مراجعة الإدارة والموافقة هيتجدد التوثيق ويرجع الحجز والمطابقة.
             </div>
           ) : (
@@ -1833,7 +1833,7 @@ function classifyUnblockZeroRows(args: {
                   // Onboarding promises the reason is on the profile;
                   // legacy rejections may have none recorded.
                   <p className="mt-2 text-sm text-[var(--fs-danger)]">
-                    الإدارة ما سجّلتش سبب محدد للرفض — ارفع ملف جديد لبطاقة
+                    الإدارة ما سجّلتش سبب محدد للرفض — ارفع صورة أو ملف PDF جديد لبطاقة
                     الجامعة، بحيث الاسم والصورة والبيانات يكونوا ظاهرين.
                   </p>
                 ))}
