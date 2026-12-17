@@ -12,6 +12,7 @@ import {
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
+import { isOffline, offlineActionMessage } from '@/lib/offline';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import { Plus } from 'lucide-react';
@@ -819,6 +820,11 @@ export default function TripLobbyPage() {
 
   async function handleJoinTrip() {
     if (!db || joining || !routeId) return;
+    // Issue #812: name the connection before dispatching the join.
+    if (isOffline()) {
+      setJoinError(offlineActionMessage('نضمّك للرحلة'));
+      return;
+    }
     if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;

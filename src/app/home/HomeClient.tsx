@@ -13,6 +13,7 @@ import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
 import { tripAdmitsGender } from "@/lib/gender-policy";
+import { isOffline, offlineActionMessage } from "@/lib/offline";
 import {
   driverPublishable,
   loadDriverEligibility,
@@ -498,6 +499,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     if (!cardTrip || cardJoining || joinLockRef.current) return;
     const db = getDb();
     if (!db) return;
+    // Issue #812: offline is a connection problem, not a join failure —
+    // say so before dispatching, and leave the card retryable in place.
+    if (isOffline()) {
+      setCardError(offlineActionMessage("نضمّك للرحلة"));
+      return;
+    }
     const lockToken = Symbol();
     joinLockRef.current = lockToken;
     const releaseLock = () => {

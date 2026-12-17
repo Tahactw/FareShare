@@ -13,6 +13,7 @@ import MotionProvider from "@/components/MotionProvider";
 import { InstallManager } from "@/components/InstallApp";
 import { PushManager } from "@/components/PushNotifications";
 import NotificationsBell from "@/components/NotificationsBell";
+import OfflineBanner from "@/components/OfflineBanner";
 import { ThemeToggleButton } from "@/components/ThemeToggle";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -172,6 +173,10 @@ export default function RootLayout({
               </div>
             </div>
           </header>
+
+          {/* Issue #812: persistent offline banner below the header,
+              above #app-scroll, on every route in the shell. */}
+          <OfflineBanner />
 
           {/* The scroller is a plain div, NOT <main>: every page renders
               its own single <main> landmark inside it (nested mains were

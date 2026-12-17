@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
+import { isOffline, offlineActionMessage } from '@/lib/offline';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -826,6 +827,16 @@ export default function NewCommutePage() {
         return;
       }
 
+      // Issue #812: publishing while offline is a connection problem,
+      // not a form/account failure. Checked after local validation and
+      // before any session read, so the form stays filled and retryable
+      // in place once the connection returns. Preview mode (backend not
+      // configured) is local-only and unaffected.
+      if (backendConfigured && isOffline()) {
+        fail(offlineActionMessage('نحفظ مشوارك'));
+        return;
+      }
+
       // Taha (2026-12-10): «شيل هتنزل فين بالضبط» — zone only.
       const cleanDestination = selectedCorridor ?? '';
 
@@ -1373,6 +1384,13 @@ export default function NewCommutePage() {
     // retiring the old intent (live-session checked), then enter it.
     const db = getDb();
     if (!db) return;
+    // Issue #812: offline here used to read as a dead session below.
+    if (isOffline()) {
+      setError(
+        'رحلتك الجديدة منشورة، بس مفيش نت دلوقتي فمش هنقدر نأكد إلغاء الطلب القديم. أول ما النت يرجع دوس الزرار تاني.',
+      );
+      return;
+    }
     const lockToken = acquireActionLock();
     if (!lockToken) return;
     const epoch = identityEpochRef.current;
