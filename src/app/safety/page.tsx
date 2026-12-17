@@ -531,10 +531,11 @@ export default function SafetyPage() {
 
         <form
           onSubmit={submitReport}
+          aria-labelledby="safety-report-heading"
           className="fs-card rounded-[20px] p-5"
         >
           <div className="mb-5">
-            <h2 className="text-[20px] font-bold leading-snug">{category === "data_request" ? "طلب حذف أو تصدير بياناتك" : "اعمل بلاغ"}</h2>
+            <h2 id="safety-report-heading" className="text-[20px] font-bold leading-snug">{category === "data_request" ? "طلب حذف أو تصدير بياناتك" : "اعمل بلاغ"}</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
               اكتب اللي حصل ومين وإمتى وأنهي رحلة لو تعرف، لأن النموذج مش بيختار
               شخص مبلّغ عنه تلقائيًا. ومتحطش بيانات حساسة زي كلمات السر أو بيانات بطاقات الدفع.
@@ -702,8 +703,8 @@ export default function SafetyPage() {
           </button>
         </form>
 
-        <section className="fs-card rounded-[20px] p-5">
-          <h2 className="mb-3 flex items-center gap-2.5 text-[16px] font-bold leading-snug">
+        <section aria-labelledby="safety-reports-handling-heading" className="fs-card rounded-[20px] p-5">
+          <h2 id="safety-reports-handling-heading" className="mb-3 flex items-center gap-2.5 text-[16px] font-bold leading-snug">
             <ShieldCheck className="h-5 w-5 text-[var(--fs-accent-text)]" strokeWidth={2.2} aria-hidden="true" />
             إزاي بنتعامل مع البلاغات؟
           </h2>
