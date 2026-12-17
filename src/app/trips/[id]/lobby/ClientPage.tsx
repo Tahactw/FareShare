@@ -838,9 +838,9 @@ export default function TripLobbyPage() {
       const genderPolicy = trip ? asText(asRecord(trip).gender_policy) : '';
       const genderPolicyMessage =
         genderPolicy === 'female_only'
-          ? 'الرحلة دي ستات بس، فمش هينفع تنضم ليها.'
+          ? 'الرحلة دي بنات بس، فمش هينفع تنضم ليها.'
           : genderPolicy === 'male_only'
-            ? 'الرحلة دي رجالة بس، فمش هينفع تنضم ليها.'
+            ? 'الرحلة دي ولاد بس، فمش هينفع تنضم ليها.'
             : 'الرحلة دي مخصصة لنوع معيّن، فمش هينفع تنضم ليها.';
       setJoinError(
         /driver_car_under_review/i.test(message)

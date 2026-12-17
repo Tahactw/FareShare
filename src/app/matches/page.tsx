@@ -424,69 +424,44 @@ function MatchesContent() {
 
       const rpcMatches = (data ?? []) as unknown as MatchRow[];
       // Best-effort enrichment for the sonar sheet (gender badge, seat
-      // circles, car make/color). find_matching_trips returns none of
-      // these; trips rows are readable pre-join (same read /home sonar
-      // does) and vehicles is queried WITHOUT plate_number. Any failure
-      // (e.g. vehicle RLS) just omits those lines — never blocks matches.
+      // circles, driver first name/faculty, car make/model/color).
+      // find_matching_trips returns none of these, and direct reads
+      // cannot work pre-join: user_profiles/vehicles RLS is own/admin
+      // only (the old code even queried a non-existent `profiles`
+      // table, so this was dead in prod). get_trip_sheet_enrichment
+      // is the narrow SECURITY DEFINER path — matching/window-open
+      // trips only, snapshot make/model/color, never plate/phone.
+      // Any failure just omits those lines; never blocks matches.
       let enriched = rpcMatches;
       if (rpcMatches.length > 0) {
         try {
-          const { data: tripRows } = await db
-            .from('trips')
-            .select('id,gender_policy,total_seats,vehicle_id,creator_id')
-            .in('id', rpcMatches.map((m) => m.trip_id));
+          const { data: enrichRows } = await db.rpc(
+            'get_trip_sheet_enrichment',
+            { p_trip_ids: rpcMatches.map((m) => m.trip_id) },
+          );
           if (stale()) return;
-          const tripById = new Map(
-            ((tripRows ?? []) as unknown as Array<{
-              id: string;
+          const enrichById = new Map(
+            ((enrichRows ?? []) as unknown as Array<{
+              trip_id: string;
               gender_policy: string | null;
               total_seats: number | null;
-              vehicle_id: string | null;
-              creator_id: string | null;
-            }>).map((row) => [row.id, row]),
+              vehicle_label: string | null;
+              driver_name: string | null;
+              driver_faculty: string | null;
+            }>).map((row) => [row.trip_id, row]),
           );
-          const vehicleIds = [
-            ...new Set(
-              [...tripById.values()]
-                .map((row) => row.vehicle_id)
-                .filter((id): id is string => Boolean(id)),
-            ),
-          ];
-          const vehicleById = new Map<string, string>();
-          if (vehicleIds.length > 0) {
-            const { data: vehicleRows } = await db
-              .from('vehicles')
-              .select('id,make,model,color')
-              .in('id', vehicleIds);
-            if (stale()) return;
-            for (const v of (vehicleRows ?? []) as unknown as Array<{
-              id: string;
-              make: string;
-              model: string;
-              color: string;
-            }>) {
-              vehicleById.set(v.id, `${v.make} ${v.model} ${v.color}`);
-            }
-          }
-          const creatorIds = [...new Set([...tripById.values()].map((r) => r.creator_id).filter((id): id is string => Boolean(id)))];
-          const profileById = new Map<string, { full_name: string | null; faculty: string | null }>();
-          if (creatorIds.length > 0) {
-            const { data: profileRows } = await db.from('profiles').select('id,full_name,faculty').in('id', creatorIds);
-            if (stale()) return;
-            for (const pr of (profileRows ?? []) as unknown as Array<{ id: string; full_name: string | null; faculty: string | null }>) profileById.set(pr.id, pr);
-          }
           enriched = rpcMatches.map((m) => {
-            const trip = tripById.get(m.trip_id);
-            return {
-              ...m,
-              gender_policy: trip?.gender_policy ?? null,
-              total_seats: trip?.total_seats ?? null,
-              vehicle_label: trip?.vehicle_id
-                ? (vehicleById.get(trip.vehicle_id) ?? null)
-                : null,
-              driver_name: trip?.creator_id ? (profileById.get(trip.creator_id)?.full_name ?? null) : null,
-              driver_faculty: trip?.creator_id ? (profileById.get(trip.creator_id)?.faculty ?? null) : null,
-            };
+            const row = enrichById.get(m.trip_id);
+            return row
+              ? {
+                  ...m,
+                  gender_policy: row.gender_policy,
+                  total_seats: row.total_seats,
+                  vehicle_label: row.vehicle_label,
+                  driver_name: row.driver_name,
+                  driver_faculty: row.driver_faculty,
+                }
+              : m;
           });
         } catch {
           enriched = rpcMatches;
