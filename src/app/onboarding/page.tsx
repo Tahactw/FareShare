@@ -1069,13 +1069,15 @@ export default function OnboardingPage() {
                   : "bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
               }`}
             >
-              {approved
-                ? "تم التفعيل"
-                : rejected
-                  ? "محتاج مراجعة البطاقة"
-                  : instant
-                    ? "جاهز للانطلاق"
-                    : "قيد المراجعة"}
+              {previewMode
+                ? "وضع المعاينة"
+                : approved
+                  ? "تم التفعيل"
+                  : rejected
+                    ? "محتاج مراجعة البطاقة"
+                    : instant
+                      ? "جاهز للانطلاق"
+                      : "قيد المراجعة"}
             </span>
           </p>
           <h1 className="mt-4 text-center text-[26px] font-bold leading-[1.35] text-[var(--fs-text)]">
@@ -1110,16 +1112,23 @@ export default function OnboardingPage() {
                 </p>
               </div>
               <span className="ms-auto shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--fs-brand-text)]">
-                {approved
-                  ? "مفعّل"
-                  : rejected
-                    ? "مرفوض"
-                    : instant
-                      ? "جاهز للانطلاق"
-                      : "قيد المراجعة"}
+                {previewMode
+                  ? "معاينة"
+                  : approved
+                    ? "مفعّل"
+                    : rejected
+                      ? "مرفوض"
+                      : instant
+                        ? "جاهز للانطلاق"
+                        : "قيد المراجعة"}
               </span>
             </div>
           </div>
+          {/* The share text claims a ready permit — only true once
+              activated (instant/approved). Pending, rejected and
+              preview done screens must not offer it. */}
+          {arrived ? (
+          <>
           <button
             type="button"
             onClick={async () => {
@@ -1196,15 +1205,19 @@ export default function OnboardingPage() {
               مقدرناش نشارك أو ننسخ النص، جرّب تاني
             </p>
           ) : null}
+          </>
+          ) : null}
           <Link
             href={rejected ? "/profile" : "/home"}
             className={`${ctaActive} mt-auto`}
           >
-            {rejected
-              ? "افتح البروفايل وراجع السبب"
-              : arrived
-                ? "يلا بينا على المشاوير"
-                : "فهمت، هستنى التفعيل"}
+            {previewMode
+              ? "كمّل تجربة التطبيق"
+              : rejected
+                ? "افتح البروفايل وراجع السبب"
+                : arrived
+                  ? "يلا بينا على المشاوير"
+                  : "فهمت، هستنى التفعيل"}
             <ArrowLeft className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
           </Link>
         </section>
@@ -1268,7 +1281,7 @@ export default function OnboardingPage() {
   ];
   const stepSubs = [
     "اسمك إيه؟ ده اللي هيظهر لزمايلك وقت المشوار.",
-    "عشان نوصّلك بزمايل كليتك ومواعيدهم قريبة منك.",
+    "بتظهر في ملفك، وبتساعد زمايلك يعرفوك قبل المشوار.",
     "بنستخدمه عشان تقدر تختار تركب مع مين براحتك.",
     "خطوة أمان سريعة نتأكد بيها إنك طالب في هليوبوليس. الصورة بتتراجع ومش بتظهر للطلبة.",
   ];
@@ -1544,6 +1557,8 @@ export default function OnboardingPage() {
                         </span>
                         <span className="text-center text-[12px] font-normal leading-5 text-[var(--fs-text-muted)]">
                           اتأكد إن الاسم والكلية واضحين في الصورة
+                          <br />
+                          JPG أو PNG أو WebP أو HEIC — ١٠ ميجا أو أقل
                         </span>
                       </span>
                     )}
