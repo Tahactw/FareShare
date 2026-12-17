@@ -3,9 +3,13 @@ on:
   schedule:
     - cron: "17 5 */2 * *"
   workflow_dispatch:
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Ping Supabase auth health (free-tier anti-pause)
         run: |

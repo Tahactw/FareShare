@@ -1,14 +1,31 @@
-name: tests
-# Regression coverage for critical trip/payment rules (issue #802).
-# Pure client rules + server-guard contract checks; no production
-# credentials or data are used, so this is safe on every PR.
+name: ci
+# Unified CI gates (issue #942): every PR and push to main runs
+# lint -> typecheck -> tests -> build -> bundle verify, so a type or
+# build break is red in CI instead of discovered at deploy time.
+# One pinned Node version (24) across workflows; bundle verify lives
+# here only (the old bundle-verify.yml duplicated it on Node 22).
+#
+# Lint honesty: main carries 56 pre-existing React Compiler rule
+# errors (set-state-in-effect / purity / refs) across the app.
+# They are recorded in eslint-suppressions.json (ESLint bulk
+# suppressions) as a ratchet: rules are unchanged, there is no
+# continue-on-error, and any NEW lint error fails this job.
+# Fixing a suppressed violation: run `npx eslint --prune-suppressions`
+# in the same PR so the baseline only ever shrinks.
 on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel stale runs for PR branches; never cancel a main run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  test:
+  ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,7 +34,13 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
       - name: Run regression tests
         run: npm test
+      - name: Build
+        run: npm run build
       - name: Bundle matches migrations
         run: node supabase/bundle.mjs verify
