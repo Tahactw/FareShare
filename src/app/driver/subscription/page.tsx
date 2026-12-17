@@ -152,11 +152,11 @@ export default function DriverSubscriptionPage() {
   });
 
   return (
-    <main dir="rtl" lang="ar" className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]">
+    <main dir="rtl" lang="ar" aria-labelledby="driver-subscription-heading" className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]">
       <div className="mx-auto flex w-full max-w-[430px] flex-col gap-2.5 px-4 pb-28 pt-2">
         <header className="fs-rise px-1">
           <span className="fs-eyebrow">فير شير للسائقين</span>
-          <h1 className="mt-1 text-[22px] font-bold leading-[1.25] text-[var(--fs-text)]">
+          <h1 id="driver-subscription-heading" className="mt-1 text-[22px] font-bold leading-[1.25] text-[var(--fs-text)]">
             غطّي بنزينك من مشاوير الجامعة
           </h1>
           <p className="mt-1 max-w-[330px] text-sm leading-5 text-[var(--fs-text-muted)]">
