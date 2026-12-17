@@ -32,6 +32,7 @@ import {
   coveringSubscription,
   type DriverSubscription,
 } from "@/lib/driver-subscription";
+import { subscriptionStepGate } from "@/lib/driver-eligibility";
 import { FsGuestGate } from "@/components/FsPolishC";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import {
@@ -200,6 +201,7 @@ function DriverJourney({
   vehicle,
   submissions,
   driverStatus,
+  studentStatus,
   subscriptionActive,
   subscriptionPendingProof,
   subscriptionCancelRequested,
@@ -207,12 +209,18 @@ function DriverJourney({
   vehicle: VehicleRow | null;
   submissions: SubmissionRow[];
   driverStatus: string;
+  studentStatus: string | null;
   subscriptionActive: boolean | null;
   subscriptionPendingProof: boolean;
   subscriptionCancelRequested: boolean;
 }) {
   const latest = (type: string) =>
     submissions.find((row) => row.submission_type === type);
+  const subGate = subscriptionStepGate(
+    driverStatus,
+    studentStatus,
+    vehicle?.verification_status ?? null,
+  );
   const docState = (type: string): "done" | "wait" | "todo" => {
     const row = latest(type);
     if (row?.status === "approved") return "done";
@@ -261,6 +269,10 @@ function DriverJourney({
     },
     {
       label: "الاشتراك الشهري",
+      // The pay step opens only when he can publish (verified student
+      // + verified car): unlocking on driver_status alone pitched
+      // 200 EGP to drivers the payment gate then blocked (Gemini
+      // 2026-12-17, copy verbatim; gate order student, then car).
       hint:
         subscriptionActive === true
           ? "مفعّل — ١٠٠٪ ليك كاش"
@@ -268,15 +280,23 @@ function DriverJourney({
             ? "إثبات الدفع قيد المراجعة"
             : subscriptionCancelRequested
               ? "طلب الإلغاء والاسترداد قيد المراجعة"
-              : driverStatus === "verified"
+              : subGate === "open"
                 ? "٢٠٠ جنيه إنستاباي كل شهر"
-                : "بيتفتح بعد موافقة الإدارة",
+                : subGate === "locked_student"
+                  ? "لازم توثّق حسابك الجامعي الأول"
+                  : subGate === "locked_vehicle_rejected"
+                    ? "بيانات عربيتك اترفضت — عدّلها وارفعها تاني"
+                    : subGate === "locked_vehicle_pending"
+                      ? "مستنيين مراجعة وتوثيق بيانات عربيتك"
+                      : subGate === "locked_no_vehicle"
+                        ? "ضيف عربيتك الأول"
+                        : "بيتفتح بعد موافقة الإدارة",
       state:
         subscriptionActive === true
           ? ("done" as const)
           : subscriptionPendingProof || subscriptionCancelRequested
             ? ("wait" as const)
-            : driverStatus === "verified"
+            : subGate === "open"
               ? ("todo" as const)
               : ("locked" as const),
       Icon: Wallet,
@@ -292,10 +312,12 @@ function DriverJourney({
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-[16px] font-bold text-[var(--fs-text)]">
           {driverStatus === "verified" &&
+          studentStatus === "verified" &&
           vehicle?.verification_status === "verified" &&
           subscriptionActive === true
             ? "حسابك جاهز تنزّل رحلاتك"
             : driverStatus === "verified" &&
+                studentStatus === "verified" &&
                 vehicle?.verification_status === "verified" &&
                 subscriptionActive === false &&
                 !subscriptionPendingProof &&
@@ -375,6 +397,9 @@ export default function DriverVehiclesPage() {
   const [showVehicleForm, setShowVehicleForm] = useState(false);
   const [savingVehicle, setSavingVehicle] = useState(false);
   const [driverStatus, setDriverStatus] = useState("");
+  // null = unknown (not loaded / read failed): the subscription
+  // pitch fails closed on it, never sells on an unread state.
+  const [studentStatus, setStudentStatus] = useState<string | null>(null);
   const [subscriptionActive, setSubscriptionActive] = useState<boolean | null>(null);
   // A paid proof awaiting admin confirmation (or a cancellation awaiting
   // its refund) is not «not subscribed yet»: reducing the rows to the
@@ -510,7 +535,7 @@ export default function DriverVehiclesPage() {
             .order("created_at", { ascending: false }),
           db
             .from("user_profiles")
-            .select("driver_status")
+            .select("driver_status,student_status")
             .eq("user_id", liveUserId)
             .maybeSingle(),
           db
@@ -539,9 +564,10 @@ export default function DriverVehiclesPage() {
       if (!profileResult.error) {
         const profile = profileResult.data as unknown as Pick<
           UserProfile,
-          "driver_status"
+          "driver_status" | "student_status"
         > | null;
         setDriverStatus(profile?.driver_status ?? "");
+        setStudentStatus(profile?.student_status ?? null);
       }
       if (!subscriptionResult.error) {
         const subscriptionRows = (subscriptionResult.data ??
@@ -648,6 +674,7 @@ export default function DriverVehiclesPage() {
     setVehicle(null);
     setSubmissions([]);
     setDriverStatus("");
+    setStudentStatus(null);
     setSubscriptionActive(null);
     setSubscriptionPendingProof(false);
     setSubscriptionCancelRequested(false);
@@ -1254,6 +1281,7 @@ export default function DriverVehiclesPage() {
               vehicle={vehicle}
               submissions={submissions}
               driverStatus={driverStatus}
+              studentStatus={studentStatus}
               subscriptionActive={subscriptionActive}
               subscriptionPendingProof={subscriptionPendingProof}
               subscriptionCancelRequested={subscriptionCancelRequested}
@@ -1263,7 +1291,16 @@ export default function DriverVehiclesPage() {
                 checklist, not buried under the car/doc cards. */}
             {driverStatus === "verified" &&
             !isPreview &&
-            subscriptionActive === false ? (
+            subscriptionActive === false &&
+            // Pitch only when he can publish; pending-proof/cancel
+            // status stays visible regardless (he already paid).
+            (subscriptionPendingProof ||
+              subscriptionCancelRequested ||
+              subscriptionStepGate(
+                driverStatus,
+                studentStatus,
+                vehicle?.verification_status ?? null,
+              ) === "open") ? (
               <section className="fs-card rounded-[20px] p-5">
                 <div className="flex items-center gap-3">
                   <span className="fs-icon-tile">

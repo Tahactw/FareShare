@@ -21,6 +21,33 @@ export function driverPublishable(e: DriverEligibility | null): boolean {
   );
 }
 
+// Subscription step gate for driver surfaces (vehicles journey,
+// activation pitches): the pay step opens only for a verified driver
+// who can actually publish — verified student + verified car (the
+// 2026-12-17 publishability gate). Gate order per Gemini: student
+// first, then the car. Unknown student status (null, read failure)
+// fails closed: never pitch payment on an unread state.
+export type SubscriptionStepGate =
+  | "open"
+  | "locked_driver"
+  | "locked_student"
+  | "locked_no_vehicle"
+  | "locked_vehicle_rejected"
+  | "locked_vehicle_pending";
+
+export function subscriptionStepGate(
+  driverStatus: string,
+  studentStatus: string | null,
+  vehicleStatus: string | null,
+): SubscriptionStepGate {
+  if (driverStatus !== "verified") return "locked_driver";
+  if (studentStatus !== "verified") return "locked_student";
+  if (vehicleStatus === null) return "locked_no_vehicle";
+  if (vehicleStatus === "rejected") return "locked_vehicle_rejected";
+  if (vehicleStatus !== "verified") return "locked_vehicle_pending";
+  return "open";
+}
+
 type DbLike = {
   from: (table: string) => {
     select: (cols: string) => {
