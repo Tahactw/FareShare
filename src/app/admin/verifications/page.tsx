@@ -525,72 +525,89 @@ export default function AdminVerificationsPage() {
       let effectiveDecision: Decision = decision;
       let alreadyReviewed = false;
 
-      // Approving a registration verifies the car row as it exists NOW.
-      // If the driver edited/added/removed the car since the queue loaded
-      // (or the car read failed at load), the admin would be approving a
-      // car they never matched to the document — refuse and refresh.
-      if (
-        decision === "approved" &&
-        item.submission_type === "vehicle_registration"
-      ) {
-        const { data: currentVehicleData, error: currentVehicleError } =
-          await db
-            .from("vehicles")
-            .select(
-              "driver_id, make, model, model_year, color, plate_number, max_passenger_seats, verification_status",
-            )
-            .eq("driver_id", item.user_id)
-            .maybeSingle();
+      // A registration decision verifies (or bounces) the car row, so it
+      // must land on the exact car identity the admin matched to the
+      // document. The old flow re-read the car, compared it to the queued
+      // snapshot, then updated the submission in a second request — a
+      // driver identity edit between the two (guard re-pends the car)
+      // was flipped straight back to "verified" by the reconcile
+      // trigger, approving a car the admin never saw. The RPC
+      // (20261217021000) locks the car row, pins all six identity
+      // fields to the queued snapshot (or proves no car exists yet),
+      // and records the decision in the same transaction.
+      let reviewedRows: { id: string }[] | null;
+      if (item.submission_type === "vehicle_registration") {
+        if (item.vehicle === undefined) {
+          // Car read failed at queue load: there is no snapshot to pin.
+          setActionError(
+            decision === "approved"
+              ? "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة."
+              : "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الرفض.",
+          );
+          return;
+        }
         if (stale()) return;
-        if (currentVehicleError) {
-          setActionError(
-            "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة.",
-          );
-          return;
-        }
-        const currentVehicle = (currentVehicleData ??
-          null) as unknown as QueueVehicle | null;
         const queuedVehicle = item.vehicle;
-        const vehicleChanged =
-          queuedVehicle === undefined ||
-          (queuedVehicle === null
-            ? currentVehicle !== null
-            : currentVehicle === null ||
-              queuedVehicle.make !== currentVehicle.make ||
-              queuedVehicle.model !== currentVehicle.model ||
-              queuedVehicle.model_year !== currentVehicle.model_year ||
-              queuedVehicle.color !== currentVehicle.color ||
-              queuedVehicle.plate_number !== currentVehicle.plate_number ||
-              queuedVehicle.max_passenger_seats !==
-                currentVehicle.max_passenger_seats);
-        if (vehicleChanged) {
+        const { data: rpcResult, error: rpcError } = await db.rpc(
+          "review_vehicle_registration",
+          {
+            p_submission_id: item.id,
+            p_decision: decision,
+            p_rejection_reason:
+              decision === "rejected" ? rejectionReason : null,
+            p_expect_no_vehicle: queuedVehicle === null,
+            p_expected_make: queuedVehicle?.make ?? null,
+            p_expected_model: queuedVehicle?.model ?? null,
+            p_expected_model_year: queuedVehicle?.model_year ?? null,
+            p_expected_color: queuedVehicle?.color ?? null,
+            p_expected_plate_number: queuedVehicle?.plate_number ?? null,
+            p_expected_max_passenger_seats:
+              queuedVehicle?.max_passenger_seats ?? null,
+          },
+        );
+        // Switch landed during the decision write: the recorded decision
+        // stands (DB reconcile trigger flips atomically; the 0-row oracle
+        // heals on retry), but never run the follow-up flips or graft
+        // feedback under the new identity.
+        if (stale()) return;
+        if (rpcError) throw rpcError;
+        if (rpcResult === "vehicle_changed") {
           setActionError(
-            "بيانات العربية اتغيّرت من ساعة ما فتحت الطلب. حدّث الصفحة وراجع الرخصة على البيانات الجديدة قبل الموافقة.",
+            decision === "approved"
+              ? "بيانات العربية اتغيّرت من ساعة ما فتحت الطلب. حدّث الصفحة وراجع الرخصة على البيانات الجديدة قبل الموافقة."
+              : "بيانات العربية اتغيّرت من ساعة ما فتحت الطلب. حدّث الصفحة وراجع الرخصة على البيانات الجديدة قبل الرفض.",
           );
           return;
         }
+        if (rpcResult === "reviewed") {
+          reviewedRows = [{ id: item.id }];
+        } else if (rpcResult === "already_reviewed") {
+          // Same signal as a 0-row update: the oracle below reads the
+          // recorded decision and reconciles the flips for it.
+          reviewedRows = [];
+        } else {
+          throw new Error(
+            `review_vehicle_registration returned ${String(rpcResult)}`,
+          );
+        }
+      } else {
+        if (stale()) return;
+        const { data, error: reviewError } = await db
+          .from("verification_submissions")
+          .update({
+            status: decision,
+            reviewed_by: adminId,
+            reviewed_at: new Date().toISOString(),
+            rejection_reason:
+              decision === "rejected" ? rejectionReason : null,
+          })
+          .eq("id", item.id)
+          .eq("status", "pending")
+          .select("id");
+        if (stale()) return;
+        if (reviewError) throw reviewError;
+        reviewedRows = data as { id: string }[] | null;
       }
-
-      if (stale()) return;
-      const { data: reviewedRows, error: reviewError } = await db
-        .from("verification_submissions")
-        .update({
-          status: decision,
-          reviewed_by: adminId,
-          reviewed_at: new Date().toISOString(),
-          rejection_reason:
-            decision === "rejected" ? rejectionReason : null,
-        })
-        .eq("id", item.id)
-        .eq("status", "pending")
-        .select("id");
-
-      // Switch landed during the decision write: the recorded decision
-      // stands (DB reconcile trigger flips atomically; the 0-row oracle
-      // heals on retry), but never run the follow-up flips or graft
-      // feedback under the new identity.
-      if (stale()) return;
-      if (reviewError) throw reviewError;
 
       // Round 18: verify a row actually changed — without .select() a
       // 0-row update (already reviewed) silently "succeeded" and the code
@@ -677,18 +694,28 @@ export default function AdminVerificationsPage() {
       // One car per driver (2026-12-10): approving the registration
       // verifies the car row itself. The DB reconcile trigger
       // (20261215170000) does this atomically with the decision; this
-      // client flip is idempotent belt-and-braces. Zero rows is fine
-      // (driver may not have added the car yet — they re-upload the
-      // registration after adding it, and that approval verifies it).
+      // client flip is idempotent belt-and-braces. It is pinned to the
+      // queued car identity: an identity edit after the decision
+      // re-pends the car (guard_vehicle_write), and an unpinned flip
+      // would re-verify that new, unreviewed identity. Zero rows is
+      // fine (no car yet at decision time, or the car changed since —
+      // either way it must stay pending for a fresh review).
       if (
         effectiveDecision === "approved" &&
-        item.submission_type === "vehicle_registration"
+        item.submission_type === "vehicle_registration" &&
+        item.vehicle
       ) {
         if (stale()) return;
         const { error: vehicleError } = await db
           .from("vehicles")
           .update({ verification_status: "verified" })
           .eq("driver_id", item.user_id)
+          .eq("make", item.vehicle.make)
+          .eq("model", item.vehicle.model)
+          .eq("model_year", item.vehicle.model_year)
+          .eq("color", item.vehicle.color)
+          .eq("plate_number", item.vehicle.plate_number)
+          .eq("max_passenger_seats", item.vehicle.max_passenger_seats)
           .select("id");
 
         if (stale()) return;
@@ -760,11 +787,14 @@ export default function AdminVerificationsPage() {
       // car badge stuck on «قيد المراجعة» while the driver chip showed
       // «التوثيق مرفوض». Only pending cars flip, so a verified driver's
       // car keeps "verified" when a re-uploaded document is rejected
-      // (same guard as the driver_status flip above). Zero rows is fine
-      // (driver may not have added the car yet).
+      // (same guard as the driver_status flip above). Pinned to the
+      // queued identity like the approve flip: a car edited after the
+      // decision is a new identity and must not be bounced for the old
+      // document. Zero rows is fine (no car yet, or it changed since).
       if (
         effectiveDecision === "rejected" &&
-        item.submission_type === "vehicle_registration"
+        item.submission_type === "vehicle_registration" &&
+        item.vehicle
       ) {
         if (stale()) return;
         const { error: vehicleError } = await db
@@ -772,6 +802,12 @@ export default function AdminVerificationsPage() {
           .update({ verification_status: "rejected" })
           .eq("driver_id", item.user_id)
           .eq("verification_status", "pending")
+          .eq("make", item.vehicle.make)
+          .eq("model", item.vehicle.model)
+          .eq("model_year", item.vehicle.model_year)
+          .eq("color", item.vehicle.color)
+          .eq("plate_number", item.vehicle.plate_number)
+          .eq("max_passenger_seats", item.vehicle.max_passenger_seats)
           .select("id");
 
         if (stale()) return;
