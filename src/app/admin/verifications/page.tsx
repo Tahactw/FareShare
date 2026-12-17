@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
+import AdminSafetyReports from "@/components/AdminSafetyReports";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
@@ -919,6 +920,8 @@ export default function AdminVerificationsPage() {
             <AdminDriverSubscriptions />
           </div>
         )}
+
+        {phase === "ready" && <AdminSafetyReports />}
 
 
 
