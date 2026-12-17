@@ -8,6 +8,7 @@ import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshC
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
+import { useToast } from '@/components/Toast';
 import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { sonarSeatSlots } from '@/lib/seat-slots';
@@ -235,6 +236,7 @@ function MatchesContent() {
   const reduceMotion = useReducedMotion();
   const [startingLobby, setStartingLobby] = useState(false);
   const { role, profile } = useUserRole();
+  const toast = useToast();
 
   // Round 17 — driver offer state. Until this round there was NO way to
   // create a driver_carpool trip from the UI at all (the only trips insert
@@ -867,6 +869,7 @@ function MatchesContent() {
       }
 
       if (stale()) return;
+      toast.success('تمام، حجزت مكانك في المشوار.');
       router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
     } catch (e) {
       if (stale()) return;
@@ -882,27 +885,27 @@ function MatchesContent() {
       // PR #58 lobby pattern: the three new branches cover remaining reachable reserve_trip_seat messages.
       // Gender policy stays unclassified (matcher filters both ways); 'Insufficient seats' stays generic (seat is full).
       if (/Unauthorized|not owned by the caller/i.test(message)) {
-        setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+        toast.error('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
       } else if (/departure window has ended/i.test(message)) {
-        setError('وقت الانضمام للمشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
+        toast.error('وقت الانضمام للمشوار ده خلص. جرّب مشوار تاني أو حدّث النتائج.');
       } else if (/own trip/i.test(message)) {
-        setError('دي رحلتك انت، مينفعش تنضم لمقعد فيها.');
+        toast.error('دي رحلتك انت، مينفعش تنضم لمقعد فيها.');
       } else if (/driver_car_under_review/i.test(message)) {
-        setError('عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.');
+        toast.error('عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.');
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
       } else if (/already reserved/i.test(message)) {
-        setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
+        toast.error('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
       } else if (/no longer searching/i.test(message)) {
-        setError('طلب المشوار ده مبقاش شغال. شوف رحلتك في «رحلاتي» أو اعمل طلب جديد.');
+        toast.error('طلب المشوار ده مبقاش شغال. شوف رحلتك في «رحلاتي» أو اعمل طلب جديد.');
       } else if (/no longer accepting/i.test(message)) {
-        setError('الرحلة دي اكتملت أو قفلت خلاص.');
+        toast.error('الرحلة دي اكتملت أو قفلت خلاص.');
       } else if (/blocked user/i.test(message)) {
-        setError('فيه حظر بينك وبين حد من أعضاء الرحلة، فمش هينفع تنضم ليها.');
+        toast.error('فيه حظر بينك وبين حد من أعضاء الرحلة، فمش هينفع تنضم ليها.');
       } else if (/gender policy/i.test(message)) {
-        setError('اختيار مين يركب في المشوار ده مش مناسب لحسابك أو لطلبك، فمش هينفع تنضم ليه. حدّث النتائج ودوّر على مشوار تاني.');
+        toast.error('اختيار مين يركب في المشوار ده مش مناسب لحسابك أو لطلبك، فمش هينفع تنضم ليه. حدّث النتائج ودوّر على مشوار تاني.');
       } else {
-        setError('المكان ما اتاخدش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
+        toast.error('المكان ما اتاخدش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
     } finally {
       releaseActionLock(lockToken);
@@ -920,7 +923,7 @@ function MatchesContent() {
     const stale = () => epoch !== identityEpochRef.current;
 
     const intentWindowEnded = !!intent.departure_window_end && new Date(intent.departure_window_end).getTime() < Date.now();
-    if (intentWindowEnded) { setError('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); loadErrorRef.current = false; releaseActionLock(lockToken); return; }
+    if (intentWindowEnded) { toast.error('وقت طلب المشوار ده خلص. اعمل طلب مشوار جديد من صفحة «مشوار جديد».'); loadErrorRef.current = false; releaseActionLock(lockToken); return; }
 
     setStartingLobby(true);
     setError(null);
@@ -963,6 +966,7 @@ function MatchesContent() {
           share_token: 'preview-share-token',
         });
         if (stale()) return;
+        toast.success('تمام، فتحنا لوبي المشوار. استنى باقي المشاركين.');
         router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
         return;
       }
@@ -984,7 +988,7 @@ function MatchesContent() {
         ((pointData ?? []) as unknown as MeetupPointRow[])[0] ?? null;
 
       if (!meetupPoint) {
-        setError('لسه مفيش نقطة مقابلة مفعّلة لجامعتك، فمش هنقدر نفتح اللوبي دلوقتي.');
+        toast.error('لسه مفيش نقطة مقابلة مفعّلة لجامعتك، فمش هنقدر نفتح اللوبي دلوقتي.');
         return;
       }
 
@@ -1066,6 +1070,7 @@ function MatchesContent() {
       await consumeIntentAfterTripCreation(intent);
 
       if (stale()) return;
+      toast.success('تمام، فتحنا لوبي المشوار. استنى باقي المشاركين.');
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       if (stale()) return;
@@ -1073,9 +1078,9 @@ function MatchesContent() {
         (caughtError as { message?: unknown } | null)?.message ?? "",
       );
       if (/already have an active trip/i.test(caughtMessage)) {
-        setError('عندك رحلة فعالة بالفعل — خلّصها أو سيبها الأول وبعدين ابدأ لوبي جديد.');
+        toast.error('عندك رحلة فعالة بالفعل — خلّصها أو سيبها الأول وبعدين ابدأ لوبي جديد.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
-        setError('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
+        toast.error('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern, same as
         // startDriverOffer PR #70): the button renders from mount-time
@@ -1125,11 +1130,11 @@ function MatchesContent() {
           }
         }
         if (outcome === 'session') {
-          setError('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
+          toast.error('انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.');
         } else if (outcome === 'verification') {
           setVerificationBlock(true);
         } else {
-          setError('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
+          toast.error('معرفناش نفتح اللوبي دلوقتي. حاول تاني بعد ثواني.');
         }
       }
     } finally {
@@ -1336,6 +1341,7 @@ function classifyMatchesLoadError(args: {
           share_token: 'preview-share-token',
         });
         if (stale()) return;
+        toast.success('تمام، رحلتك اتنشرت.');
         router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
         return;
       }
@@ -1439,6 +1445,7 @@ function classifyMatchesLoadError(args: {
       await consumeIntentAfterTripCreation(intent);
 
       if (stale()) return;
+      toast.success('تمام، رحلتك اتنشرت.');
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       if (stale()) return;
@@ -1451,7 +1458,7 @@ function classifyMatchesLoadError(args: {
         // instead of the old generic retry message.
         setOfferSub(null);
         setOfferGateState('inactive');
-        setOfferError(
+        toast.error(
           'اشتراكك الشهري مش شغال أو خلص. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين اعرض رحلتك.',
         );
       } else if (/driver_price_required/i.test(caughtMessage)) {
@@ -1461,17 +1468,17 @@ function classifyMatchesLoadError(args: {
           'عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.',
         );
       } else if (/verified_driver_required/i.test(caughtMessage)) {
-        setOfferError(
+        toast.error(
           'حسابك كسائق لسه مش موثّق — أول ما يتوثّق هتقدر تعرض رحلات.',
         );
       } else if (/verified_vehicle_required/i.test(caughtMessage)) {
-        setOfferError(
+        toast.error(
           'عربيتك لسه مش موثّقة — أول ما تتوثّق هتقدر تعرض رحلات بيها.',
         );
       } else if (/already have an active trip/i.test(caughtMessage)) {
-        setOfferError('عندك رحلة فعالة بالفعل — خلّصها أو سيبها الأول وبعدين اعرض واحدة جديدة.');
+        toast.error('عندك رحلة فعالة بالفعل — خلّصها أو سيبها الأول وبعدين اعرض واحدة جديدة.');
       } else if (/trip_creation_rate_limited/i.test(caughtMessage)) {
-        setOfferError('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
+        toast.error('عملت رحلات كتير في وقت قصير (الحد ١٠ رحلات في الساعة) — استنى شوية وبعدين جرّب تاني.');
       } else {
         // Session-expiry oracle (PR #55/#56 pattern): the offer button
         // renders from mount-time role/profile state and useUserRole only
@@ -1525,13 +1532,13 @@ function classifyMatchesLoadError(args: {
           }
         }
         if (outcome === 'session') {
-          setOfferError(
+          toast.error(
             'انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.',
           );
         } else if (outcome === 'verification') {
           setVerificationBlock(true);
         } else {
-          setOfferError('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
+          toast.error('معرفناش نعرض الرحلة دلوقتي. حاول تاني بعد ثواني.');
         }
       }
     } finally {

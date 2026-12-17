@@ -15,6 +15,7 @@ import {
 import { resolveTripId } from "@/lib/trip-id";
 import { tripLifecycleStep } from "@/lib/trip-lifecycle";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { useToast } from "@/components/Toast";
 
 type MeetupTrip = {
   id: string;
@@ -225,6 +226,7 @@ export default function MeetupPage() {
   const [creatorPin, setCreatorPin] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
+  const toast = useToast();
   // Gemini nav spec: creator lifecycle mirror on meetup (ابدأ الرحلة /
   // انهي الرحلة) so the physical flow finishes without bouncing to lobby.
   // Armed state is keyed to the status it was armed under (lobby
@@ -635,7 +637,7 @@ export default function MeetupPage() {
         current ? { ...current, status: liveTripStatus } : current,
       );
       if (!stale()) setActionMessage(null);
-      if (!stale()) setActionError(
+      if (!stale()) toast.error(
         liveTripStatus === "cancelled"
           ? "الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا."
           : "الرحلة دي خلصت، فمفيش وصول أو ركوب يتسجل هنا.",
@@ -655,7 +657,7 @@ export default function MeetupPage() {
           : current,
       );
       if (!stale()) setActionMessage(null);
-      if (!stale()) setActionError(
+      if (!stale()) toast.error(
         "وقت الرحلة دي خلص، فمفيش وصول أو ركوب يتسجل هنا.",
       );
       return false;
@@ -670,7 +672,7 @@ export default function MeetupPage() {
         ),
       );
       if (!stale()) setActionMessage(null);
-      if (!stale()) setActionError("إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.");
+      if (!stale()) toast.error("إنت غادرت الرحلة دي، فمفيش وصول أو ركوب يتسجل لحسابك.");
       return false;
     }
 
@@ -696,7 +698,7 @@ export default function MeetupPage() {
       );
       if (!stale()) setPin("");
       if (!stale()) setActionError(null);
-      if (!stale()) setActionMessage(
+      if (!stale()) toast.success(
         liveParticipantStatus === "boarded"
           ? "تمام، ركوبك متسجل أصلًا."
           : isCreator
@@ -803,7 +805,8 @@ export default function MeetupPage() {
 
       // We do not have a coordinates-by-point-name map yet. Location permission
       // is therefore only an arrival aid; no inaccurate distance is calculated.
-      if (!stale()) setActionMessage(
+      if (!stale()) setActionMessage(null);
+      if (!stale()) toast.success(
         locationResult === "located"
           ? isCreator
             ? "تمام، اتسجل وصولك واتأكدنا إن الموقع متاح. استنى باقي المشاركين في مكان آمن."
@@ -812,7 +815,7 @@ export default function MeetupPage() {
       );
     } catch (error) {
       if (!stale()) setActionMessage(null);
-      if (!stale()) setActionError(`مش قادرين نسجل وصولك: ${getErrorMessage(error)}`);
+      if (!stale()) toast.error(`مش قادرين نسجل وصولك: ${getErrorMessage(error)}`);
     } finally {
       const ownsLock = actionLockRef.current === lockToken;
       releaseActionLock(lockToken);
@@ -894,15 +897,15 @@ export default function MeetupPage() {
         if (error) throw new Error(error.message);
         if (boardStatus !== "boarded") {
           if (boardStatus === "locked") {
-            if (!stale()) setActionError(
+            if (!stale()) toast.error(
               "جرّبت الرقم غلط كذا مرة، فالركوب مقفول مؤقتًا. استنى ١٥ دقيقة وجرّب تاني.",
             );
           } else if (boardStatus === "trip_closed") {
-            if (!stale()) setActionError(
+            if (!stale()) toast.error(
               "وقت الرحلة دي خلص، فمفيش وصول أو ركوب يتسجل هنا.",
             );
           } else if (boardStatus === "not_authenticated") {
-            if (!stale()) setActionError(
+            if (!stale()) toast.error(
               "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             );
           } else if (boardStatus === "not_arrived") {
@@ -1059,7 +1062,7 @@ export default function MeetupPage() {
         }
       }
 
-      if (!stale()) setActionMessage(
+      if (!stale()) toast.success(
         tripStarted
           ? "تمام، ركوبك اتأكد وكل المشاركين ركبوا. الرحلة دلوقتي بدأت"
           : everyoneBoarded
@@ -1069,9 +1072,9 @@ export default function MeetupPage() {
             : "تمام، ركوبك اتأكد. لسه مستنيين باقي المشاركين.",
       );
 
-      if (startWarning && !stale()) setActionError(startWarning);
+      if (startWarning && !stale()) toast.error(startWarning);
     } catch (error) {
-      if (!stale()) setActionError(`مش قادرين نأكد ركوبك: ${getErrorMessage(error)}`);
+      if (!stale()) toast.error(`مش قادرين نأكد ركوبك: ${getErrorMessage(error)}`);
     } finally {
       const ownsLock = actionLockRef.current === lockToken;
       releaseActionLock(lockToken);
@@ -1126,7 +1129,7 @@ export default function MeetupPage() {
       if (error) throw error;
       if (epoch !== identityEpochRef.current) return;
       if ((data?.length ?? 0) !== 1) {
-        setActionError("حالة الرحلة اتغيّرت من مكان تاني. حدّث الصفحة وشوف الحالة الجديدة.");
+        toast.error("حالة الرحلة اتغيّرت من مكان تاني. حدّث الصفحة وشوف الحالة الجديدة.");
         setReloadKey((value) => value + 1);
         return;
       }
@@ -1138,7 +1141,7 @@ export default function MeetupPage() {
       }
     } catch {
       if (epoch === identityEpochRef.current) {
-        setActionError("معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.");
+        toast.error("معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.");
       }
     } finally {
       releaseActionLock(token);

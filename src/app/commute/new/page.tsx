@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
+import { useToast } from '@/components/Toast';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -163,6 +164,7 @@ function classifyLiveDriverStatus(
 
 export default function NewCommutePage() {
   const router = useRouter();
+  const toast = useToast();
 
   const { role, profile } = useUserRole();
 
@@ -746,8 +748,11 @@ export default function NewCommutePage() {
     // Issue #799: the old searching intent is retired only AFTER the
     // replacement trip is published, so every validation/publish failure
     // below leaves it active — say so plainly instead of implying loss.
+    // Issue #815: publish/action errors go to the shared toast (visible
+    // without scrolling); field-level validation below keeps using the
+    // inline error/priceError slots next to its field.
     const fail = (message: string) =>
-      setError(replace ? `${message} طلبك القديم لسه شغال زي ما هو.` : message);
+      toast.error(replace ? `${message} طلبك القديم لسه شغال زي ما هو.` : message);
     // Retire the old intent after a successful publish, then land in the
     // lobby. A concurrent match/cancel means it is already gone from
     // searching — that is the wanted end state, so proceed. Only an
@@ -755,7 +760,10 @@ export default function NewCommutePage() {
     // page, with the banner button retrying retirement alone.
     const finishReplacement = async (tripId: string) => {
       if (!replace || !db) {
-        if (!stale()) router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
+        if (!stale()) {
+          toast.success(isDriverOffer ? 'تمام، رحلتك اتنشرت.' : 'تمام، طلب مشوارك اتنشر.');
+          router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
+        }
         return;
       }
       // Gemini Pro review (Taha 2026-12-17): re-check the live session
@@ -798,6 +806,7 @@ export default function NewCommutePage() {
       if (retired) {
         setExistingIntent(null);
         setPublishedReplacementTripId(null);
+        toast.success(isDriverOffer ? 'تمام، رحلتك اتنشرت.' : 'تمام، طلب مشوارك اتنشر.');
         router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
       } else {
         setPublishedReplacementTripId(tripId);
@@ -822,7 +831,7 @@ export default function NewCommutePage() {
       // Validate EVERYTHING first — guests must see Arabic validation
       // errors here, before any draft-save or redirect to /auth.
       if (!selectedCorridor) {
-        fail('اختار المنطقة الأول عشان نحدد خط مشوارك.');
+        setError('اختار المنطقة الأول عشان نحدد خط مشوارك.');
         return;
       }
 
@@ -879,7 +888,7 @@ export default function NewCommutePage() {
       }
       if (!replace && activeIntent) {
         setExistingIntent(activeIntent);
-        fail('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
+        setError('عندك طلب تنقّل شغال بالفعل — كمّل عليه من فوق أو ألغه واعمل طلب جديد.');
         return;
       }
 
@@ -966,6 +975,7 @@ export default function NewCommutePage() {
               share_token: 'preview-share-token',
             }),
           );
+          toast.success('تمام، طلب مشوارك اتنشر.');
           router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
           return;
         }
@@ -1074,17 +1084,14 @@ export default function NewCommutePage() {
       const price = parseSeatPrice(offerPrice);
       if (price === null) {
         setPriceError('اكتب سعر الكرسي بالجنيه، وبحد أقصى رقمين بعد العلامة العشرية — ده اللي كل راكب هيدفعه كاش.');
-        fail('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
         return;
       }
       if (price <= 0) {
         setPriceError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
-        fail('اكتب سعر الكرسي الأول عشان ننشر الرحلة.');
         return;
       }
       if (price > SEAT_PRICE_MAX_EGP) {
         setPriceError('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
-        fail('سعر الكرسي لازم يكون ٥٠٠٠ جنيه أو أقل.');
         return;
       }
       setPriceError(null);
@@ -1199,6 +1206,7 @@ export default function NewCommutePage() {
             share_token: 'preview-share-token',
           }),
         );
+        toast.success('تمام، رحلتك اتنشرت.');
         router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
         return;
       }
@@ -1297,9 +1305,9 @@ export default function NewCommutePage() {
       if (/driver_subscription_required/i.test(message)) {
         fail('اشتراكك الشهري مش شغال. فعّله بـ ٢٠٠ جنيه من صفحة الاشتراك وبعدين انشر رحلتك.');
       } else if (/driver_price_required/i.test(message)) {
-        fail('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
+        setPriceError('اكتب سعر كرسي أكبر من صفر بالجنيه — ده اللي كل راكب هيدفعه كاش.');
       } else if (/seats_exceed_vehicle_capacity/i.test(message)) {
-        fail('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
+        setError('عدد الكراسي أكبر من سعة عربيتك الحالية — حدّث الصفحة واختار عدد كراسي على قد العربية.');
       } else if (/verified_driver_required/i.test(message)) {
         fail('حسابك كسائق مش موثّق حاليًا، فمش هتقدر تنشر رحلة — راجع حالة توثيق السائق من صفحة عربيتي.');
       } else if (/verified_vehicle_required/i.test(message)) {
@@ -1309,7 +1317,7 @@ export default function NewCommutePage() {
       } else if (/intent_creation_rate_limited/i.test(message)) {
         fail('وصلت للحد الأقصى لإنشاء الطلبات: ١٠ طلبات في الساعة — استنى لما تعدي ساعة من أول طلب فيهم وبعدين جرب تاني.');
       } else if (/gender policy does not match/i.test(message)) {
-        fail('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
+        setError('مينفعش تعمل رحلة مقيدة لنوع غير نوعك — اختار «أي حد» أو نوعك إنت.');
       } else if (/already have an active trip/i.test(message)) {
         fail('عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تعمل رحلة جديدة.');
       } else if (isConflict && isDriverOffer) {

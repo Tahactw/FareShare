@@ -17,6 +17,7 @@ import {
   type SettlementStatus,
 } from "@/lib/settlement-merge";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { useToast } from "@/components/Toast";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -382,10 +383,14 @@ export default function TripSummaryPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
-  const [feedback, setFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  // Issue #815: settlement confirmations/errors go to the shared toast
+  // (visible without scrolling) instead of an inline banner.
+  const toast = useToast();
+  const reportSettlementFeedback = (
+    feedback: { type: "success" | "error"; text: string } | null,
+  ) => {
+    if (feedback) toast[feedback.type](feedback.text);
+  };
   const [rating, setRating] = useState(0);
   const [ratingMessage, setRatingMessage] = useState<string | null>(null);
   const [existingRating, setExistingRating] = useState<number | null>(null);
@@ -641,7 +646,7 @@ export default function TripSummaryPage() {
     setRatingMessage(null);
     setRatingSubmitting(false);
     setPaymentMethod("cash");
-    setFeedback(null);
+    reportSettlementFeedback(null);
     setActionPending(null);
     setLoadError(null);
     void load();
@@ -846,7 +851,7 @@ export default function TripSummaryPage() {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     if (trip.trip_mode === "rider_split" && boardedSeats <= 0) {
-      if (!stale()) setFeedback({
+      if (!stale()) reportSettlementFeedback({
         type: "error",
         text: "الحساب لسه مش جاهز لأن مفيش مقاعد اتأكد ركوبها.",
       });
@@ -874,7 +879,7 @@ export default function TripSummaryPage() {
     const lockToken = Symbol();
     actionLockRef.current = lockToken;
     setActionPending("pay");
-    setFeedback(null);
+    reportSettlementFeedback(null);
     const now = new Date().toISOString();
     const gross = myShare;
     const platformFee = platformFeeFor(gross);
@@ -941,7 +946,7 @@ export default function TripSummaryPage() {
           // لذلك نبقى محايدين من غير فحص للجلسة هنا.
           const oracle = await reReadOwnSettlement();
           if (!stale()) await load({ silent: true });
-          if (!stale()) setFeedback({
+          if (!stale()) reportSettlementFeedback({
             type: "error",
             text:
               oracle === null
@@ -973,7 +978,7 @@ export default function TripSummaryPage() {
         const existingRows = requiredData(existingResult);
         if (existingRows.length > 0) {
           if (!stale()) await load({ silent: true });
-          if (!stale()) setFeedback({
+          if (!stale()) reportSettlementFeedback({
             type: "error",
             text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
           });
@@ -1001,7 +1006,7 @@ export default function TripSummaryPage() {
       }
 
       if (!stale()) putSettlement(saved);
-      if (!stale()) setFeedback({
+      if (!stale()) reportSettlementFeedback({
         type: "success",
         text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
       });
@@ -1038,14 +1043,14 @@ export default function TripSummaryPage() {
         }
         if (!stale()) await load({ silent: true });
         if (oracle) {
-          if (!stale()) setFeedback({
+          if (!stale()) reportSettlementFeedback({
             type: "error",
             text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
           });
         } else if (oracle === null) {
           const liveId = await getLiveSessionUserId();
           if (liveId === null || liveId !== currentUserId) {
-            if (!stale()) setFeedback({
+            if (!stale()) reportSettlementFeedback({
               type: "error",
               text: "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.",
             });
@@ -1082,25 +1087,25 @@ export default function TripSummaryPage() {
             }
             if (leftTrip) {
               if (!stale()) await load({ silent: true });
-              if (!stale()) setFeedback({
+              if (!stale()) reportSettlementFeedback({
                 type: "error",
                 text: "الدفع متاح للمشاركين في المشوار بس.",
               });
             } else {
-              if (!stale()) setFeedback({
+              if (!stale()) reportSettlementFeedback({
                 type: "error",
                 text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
               });
             }
           }
         } else {
-          if (!stale()) setFeedback({
+          if (!stale()) reportSettlementFeedback({
             type: "error",
             text: "الدفع ما اتسجّلش. حدّث الصفحة وجرّب تاني.",
           });
         }
       } else {
-        if (!stale()) setFeedback({
+        if (!stale()) reportSettlementFeedback({
           type: "error",
           text: "الدفع ما اتسجّلش. اتأكد من النت وجرب تاني.",
         });
@@ -1291,7 +1296,7 @@ export default function TripSummaryPage() {
     actionLockRef.current = lockToken;
     const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
     setActionPending(pendingKey);
-    setFeedback(null);
+    reportSettlementFeedback(null);
     const now = new Date().toISOString();
 
     try {
@@ -1370,7 +1375,7 @@ export default function TripSummaryPage() {
                 ? "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة."
                 : "مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.";
           if (!stale()) await load({ silent: true });
-          if (!stale()) setFeedback({
+          if (!stale()) reportSettlementFeedback({
             type: "error",
             text: feedbackText,
           });
@@ -1384,12 +1389,12 @@ export default function TripSummaryPage() {
       }
 
       if (!stale()) putSettlement(saved);
-      if (!stale()) setFeedback({
+      if (!stale()) reportSettlementFeedback({
         type: "success",
         text: "تمام، تأكد الاستلام والتسوية دي اتقفلت.",
       });
     } catch {
-      if (!stale()) setFeedback({
+      if (!stale()) reportSettlementFeedback({
         type: "error",
         text: "تأكيد الاستلام ما اتسجّلش. جرّب كمان مرة.",
       });
@@ -1457,18 +1462,6 @@ export default function TripSummaryPage() {
           </div>
         )}
 
-        {feedback && (
-          <div
-            role={feedback.type === "success" ? "status" : "alert"}
-            className={`rounded-2xl px-4 py-3 text-sm font-medium ${
-              feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800"
-                : "bg-rose-50 text-rose-800"
-            }`}
-          >
-            {feedback.text}
-          </div>
-        )}
 
         <section className={CARD} aria-labelledby="summary-account-type">
           <div className="flex flex-wrap items-start justify-between gap-4">

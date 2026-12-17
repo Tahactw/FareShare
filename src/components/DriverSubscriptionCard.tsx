@@ -4,6 +4,7 @@ import { type ChangeEvent, useCallback, useEffect, useId, useRef, useState } fro
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
+import { useToast } from "@/components/Toast";
 import {
   DOCUMENT_ACCEPT,
   DOCUMENT_MIME_TYPES,
@@ -149,7 +150,7 @@ export default function DriverSubscriptionCard({
   const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const toast = useToast();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [refundInstapay, setRefundInstapay] = useState("");
   const [cancelling, setCancelling] = useState(false);
@@ -341,7 +342,6 @@ export default function DriverSubscriptionCard({
     setLoadFailed(false);
     setUploading(false);
     setError(null);
-    setFeedback(null);
     setCancelOpen(false);
     setRefundInstapay("");
     setCancelling(false);
@@ -398,7 +398,6 @@ export default function DriverSubscriptionCard({
     setCancelOpen(false);
     setUploading(true);
     setError(null);
-    setFeedback(null);
     const objectKey = verificationObjectKey(userId, "subscription_proof", file);
     try {
       const db = getDb();
@@ -446,13 +445,13 @@ export default function DriverSubscriptionCard({
         // leaving it to burn the per-user storage quota.
         void deleteVerificationFile(objectKey).catch(() => {});
         void load();
-        setError(
+        toast.error(
           "حالة اشتراكك اتغيّرت أثناء الرفع، فالإثبات ده ما اتسجّلش للمراجعة. حدّث الصفحة وشوف حالتك الحالية قبل ما ترفع تاني.",
         );
         return;
       }
       void load();
-      setFeedback(
+      toast.success(
         isFutureCoverage(saved)
           ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى اشتراك الشهر الجاي متأكد وبيبدأ من أول الشهر${coveringSubscription(rows) ? " — ولو التأكيد حصل قبل بداية الشهر مش هتقف ولا يوم." : " — والشهر الحالي لسه محتاج دفع وتفعيل لوحده عشان تنزّل رحلات فيه."}`
           : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هيوصلك إشعار داخل التطبيق أول ما يتأكد.",
@@ -465,7 +464,12 @@ export default function DriverSubscriptionCard({
       void deleteVerificationFile(objectKey).catch(() => {});
       if (current()) {
         const message = err instanceof Error ? err.message : String(err);
-        setError(
+        // Issue #815: the upload result goes to the toast; only the
+        // file-size rejection stays inline with the file field.
+        const reportProofError = message.includes("upload_url_failed:413")
+          ? setError
+          : toast.error;
+        reportProofError(
           message.includes("subscription_cancel_pending")
             ? "مش هينفع تبعت إثبات تجديد طول ما في طلب إلغاء واسترداد شغال."
             : message.includes("student_not_verified")
@@ -546,7 +550,6 @@ export default function DriverSubscriptionCard({
     const current = () => epoch === identityEpochRef.current;
     setSavingRefundEdit(true);
     setError(null);
-    setFeedback(null);
     try {
       const db = getDb();
       if (!db) throw new Error("Database unavailable");
@@ -566,10 +569,10 @@ export default function DriverSubscriptionCard({
       void load();
       setRefundEditOpen(false);
       setRefundEditConfirm(null);
-      setFeedback("تم حفظ رقم إنستا باي الجديد.");
+      toast.success("تم حفظ رقم إنستا باي الجديد.");
     } catch {
       if (current()) {
-        setError("مقدرناش نحفظ الرقم الجديد. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.");
+        toast.error("مقدرناش نحفظ الرقم الجديد. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.");
       }
     } finally {
       releaseAction(token);
@@ -607,7 +610,6 @@ export default function DriverSubscriptionCard({
     const current = () => epoch === identityEpochRef.current;
     setCancelling(true);
     setError(null);
-    setFeedback(null);
     try {
       const db = getDb();
       if (!db) throw new Error("Database unavailable");
@@ -626,12 +628,12 @@ export default function DriverSubscriptionCard({
       void load();
       setCancelOpen(false);
       setCancelConfirm(null);
-      setFeedback(
+      toast.success(
         "اتسجّل إلغاء الاشتراك. الإدارة هترجّع لك مبلغ الاسترداد يدويًا على إنستاباي اللي كتبته (فممكن ياخد وقت)، وهنأكد لك هنا أول ما الفلوس تتبعت.",
       );
     } catch {
       if (current()) {
-        setError("مقدرناش نسجّل الإلغاء. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.");
+        toast.error("مقدرناش نسجّل الإلغاء. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.");
       }
     } finally {
       releaseAction(token);
@@ -1582,11 +1584,6 @@ export default function DriverSubscriptionCard({
       {error ? (
         <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
-        </p>
-      ) : null}
-      {feedback ? (
-        <p role="status" className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
-          {feedback}
         </p>
       ) : null}
     </section>
