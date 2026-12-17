@@ -488,14 +488,36 @@ export default function NewCommutePage() {
       if (!db) return null;
       const { data, error } = await db
         .from("commute_intents")
-        .select("id,destination_label,departure_window_start")
+        .select("id,destination_label,departure_window_start,departure_window_end,expires_at")
         .eq("user_id", ownerId)
         .eq("status", "searching")
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
       if (error || !data) return null;
-      return data as ExistingIntent;
+      const row = data as ExistingIntent & {
+        departure_window_end?: string | null;
+        expires_at?: string | null;
+      };
+      // A legacy searching intent past its window is dead: matches
+      // already treats it as expired, but here it rendered as an
+      // active request and its row holds the one-searching-intent
+      // unique index, blocking any new intent. Expire it (best
+      // effort) and show no banner.
+      const endsAt = [row.expires_at, row.departure_window_end]
+        .filter(Boolean)
+        .sort()[0];
+      const endsAtTime = endsAt ? new Date(endsAt).getTime() : Number.NaN;
+      if (Number.isFinite(endsAtTime) && endsAtTime <= Date.now()) {
+        await db
+          .from("commute_intents")
+          .update({ status: "expired" })
+          .eq("id", row.id)
+          .eq("user_id", ownerId)
+          .eq("status", "searching");
+        return null;
+      }
+      return row;
     } catch {
       return null;
     }

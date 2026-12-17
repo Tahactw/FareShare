@@ -25,6 +25,7 @@ export interface CampusMeetupPoint {
   campus_id: string;
   name: string;
   landmark_hint: string;
+  location?: unknown;
   is_active?: boolean;
 }
 export type MeetupPoint = CampusMeetupPoint;

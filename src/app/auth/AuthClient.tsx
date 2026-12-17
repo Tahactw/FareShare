@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
-import { getAuth, isBackendConfigured } from "@/lib/backend";
+import { getAuth, getDb, isBackendConfigured } from "@/lib/backend";
 
 // localStorage can throw synchronously (private mode, quota, storage
 // blocked). Every key written here is a shell-UI hint only — the
@@ -131,19 +131,36 @@ export default function AuthClient({
     }
     setBusy(true);
     try {
-      if (mode === "signup") {
-        const { data, error } = await auth.signUp.email({ email: cleanEmail, password, name });
-        if (error) throw new Error(error.message ?? "signup failed");
-        const userId = (data as { user?: { id?: string } } | null)?.user?.id;
-        if (userId) storeHint("fareshare_user_id", userId);
-        storeHint("fareshare_user_email", cleanEmail);
-        router.push(redirectTo ?? "/onboarding");
+      const { data, error } =
+        mode === "signup"
+          ? await auth.signUp.email({ email: cleanEmail, password, name })
+          : await auth.signIn.email({ email: cleanEmail, password });
+      if (error) throw new Error(error.message ?? "auth failed");
+      const userId = (data as { user?: { id?: string } } | null)?.user?.id;
+      if (userId) storeHint("fareshare_user_id", userId);
+      storeHint("fareshare_user_email", cleanEmail);
+      // Mirror /auth/callback: a saved redirect must not skip
+      // onboarding. Signup with ?redirect=/driver/... landed on
+      // driver pages with no profile (dead end), and sign-in by an
+      // account that never finished onboarding went to /home/next
+      // the same way. No profile row -> onboarding first; a failed
+      // profile read keeps the old destination (onboarding itself
+      // re-checks and bounces completed profiles to /home).
+      let hasProfile = mode === "signin";
+      if (userId) {
+        const db = getDb();
+        if (db) {
+          const { data: profile, error: profileError } = await db
+            .from("user_profiles")
+            .select("user_id")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (!profileError) hasProfile = Boolean(profile);
+        }
+      }
+      if (!hasProfile) {
+        router.push("/onboarding");
       } else {
-        const { data, error } = await auth.signIn.email({ email: cleanEmail, password });
-        if (error) throw new Error(error.message ?? "signin failed");
-        const userId = (data as { user?: { id?: string } } | null)?.user?.id;
-        if (userId) storeHint("fareshare_user_id", userId);
-        storeHint("fareshare_user_email", cleanEmail);
         router.push(redirectTo ?? "/home");
       }
     } catch (err) {
