@@ -81,7 +81,7 @@ function storeHint(key: string, value: string) {
 // so the effect can tell which notice is on screen when the role moves on
 // while the tab stays open.
 const DRIVER_PENDING_NOTICE =
-  'طلبك كسائق لسه قيد المراجعة — هتقدر تعرض رحلات أول ما يتوافق عليه.';
+  'طلبك كسائق لسه قيد المراجعة — هتقدر تنشر رحلات أول ما يتوافق عليه.';
 const DRIVER_ONLY_NOTICE =
   'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من صفحة عربيتي.';
 
@@ -1360,7 +1360,7 @@ export default function NewCommutePage() {
         )}
 
         {driverNotice && (
-          <div className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
+          <div role="status" className="fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
             <p>{driverNotice}</p>
             <Link
               href="/driver/vehicles"
@@ -1376,7 +1376,7 @@ export default function NewCommutePage() {
         {!missingOnboarding &&
         profile &&
         profile.student_status !== 'verified' ? (
-          <div className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
+          <div role="status" className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p>
               {profile.student_status === 'pending_review'
                 ? 'كارنيهك لسه بيتراجع — أول ما يتوافق عليه هتقدر تعمل رحلة أو تنضم لجروبات.'
@@ -1396,7 +1396,7 @@ export default function NewCommutePage() {
         ) : null}
 
         {missingOnboarding && role !== 'guest' && !previewMode && (
-          <div className="mb-3 rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-text)]">
+          <div role="status" className="mb-3 rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-text)]">
             <p>لسه محتاجين نكمّل بيانات حسابك الجامعي قبل ما تبدأ مشوار حقيقي.</p>
             <Link
               href="/onboarding"
@@ -1408,7 +1408,7 @@ export default function NewCommutePage() {
         )}
 
         {existingIntent && (
-          <div className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
+          <div role="status" className="fs-pop-in fs-card mb-3 rounded-[20px] p-4 text-sm leading-6 text-[var(--fs-brand-text)]">
             <p className="font-bold">عندك طلب تنقّل شغال بالفعل</p>
             <p className="mt-1">
               {existingIntent.destination_label}
@@ -1427,6 +1427,7 @@ export default function NewCommutePage() {
                 type="button"
                 onClick={() => void retireAndResubmit()}
                 disabled={cancellingIntent || submitting}
+                aria-busy={cancellingIntent || undefined}
                 className="tap inline-flex h-[52px] items-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
               >
                 {cancellingIntent ? 'بنلغي القديم ونكمّل بالجديد…' : 'ألغي الطلب القديم وكمّل بالطلب الجديد'}
@@ -1459,7 +1460,7 @@ export default function NewCommutePage() {
                   </button>
                 ))}
               </div>
-              <p className="mt-3 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
+              <p aria-live="polite" className="mt-3 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
                 {selectedModeDescription}
               </p>
             </section>
@@ -1473,7 +1474,7 @@ export default function NewCommutePage() {
               {/* One car + subscription state, up front — never a surprise
                   error after filling the form. */}
               {driverGateLoading ? (
-                <div className="space-y-3" aria-label="بنجهّز عربيتك واشتراكك">
+                <div role="status" className="space-y-3" aria-label="بنجهّز عربيتك واشتراكك">
                   <div className="fs-skeleton h-[68px] w-full rounded-[20px]" />
                   <div className="fs-skeleton h-[52px] w-full rounded-[20px]" />
                 </div>
@@ -1626,7 +1627,7 @@ export default function NewCommutePage() {
                   <span className="block text-[16px] font-bold">كراسي فاضية للركاب</span>
                   <span className="mt-0.5 block text-[12px] font-medium text-[var(--fs-text-muted)]">
                     {driverVehicle
-                      ? `عربيتك تشيل لحد ${numFmt.format(driverVehicle.max_passenger_seats)} ركاب`
+                      ? `عربيتك تشيل لحد ${driverVehicle.max_passenger_seats === 1 ? 'راكب واحد' : driverVehicle.max_passenger_seats === 2 ? 'راكبين' : `${numFmt.format(driverVehicle.max_passenger_seats)} ${driverVehicle.max_passenger_seats <= 10 ? 'ركاب' : 'راكب'}`}`
                       : 'اختار عدد الكراسي اللي هتعرضها'}
                   </span>
                 </span>
@@ -1641,7 +1642,7 @@ export default function NewCommutePage() {
                     <Minus className="h-5 w-5" aria-hidden="true" />
                   </button>
                   <span className="min-w-[64px] text-center text-[16px] font-bold tabular-nums" aria-live="polite">
-                    {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : `${numFmt.format(offerSeats)} كراسي`}
+                    {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : `${numFmt.format(offerSeats)} ${offerSeats <= 10 ? 'كراسي' : 'كرسي'}`}
                   </span>
                   <button
                     type="button"
@@ -1693,6 +1694,7 @@ export default function NewCommutePage() {
                       key={quick}
                       type="button"
                       aria-pressed={offerPrice === String(quick)}
+                      aria-label={`سعر الكرسي ${numFmt.format(quick)} جنيه`}
                       onClick={() => {
                         setOfferPrice(String(quick));
                         setPriceError(null);
@@ -1864,6 +1866,7 @@ export default function NewCommutePage() {
                     key={minutes}
                     type="button"
                     aria-pressed={maxWaitMinutes === minutes}
+                    aria-label={`استنى ${numFmt.format(minutes)} ${minutes <= 10 ? 'دقائق' : 'دقيقة'}`}
                     onClick={() => setMaxWaitMinutes(minutes)}
                     className="fs-choice-chip tap !min-h-[44px] !rounded-full !px-1 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                   >
@@ -1893,6 +1896,7 @@ export default function NewCommutePage() {
             <button
               type="submit"
               disabled={submitting || cancellingIntent}
+              aria-busy={submitting || undefined}
               className="tap block h-[52px] w-full rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-wait disabled:opacity-60"
             >
             {submitting
