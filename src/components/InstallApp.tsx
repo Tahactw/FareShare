@@ -333,7 +333,7 @@ export function InstallManager() {
             className="fixed inset-0 z-[80]"
             role="dialog"
             aria-modal="true"
-            aria-label={sheetTitle}
+            aria-labelledby="fs-install-sheet-title"
           >
             <motion.button
               type="button"
@@ -365,9 +365,12 @@ export function InstallManager() {
                   <Logo className="h-12 w-12" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-black leading-6 text-[#F2F6F7]">
+                  <h2
+                    id="fs-install-sheet-title"
+                    className="text-lg font-black leading-6 text-[#F2F6F7]"
+                  >
                     {sheetTitle}
-                  </p>
+                  </h2>
                   <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
                     {sheetSub}
                   </p>
@@ -376,7 +379,7 @@ export function InstallManager() {
                   type="button"
                   aria-label="اقفل"
                   onClick={() => setState({ sheetOpen: false })}
-                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -533,7 +536,7 @@ export function InstallCard({
           whileTap={reduceMotion ? undefined : { scale: 0.97 }}
           transition={{ type: "spring", stiffness: 500, damping: 28 }}
           onClick={() => void requestInstall()}
-          className="tap relative flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-3)] px-3.5 text-[13.5px] font-semibold text-[var(--fs-text)] transition"
+          className="tap relative flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-3)] px-3.5 text-[13.5px] font-semibold text-[var(--fs-text)] transition"
         >
           <Download className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
           تثبيت
@@ -545,7 +548,7 @@ export function InstallCard({
             rememberDismissal();
             setDismissed(true);
           }}
-          className="tap flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--fs-text-muted)] transition hover:bg-[var(--fs-surface-alt)] hover:text-[var(--fs-text)]"
+          className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--fs-text-muted)] transition hover:bg-[var(--fs-surface-alt)] hover:text-[var(--fs-text)]"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
