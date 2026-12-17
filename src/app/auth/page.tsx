@@ -13,7 +13,7 @@ function AuthPageInner() {
   const errorCode = searchParams.get("error");
   const initialError =
     errorCode === "university_email"
-      ? "لازم تسجل بإيميل الجامعة \u2066hu.edu.eg\u2069. اختار حساب الجامعة على Google وجرّب تاني."
+      ? "لازم تسجل بإيميل الجامعة \u2066@hu.edu.eg\u2069. اختار حساب الجامعة على Google وجرّب تاني."
       : errorCode === "google_cancelled"
         ? "تسجيل Google اتلغى. تقدر تحاول تاني أو تسجّل بالإيميل وكلمة السر."
         : errorCode === "google_failed"
