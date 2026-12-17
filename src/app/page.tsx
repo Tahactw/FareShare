@@ -126,7 +126,7 @@ export default function LandingPage() {
       <section className="relative pt-1" aria-labelledby="landing-hero-heading">
         <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(52,211,153,0.35)] bg-[var(--fs-success-bg)] px-3 py-1 text-[12px] font-bold text-[var(--fs-success-text)]">
           <span className="relative flex h-2 w-2" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
           </span>
           الانضمام والرحلات لطلبة جامعة هليوبوليس بس

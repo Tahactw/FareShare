@@ -211,7 +211,7 @@ export default function AuthCallbackPage() {
     >
       {!failed && (
         <div
-          className="h-12 w-12 animate-pulse rounded-full border-4 border-[var(--fs-border)] border-t-[var(--fs-brand-text)]"
+          className="h-12 w-12 animate-pulse motion-reduce:animate-none rounded-full border-4 border-[var(--fs-border)] border-t-[var(--fs-brand-text)]"
           aria-hidden="true"
         />
       )}

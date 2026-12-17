@@ -881,7 +881,7 @@ export default function MyTripsPage() {
                   >
                     {primary.live ? (
                       <span
-                        className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[var(--fs-on-brand)]"
+                        className="h-2 w-2 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-[var(--fs-on-brand)]"
                         aria-hidden="true"
                       />
                     ) : null}
