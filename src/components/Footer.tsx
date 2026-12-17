@@ -6,7 +6,10 @@ export default function Footer() {
       <p className="text-sm text-slate-500">
         فير شير — منصة مشاوير طلبة جامعة هليوبوليس.
       </p>
-      <div className="mx-auto mt-2 flex max-w-md flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]">
+      <nav
+        aria-label="روابط إضافية"
+        className="mx-auto mt-2 flex max-w-md flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]"
+      >
         <Link href="/home" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1 py-2.5 font-semibold text-slate-600 hover:text-[#FFB03A]">
           تصفح الرحلات
         </Link>
@@ -19,7 +22,7 @@ export default function Footer() {
         <Link href="/privacy" className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-1 py-2.5 font-semibold text-slate-600 hover:text-[#FFB03A]">
           سياسة الخصوصية
         </Link>
-      </div>
+      </nav>
     </footer>
   );
 }
