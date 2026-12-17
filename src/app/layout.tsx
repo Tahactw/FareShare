@@ -13,6 +13,7 @@ import MotionProvider from "@/components/MotionProvider";
 import { InstallManager } from "@/components/InstallApp";
 import { PushManager } from "@/components/PushNotifications";
 import NotificationsBell from "@/components/NotificationsBell";
+import ConnectionStatusBar from "@/components/ConnectionStatusBar";
 import { ThemeToggleButton } from "@/components/ThemeToggle";
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -144,6 +145,7 @@ export default function RootLayout({
         <PushManager />
         <Suspense fallback={null}><SmoothScroll /></Suspense>
         <ScrollProgress />
+        <ConnectionStatusBar />
         <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] md:max-w-4xl lg:max-w-7xl">
           <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)]">
             <div className="flex h-14 items-center justify-between px-4 md:px-6">
