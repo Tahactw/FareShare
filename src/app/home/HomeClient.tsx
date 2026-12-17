@@ -13,6 +13,7 @@ import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
 import { tripAdmitsGender } from "@/lib/gender-policy";
+import { haptic } from "@/lib/haptics";
 import {
   driverPublishable,
   loadDriverEligibility,
@@ -520,6 +521,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       });
       if (error) throw error;
       if (stale()) return;
+      haptic("join");
       // Discard any in-flight hub refresh so a pre-join result cannot
       // overwrite state if navigation returns to a still-mounted home.
       activeGroupSeqRef.current += 1;

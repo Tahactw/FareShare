@@ -11,6 +11,7 @@ import { useUserRole } from '@/lib/useUserRole';
 import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { sonarSeatSlots } from '@/lib/seat-slots';
+import { haptic } from '@/lib/haptics';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -867,6 +868,7 @@ function MatchesContent() {
       }
 
       if (stale()) return;
+      if (db) haptic('join');
       router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
     } catch (e) {
       if (stale()) return;
@@ -1066,6 +1068,7 @@ function MatchesContent() {
       await consumeIntentAfterTripCreation(intent);
 
       if (stale()) return;
+      haptic('publish');
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       if (stale()) return;
@@ -1439,6 +1442,7 @@ function classifyMatchesLoadError(args: {
       await consumeIntentAfterTripCreation(intent);
 
       if (stale()) return;
+      haptic('publish');
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       if (stale()) return;

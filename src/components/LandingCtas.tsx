@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { loadBackend } from "@/lib/backend-lazy";
+import { haptic } from "@/lib/haptics";
 
 /**
  * Hero call-to-action buttons on the landing page.
@@ -63,7 +64,7 @@ export default function LandingCtas() {
   // Signed-in: the redirect above is already taking them to /home.
   if (signedIn) return null;
 
-  const vibrate = () => navigator.vibrate?.(12);
+  const vibrate = () => haptic("tap");
 
   return (
     <div className="mt-3.5 space-y-2">

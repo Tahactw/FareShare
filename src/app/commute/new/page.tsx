@@ -6,6 +6,7 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
+import { haptic } from '@/lib/haptics';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -754,6 +755,9 @@ export default function NewCommutePage() {
     // unconfirmable retirement (session/account trouble) stays on this
     // page, with the banner button retrying retirement alone.
     const finishReplacement = async (tripId: string) => {
+      // Reached only after the replacement trip was really published
+      // (both rider and driver branches, never preview): confirm it.
+      if (!stale()) haptic('publish');
       if (!replace || !db) {
         if (!stale()) router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
         return;

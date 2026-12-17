@@ -14,6 +14,7 @@ import {
 } from "@/lib/backend";
 import { resolveTripId } from "@/lib/trip-id";
 import { tripLifecycleStep } from "@/lib/trip-lifecycle";
+import { haptic } from "@/lib/haptics";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 
 type MeetupTrip = {
@@ -929,6 +930,9 @@ export default function MeetupPage() {
           return;
         }
       }
+
+      // PIN accepted by the server (preview boarding stays silent).
+      if (db && !stale()) haptic("board");
 
       const nextParticipants = participants.map((item) =>
         item.id === participant.id

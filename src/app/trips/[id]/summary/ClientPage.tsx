@@ -17,6 +17,7 @@ import {
   type SettlementStatus,
 } from "@/lib/settlement-merge";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { haptic } from "@/lib/haptics";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -1000,6 +1001,7 @@ export default function TripSummaryPage() {
         saved = requiredData(result);
       }
 
+      if (db && !stale()) haptic("settle");
       if (!stale()) putSettlement(saved);
       if (!stale()) setFeedback({
         type: "success",
@@ -1383,6 +1385,7 @@ export default function TripSummaryPage() {
         };
       }
 
+      if (db && !stale()) haptic("settle");
       if (!stale()) putSettlement(saved);
       if (!stale()) setFeedback({
         type: "success",

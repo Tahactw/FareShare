@@ -12,6 +12,7 @@ import {
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
+import { haptic } from '@/lib/haptics';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import { Plus } from 'lucide-react';
@@ -838,6 +839,7 @@ export default function TripLobbyPage() {
         p_dropoff_label: asText(tripRowNow.destination_label) || null,
       });
       if (error) throw error;
+      if (!stale()) haptic('join');
       if (!stale()) await fetchLobby(false);
     } catch (e) {
       if (stale()) return;
