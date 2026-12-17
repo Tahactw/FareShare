@@ -783,8 +783,23 @@ export default function OnboardingPage() {
         return;
       }
       if (!isUniversityEmail(userEmail)) {
+        // Re-prove identity around the awaits (same pattern as checkAuth
+        // above): a cross-tab switch to a valid account between the
+        // session read and here must not get the NEW account signed
+        // out. Abort silently — the other tab owns the session now.
+        const stillSameUser = async () => {
+          if (!isCurrentIdentity()) return false;
+          try {
+            return (await getSessionUser())?.id === userId;
+          } catch {
+            return false;
+          }
+        };
+        if (!(await stillSameUser())) return;
         await releasePushSubscription();
+        if (!(await stillSameUser())) return;
         await getAuth()?.signOut();
+        if (!isCurrentIdentity()) return;
         setError("لازم تسجل بإيميل الجامعة hu.edu.eg.");
         setSaving(false);
         router.replace("/auth?mode=signin&error=university_email");

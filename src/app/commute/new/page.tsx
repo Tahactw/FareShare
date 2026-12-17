@@ -922,6 +922,11 @@ export default function NewCommutePage() {
           });
 
         if (participantError) {
+          // trips_host_on_insert trigger (20261217101500) already created
+          // the host/driver row atomically; a duplicate here is success.
+          if (/duplicate|unique|conflict/i.test(String(participantError.message ?? "")) || participantError.code === "23505" || participantError.code === "WRITE_CONFLICT") {
+            // fall through to lobby
+          } else {
           // Never leave an orphaned trip behind when the host row fails.
           const { data, error } = await db
             .from('trips')
@@ -934,6 +939,7 @@ export default function NewCommutePage() {
             );
           }
           throw participantError;
+          }
         }
 
         if (!stale()) {
@@ -1126,6 +1132,11 @@ export default function NewCommutePage() {
           dropoff_label: selectedCorridor,
         });
       if (driverParticipantError) {
+          // trips_host_on_insert trigger (20261217101500) already created
+          // the host/driver row atomically; a duplicate here is success.
+          if (/duplicate|unique|conflict/i.test(String(driverParticipantError.message ?? "")) || driverParticipantError.code === "23505" || driverParticipantError.code === "WRITE_CONFLICT") {
+            // fall through to lobby
+          } else {
         const { data, error } = await db
           .from('trips')
           .delete()
@@ -1137,6 +1148,7 @@ export default function NewCommutePage() {
           );
         }
         throw driverParticipantError;
+          }
       }
 
       if (!stale()) {
