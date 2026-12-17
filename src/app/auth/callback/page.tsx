@@ -205,6 +205,7 @@ export default function AuthCallbackPage() {
 
   return (
     <main
+      aria-labelledby="auth-callback-title"
       aria-busy={!failed}
       className="mx-auto flex min-h-[60svh] w-full max-w-[430px] flex-col items-center justify-center px-4 py-10 text-center"
     >
@@ -214,7 +215,7 @@ export default function AuthCallbackPage() {
           aria-hidden="true"
         />
       )}
-      <h1 className="mt-6 text-xl font-bold text-[var(--fs-text)]">{failed ? "حصلت مشكلة" : "لحظة واحدة"}</h1>
+      <h1 id="auth-callback-title" className="mt-6 text-xl font-bold text-[var(--fs-text)]">{failed ? "حصلت مشكلة" : "لحظة واحدة"}</h1>
       <p role={failed ? "alert" : "status"} className="mt-2 text-[15px] leading-relaxed text-[var(--fs-text-muted)]">{message}</p>
       {failed && canRetryProfile && (
         <button
