@@ -54,7 +54,7 @@ const tldr = ["للطلبة بس: التسجيل بإيميل جامعة هلي�
 
 export default function TermsPage() {
   return (
-    <main dir="rtl" lang="ar" className="mx-auto w-full max-w-[430px] space-y-6 bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)] md:max-w-[640px]">
+    <main aria-labelledby="terms-heading" dir="rtl" lang="ar" className="mx-auto w-full max-w-[430px] space-y-6 bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)] md:max-w-[640px]">
       <Link
         href="/"
         className="tap inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-bold text-[var(--fs-brand-text)]"
@@ -64,7 +64,7 @@ export default function TermsPage() {
       </Link>
       <header className="fs-rise">
         <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">فير شير · جامعة هليوبوليس</p>
-        <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">شروط الاستخدام</h1>
+        <h1 id="terms-heading" className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">شروط الاستخدام</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           <span className="inline-flex items-center rounded-full bg-[var(--fs-surface-2)] px-3 py-1.5 text-[12px] font-semibold tabular-nums text-[var(--fs-text-muted)]"><time dateTime="2026-12-17">آخر تحديث: ١٧ ديسمبر ٢٠٢٦</time></span>
           <span className="inline-flex items-center rounded-full bg-[var(--fs-surface-2)] px-3 py-1.5 text-[12px] font-semibold tabular-nums text-[var(--fs-text-muted)]">قراءة في ٣ دقائق تقريبًا</span>
