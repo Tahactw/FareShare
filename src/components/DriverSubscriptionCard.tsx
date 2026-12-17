@@ -602,17 +602,20 @@ export default function DriverSubscriptionCard({
         !pending &&
         !(future && future.coverage_month === row.coverage_month),
     ) ?? null;
-  // Only a rejected row for exactly this month is retryable as this
-  // month's payment. A rejected next-month renewal can survive a
-  // cancel+refund of the current month (the cascade closes confirmed
-  // and pending future rows, not rejected ones); targeting it here
-  // would allocate the rejoin payment to next month (DB pins
-  // coverage_month on update) and leave this month unpaid. Same for
-  // a stale past-month rejection. Those open a fresh cycle instead;
-  // once this month is active, the renewal branch above resurfaces
-  // the rejected next-month row with its month label.
-  const currentRejected =
-    rejected && isCurrentCoverage(rejected) ? rejected : null;
+  // A rejected row is retryable as this month's payment unless it
+  // pays for a future month. A rejected next-month renewal can
+  // survive a cancel+refund of the current month (the cascade closes
+  // confirmed and pending future rows, not rejected ones); targeting
+  // it here would allocate the rejoin payment to next month (DB pins
+  // coverage_month on update) and leave this month unpaid — once
+  // this month is active, the renewal branch resurfaces it with its
+  // month label. A past-month rejection is the opposite: proof
+  // resubmit on the rejected row is allowed and admin confirm bumps
+  // past coverage to the current month (guard 20261217130000), so
+  // the original transfer can still activate this month. Hiding it
+  // pitched a second 200 EGP transfer and stranded the first.
+  const retryableRejected =
+    rejected && !isFutureCoverage(rejected) ? rejected : null;
   const latest = rows[0] ?? null;
   const destination = DRIVER_SUBSCRIPTION.instapayDestination;
   const estimate = current ? refundEstimate(current) : null;
@@ -1305,13 +1308,17 @@ export default function DriverSubscriptionCard({
                 "ارفع صورة تحويل إنستاباي",
               )
             )
-          ) : rejected && isCurrentCoverage(rejected) ? (
+          ) : retryableRejected ? (
             <>
               <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
-                إثبات دفع الشهر الحالي ما اتقبلش
-                {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}
+                {isCurrentCoverage(retryableRejected)
+                  ? "إثبات دفع الشهر الحالي ما اتقبلش"
+                  : "إثبات دفع سابق ما اتقبلش"}
+                {retryableRejected.rejection_reason
+                  ? `: ${retryableRejected.rejection_reason}`
+                  : "."}
               </p>
-              {paySection("حوّل اشتراك الشهر الحالي", rejected, "ارفع صورة تحويل جديدة", "rejected", "rejected")}
+              {paySection("حوّل اشتراك الشهر الحالي", retryableRejected, "ارفع صورة تحويل جديدة", "rejected", "rejected")}
             </>
           ) : (
             <>
@@ -1340,9 +1347,9 @@ export default function DriverSubscriptionCard({
                 : ". لو حبيت ترجع تنزّل رحلات، ادفع اشتراك الشهر وارفع إثبات التحويل هنا، والتفعيل بيتم بعد تأكيد الإدارة."}
             </p>
           ) : null}
-          {currentRejected && currentRejected.rejection_reason ? (
+          {retryableRejected && retryableRejected.rejection_reason ? (
             <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
-              سبب الرفض: {currentRejected.rejection_reason}
+              سبب الرفض: {retryableRejected.rejection_reason}
             </p>
           ) : rejected && isFutureCoverage(rejected) ? (
             <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
@@ -1374,12 +1381,12 @@ export default function DriverSubscriptionCard({
           ) : (
             paySection(
               "حوّل اشتراك الشهر",
-              currentRejected,
-              currentRejected
+              retryableRejected,
+              retryableRejected
                 ? "ارفع صورة تحويل جديدة"
                 : "ارفع صورة تحويل إنستاباي",
-              currentRejected ? "rejected" : "pay",
-              currentRejected ? "rejected" : "current",
+              retryableRejected ? "rejected" : "pay",
+              retryableRejected ? "rejected" : "current",
             )
           )}
         </>
