@@ -868,9 +868,9 @@ function MatchesContent() {
       } else if (/no longer accepting/i.test(message)) {
         setError('الرحلة دي اكتملت أو قفلت خلاص.');
       } else if (/blocked user/i.test(message)) {
-        setError('فيه حظر بينك وبين صاحب الرحلة، فمش هينفع تنضم ليها.');
+        setError('فيه حظر بينك وبين حد من أعضاء الرحلة، فمش هينفع تنضم ليها.');
       } else if (/gender policy/i.test(message)) {
-        setError('المشوار ده مخصص لنوع معيّن، فمش هينفع تنضم ليه. حدّث النتائج ودوّر على مشوار تاني.');
+        setError('اختيار مين يركب في المشوار ده مش مناسب لحسابك أو لطلبك، فمش هينفع تنضم ليه. حدّث النتائج ودوّر على مشوار تاني.');
       } else {
         setError('المكان ما اتاخدش. ممكن يكون اتملى، جرّب مشوار تاني أو حدّث النتائج.');
       }
@@ -1806,7 +1806,7 @@ function classifyMatchesLoadError(args: {
                     ? 'طلب المشوار ده مبقاش شغال'
                     : showNoRequestState
                       ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
-                      : 'أقرب المشاوير المناسبة لطلبك وميعادك، طالعة من الجامعة — الأنسب بيظهر الأول'}
+                      : 'المشاوير المناسبة لطلبك وميعادك، طالعة من الجامعة — ترتيبها بيحسب قرب الوجهة والميعاد وتقييم المنظّم'}
             </p>
             {previewMode ? (
               <p className="mt-1 text-[12px] font-bold text-[var(--fs-amber-text)]">
@@ -1819,7 +1819,7 @@ function classifyMatchesLoadError(args: {
               type="button"
               onClick={() => void loadMatches()}
               disabled={loading}
-              aria-label="تحديث"
+              aria-label={loading ? 'بنحدّث النتائج…' : 'حدّث النتائج'}
               className="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] transition active:scale-[0.98] disabled:opacity-50"
             >
               <RefreshCw className={`h-[18px] w-[18px] ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={2.2} aria-hidden="true" />
@@ -2047,7 +2047,7 @@ function classifyMatchesLoadError(args: {
                       top: `${top}%`,
                       animationDelay: `${matchIndex * 140}ms`,
                     }}
-                    aria-label={`${isDriver ? 'رحلة سائق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
+                    aria-label={`${isDriver ? 'رحلة سائق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label}${badge ? ` — ${badge}` : ''} — بداية نافذة التحرك ${formatDeparture(match.departure_window_start)}${isDriver && match.price_per_seat_egp != null ? ` — ${formatArabicNumber(Number(match.price_per_seat_egp))} ج للكرسي كاش` : ''} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -2117,10 +2117,12 @@ function classifyMatchesLoadError(args: {
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
                   السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
-                  قدامك. المشوار بيظهر هنا لما وجهته تكون قريبة من وجهتك،
-                  وميعاده داخل وقت طلبك، وفيه مقاعد على قد طلبك — فلو ظهر
-                  مشوار كده هيبان هنا. ولو مستعجل، ابدأ إنت رحلة جديدة من
-                  تحت.
+                  قدامك. المشوار بيظهر هنا لما وجهته أو خط سيره يكون قريب
+                  من وجهتك، ونافذة تحركه تتقاطع مع وقت طلبك ولسه ما خلصتش،
+                  وفيه مقاعد على قد طلبك، ونوعه واختيار مين يركب مناسبين
+                  لطلبك، ومفيش حظر بينك وبين حد من أعضائه — ورحلات السائق
+                  بتظهر بس طول ما السائق وعربيته موثّقين. ولو مستعجل، ابدأ
+                  إنت رحلة جديدة من تحت.
                 </p>
               </section>
             ) : null}
@@ -2250,7 +2252,7 @@ function classifyMatchesLoadError(args: {
                       {match.destination_label}
                     </h2>
                     <p className="mt-1 text-[13.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
-                      من جامعة هليوبوليس • بداية وقت التحرك{' '}
+                      من جامعة هليوبوليس • بداية نافذة التحرك{' '}
                       <span className="font-bold text-[var(--fs-text)]">
                         {formatDeparture(match.departure_window_start)}
                       </span>
@@ -2331,6 +2333,12 @@ function classifyMatchesLoadError(args: {
                     ) : error ? (
                       <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-800">
                         {error}
+                      </p>
+                    ) : null}
+
+                    {previewMode ? (
+                      <p role="note" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-900">
+                        دي معاينة تجريبية — الحجز هنا مش حجز حقيقي على حسابك.
                       </p>
                     ) : null}
 
