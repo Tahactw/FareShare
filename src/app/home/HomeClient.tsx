@@ -1001,7 +1001,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       : "/driver/vehicles"
                     : "/driver/subscription"
                 }
-                className="tap inline-flex min-h-[36px] items-center font-bold text-[var(--fs-brand-text)] underline underline-offset-[3px]"
+                className="tap inline-flex min-h-[44px] items-center font-bold text-[var(--fs-brand-text)] underline underline-offset-[3px]"
               >
                 {driverSubscriptionActive
                   ? "إدارة الاشتراك"

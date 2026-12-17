@@ -1313,7 +1313,7 @@ html[data-theme="light"] {
   opacity: 0.75; cursor: not-allowed; transform: none;
 }
 .fs-c-btn-outline {
-  min-height: 40px; padding: 0 14px; border-radius: 12px;
+  min-height: 44px; padding: 0 14px; border-radius: 12px;
   background: transparent; border: 1px solid var(--fs-border);
   color: var(--fs-text); font-size: 13px; font-weight: 700;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

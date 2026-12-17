@@ -203,7 +203,7 @@ function PushTogglePill() {
           ? "dialog"
           : undefined
       }
-      className={`tap flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
+      className={`tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
         on
           ? "border border-[#FF9605] bg-[rgba(255,150,5,0.14)] text-[#FFB03A]"
           : "border border-dashed border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]"
@@ -641,7 +641,7 @@ export default function NotificationsBell() {
                   type="button"
                   aria-label="اقفل"
                   onClick={() => setOpen(false)}
-                  className="tap flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -654,7 +654,7 @@ export default function NotificationsBell() {
                   aria-busy={markAllBusy || undefined}
                   aria-label="علّم كل إشعاراتك كمقروء، حتى اللي مش ظاهرة هنا"
                   onClick={() => void markAllRead()}
-                  className="tap mt-2 flex shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605] disabled:opacity-60"
+                  className="tap mt-2 flex min-h-[44px] shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605] disabled:opacity-60"
                 >
                   <CheckCheck className="h-4 w-4" aria-hidden="true" />
                   {markAllBusy ? "بنعلّم الكل كمقروء…" : "علّم الكل كمقروء"}
@@ -703,7 +703,7 @@ export default function NotificationsBell() {
                         setLoadFailed(false);
                         void load();
                       }}
-                      className="tap mt-4 flex min-h-[38px] items-center rounded-full bg-[#FF9605] px-4 py-2 text-[13px] font-bold text-[#171717] transition active:scale-[0.98]"
+                      className="tap mt-4 flex min-h-[44px] items-center rounded-full bg-[#FF9605] px-4 py-2 text-[13px] font-bold text-[#171717] transition active:scale-[0.98]"
                     >
                       إعادة المحاولة
                     </button>

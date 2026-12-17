@@ -1971,7 +1971,7 @@ function classifyMatchesLoadError(args: {
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
               </Link>
@@ -2002,7 +2002,7 @@ function classifyMatchesLoadError(args: {
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
               </Link>
@@ -2031,7 +2031,7 @@ function classifyMatchesLoadError(args: {
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ارجع للرئيسية
               </Link>
@@ -2062,7 +2062,7 @@ function classifyMatchesLoadError(args: {
             <div className="mt-5">
               <Link
                 href="/commute/new"
-                className="inline-flex rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
               >
                 ابدأ مشوار جديد
               </Link>

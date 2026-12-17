@@ -27,6 +27,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent,
 } from "react";
 import "./onboarding.css";
 import { releasePushSubscription } from "@/lib/push";
@@ -1032,6 +1033,31 @@ export default function OnboardingPage() {
   }
 
   const arNum = (n: number) => n.toLocaleString("ar-EG");
+  // WAI-ARIA radio pattern for the faculty/gender groups: one tab stop
+  // (roving tabindex on the buttons below), arrow keys move focus and
+  // select. RTL: ArrowLeft/ArrowDown = next, ArrowRight/ArrowUp = prev.
+  const handleRadioKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const keys = ["ArrowDown", "ArrowLeft", "ArrowUp", "ArrowRight", "Home", "End"];
+    if (!keys.includes(event.key)) return;
+    const group = event.currentTarget.closest('[role="radiogroup"]');
+    if (!group) return;
+    const radios = Array.from(
+      group.querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    );
+    const index = radios.indexOf(event.currentTarget);
+    if (index < 0 || radios.length === 0) return;
+    event.preventDefault();
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? radios.length - 1
+          : event.key === "ArrowDown" || event.key === "ArrowLeft"
+            ? (index + 1) % radios.length
+            : (index - 1 + radios.length) % radios.length;
+    radios[next].focus();
+    radios[next].click();
+  };
   const ctaActive =
     "tap flex h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 text-[16px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-60";
   const ctaIdle =
@@ -1402,6 +1428,8 @@ export default function OnboardingPage() {
                         type="button"
                         role="radio"
                         aria-checked={selected}
+                        tabIndex={selected || (!faculty && i === 0) ? 0 : -1}
+                        onKeyDown={handleRadioKeyDown}
                         onClick={() => {
                           setFaculty(item);
                           if (error) setError(null);
@@ -1448,7 +1476,7 @@ export default function OnboardingPage() {
                     aria-label="النوع"
                     className="grid grid-cols-2 gap-3"
                   >
-                    {GENDERS.map((option) => {
+                    {GENDERS.map((option, i) => {
                       const selected = gender === option.value;
                       return (
                         <button
@@ -1456,6 +1484,8 @@ export default function OnboardingPage() {
                           type="button"
                           role="radio"
                           aria-checked={selected}
+                          tabIndex={selected || (!gender && i === 0) ? 0 : -1}
+                          onKeyDown={handleRadioKeyDown}
                           onClick={() => {
                             setGender(option.value);
                             if (error) setError(null);

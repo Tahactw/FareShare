@@ -23,7 +23,7 @@ export default function DriverEarningsRedirectPage() {
     >
       <p role="status">
         بنحوّلك لصفحة الاشتراك…{" "}
-        <a href="/driver/subscription" className="font-bold text-[var(--fs-brand-text)] underline">
+        <a href="/driver/subscription" className="inline-flex min-h-[44px] items-center px-1 font-bold text-[var(--fs-brand-text)] underline">
           لو ما اتحوّلتش دوس هنا
         </a>
       </p>
