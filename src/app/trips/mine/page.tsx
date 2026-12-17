@@ -55,7 +55,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
       };
     case "locked":
       return {
-        label: "اتأكدت",
+        label: "التجمع اتأكد",
         className: `${chipBase} bg-[var(--fs-surface-2)] text-[var(--fs-text)]`,
       };
     case "in_progress":
@@ -556,7 +556,7 @@ export default function MyTripsPage() {
           </Link>
           <h1 className="text-[24px] font-bold leading-[1.35]">رحلاتي</h1>
           <p className="mt-1 text-[14px] text-[var(--fs-text-muted)]">
-            الرحلات اللي إنت عاملها أو مشارك فيها، في مكان واحد.
+            الرحلات اللي إنت عاملها أو مشارك فيها، في مكان واحد. بنعرض أحدث ٢٠٠ مشاركة و٢٠٠ رحلة عملتها، والرحلة اللي خرجت منها مش بتظهر هنا.
           </p>
           {preview ? (
             <p className="mt-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
@@ -599,11 +599,12 @@ export default function MyTripsPage() {
           <section className="fs-card rounded-[20px] p-6 text-center">
             <Route className="mx-auto mb-3 h-10 w-10 text-[var(--fs-text-subtle)]" strokeWidth={1.5} />
             <h2 className="mb-2 text-[16px] font-bold">
-              لسه مفيش رحلات عندك
+              مفيش رحلات ظاهرة هنا
             </h2>
             <p className="text-[14px] leading-6 text-[var(--fs-text-muted)]">
-              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا. بنعرض
-              أحدث رحلاتك، والرحلة اللي خرجت منها مش بتظهر في القائمة.
+              أول ما تعمل رحلة أو تنضم لرحلة مع صحابك، هتلاقيها هنا. الرحلة
+              اللي خرجت منها مش بتظهر في القائمة، والقائمة محدودة بأحدث ٢٠٠
+              مشاركة و٢٠٠ رحلة عملتها.
             </p>
           </section>
         ) : (
@@ -627,7 +628,7 @@ export default function MyTripsPage() {
             >
               {(
                 [
-                  { value: "upcoming", label: "القادمة" },
+                  { value: "upcoming", label: "الحالية والقادمة" },
                   { value: "past", label: "السابقة" },
                 ] as const
               ).map((tab) => (
@@ -657,7 +658,7 @@ export default function MyTripsPage() {
                   [
                     { value: "all", label: "الكل" },
                     { value: "driver", label: "كسائق" },
-                    { value: "rider", label: "كراكب" },
+                    { value: "rider", label: "كمشارك" },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -683,7 +684,7 @@ export default function MyTripsPage() {
                   {isDriver && roleFilter !== "all"
                     ? "مفيش رحلات مطابقة للتصفية دي."
                     : timeFilter === "upcoming"
-                      ? "مفيش رحلات قادمة عندك دلوقتي."
+                      ? "مفيش رحلات حالية أو قادمة عندك دلوقتي."
                       : "مفيش رحلات فاتت لسه."}
                 </p>
               </div>
@@ -712,7 +713,7 @@ export default function MyTripsPage() {
                       href: meetupHref,
                       label: isCreator
                         ? "أكّد وصولك واعرض كود الركوب"
-                        : "وصلت للنقطة؟ أكّد ركوبك",
+                        : "أكّد وصولك وركوبك",
                       neutral: false,
                       live: true,
                     }
@@ -735,7 +736,9 @@ export default function MyTripsPage() {
                           }
                         : {
                             href: summaryHref,
-                            label: "حساب المشوار والتقييم",
+                            label: isCreator
+                              ? "حساب المشوار"
+                              : "حساب المشوار والتقييم",
                             neutral: false,
                             live: false,
                           }
@@ -818,13 +821,15 @@ export default function MyTripsPage() {
                           الأماكن:{" "}
                         </dt>
                         <dd className="inline">
-                          {trip.seats_available === 1
-                            ? "فاضل مكان واحد"
-                            : trip.seats_available === 2
-                              ? "فاضل مكانين"
-                              : trip.seats_available > 2
-                                ? `فاضل ${trip.seats_available} أماكن`
-                                : "اكتملت"}
+                          {trip.seats_available <= 0
+                            ? "اكتملت"
+                            : trip.status === "locked"
+                              ? `أماكن فاضية: ${trip.seats_available} (التجمع اتأكد)`
+                              : trip.seats_available === 1
+                                ? "فاضل مكان واحد"
+                                : trip.seats_available === 2
+                                  ? "فاضل مكانين"
+                                  : `فاضل ${trip.seats_available} أماكن`}
                           {trip.trip_mode === "driver_carpool" &&
                           trip.price_per_seat_egp
                             ? ` · المقعد بـ ${trip.price_per_seat_egp} ج.م`
@@ -835,7 +840,7 @@ export default function MyTripsPage() {
                     <div>
                       <dt className="font-bold text-[var(--fs-text)]">التحرك:</dt>
                       <dd>{formatDateTime(trip.departure_window_start)}</dd>
-                      {trip.departure_window_end && (
+                      {trip.departure_window_end && formatTime(trip.departure_window_end) && (
                         <dd className="text-[12px]">
                           لحد{" "}
                           {trip.departure_window_start &&
@@ -875,7 +880,7 @@ export default function MyTripsPage() {
                         href={lobbyHref}
                         className="tap py-1 text-[14px] font-semibold text-[var(--fs-brand-text)] underline-offset-4 transition hover:underline"
                       >
-                        💬 ارجع للشات
+                        {trip.status === "completed" ? "💬 شوف الشات" : "💬 ارجع للشات"}
                       </Link>
                       <Link
                         href={`/safety?trip_id=${encodeURIComponent(trip.id)}`}
