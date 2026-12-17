@@ -333,7 +333,9 @@ export default function SafetyPage() {
         if (stale()) return;
 
         setSuccessMessage(
-          "بلاغك وصل. فريق المراجعة هيبص عليه، ولو محتاجين تفاصيل هنتواصل معاك.",
+          category === "data_request"
+            ? "طلبك وصل. فريق المراجعة هيبص عليه، ولو محتاجين تأكيد أو تفاصيل هنتواصل معاك على بيانات حسابك."
+            : "بلاغك وصل. فريق المراجعة هيبص عليه، ولو محتاجين تفاصيل هنتواصل معاك.",
         );
       } else if (!preview) {
         // Backend dropped between load and submit (db null / no
@@ -383,7 +385,7 @@ export default function SafetyPage() {
       // emergency number, not the generic retry.
       if (/report_rate_limited/i.test(rawError?.message ?? "")) {
         setFormError(
-          "بعتّ بلاغات كتير في آخر ٢٤ ساعة. استنى شوية وجرّب تاني، ولو في خطر دلوقتي كلم الطوارئ ١٢٢.",
+          "وصلت لحد البلاغات: ٥ بلاغات في ٢٤ ساعة. استنى لحد ما يعدي وقت على أقدم بلاغ وجرّب تاني، ولو في خطر دلوقتي كلم الطوارئ ١٢٢.",
         );
       } else if (errorCode === "WRITE_CONFLICT") {
         let revealSignIn = false;
@@ -460,8 +462,8 @@ export default function SafetyPage() {
           <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">فير شير</p>
           <h1 className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight">الأمان والمساعدة</h1>
           <p className="mt-2 max-w-[340px] text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
-            لو في خطر دلوقتي، كلم الطوارئ فورًا. للمشاكل المتعلقة برحلة،
-            ابعتلنا بلاغ بالتفاصيل وإحنا بنراجعه بنفسنا.
+            لو في خطر دلوقتي، كلم الطوارئ فورًا. لأي مشكلة في رحلة أو طلب يخص
+            بياناتك، ابعتلنا التفاصيل وإحنا بنراجعها بنفسنا.
           </p>
         </header>
 
@@ -514,7 +516,7 @@ export default function SafetyPage() {
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
-              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية قبل ما السائق ينزّل أي رحلة.</span>
+              <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية، والسائق ما ينزّلش أي رحلة غير باشتراك مفعّل وعربية معتمدة.</span>
             </li>
             <li className="flex gap-2">
               <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
@@ -537,7 +539,7 @@ export default function SafetyPage() {
 
           {!preview && ready && !reporterId && (
             <div className="mb-5 rounded-[20px] border border-[var(--fs-amber-border,var(--fs-border-subtle))] bg-[var(--fs-c-amber-bg)] p-4 text-[14px] leading-relaxed text-[var(--fs-c-amber-text)]">
-              <p>لازم تسجّل دخول عشان نربط البلاغ برحلتك ونتابع معاك.</p>
+              <p>لازم تسجّل دخول عشان نربط البلاغ بحسابك ونتابع معاك.</p>
               <Link
                 href="/auth?mode=signin&redirect=/safety"
                 className="tap mt-3 inline-flex min-h-[48px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
@@ -620,7 +622,8 @@ export default function SafetyPage() {
                 htmlFor="report-description"
                 className="mb-2 block text-[14px] font-semibold"
               >
-                إيه اللي حصل؟
+                {category === "data_request" ? "اكتب طلبك بالتفصيل" : "إيه اللي حصل؟"}{" "}
+                <span className="font-medium text-[var(--fs-text-muted)]">(١٠ حروف على الأقل)</span>
               </label>
               <textarea
                 id="report-description"
@@ -629,7 +632,11 @@ export default function SafetyPage() {
                 onChange={(event) => setDescription(event.target.value)}
                 rows={6}
                 maxLength={2000}
-                placeholder="مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
+                placeholder={
+                  category === "data_request"
+                    ? "مثال: عايز أحذف حسابي وكل بياناتي، أو عايز نسخة من بياناتي..."
+                    : "مثال: الرحلة كانت الساعة كذا، والسوّاق عمل كذا..."
+                }
                 className="min-h-[160px] w-full resize-y rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-3.5 text-[14px] leading-relaxed text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-border-focus)] disabled:opacity-60"
               />
               <p className="mt-1.5 text-left text-[12px] tabular-nums text-[var(--fs-text-muted)]" dir="ltr">
@@ -676,7 +683,9 @@ export default function SafetyPage() {
               ? "بنبعت البلاغ..."
               : !preview && ready && !reporterId
                 ? "سجّل دخول لإرسال البلاغ"
-                : "ابعت البلاغ للمراجعة"}
+                : category === "data_request"
+                  ? "ابعت الطلب للمراجعة"
+                  : "ابعت البلاغ للمراجعة"}
           </button>
         </form>
 
