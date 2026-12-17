@@ -547,7 +547,7 @@ export default function TripSummaryPage() {
           if (existing) {
             setExistingRating(existing.stars);
             setRating(existing.stars);
-            setRatingMessage(`قيّمت المشوار ده بـ ${existing.stars} من ٥.`);
+            setRatingMessage(`قيّمت صاحب الرحلة بـ ${existing.stars} من ٥، والتقييم مش قابل للتعديل.`);
           }
         } catch {
           // Ratings are best-effort on load; the widget still works without this.
@@ -1088,7 +1088,7 @@ export default function TripSummaryPage() {
         // the locked display can never diverge from the recorded rating.
         setRating(rating);
       }
-      if (!stale()) setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح.`);
+      if (!stale()) setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ لصاحب الرحلة اتسجّل، ومش قابل للتعديل.`);
     } catch (caughtError) {
       // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
       // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
@@ -1156,7 +1156,7 @@ export default function TripSummaryPage() {
         switch (outcome) {
           case "duplicate":
             if (!stale()) await load({ silent: true });
-            if (!stale()) setRatingMessage("انت قيّمت المشوار ده قبل كده.");
+            if (!stale()) setRatingMessage("انت قيّمت صاحب الرحلة قبل كده، والتقييم مش قابل للتعديل.");
             break;
           case "session":
             if (!stale()) setRatingMessage(
@@ -1200,7 +1200,7 @@ export default function TripSummaryPage() {
                 oraclePartStatus === "confirmed" ||
                   oraclePartStatus === "arrived_meetup"
                   ? "التقييم بيفتح بعد ما تأكّد ركوبك برقم الركوب مع الكابتن."
-                  : "التقييم متاح للمشاركين في المشوار بس.",
+                  : "التقييم متاح بس للركّاب اللي أكّدوا ركوبهم في المشوار ده.",
               );
             } else {
               if (!stale()) setRatingMessage("مقدرناش نسجّل تقييمك. جرّب تاني.");
@@ -1626,11 +1626,11 @@ export default function TripSummaryPage() {
         )}
 
         <section className={CARD}>
-          <h2 className="text-xl font-black">قيّم المشوار</h2>
-          <p className="mt-1 text-sm text-slate-500">التجربة كانت عاملة إيه معاك؟</p>
+          <h2 className="text-xl font-black">قيّم صاحب الرحلة</h2>
+          <p className="mt-1 text-sm text-slate-500">نجوم بس، من غير تعليق مكتوب — والتقييم لصاحب الرحلة مش للمشوار نفسه.</p>
           {isPayee ? (
             <p className="mt-4 text-center text-sm font-bold text-slate-500">
-              دي رحلتك — الركّاب بيقيّموك من نفس الشاشة دي بعد المشوار.
+              دي رحلتك، فمش هتقيّم نفسك — الركّاب اللي أكّدوا ركوبهم يقدروا يقيّموك بالنجوم من نفس الشاشة دي، والتقييم بيأثر في متوسط تقييمك.
             </p>
           ) : canRate ? (
             <>
@@ -1639,7 +1639,7 @@ export default function TripSummaryPage() {
               <button
                 key={star}
                 type="button"
-                aria-label={`${star} من ٥ نجوم`}
+                aria-label={`${star} من ٥ نجوم${rating === star ? " — اختيارك الحالي" : ""}${existingRating !== null ? " — التقييم اتسجّل ومش قابل للتعديل" : ""}`}
                 aria-pressed={rating === star}
                 disabled={existingRating !== null || ratingSubmitting}
                 onClick={() => {
@@ -1654,12 +1654,17 @@ export default function TripSummaryPage() {
               </button>
             ))}
           </div>
+          {existingRating === null && (
+            <p className="mt-2 text-center text-[12px] font-semibold text-slate-500">
+              التقييم مرة واحدة ومش قابل للتعديل بعد التسجيل، وبيأثر في متوسط تقييم صاحب الرحلة.
+            </p>
+          )}
           <button
             type="button"
             disabled={rating === 0 || existingRating !== null || ratingSubmitting}
             onClick={() => {
               if (!db) {
-                setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ اتسجّل بنجاح في المعاينة.`);
+                setRatingMessage(`دي معاينة بس: تقييمك ${rating} من ٥ ما اتسجّلش بجد.`);
                 return;
               }
               void submitRating();
@@ -1667,13 +1672,13 @@ export default function TripSummaryPage() {
             className="mx-auto mt-4 block rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
           >
             {existingRating !== null
-              ? "اتقيّم"
+              ? "اتسجّل تقييمك — مش قابل للتعديل"
               : ratingSubmitting
                 ? "بنسجّل…"
                 : "سجّل تقييمي"}
           </button>
           {ratingMessage && (
-            <p role="status" className="mt-3 text-center text-sm font-bold text-emerald-700">
+            <p role="status" className={`mt-3 text-center text-sm font-bold ${/مقدرناش|انتهت جلستك|بيفتح بعد|متاح بس/.test(ratingMessage) ? "text-amber-700" : "text-emerald-700"}`}>
               {ratingMessage}
             </p>
           )}
@@ -1682,7 +1687,7 @@ export default function TripSummaryPage() {
             <p className="mt-4 text-center text-sm font-bold text-slate-500">
               {ratingOpensAfterBoarding
                 ? "التقييم بيفتح بعد ما تأكّد ركوبك برقم الركوب مع الكابتن."
-                : "التقييم متاح للمشاركين في المشوار بس."}
+                : "التقييم متاح بس للركّاب اللي أكّدوا ركوبهم في المشوار ده."}
             </p>
           )}
         </section>
