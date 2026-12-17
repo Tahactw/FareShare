@@ -895,7 +895,7 @@ export default function AdminVerificationsPage() {
       >
         <div
           aria-busy="true"
-          aria-label="بنحمّل"
+          aria-label={phase === "denied" ? "بنحوّلك لصفحة تانية" : "بنحمّل"}
           className="mx-auto w-full max-w-[430px] space-y-3"
         >
           <div className="fs-skel h-40 rounded-[20px]" />
@@ -918,8 +918,10 @@ export default function AdminVerificationsPage() {
             {phase === "ready" && (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1.5 text-[12px] font-bold tabular-nums text-[var(--fs-brand-text)]">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2.4} />
-                قايمة التوثيق: {pendingLabel(pendingCount ?? items.length)}
-                {pendingCount === null && items.length >= 100 ? "+" : ""}
+                قايمة التوثيق{preview ? " (معاينة)" : ""}:{" "}
+                {pendingCount === null && items.length >= 100
+                  ? `${items.length} طلب مستني على الأقل`
+                  : pendingLabel(pendingCount ?? items.length)}
               </span>
             )}
           </div>
@@ -930,6 +932,9 @@ export default function AdminVerificationsPage() {
             السواق بتبقى موثّقة لما رخصة القيادة ورخصة العربية
             يتقبلوا — ونشر الرحلات لسه محتاج توثيق طالب ساري وعربية
             موثّقة واشتراك مفعّل.
+            {preview
+              ? " اللي ظاهر هنا معاينة ببيانات تجريبية، وأي قرار فيها مش بيتحفظ."
+              : ""}
           </p>
         </header>
 
@@ -951,6 +956,7 @@ export default function AdminVerificationsPage() {
             <button
               type="button"
               onClick={() => void load()}
+              aria-label="إعادة تحميل طلبات التوثيق"
               className="tap flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none disabled:active:scale-100"
             >
               حاول تاني
@@ -987,6 +993,7 @@ export default function AdminVerificationsPage() {
                   void load();
                 }}
                 disabled={busyId !== null}
+                aria-label="تحديث قايمة التوثيق"
                 className="tap flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.97] disabled:opacity-50"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={2.4} />
@@ -996,7 +1003,11 @@ export default function AdminVerificationsPage() {
 
             {pendingCount !== null && items.length > 0 && pendingCount > items.length && (
               <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
-                الظاهر هنا أقدم {items.length} طلب من {pendingCount}.
+                الظاهر هنا{" "}
+                {items.length === 2
+                  ? "أقدم طلبين"
+                  : `أقدم ${items.length} طلب`}{" "}
+                من {pendingCount}.
                 راجع دول الأول، واللي بعدهم هيظهروا لوحدهم بعد كل
                 مراجعة.
               </p>
@@ -1100,7 +1111,7 @@ export default function AdminVerificationsPage() {
                           <p className="text-[16px] font-bold leading-snug text-[var(--fs-text)]">
                             {profile
                             ? profile.full_name || "مستخدم بدون اسم"
-                            : "بيانات الحساب ما اتحمّلتش"}
+                            : "بيانات الحساب مش موجودة مع الطلب ده"}
                           </p>
                           <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                             {profile
@@ -1110,6 +1121,7 @@ export default function AdminVerificationsPage() {
                           {profile?.university_email && (
                             <p
                               dir="ltr"
+                              aria-label={`الإيميل الجامعي ${profile.university_email}`}
                               className="mt-0.5 break-all text-left text-[13px] leading-relaxed text-[var(--fs-text-subtle)]"
                             >
                               {profile.university_email}
@@ -1124,11 +1136,13 @@ export default function AdminVerificationsPage() {
                             المستند
                           </dt>
                           <dd className="mt-1 text-[14px] font-medium leading-relaxed tabular-nums text-[var(--fs-text)]">
-                            {item.s3_object_key
-                              ? "فيه ملف مربوط بالطلب — افتحه وراجعه قبل أي قرار"
-                              : "مفيش ملف مرفوع مع الطلب ده — أي موافقة أو رفض هنا هيتسجّل من غير مستند ظاهر، فراجع مصدر الطلب الأول"}
+                            {preview
+                              ? "ده ملف تجريبي في المعاينة — مفيش مستند حقيقي يتفتح هنا"
+                              : item.s3_object_key
+                                ? "فيه ملف مربوط بالطلب — افتحه وراجعه قبل أي قرار. الرابط بيفتح في تاب جديدة وصلاحيته ٥ دقايق، فلو انتهى ارجع وافتحه من هنا تاني"
+                                : "مفيش ملف مرفوع مع الطلب ده — أي موافقة أو رفض هنا هيتسجّل من غير مستند ظاهر، فراجع مصدر الطلب الأول"}
                           </dd>
-                          {item.s3_object_key ? (
+                          {item.s3_object_key && !preview ? (
                             <button
                               type="button"
                               onClick={async () => {
@@ -1167,6 +1181,7 @@ export default function AdminVerificationsPage() {
                                   setActionError("مش قادرين نجيب المستند دلوقتي، جرّب تاني.");
                                 }
                               }}
+                              aria-label="عرض المستند في تاب جديدة"
                               className="tap mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
                             >
                               <Eye className="h-4 w-4" strokeWidth={2.4} />
@@ -1207,7 +1222,7 @@ export default function AdminVerificationsPage() {
                                         : "حالة غير معروفة"}
                                 </>
                               ) : item.vehicle === null ? (
-                                "السائق لسه مضافش عربية، فالموافقة هنا مش هتوثّق عربية — ولو رخصة القيادة مقبولة أصلًا، حساب السائق هيبقى موثّق رغم كده. عشان ينشر رحلات، لسه محتاج يضيف عربية ويرفع مستندها وتتوثّق، ويكون توثيق الطالب ساري واشتراكه مفعّل."
+                                "مفيش عربية متسجّلة للسائق دلوقتي، فالموافقة هنا مش هتوثّق عربية — ولو رخصة القيادة مقبولة أصلًا، حساب السائق هيبقى موثّق رغم كده. عشان ينشر رحلات، لسه محتاج يضيف عربية ويرفع مستندها وتتوثّق، ويكون توثيق الطالب ساري واشتراكه مفعّل."
                               ) : (
                                 "معرفناش نحمّل بيانات العربية — حدّث الصفحة قبل الموافقة أو الرفض، لأن القرارين واقفين لحد ما البيانات تتحمّل."
                               )}
@@ -1228,6 +1243,7 @@ export default function AdminVerificationsPage() {
                         <button
                           type="button"
                           disabled={busyId !== null}
+                          aria-label={`موافقة على ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                           onClick={() => void review(item, "approved")}
                           className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                         >
@@ -1237,6 +1253,7 @@ export default function AdminVerificationsPage() {
                         <button
                           type="button"
                           disabled={busyId !== null}
+                          aria-label={`رفض ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                           aria-expanded={rejectingId === item.id}
                           onClick={() => {
                             setRejectingId(
@@ -1255,6 +1272,9 @@ export default function AdminVerificationsPage() {
                         <div className="rounded-[20px] border border-[rgba(220,38,38,0.3)] bg-[var(--fs-surface-2)] p-4">
                           <p className="text-[14px] font-bold text-[var(--fs-text)]">
                             سبب الرفض — هيظهر للمستخدم زي ما هو بعد حذف المسافات من الطرفين
+                          </p>
+                          <p className="mt-1 text-[12px] leading-relaxed text-[var(--fs-text-muted)]">
+                            اختيار سبب جاهز بيبدّل أي نص كتبته في الخانة اللي تحت.
                           </p>
                           <div className="mt-2.5 flex flex-wrap gap-2">
                             {[
@@ -1290,6 +1310,7 @@ export default function AdminVerificationsPage() {
                           <button
                             type="button"
                             disabled={busyId !== null || !rejectReason.trim()}
+                            aria-label={`تأكيد رفض ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                             onClick={() =>
                               void review(item, "rejected", rejectReason)
                             }
