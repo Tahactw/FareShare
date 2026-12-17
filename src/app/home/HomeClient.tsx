@@ -875,12 +875,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     // the profile shows no upload form, and the DB guard excludes suspended.
     const suspended = profile?.student_status === "suspended";
     return (
-      <main className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
+      <main aria-labelledby="home-guest-heading" className="flex min-h-[70svh] flex-col justify-center gap-5 px-5 py-8">
         <section className="fs-pop-in fs-premium-card w-full p-6 text-center">
           <div className="fs-icon-tile mx-auto !h-14 !w-14 !rounded-2xl">
             <ShieldCheck className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
           </div>
-          <h1 className="mt-4 text-[22px] font-bold text-[#F2F6F7]">
+          <h1 id="home-guest-heading" className="mt-4 text-[22px] font-bold text-[#F2F6F7]">
             {noProfile
               ? "كمّل بياناتك الأول"
               : rejected
@@ -919,7 +919,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-[560px] flex-col space-y-4 px-4 pb-24 pt-5 md:pb-10">
+    <main aria-labelledby="home-heading" className="mx-auto flex w-full max-w-[560px] flex-col space-y-4 px-4 pb-24 pt-5 md:pb-10">
       {browse ? (
         <section className="flex items-center justify-between">
           <Link
@@ -951,7 +951,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             </span>
             طلبة جامعة هليوبوليس • من الجامعة للبيت
           </p>
-          <h1 className="mt-2 text-[24px] font-bold leading-[1.3] text-[var(--fs-text)]">
+          <h1 id="home-heading" className="mt-2 text-[24px] font-bold leading-[1.3] text-[var(--fs-text)]">
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
