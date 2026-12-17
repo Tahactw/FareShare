@@ -13,7 +13,7 @@ export default function Loading() {
       </div>
       {/* Root loading fallback serves every route (auth, admin, safety…),
           not only trips — keep the copy route-neutral. */}
-      <p className="mt-1 text-sm font-semibold text-[#9BAEB3]">بنجهّز الصفحة...</p>
+      <p className="mt-1 text-sm font-semibold text-[var(--fs-text-muted)]">بنجهّز الصفحة…</p>
     </div>
   );
 }

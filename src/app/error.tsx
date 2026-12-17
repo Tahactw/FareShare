@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 
 // Taha (2026-12-10): after creating a trip the app showed Next's default
 // English "This page couldn't load". Root cause class: a new deployment
@@ -27,6 +28,29 @@ export default function ErrorPage({
   // does not exist during server rendering); defaults to false so the first
   // render keeps the "updating…" copy while the effect decides.
   const [reloadSuppressed, setReloadSuppressed] = useState(false);
+  // Offline is its own honest state, not a generic failure: name it and
+  // tell the student retrying works once the connection is back. Read in
+  // an effect only (navigator does not exist during server rendering).
+  const [isOffline, setIsOffline] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const sync = () => setIsOffline(!navigator.onLine);
+    sync();
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    return () => {
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+    };
+  }, []);
+
+  // Move focus to the heading once the error is final (not while an
+  // automatic update reload is still pending) so keyboard/screen-reader
+  // users land on the explanation instead of a stale focused control.
+  useEffect(() => {
+    if (!isChunkError || reloadSuppressed) headingRef.current?.focus();
+  }, [isChunkError, reloadSuppressed]);
 
   useEffect(() => {
     if (!isChunkError) return;
@@ -54,38 +78,58 @@ export default function ErrorPage({
     }
   }, [isChunkError]);
 
+  const autoUpdating = isChunkError && !reloadSuppressed;
+
   return (
     <main
       dir="rtl"
-      className="flex min-h-[70svh] items-center justify-center px-5 text-[#F2F6F7]"
+      className="flex min-h-[70svh] items-center justify-center px-5 text-[var(--fs-text)]"
     >
-      <section className="w-full max-w-[430px] rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-7 text-center">
+      <section
+        aria-busy={autoUpdating || undefined}
+        className="w-full max-w-[430px] rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-7 text-center"
+      >
         <div className="text-5xl" aria-hidden="true">⚠️</div>
         {/* Screen readers must hear the state change: auto-update is a
             status, a spent/failed load is an alert. */}
         <div
-          role={isChunkError && !reloadSuppressed ? "status" : "alert"}
-          aria-live={isChunkError && !reloadSuppressed ? "polite" : "assertive"}
+          role={autoUpdating ? "status" : "alert"}
+          aria-live={autoUpdating ? "polite" : "assertive"}
         >
-        <h1 className="mt-4 text-2xl font-black">
-          {isChunkError && !reloadSuppressed ? "بنحدّث التطبيق…" : "حصلت مشكلة"}
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="mt-4 text-2xl font-black focus:outline-none"
+        >
+          {autoUpdating
+            ? "بنحدّث التطبيق…"
+            : isOffline
+              ? "مافيش نت"
+              : "حصلت مشكلة"}
         </h1>
-        <p className="mt-2 text-sm font-bold leading-7 text-[#9BAEB3]">
-          {isChunkError && !reloadSuppressed
+        <p className="mt-2 text-sm font-bold leading-7 text-[var(--fs-text-muted)]">
+          {autoUpdating
             ? "ثواني والصفحة هتتفتح لوحدها."
-            : isChunkError
-              ? "التحديث التلقائي اتعمل من شوية ولسه الصفحة مافتحتش. جرّب تاني، ولو المشكلة فضلت موجودة اقفل الصفحة وافتحها من الأول."
-              : "الصفحة ماتفتحتش. اتأكد إن النت شغال وجرّب تاني، ولو المشكلة فضلت موجودة اقفل الصفحة وافتحها من الأول."}
+            : isOffline
+              ? "شكلك مش متصل بالنت دلوقتي، فالصفحة ماتفتحتش. أول ما النت يرجع دوس «جرّب تاني»."
+              : isChunkError
+                ? "التحديث التلقائي اتعمل من شوية ولسه الصفحة مافتحتش. جرّب تاني، ولو المشكلة فضلت موجودة ارجع للرئيسية من تحت أو اقفل الصفحة وافتحها من الأول."
+                : "الصفحة ماتفتحتش. اتأكد إن النت شغال وجرّب تاني، ولو المشكلة فضلت موجودة ارجع للرئيسية من تحت أو اقفل الصفحة وافتحها من الأول."}
         </p>
         </div>
         {/* Raw error.message is developer English (and can carry
             internal detail) — never show it to students. */}
         {error.digest ? (
-          <p className="mt-3 text-xs font-bold text-[#9BAEB3]">
-            كود المشكلة: <span dir="ltr">{error.digest}</span>
+          <p className="mt-3 text-xs font-bold text-[var(--fs-text-muted)]">
+            كود المشكلة:{" "}
+            <bdi dir="ltr" className="select-all">
+              {error.digest}
+            </bdi>{" "}
+            — لو هتكلّم الدعم ابعته لهم زي ما هو.
           </p>
         ) : null}
         {(!isChunkError || reloadSuppressed) ? (
+          <>
           <button
             type="button"
             aria-label={
@@ -105,10 +149,25 @@ export default function ErrorPage({
                 reset();
               }
             }}
-            className="tap mt-6 min-h-[56px] w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-lg font-black text-[#171717]"
+            className="tap mt-6 min-h-[56px] w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-lg font-black text-[var(--fs-on-brand)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand-text)]"
           >
             جرّب تاني
           </button>
+          <Link
+            href="/"
+            aria-label="ارجع للصفحة الرئيسية"
+            className="tap mt-3 flex min-h-[52px] w-full items-center justify-center rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 py-3 font-extrabold text-[var(--fs-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand-text)]"
+          >
+            ارجع للرئيسية
+          </Link>
+          <Link
+            href="/safety"
+            aria-label="افتح صفحة الأمان والمساعدة"
+            className="tap mt-1 flex min-h-[52px] w-full items-center justify-center rounded-2xl px-5 py-3 font-extrabold text-[var(--fs-brand-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand-text)]"
+          >
+            الأمان والمساعدة
+          </Link>
+          </>
         ) : null}
       </section>
     </main>
