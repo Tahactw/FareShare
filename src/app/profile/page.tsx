@@ -1697,6 +1697,9 @@ function classifyUnblockZeroRows(args: {
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     dir="ltr"
                     placeholder="01xxxxxxxxx"
                     value={editPhone}
