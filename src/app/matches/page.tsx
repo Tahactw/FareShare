@@ -1806,7 +1806,7 @@ function classifyMatchesLoadError(args: {
                     ? 'طلب المشوار ده مبقاش شغال'
                     : showNoRequestState
                       ? 'ابدأ بطلب مشوارك عشان نشوف لك أقرب النتائج'
-                      : 'المشاوير اللي على خط طلبك وميعاده، طالعة من الجامعة'}
+                      : 'أقرب المشاوير المناسبة لطلبك وميعادك، طالعة من الجامعة — الأنسب بيظهر الأول'}
             </p>
             {previewMode ? (
               <p className="mt-1 text-[12px] font-bold text-[var(--fs-amber-text)]">
@@ -2092,6 +2092,20 @@ function classifyMatchesLoadError(args: {
               })}
             </section>
 
+            {matches.length > 0 && !previewMode ? (
+              <p className="text-center text-[12.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+                {matches.length >= 20
+                  ? 'بنعرض أنسب ٢٠ مشوار لقيناهم لطلبك — ممكن يكون في مشاوير تانية مناسبة ما ظهرتش. '
+                  : matches.length === 1
+                    ? 'لقينا مشوار واحد مناسب لطلبك. '
+                    : matches.length === 2
+                      ? 'لقينا مشوارين مناسبين لطلبك. '
+                      : `لقينا ${formatArabicNumber(matches.length)} مشاوير مناسبة لطلبك. `}
+                مكان كل مشوار على السونار مش مقياس لبُعده — دوس على أي
+                واحد شوف التفاصيل.
+              </p>
+            ) : null}
+
             {matches.length === 0 ? (
               <section className="fs-premium-card px-5 py-6 text-center">
                 <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)]">
@@ -2103,8 +2117,10 @@ function classifyMatchesLoadError(args: {
                 <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
                   السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
-                  قدامك، فلو ظهر مشوار مناسب لطلبك هيبان هنا. ولو مستعجل،
-                  ابدأ إنت رحلة جديدة من تحت.
+                  قدامك. المشوار بيظهر هنا لما وجهته تكون قريبة من وجهتك،
+                  وميعاده داخل وقت طلبك، وفيه مقاعد على قد طلبك — فلو ظهر
+                  مشوار كده هيبان هنا. ولو مستعجل، ابدأ إنت رحلة جديدة من
+                  تحت.
                 </p>
               </section>
             ) : null}
@@ -2234,7 +2250,7 @@ function classifyMatchesLoadError(args: {
                       {match.destination_label}
                     </h2>
                     <p className="mt-1 text-[13.5px] font-semibold leading-6 text-[var(--fs-text-muted)]">
-                      من جامعة هليوبوليس • التحرك من{' '}
+                      من جامعة هليوبوليس • بداية وقت التحرك{' '}
                       <span className="font-bold text-[var(--fs-text)]">
                         {formatDeparture(match.departure_window_start)}
                       </span>

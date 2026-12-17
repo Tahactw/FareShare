@@ -86,7 +86,10 @@ function sonarCaption(
   visibleCount: number,
   hasMoreBeyondCap = false,
 ): string {
-  const action = "دوس على أي واحدة شوف التفاصيل";
+  // Bubbles are golden-angle scatter, not a map: position encodes
+  // neither distance nor direction (same honesty as matches #608).
+  const action =
+    "مكان كل رحلة على السونار مش مقياس لبُعدها أو اتجاهها — دوس على أي واحدة شوف التفاصيل";
 
   // Batch cap hit before 20 joinable trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
@@ -99,7 +102,7 @@ function sonarCaption(
       : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ حسب بداية موعد التحرك. ${action}`;
   }
   if (visibleCount === 1) {
-    return "لقينا رحلة واحدة — دوس عليها شوف التفاصيل";
+    return "لقينا رحلة واحدة — مكانها على السونار مش مقياس لبُعدها، دوس عليها شوف التفاصيل";
   }
   if (visibleCount === 2) {
     return `لقينا رحلتين — ${action}`;
@@ -134,6 +137,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     totalSeats: number;
     status: string;
     isCreator: boolean;
+    tripMode: string;
   } | null>(null);
   const activeGroupSeqRef = useRef(0);
   const [driverSubscriptionActive, setDriverSubscriptionActive] =
@@ -174,7 +178,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         db
           .from("trips")
           .select(
-            "id,creator_id,destination_label,seats_available,total_seats,status,departure_window_end,updated_at",
+            "id,creator_id,trip_mode,destination_label,seats_available,total_seats,status,departure_window_end,updated_at",
           )
           .eq("creator_id", userId)
           .in("status", activeStatuses)
@@ -183,7 +187,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         db
           .from("trip_participants")
           .select(
-            "trip_id,trips(id,creator_id,destination_label,seats_available,total_seats,status,departure_window_end,created_at,updated_at)",
+            "trip_id,trips(id,creator_id,trip_mode,destination_label,seats_available,total_seats,status,departure_window_end,created_at,updated_at)",
           )
           .eq("user_id", userId)
           .neq("status", "cancelled")
@@ -200,6 +204,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         seats_available?: number | null;
         total_seats?: number | null;
         creator_id?: string | null;
+        trip_mode?: string | null;
         status?: string | null;
         departure_window_end?: string | null;
         created_at?: string | null;
@@ -277,6 +282,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               totalSeats: found.total_seats ?? 4,
               status: found.status ?? "matching",
               isCreator: found.creator_id === userId,
+              tripMode: found.trip_mode ?? "rider_split",
             }
           : null,
       );
@@ -949,7 +955,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
-            شوف الرحلات المتاحة للانضمام من الجامعة، أو ابدأ رحلة وخلي زمايلك ينضموا ليك.
+            {role === "guest"
+              ? "شوف الرحلات الطالعة من الجامعة، وسجّل دخول بحساب طالب موثّق عشان تنضم أو تبدأ رحلة."
+              : "شوف الرحلات المتاحة للانضمام من الجامعة، أو ابدأ رحلة وخلي زمايلك ينضموا ليك."}
           </p>
           {role === "driver_verified" && driverSubscriptionActive !== null ? (
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold">
@@ -1055,7 +1063,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           ? "دوس لمتابعة الركاب"
                           : "دوس لمتابعة الرحلة"
                         : activeGroup.status === "completed"
-                          ? "دوس احسب نصيبك وقيّم"
+                          ? activeGroup.isCreator &&
+                            activeGroup.tripMode === "driver_carpool"
+                            ? "دوس شوف ملخص المشوار وتقييمات الركاب"
+                            : "دوس احسب نصيبك وقيّم"
                           : activeGroup.seatsAvailable > 0
                             ? activeGroup.seatsAvailable === 1
                               ? "لسه بنتجمّع — فاضل مكان واحد، دوس للشات"
@@ -1075,7 +1086,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="fs-a-action-title block">دوّر على رحلة</span>
-                <span className="fs-a-action-sub">رحلات متاحة طالعة من الجامعة</span>
+                <span className="fs-a-action-sub">
+                  {profile?.user_id
+                    ? "رحلات مناسبة ليك طالعة من الجامعة"
+                    : "رحلات طالعة من الجامعة — الانضمام بعد تسجيل الدخول"}
+                </span>
               </span>
               <ArrowLeft className="h-5 w-5 shrink-0 text-[#141A1C]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
@@ -1219,7 +1234,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)}`}
+                    aria-label={`${profile?.user_id && trip.creator_id === profile.user_id ? "رحلتك إنت — " : ""}${isDriverTrip ? "رحلة سائق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)}${trip.gender_policy === "female_only" ? " — بنات بس" : trip.gender_policy === "male_only" ? " — ولاد بس" : ""}`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -1261,6 +1276,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             {error ? (
               <>
                 <p className="text-sm font-bold text-[#F87171]">{error}</p>
+                <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
+                  السونار هيحاول تاني لوحده كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
+                </p>
                 <button
                   type="button"
                   onClick={() => setReloadKey((value) => value + 1)}
@@ -1342,7 +1360,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   </h2>
                   <p className="mt-1 text-sm font-bold text-[#9BAEB3]">
                     {cardMeetup ? `التجمع من ${cardMeetup} • ` : ""}
-                    بداية موعد التحرك {formatDeparture(cardTrip.departure_window_start)}
+                    موعد التحرك من {formatDeparture(cardTrip.departure_window_start)} — آخر موعد للانضمام {formatDeparture(cardTrip.departure_window_end)}
                   </p>
                 </div>
                 <button
@@ -1364,7 +1382,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       <Car className="h-4 w-4" aria-hidden="true" /> رحلة سائق
                     </span>
                     <span className="fs-trust-chip fs-trust-chip-verified">
-                      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> سائق موثّق من الإدارة
+                      <BadgeCheck className="h-4 w-4" aria-hidden="true" /> سائق موثّق وقت النشر وبيتراجع وقت الحجز
                     </span>
                   </>
                 ) : (
@@ -1386,7 +1404,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   <span className="rounded-full bg-[rgba(167,139,250,0.18)] px-3 py-1 text-xs font-black text-[#C4B5FD]">
                     {cardTrip.gender_policy === "female_only" ? "بنات بس" : "ولاد بس"}
                   </span>
-                ) : null}
+                ) : (
+                  <span className="rounded-full bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-bold text-[#9BAEB3]">
+                    مفتوحة للكل
+                  </span>
+                )}
               </div>
 
               {/* Members: 4 slots exactly, filled with avatar + name. */}
@@ -1407,7 +1429,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     </div>
                   ) : (
                     <p className="py-4 text-sm font-bold text-[#9BAEB3]">
-                      سجّل دخول عشان تشوف مين في المجموعة.
+                      معرفناش نجيب أعضاء المجموعة دلوقتي. سجّل دخول بحساب طالب موثّق عشان تشوف مين فيها وتنضم ليها.
                     </p>
                   )
                 ) : cardMembers === null ? (
@@ -1513,7 +1535,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
               <p className="mt-4 text-center text-[12px] font-bold leading-5 text-[#9BAEB3]">
                 {cardTrip.trip_mode === "driver_carpool"
-                  ? "لوحة عربيته بتظهر لأعضاء الرحلة جوه اللوبي بس بعد ما تنضم، ورقم موبايله مبيظهرش لحد."
+                  ? "لوحة عربيته بتظهر لأعضاء الرحلة بس بعد ما تنضم، ورقم موبايله مبيظهرش لحد. وتوثيق السائق وعربيته بيتراجع تاني قبل ما حجزك يتم."
                   : "التنسيق جوه شات الرحلة بعد ما تنضم — رقم موبايلك مبيظهرش لحد."}
               </p>
               {cardError ? (
@@ -1525,7 +1547,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               </div>
               <div className="shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_16px_-6px_rgba(0,0,0,0.12)]">
               {profile?.user_id &&
-              cardMembers?.some((member) => member.user_id === profile.user_id) ? (
+              (cardTrip.creator_id === profile.user_id ||
+                cardMembers?.some((member) => member.user_id === profile.user_id)) ? (
                 <Link
                   href={`/trips/${cardTrip.id}/lobby`}
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
@@ -1533,6 +1556,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   إنت في المجموعة — ادخل الشات
                 </Link>
               ) : profile?.user_id ? (
+                <>
+                <p className="mb-2 text-center text-[12px] font-semibold text-[#9BAEB3]">
+                  {cardTrip.trip_mode === "driver_carpool"
+                    ? cardTrip.price_per_seat_egp
+                      ? "سعر الكرسي كاش عند الوصول، ومفيش دفع أونلاين هنا."
+                      : "سعر الكرسي مش ظاهر هنا — ما تنضمش غير لو متفق على السعر مع السائق."
+                    : "جروب طلبة: حصتك من تكلفة المشوار بتتفقوا عليها مع المنظم، وبتدفعها كاش عند الوصول."}
+                </p>
                 <button
                   type="button"
                   onClick={() => void joinFromCard()}
@@ -1549,6 +1580,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         : "انضم للرحلة"
                       : "انضم للجروب"}
                 </button>
+                </>
               ) : (
                 <Link
                   href="/auth?mode=signin&redirect=%2Fhome%3Fbrowse%3D1"
