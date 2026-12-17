@@ -1397,10 +1397,10 @@ export default function DriverVehiclesPage() {
                 </Link>
               </section>
             ) : null}
-            <section className="fs-rise fs-rise-2 flex flex-col gap-3">
+            <section aria-labelledby="driver-vehicle-heading" className="fs-rise fs-rise-2 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
+                  <h2 id="driver-vehicle-heading" className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
                     عربيتي
                   </h2>
                   <p className="mt-0.5 text-[12px] text-[var(--fs-text-muted)]">
@@ -1683,10 +1683,10 @@ export default function DriverVehiclesPage() {
               );
             })()}
 
-            <section className="flex flex-col gap-3">
+            <section aria-labelledby="driver-verification-heading" className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h2 className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
+                  <h2 id="driver-verification-heading" className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">
                     توثيق السائق
                   </h2>
                   <p className="mt-0.5 text-[12px] text-[var(--fs-text-muted)]">
