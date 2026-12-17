@@ -76,6 +76,27 @@ Deno.serve(async (req: Request) => {
   }
   if (!subs?.length) return Response.json({ sent: 0 });
 
+  // Defense in depth (migration 20261217163000 enforces the same list at
+  // write time): never POST to a non-push-service host, even if a row
+  // predates the allowlist or was written by a privileged path.
+  const allowedSubs = subs.filter((sub) => {
+    try {
+      const host = new URL(sub.endpoint).hostname.toLowerCase();
+      return (
+        host === "fcm.googleapis.com" ||
+        host === "android.googleapis.com" ||
+        host === "updates.push.services.mozilla.com" ||
+        host === "web.push.apple.com" ||
+        host.endsWith(".notify.windows.com")
+      );
+    } catch {
+      return false;
+    }
+  });
+  if (!allowedSubs.length) {
+    return Response.json({ sent: 0, skipped: subs.length });
+  }
+
   // Non-string body/url/tag (object/number from a malformed trigger
   // payload) fall back to the same defaults as missing fields, so the
   // service worker never receives e.g. an object title/body.
@@ -95,7 +116,7 @@ Deno.serve(async (req: Request) => {
   let sent = 0;
   const deadIds: string[] = [];
   await Promise.all(
-    subs.map(async (sub) => {
+    allowedSubs.map(async (sub) => {
       try {
         await webpush.sendNotification(
           {
