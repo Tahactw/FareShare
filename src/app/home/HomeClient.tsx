@@ -91,12 +91,12 @@ function sonarCaption(
   // Batch cap hit before 20 joinable trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
   if (hasMoreBeyondCap && loadedCount < 20) {
-    return `دول أول رحلات في الموعد، وفي رحلات تانية بمواعيد أبعد لسه ما اتفحصتش. ${action}`;
+    return `دول أول رحلات مناسبة لقيناها حسب بداية موعد التحرك، ولسه في رحلات بمواعيد أبعد ما اتفحصتش. ${action}`;
   }
   if (loadedCount > visibleCount) {
     return loadedCount === 20
-      ? `لقينا رحلات كتير — بنعرض أول ١٠ حسب موعد التحرك. ${action}`
-      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ حسب موعد التحرك. ${action}`;
+      ? `لقينا ٢٠ رحلة على الأقل — بنعرض أول ١٠ حسب بداية موعد التحرك. ${action}`
+      : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ حسب بداية موعد التحرك. ${action}`;
   }
   if (visibleCount === 1) {
     return "لقينا رحلة واحدة — دوس عليها شوف التفاصيل";
@@ -1213,7 +1213,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                       top: `${top}%`,
                       animationDelay: `${index * 140}ms`,
                     }}
-                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — ${formatDeparture(trip.departure_window_start)}`}
+                    aria-label={`${isDriverTrip ? "رحلة سائق موثّق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)}`}
                   >
                     <span className="flex items-center gap-1 text-start">
                       <span
@@ -1269,22 +1269,28 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[#9BAEB3]">
-                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
+                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك، وبيحدّث على طول أول ما ترجع لها
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
               <>
                 <p className="text-[17px] font-black text-[#F2F6F7]">
-                  {tripsHasMore
-                    ? "لسه ملقيناش رحلة مناسبة ليك"
-                    : profile?.user_id
-                      ? "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
-                      : "مفيش رحلات متاحة دلوقتي — سجّل دخول وابدأ جروب لمنطقتك"}
+                  {previewMode
+                    ? "الرحلات مش ظاهرة في وضع المعاينة"
+                    : tripsHasMore
+                      ? "لسه ملقيناش رحلة مناسبة ليك في اللي فحصناه"
+                      : profile?.user_id
+                        ? "مفيش رحلات مناسبة ليك دلوقتي — ابدأ جروب لمنطقتك من فوق"
+                        : "مفيش رحلات متاحة للانضمام دلوقتي"}
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[#9BAEB3]">
-                  {tripsHasMore
-                    ? "فحصنا أول رحلات حسب موعد التحرك ولسه في رحلات تانية بمواعيد أبعد — السونار هيكمّل تحديث، أو ابدأ إنت رحلة على خطك وزمايلك هيلاقوك هنا."
-                    : "ابدأ إنت أول جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
+                  {previewMode
+                    ? "دي نسخة معاينة من غير بيانات حقيقية، فالسونار مش هيعرض رحلات فعلية ولا هتقدر تبدأ جروب منها دلوقتي."
+                    : tripsHasMore
+                      ? "فحصنا أول رحلات حسب بداية موعد التحرك ولسه في رحلات بمواعيد أبعد ما اتفحصتش — السونار بيحدّث كل ٢٠ ثانية وممكن تظهرلك رحلة لو اللي قبلها اكتملت أو موعدها عدّى، أو ابدأ إنت رحلة على خطك."
+                      : profile?.user_id
+                        ? "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
+                        : "سجّل دخول بحساب طالب موثّق عشان تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
                 </p>
               </>
             ) : (
