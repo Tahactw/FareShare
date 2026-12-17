@@ -1372,6 +1372,7 @@ export default function MeetupPage() {
                     inputMode="numeric"
                     autoComplete="off"
                     maxLength={4}
+                    enterKeyHint="go"
                     dir="ltr"
                     placeholder="••••"
                     disabled={!hasArrived || hasBoarded || !ownParticipant || busy || meetupBlocked}
