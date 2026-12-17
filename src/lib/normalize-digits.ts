@@ -69,3 +69,38 @@ export function previewFareTotal(
   }
   return seatCount * price;
 }
+
+/**
+ * Canonical pro-rata refund destination, or null when the typed value
+ * is neither an Egyptian mobile nor a plausible InstaPay handle
+ * (issue #841). The admin copies the stored value verbatim into
+ * InstaPay, so a typo here sends the refund to a stranger: accept
+ * only shapes that can actually receive it.
+ *
+ * - Mobile: Arabic-Indic/Eastern digits normalize first; spaces,
+ *   hyphens and parens are ignored (profile-phone pattern). Local
+ *   form is 01[0125] + 8 digits (010/011/012/015 are the Egyptian
+ *   mobile prefixes); the +20 form canonicalizes to the local 01…
+ *   form so the stored value is exactly what the confirmation step
+ *   showed and what InstaPay expects.
+ * - Handle: name@instapay only. A bare username is ambiguous (the
+ *   admin cannot tell which IPA suffix was meant), so it is rejected
+ *   rather than stored; the handle is stored exactly as typed.
+ * Anything else — short, garbage, landline, foreign number — is null
+ * and must be rejected inline before any write.
+ */
+export function normalizeRefundDestination(value: string): string | null {
+  const normalized = normalizeDigits(value).trim();
+  const compact = normalized.replace(/[\s()-]/g, "");
+  if (/^01[0125]\d{8}$/.test(compact)) return compact;
+  const international = compact.match(/^\+20(1[0125]\d{8})$/);
+  if (international) return `0${international[1]}`;
+  if (
+    /^[A-Za-z0-9](?:[A-Za-z0-9_-]|\.(?=[A-Za-z0-9])){1,62}[A-Za-z0-9]@instapay$/i.test(
+      normalized,
+    )
+  ) {
+    return normalized;
+  }
+  return null;
+}
