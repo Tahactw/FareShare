@@ -160,14 +160,14 @@ export default function DriverSubscriptionPage() {
             غطّي بنزينك من مشاوير الجامعة
           </h1>
           <p className="mt-1 max-w-[330px] text-sm leading-5 text-[var(--fs-text-muted)]">
-            اشتراك شهري ثابت و٠٪ عمولة — كل الأجرة كاش من الركاب.
+            اشتراك ثابت للشهر الميلادي و٠٪ عمولة — كل الأجرة كاش من الركاب.
           </p>
         </header>
 
         {loading ? (
-          <div aria-busy="true" aria-label="بنحمّل اشتراكك" className="space-y-3">
-            <div className="fs-skel h-44 rounded-[20px]" />
-            <div className="fs-skel h-28 rounded-[20px]" />
+          <div role="status" aria-busy="true" aria-label="بنحمّل اشتراكك" className="space-y-3">
+            <div aria-hidden="true" className="fs-skel h-44 rounded-[20px]" />
+            <div aria-hidden="true" className="fs-skel h-28 rounded-[20px]" />
           </div>
         ) : (driverStatus === "verified" ||
             driverStatus === "suspended" ||
@@ -179,14 +179,30 @@ export default function DriverSubscriptionPage() {
             driverStatus={driverStatus}
           />
         ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
-          <section className="fs-card rounded-[20px] p-5">
-            <h2 className="text-[16px] font-bold">
+          <section className="fs-card rounded-[20px] p-5" aria-labelledby="status-error-title">
+            <h2 id="status-error-title" className="text-[16px] font-bold">
               مقدرناش نحمّل حالة توثيقك
             </h2>
-            <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-              اتأكد من النت وحدّث الصفحة، ولو المشكلة فضلت سجّل دخول
-              تاني — دي مشكلة في تحميل حالة التوثيق بس.
+            <p role="alert" className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
+              اتأكد من النت وحاول تاني، ولو المشكلة فضلت سجّل دخول
+              تاني — دي مشكلة في تحميل حالة التوثيق بس، واشتراكك
+              زي ما هو.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="tap flex min-h-[48px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-5 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+              >
+                حاول تاني
+              </button>
+              <Link
+                href="/auth?mode=signin&redirect=/driver/subscription"
+                className="tap flex min-h-[48px] items-center justify-center rounded-2xl border border-[var(--fs-border)] px-5 font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
+              >
+                سجّل دخول تاني
+              </Link>
+            </div>
           </section>
         ) : (
           <section className="fs-card rounded-[20px] p-4 pb-6" aria-labelledby="plan-title">
@@ -195,9 +211,9 @@ export default function DriverSubscriptionPage() {
                 اشتراك السائق
                 <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
               </h2>
-              <p className="flex shrink-0 items-center gap-1.5">
-                <span className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
-                <span className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / الشهر الميلادي</span>
+              <p aria-label="٢٠٠ جنيه في الشهر الميلادي" className="flex shrink-0 items-center gap-1.5">
+                <span aria-hidden="true" className="text-[32px] font-bold leading-none tabular-nums text-[var(--fs-brand-text)]">٢٠٠</span>
+                <span aria-hidden="true" className="text-[12px] font-semibold leading-none text-[var(--fs-text-muted)]">جنيه / الشهر الميلادي</span>
               </p>
             </div>
             <ul className="mt-2.5 space-y-2 text-sm leading-5 text-[var(--fs-text-muted)]">
@@ -220,7 +236,7 @@ export default function DriverSubscriptionPage() {
                 <span>تتبّع مباشر لما تفعّله أثناء المشوار، بيشوفه أعضاء الرحلة بس.</span>
               </li>
             </ul>
-            <p className="mt-3 rounded-xl border border-[rgba(52,211,153,0.25)] bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
+            <p className="mt-3 rounded-xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-center text-[12.5px] font-bold leading-5 text-[var(--fs-success-text)] tabular-nums">
               مثال لو عربيتك تشيل ٣ ركاب: ٣ × ٤٠ ج (سعر كرسي تختاره إنت) = ١٢٠ ج في المشوار الكامل — اشتراك الشهر بيتغطى من مشوارين كاملين
             </p>
             <Link
@@ -235,16 +251,14 @@ export default function DriverSubscriptionPage() {
                 ? "سجّل دخول عشان تكمّل"
                 : driverStatus === "pending_review"
                   ? "تابع حالة توثيقك كسائق"
-                  : driverStatus === "rejected" || driverStatus === "suspended"
-                    ? "راجع حالة حسابك كسائق"
-                    : "سجّل كسائق"}
+                  : "سجّل كسائق"}
             </Link>
             <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
               <span>
                 ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت من
-                الصفحة دي، والإدارة ترجّع لك يدويًا (فممكن ياخد وقت)
-                على رقم إنستاباي اللي تكتبه
+                الصفحة دي، والإدارة ترجّع لك يدويًا — فممكن ياخد وقت —
+                على رقم إنستاباي اللي تكتبه،
                 قيمة الأيام الباقية بما فيها يوم الإلغاء نفسه
                 (٢٠٠ × الأيام الباقية ÷ أيام الشهر)، ولو دافع الشهر
                 الجاي مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد
@@ -273,7 +287,7 @@ export default function DriverSubscriptionPage() {
                 },
                 {
                   title: "ادفع وارفع الإيصال",
-                  text: "بعد ما التوثيق يخلص، حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي. الإدارة بتراجع الإيصال: لو اتأكد، اشتراكك بيغطي الشهر الميلادي اللي رفعت فيه الإيصال لآخره (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠ — فالأفضل تدفع بدري في الشهر. ولو الإيصال ما اتقبلش هيبان لك السبب وتقدر ترفع إثبات أوضح. مفيش تجديد تلقائي — ولو اشتراكك شغال، تجديد الشهر الجاي بيفتح في آخر ١٠ أيام قبل ما يخلص.",
+                  text: "بعد ما التوثيق يخلص، حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي. الإدارة بتراجع الإيصال: لو اتأكد، اشتراكك بيغطي الشهر الميلادي اللي رفعت فيه الإيصال لآخره (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠ جنيه — فالأفضل تدفع بدري في الشهر. ولو الإيصال ما اتقبلش هيبان لك السبب وتقدر ترفع إثبات أوضح. مفيش تجديد تلقائي — ولو اشتراكك شغال، تجديد الشهر الجاي بيفتح في آخر ١٠ أيام قبل ما يخلص.",
                 },
                 {
                   title: "انشر واكسب",
@@ -281,7 +295,7 @@ export default function DriverSubscriptionPage() {
                 },
               ].map((step, index) => (
                 <li key={step.title} className="flex items-start gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-black tabular-nums text-[var(--fs-brand-text)]">
+                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-black tabular-nums text-[var(--fs-brand-text)]">
                     {["١", "٢", "٣"][index]}
                   </span>
                   <span className="min-w-0">
