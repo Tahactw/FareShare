@@ -1565,9 +1565,9 @@ function classifyMatchesLoadError(args: {
   ) : null;
 
   const driverOffer = showDriverOffer ? (
-    <section className="rounded-2xl border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] p-4 text-start shadow-sm">
+    <section aria-labelledby="matches-driver-offer-heading" className="rounded-2xl border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] p-4 text-start shadow-sm">
       <span className="fs-eyebrow">رحلة سائق موثّق</span>
-      <h2 className="mt-3 text-[22px] font-bold leading-snug">اعرض رحلتك كسائق</h2>
+      <h2 id="matches-driver-offer-heading" className="mt-3 text-[22px] font-bold leading-snug">اعرض رحلتك كسائق</h2>
       {/* Intro pitch only in the unlocked form state — in the gated
           state the gate body carries the same value line, so showing
           both would repeat it twice in one card (Gemini spec). */}
@@ -1948,7 +1948,7 @@ function classifyMatchesLoadError(args: {
         )}
 
         {sessionExpired ? (
-          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+          <section aria-labelledby="matches-relogin-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
@@ -1956,7 +1956,7 @@ function classifyMatchesLoadError(args: {
                 aria-hidden="true"
               />
             </div>
-            <h2 className="mt-6 text-2xl font-bold">
+            <h2 id="matches-relogin-heading" className="mt-6 text-2xl font-bold">
               سجّل دخول من الأول
             </h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
@@ -1978,7 +1978,7 @@ function classifyMatchesLoadError(args: {
             </div>
           </section>
         ) : showNoRequestState ? (
-          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+          <section aria-labelledby="matches-no-active-request-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
@@ -1986,7 +1986,7 @@ function classifyMatchesLoadError(args: {
                 aria-hidden="true"
               />
             </div>
-            <h2 className="mt-6 text-2xl font-bold">
+            <h2 id="matches-no-active-request-heading" className="mt-6 text-2xl font-bold">
               لسه مفيش طلب مشوار شغّال
             </h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
@@ -2009,7 +2009,7 @@ function classifyMatchesLoadError(args: {
             </div>
           </section>
         ) : requestExpired ? (
-          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+          <section aria-labelledby="matches-request-expired-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
@@ -2017,7 +2017,7 @@ function classifyMatchesLoadError(args: {
                 aria-hidden="true"
               />
             </div>
-            <h2 className="mt-6 text-2xl font-bold">وقت الطلب خلص</h2>
+            <h2 id="matches-request-expired-heading" className="mt-6 text-2xl font-bold">وقت الطلب خلص</h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
               وقت طلب المشوار ده خلص، فمبقاش ينفع تنضم أو تبدأ لوبي أو
               تعرض رحلة كسائق منه. اعمل طلب جديد بمعاد جديد.
@@ -2038,7 +2038,7 @@ function classifyMatchesLoadError(args: {
             </div>
           </section>
         ) : requestEnded ? (
-          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
+          <section aria-labelledby="matches-request-inactive-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
               <Compass
                 className="h-10 w-10"
@@ -2046,7 +2046,7 @@ function classifyMatchesLoadError(args: {
                 aria-hidden="true"
               />
             </div>
-            <h2 className="mt-6 text-2xl font-bold">
+            <h2 id="matches-request-inactive-heading" className="mt-6 text-2xl font-bold">
               طلب المشوار ده مبقاش شغال
             </h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
@@ -2198,14 +2198,14 @@ function classifyMatchesLoadError(args: {
             ) : null}
 
             {matches.length === 0 ? (
-              <section className="fs-premium-card px-5 py-6 text-center">
+              <section aria-labelledby="matches-no-match-heading" className="fs-premium-card px-5 py-6 text-center">
                 <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)]">
                   <span aria-hidden="true" className="absolute h-12 w-12 animate-ping rounded-full border border-[rgba(52,211,153,0.4)] motion-reduce:animate-none" />
                   <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fs-teal)] text-white shadow-lg">
                     <Radar className="h-5 w-5" aria-hidden="true" />
                   </span>
                 </div>
-                <h2 className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
+                <h2 id="matches-no-match-heading" className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
                   السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
                   قدامك. المشوار بيظهر هنا لما وجهته أو خط سيره يكون قريب
@@ -2240,8 +2240,8 @@ function classifyMatchesLoadError(args: {
           // The intent SELECT itself failed (network/500): intent is still
           // null, so without this arm the chain rendered nothing under the
           // error banner. Offer the same retry the header button does.
-          <section className="fs-premium-card px-5 py-12 text-center sm:px-10">
-            <h2 className="text-2xl font-bold">
+          <section aria-labelledby="matches-unavailable-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
+            <h2 id="matches-unavailable-heading" className="text-2xl font-bold">
               مش قادرين نوصل لنتائج المطابقة دلوقتي
             </h2>
             <button
