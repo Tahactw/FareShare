@@ -132,6 +132,14 @@ export default function TripLiveTracking({
   const [driverState, setDriverState] = useState<TrackingState>('en_route');
   const [consentShown, setConsentShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Explicit stop whose row delete failed (after one retry): the
+  // consent promise «موقعك بيتمسح» is not yet true, so this stays
+  // visible with a retry affordance instead of silently clearing.
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const [retryingDelete, setRetryingDelete] = useState(false);
+  // Cutoff of the failed delete: retries reuse it so a restarted
+  // session's newer row can never be wiped by the retry.
+  const pendingDeleteCutoffRef = useRef<string | null>(null);
   // Rider read failed (network/permission): distinct from 'driver has
   // not started sharing', which an ignored fetch error used to fake
   // by clearing the position to null.
@@ -736,13 +744,29 @@ export default function TripLiveTracking({
         const cutoff = new Date().toISOString();
         const db = getDb();
         if (db) {
-          let query = db
-            .from('trip_live_positions')
-            .delete()
-            .eq('trip_id', tripId)
-            .lte('updated_at', cutoff);
-          if (currentUserId) query = query.eq('user_id', currentUserId);
-          await query;
+          const deleteOnce = async () => {
+            let query = db
+              .from('trip_live_positions')
+              .delete()
+              .eq('trip_id', tripId)
+              .lte('updated_at', cutoff);
+            if (currentUserId) query = query.eq('user_id', currentUserId);
+            const { error: deleteError } = await query;
+            return deleteError;
+          };
+          // Explicit stop is the one delete path that can report
+          // failure: ignoring it left the exact position readable
+          // by members until the 15-minute stale-hide while the
+          // driver believed «موقعك بيتمسح» (Gemini 2026-12-17).
+          let deleteError = await deleteOnce();
+          if (deleteError) deleteError = await deleteOnce();
+          if (deleteError && generation === generationRef.current) {
+            pendingDeleteCutoffRef.current = cutoff;
+            setDeleteFailed(true);
+            setError(
+              'قفلنا المشاركة من عندك، بس لسه مش متأكدين إن موقعك اتمسح من السيرفر. جرّب تمسحه تاني.',
+            );
+          }
         }
         if (generation === generationRef.current) applyRow(null);
       }
@@ -797,10 +821,35 @@ export default function TripLiveTracking({
     };
   }, [currentUserId, isPreview, tripId]);
 
+  const retryDelete = useCallback(async () => {
+    const cutoff = pendingDeleteCutoffRef.current;
+    if (!cutoff || retryingDelete) return;
+    const db = getDb();
+    if (!db) return;
+    setRetryingDelete(true);
+    try {
+      let query = db
+        .from('trip_live_positions')
+        .delete()
+        .eq('trip_id', tripId)
+        .lte('updated_at', cutoff);
+      if (currentUserId) query = query.eq('user_id', currentUserId);
+      const { error: deleteError } = await query;
+      if (!deleteError) {
+        pendingDeleteCutoffRef.current = null;
+        setDeleteFailed(false);
+        setError(null);
+      }
+    } finally {
+      setRetryingDelete(false);
+    }
+  }, [currentUserId, retryingDelete, tripId]);
+
   const startSharing = useCallback(() => {
     if (isPreview) {
       // Seeded simulation only: flip the control state, never GPS.
       setError(null);
+      setDeleteFailed(false);
       setConsentShown(false);
       sharingRef.current = true;
       setSharing(true);
@@ -812,6 +861,8 @@ export default function TripLiveTracking({
     // watch would keep sending the driver's position after stop).
     if (sharingRef.current) return;
     setError(null);
+    setDeleteFailed(false);
+    pendingDeleteCutoffRef.current = null;
     if (!('geolocation' in navigator)) {
       setError('جهازك مش بيدعم تحديد الموقع من المتصفح.');
       return;
@@ -943,9 +994,11 @@ export default function TripLiveTracking({
           <span className="block whitespace-nowrap text-[13.5px] font-bold leading-5">
             {isDriver
               ? sharing
-                ? live
-                  ? 'بث مباشر شغّال • أعضاء رحلتك شايفين مكانك'
-                  : 'بنحدد موقعك…'
+                ? stale || error
+                  ? 'تنبيه: الموقع مش بيتحدّث دلوقتي • راجع الشبكة أو اقفل المشاركة'
+                  : live
+                    ? 'بث مباشر شغّال • أعضاء رحلتك شايفين مكانك'
+                    : 'بنحدد موقعك…'
                 : 'مشاركة الموقع المباشر مقفولة'
               : live && !stale
                 ? `بيتابع العربية • ${statusLabel}`
@@ -990,6 +1043,26 @@ export default function TripLiveTracking({
           />
         </span>
       </button>
+
+      {deleteFailed ? (
+        <div className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2.5">
+          <p role="alert" className="text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+            {error}
+          </p>
+          <button
+            type="button"
+            disabled={retryingDelete}
+            onClick={() => void retryDelete()}
+            className="tap mx-auto mt-2 flex h-11 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-5 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+          >
+            حاول مسح الموقع تاني
+          </button>
+        </div>
+      ) : !expanded && error ? (
+        <p role="alert" className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+          {error}
+        </p>
+      ) : null}
 
       {vehicleLabel && !expanded ? (
         <p className="mx-4 mb-3 rounded-xl bg-[var(--fs-surface-2)] px-3 py-2 text-[14px] font-semibold tabular-nums">
@@ -1108,7 +1181,7 @@ export default function TripLiveTracking({
             ) : null}
           </div>
 
-          {error ? (
+          {error && !deleteFailed ? (
             <p role="alert" className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
               {error}
             </p>

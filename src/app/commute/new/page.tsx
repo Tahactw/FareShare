@@ -1460,6 +1460,7 @@ export default function NewCommutePage() {
               ) : (
                 <>
                   {driverVehicle ? (
+                    <>
                     <div className="flex items-center gap-3 rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4">
                       <span className="fs-icon-tile border border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-1)]">
                         <Car className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
@@ -1480,10 +1481,38 @@ export default function NewCommutePage() {
                         </span>
                       ) : (
                         <span className="fs-trust-chip fs-trust-chip-brand shrink-0">
-                          قيد المراجعة
+                          {driverVehicle.verification_status === 'rejected'
+                            ? 'مرفوضة'
+                            : driverVehicle.verification_status === 'inactive'
+                              ? 'غير نشطة'
+                              : 'قيد المراجعة'}
                         </span>
                       )}
                     </div>
+                    {/* Only a pending car unlocks by waiting: rejected/
+                        inactive read «قيد المراجعة» forever with the
+                        form+CTA locked and no remedy (Gemini 2026-12-17
+                        copy; «صفحة عربيتي» per one-car rule). */}
+                    {driverVehicle.verification_status !== 'verified' ? (
+                      <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
+                        <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
+                          {driverVehicle.verification_status === 'rejected'
+                            ? 'العربية مرفوضة دلوقتي وده بيمنع نشر رحلات السواق. راجع سبب الرفض وعدّل البيانات من صفحة عربيتي.'
+                            : driverVehicle.verification_status === 'inactive'
+                              ? 'العربية غير نشطة حالياً ومش متاحة لنشر الرحلات. فعّلها أو راجع حالتها من صفحة عربيتي.'
+                              : 'العربية قيد المراجعة دلوقتي، وهتقدر تنشر الرحلة أول ما تتوثق.'}
+                        </p>
+                        {driverVehicle.verification_status === 'rejected' ||
+                        driverVehicle.verification_status === 'inactive' ? (
+                          <Link href="/driver/vehicles" className="tap mt-3 inline-flex h-[52px] items-center rounded-2xl bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-shadow-btn)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]">
+                            {driverVehicle.verification_status === 'rejected'
+                              ? 'راجع سبب الرفض من صفحة عربيتي'
+                              : 'فعّلها من صفحة عربيتي'}
+                          </Link>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    </>
                   ) : (
                     <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
                       <p className="font-bold">لسه مفيش عربية على حسابك</p>
@@ -1502,7 +1531,13 @@ export default function NewCommutePage() {
                       <ShieldCheck className="h-4.5 w-4.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                       اشتراكك شغال — ١٠٠٪ ليك، من غير أي نسبة، والأجرة كاش لما توصّلهم.
                     </p>
-                  ) : (
+                  ) : (driverVehicle?.verification_status !== 'verified' ||
+                      profile?.student_status !== 'verified') &&
+                    driverGateState === 'inactive' ? null : (
+                    // No pay pitch before the car is verified: payment
+                    // is gated on publishability, so pitching here
+                    // dead-ends at the subscription card. Paid-state
+                    // cards (proof/cancel/future) stay visible.
                     <div className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
                       <p className="flex items-center gap-2 font-bold">
                         <Wallet className="h-5 w-5 text-[var(--fs-brand-text)]" aria-hidden="true" />
