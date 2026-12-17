@@ -1216,6 +1216,7 @@ export default function OnboardingPage() {
               }
               setPassShareError(true);
             }}
+            aria-live="polite"
             className="tap mx-auto mt-3 flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
           >
             <Share2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
