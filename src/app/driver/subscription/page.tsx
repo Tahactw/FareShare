@@ -176,8 +176,8 @@ export default function DriverSubscriptionPage() {
               مقدرناش نحمّل حالة توثيقك
             </h2>
             <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-              اتأكد من النت وحدّث الصفحة — اشتراكك وحالته زي ما هم، دي
-              مشكلة تحميل بس.
+              اتأكد من النت أو سجّل دخول تاني وحدّث الصفحة — اشتراكك
+              وحالته زي ما هم، دي مشكلة تحميل بس.
             </p>
           </section>
         ) : (
@@ -223,7 +223,13 @@ export default function DriverSubscriptionPage() {
               }
               className="tap mt-3 flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
-              {!userId ? "سجّل بحساب الجامعة للمتابعة" : "سجّل كسائق"}
+              {!userId
+                ? "سجّل بحساب الجامعة للمتابعة"
+                : driverStatus === "pending_review"
+                  ? "تابع حالة توثيقك كسائق"
+                  : driverStatus === "rejected" || driverStatus === "suspended"
+                    ? "راجع حالة حسابك كسائق"
+                    : "سجّل كسائق"}
             </Link>
             <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
@@ -254,7 +260,7 @@ export default function DriverSubscriptionPage() {
                 },
                 {
                   title: "ادفع وارفع الإيصال",
-                  text: "حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي، وهنأكد الاستلام ونفعّلك. الاشتراك بيغطي الشهر الميلادي الحالي بس (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠.",
+                  text: "بعد ما التوثيق يخلص، حوّل ٢٠٠ جنيه إنستاباي وارفع صورة الإيصال من الصفحة دي، وهنأكد الاستلام ونفعّلك. الاشتراك بيغطي الشهر الميلادي الحالي بس (مش ٣٠ يوم من الدفع)، فلو دفعت آخر الشهر هيغطي باقيه بنفس الـ٢٠٠.",
                 },
                 {
                   title: "انشر واكسب",
