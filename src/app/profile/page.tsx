@@ -1774,7 +1774,7 @@ function classifyUnblockZeroRows(args: {
             <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
               {profile.student_status === "suspended"
                 ? "حسابك موقوف حاليًا، فمش هتقدر تحجز أو تنشر رحلات. رفع الكارنيه تاني مش هيفك الإيقاف — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."
-                : "حسابك كسوّاق موقوف حاليًا، فمش هتقدر تنشر رحلات. رفع الكارنيه تاني مش هيفك إيقاف السوّاق — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."}
+                : "حسابك كسوّاق موقوف حاليًا، فمش هتقدر تنشر رحلات كسوّاق (بس تقدر تشارك في رحلات تقسيم الطلبة عادي). رفع الكارنيه تاني مش هيفك إيقاف السوّاق — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."}
             </div>
           ) : profile.student_status === "verified" ? (
             <div className="rounded-2xl bg-[var(--fs-teal-soft)] p-4 text-[14px] font-medium text-[var(--fs-accent-text)]">

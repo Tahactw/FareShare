@@ -495,19 +495,26 @@ export default function AdminDriverSubscriptions() {
             شهر تغطيته لوحده.
           </p>
         ) : null}
-        {(pendingCount !== null && pendingCount > pending.length) ||
-        (cancellationCount !== null &&
-          cancellationCount > cancellations.length) ? (
-          <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
-            الظاهر هنا أقدم {pending.length} إثبات دفع و
-            {cancellationCount !== null &&
-            cancellationCount > cancellations.length
-              ? ` أقدم ${cancellations.length} طلب إلغاء`
-              : " طلبات الإلغاء الظاهرة"}
-            {" "}— القايمة بتتحدّث لوحدها كل ٣٠ ثانية والصفحة ظاهرة،
-            وكل قرار بيجيب اللي بعده.
-          </p>
-        ) : null}
+        {(() => {
+          const pendingTruncated =
+            pendingCount !== null && pendingCount > pending.length;
+          const cancelTruncated =
+            cancellationCount !== null &&
+            cancellationCount > cancellations.length;
+          if (!pendingTruncated && !cancelTruncated) return null;
+          const parts = [
+            pendingTruncated ? `أقدم ${pending.length} إثبات دفع` : null,
+            cancelTruncated
+              ? `أقدم ${cancellations.length} طلب إلغاء`
+              : null,
+          ].filter(Boolean);
+          return (
+            <p className="mt-1.5 text-sm leading-6 text-[var(--fs-text-muted)]">
+              الظاهر هنا {parts.join(" و")} — القايمة بتتحدّث لوحدها كل ٣٠
+              ثانية والصفحة ظاهرة، وكل قرار بيجيب اللي بعده.
+            </p>
+          );
+        })()}
         </div>
       </div>
 
