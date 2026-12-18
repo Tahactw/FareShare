@@ -10,7 +10,7 @@ import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
-const migration = read("migrations/20261218260000_leave_only_trip_status.sql");
+const migration = read("migrations/20261218270000_leave_only_trip_status.sql");
 const bundle = read("supabase/01_schema_bundle.sql");
 
 test("direct transitions exclude cancelled, keep lifecycle steps", () => {
@@ -26,7 +26,7 @@ test("direct transitions exclude cancelled, keep lifecycle steps", () => {
   );
   // New guard must be the last guard_trip_write definition in bundle.
   assert.ok(
-    bundle.indexOf("migrations/20261218260000") >
+    bundle.indexOf("migrations/20261218270000") >
       bundle.indexOf("migrations/20261217143000"),
     "bundle missing new migration — regenerate with node supabase/bundle.mjs --write",
   );

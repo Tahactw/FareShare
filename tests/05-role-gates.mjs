@@ -216,7 +216,7 @@ await runSuite("05-role-gates", async (track) => {
         brief(driverTripRes.error),
       );
       if (driverTrip?.id) {
-        // Leave-only exit (20261218260000): direct cancel pins status;
+        // Leave-only exit (20261218270000): direct cancel pins status;
         // leave_trip is the only way out.
         const cancelled = await cancelTrip(driver, driverTrip.id);
         check(
