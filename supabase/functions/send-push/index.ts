@@ -9,6 +9,12 @@
 
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  capUserIds,
+  dispatchPush,
+  pushPolicy,
+  SEND_TIMEOUT_MS,
+} from "./dispatch.ts";
 
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
@@ -29,6 +35,9 @@ type PushRequest = {
   body?: string;
   url?: string;
   tag?: string;
+  // Optional, forward-compatible: triggers do not send this yet, so
+  // TTL/urgency is inferred from the tag until they do (dispatch.ts).
+  type?: string;
 };
 
 Deno.serve(async (req: Request) => {
@@ -56,9 +65,17 @@ Deno.serve(async (req: Request) => {
   }
   const payload = rawPayload as PushRequest;
 
-  const userIds = Array.isArray(payload.user_ids)
+  const rawUserIds = Array.isArray(payload.user_ids)
     ? payload.user_ids.filter((id) => typeof id === "string" && id)
     : [];
+  // Dedupe + hard cap per request (issue #944): a malformed or
+  // oversized trigger payload must not fan out without bound.
+  const { ids: userIds, truncated } = capUserIds(rawUserIds);
+  if (truncated > 0) {
+    console.warn(
+      JSON.stringify({ event: "push_recipients_truncated", truncated }),
+    );
+  }
   if (
     !userIds.length ||
     typeof payload.title !== "string" ||
@@ -113,30 +130,54 @@ Deno.serve(async (req: Request) => {
         : "fareshare",
   });
 
-  let sent = 0;
-  const deadIds: string[] = [];
-  await Promise.all(
-    allowedSubs.map(async (sub) => {
-      try {
-        await webpush.sendNotification(
-          {
-            endpoint: sub.endpoint,
-            keys: { p256dh: sub.p256dh, auth: sub.auth },
-          },
-          message,
-          { TTL: 60 * 60 * 6, urgency: "high" },
-        );
-        sent += 1;
-      } catch (err) {
-        const status = (err as { statusCode?: number })?.statusCode;
-        if (status === 404 || status === 410) deadIds.push(sub.id);
-      }
-    }),
+  const policy = pushPolicy(
+    typeof payload.type === "string" ? payload.type : undefined,
+    typeof payload.tag === "string" ? payload.tag : "",
   );
+  const startedAt = Date.now();
+  const { counters, deadIds } = await dispatchPush(allowedSubs, {
+    send: async (sub) => {
+      await webpush.sendNotification(
+        {
+          endpoint: sub.endpoint,
+          keys: { p256dh: sub.p256dh, auth: sub.auth },
+        },
+        message,
+        {
+          TTL: policy.ttlSeconds,
+          urgency: policy.urgency,
+          timeout: SEND_TIMEOUT_MS,
+        },
+      );
+    },
+  });
 
   if (deadIds.length) {
     await supabase.from("push_subscriptions").delete().in("id", deadIds);
   }
 
-  return Response.json({ sent, pruned: deadIds.length });
+  // Structured counters for diagnosis; no endpoints, user ids, or
+  // message content ever reach the logs.
+  console.log(
+    JSON.stringify({
+      event: "push_dispatch",
+      category: policy.category,
+      recipients: userIds.length,
+      subscriptions: allowedSubs.length,
+      skipped: subs.length - allowedSubs.length,
+      sent: counters.sent,
+      failed: counters.failed,
+      pruned: counters.pruned,
+      retried: counters.retried,
+      reasons: counters.reasons,
+      durationMs: Date.now() - startedAt,
+    }),
+  );
+
+  return Response.json({
+    sent: counters.sent,
+    failed: counters.failed,
+    pruned: counters.pruned,
+    retried: counters.retried,
+  });
 });
