@@ -4,6 +4,13 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
+import { AdminQueueOps } from "@/components/AdminQueueOps";
+import {
+  cursorFilter,
+  matchesQueueSearch,
+  mergeQueueRows,
+  queueStats,
+} from "@/lib/admin-queue";
 import { ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/Toast";
 
@@ -92,6 +99,10 @@ export default function AdminSafetyReports() {
   const [filter, setFilter] = useState<ReportFilter>("actionable");
   const filterRef = useRef<ReportFilter>("actionable");
   const [openCount, setOpenCount] = useState<number | null>(null);
+  const [olderThan24h, setOlderThan24h] = useState<number | null>(null);
+  const [queueQuery, setQueueQuery] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMorePage, setHasMorePage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -183,7 +194,7 @@ export default function AdminSafetyReports() {
     // Actionable views oldest first (triage order); closed views newest
     // first (audit order). The pill count always tracks actionable work,
     // exact past the 100 cap (AdminDriverSubscriptions pattern).
-    const [rowsResult, countResult] = await Promise.all([
+    const [rowsResult, countResult, olderResult] = await Promise.all([
       db
         .from("safety_reports")
         .select(
@@ -191,11 +202,21 @@ export default function AdminSafetyReports() {
         )
         .in("status", statuses)
         .order("created_at", { ascending: !closedView })
+        .order("id", { ascending: !closedView })
         .limit(100),
       db
         .from("safety_reports")
         .select("id", { count: "exact", head: true })
         .in("status", ["open", "investigating"]),
+      // Exact SLA count: actionable longer than 24h (issue #946).
+      db
+        .from("safety_reports")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["open", "investigating"])
+        .lt(
+          "created_at",
+          new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        ),
     ]);
     if (stale() || silentBlocked()) return true;
     if (rowsResult.error) {
@@ -275,8 +296,9 @@ export default function AdminSafetyReports() {
     }
     if (stale() || silentBlocked()) return true;
     setOpenCount(countResult.error ? null : (countResult.count ?? null));
-    setRows(
-      reports.map((r) => ({
+    setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
+    setHasMorePage(reports.length >= 100);
+    const enriched = reports.map((r) => ({
         ...r,
         reporterName: names.get(r.reporter_id) ?? "طالب",
         reportedName: r.reported_user_id
@@ -286,7 +308,13 @@ export default function AdminSafetyReports() {
           ? (names.get(r.reviewed_by) ?? "مشرف")
           : null,
         tripLabel: r.trip_id ? (tripLabels.get(r.trip_id) ?? null) : null,
-      })),
+      }));
+    // Silent refresh merges the fresh first page into loaded cursor
+    // pages so pagination does not collapse every 30s (#946).
+    setRows((current) =>
+      silent
+        ? mergeQueueRows(current, enriched, closedView ? "desc" : "asc")
+        : enriched,
     );
     setLoading(false);
     return true;
@@ -363,6 +391,101 @@ export default function AdminSafetyReports() {
     }
   }
 
+
+  // Cursor pagination beyond the first 100 (issue #946): keyset on
+  // (created_at, id) in the current view's direction, merged deduped.
+  async function loadMore() {
+    const db = getDb();
+    if (!db || loadingMore || actionLockRef.current !== null) return;
+    const statuses =
+      FILTERS.find((f) => f.id === filterRef.current)?.statuses ??
+      FILTERS[0].statuses;
+    const closedView =
+      filterRef.current === "resolved" || filterRef.current === "dismissed";
+    const cursor = rows[rows.length - 1];
+    if (!cursor) return;
+    setLoadingMore(true);
+    try {
+      const { data, error: pageError } = await db
+        .from("safety_reports")
+        .select(
+          "id, trip_id, reporter_id, reported_user_id, category, severity, description, status, resolution_note, reviewed_by, reviewed_at, created_at",
+        )
+        .in("status", statuses)
+        .or(cursorFilter(cursor, closedView ? "desc" : "asc"))
+        .order("created_at", { ascending: !closedView })
+        .order("id", { ascending: !closedView })
+        .limit(100);
+      if (pageError) throw pageError;
+      const reports = (data ?? []) as Array<
+        Omit<
+          ReportRow,
+          "reporterName" | "reportedName" | "reviewerName" | "tripLabel"
+        >
+      >;
+      setHasMorePage(reports.length >= 100);
+      const names = new Map<string, string>();
+      const uniqueIds = [
+        ...new Set(
+          reports.flatMap((r) =>
+            [r.reporter_id, r.reported_user_id, r.reviewed_by].filter(
+              (id): id is string => Boolean(id),
+            ),
+          ),
+        ),
+      ];
+      for (let i = 0; i < uniqueIds.length; i += 50) {
+        const { data: profiles, error: namesError } = await db
+          .from("user_profiles")
+          .select("user_id, full_name, faculty")
+          .in("user_id", uniqueIds.slice(i, i + 50));
+        if (namesError) break;
+        for (const profile of (profiles ?? []) as Array<{
+          user_id: string;
+          full_name: string | null;
+          faculty: string | null;
+        }>) {
+          names.set(
+            profile.user_id,
+            [profile.full_name ?? "طالب", profile.faculty]
+              .filter(Boolean)
+              .join(" · "),
+          );
+        }
+      }
+      const enriched = reports.map((r) => ({
+        ...r,
+        reporterName: names.get(r.reporter_id) ?? "طالب",
+        reportedName: r.reported_user_id
+          ? (names.get(r.reported_user_id) ?? "طالب")
+          : null,
+        reviewerName: r.reviewed_by
+          ? (names.get(r.reviewed_by) ?? "مشرف")
+          : null,
+        // Trip label is display-only; the card falls back gracefully
+        // for cursor pages (full enrichment runs on refresh).
+        tripLabel: null,
+      }));
+      setRows((current) =>
+        mergeQueueRows(current, enriched, closedView ? "desc" : "asc"),
+      );
+    } catch {
+      setError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const visibleRows = rows.filter((r) =>
+    matchesQueueSearch(queueQuery, [
+      r.reporterName,
+      r.reportedName,
+      r.category,
+      r.description,
+      r.status,
+    ]),
+  );
+
   const closingRow = closing ? rows.find((r) => r.id === closing.id) : null;
   const noteRequired =
     closing?.to === "resolved" && closingRow?.category === "data_request";
@@ -421,6 +544,17 @@ export default function AdminSafetyReports() {
         ))}
       </div>
 
+      <AdminQueueOps
+        stats={queueStats(rows, filter === "actionable" ? openCount : null)}
+        olderThan24h={olderThan24h}
+        query={queueQuery}
+        onQueryChange={setQueueQuery}
+        searchLabel="ابحث بالاسم أو نوع البلاغ"
+        hasMore={hasMorePage}
+        loadingMore={loadingMore}
+        onLoadMore={() => void loadMore()}
+      />
+
       {error && (
         <p role="alert" className="rounded-2xl border border-[rgba(220,38,38,0.35)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]">
           {error}
@@ -452,7 +586,7 @@ export default function AdminSafetyReports() {
         )
       ) : (
         <ul className="space-y-3">
-          {rows.map((row) => {
+          {visibleRows.map((row) => {
             const isData = row.category === "data_request";
             const urgent = row.severity === "high" || row.severity === "critical";
             return (
