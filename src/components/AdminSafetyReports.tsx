@@ -424,7 +424,7 @@ export default function AdminSafetyReports() {
               setFilter(f.id);
               setRows([]);
               setError(null);
-                        setLoading(true);
+              setLoading(true);
               void load(false, f.id);
             }}
             className={`tap flex min-h-[44px] items-center justify-center rounded-full px-4 text-[13px] font-bold transition active:scale-[0.97] disabled:opacity-50 ${
