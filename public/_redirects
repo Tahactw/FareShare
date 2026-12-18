@@ -9,6 +9,9 @@
 /trips/:id/summary /trips/_/summary/ 200
 /trips/:id/summary/ /trips/_/summary/ 200
 /trips/mine /trips/mine/ 200
+# Family share-link page (#951) must win over /trips/:id below.
+/trips/track /trips/track/ 200
+/trips/track/ /trips/track/ 200
 /trips/mine/ /trips/mine/ 200
 /trips/:id /trips/:id/lobby/ 302
 /trips/:id/ /trips/:id/lobby/ 302
