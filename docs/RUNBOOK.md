@@ -269,6 +269,12 @@ At the verified baseline:
 
 Remy and Taha must confirm these procedures before an Edge Function update or rotation. Do not invent CLI deployment or secret-setting commands as established practice.
 
+### 6.3 Subscription renewal reminders (issue #937)
+
+- Migration `20261218160000_subscription_renewal_reminders.sql` adds the dedupe table `subscription_renewal_reminders` and `send_subscription_renewal_reminders()`, which sends inbox + push through `notify_push()` at 10, 3, and 1 Cairo calendar days left in the paid month (most urgent only per run, once per threshold per cycle; suppressed when already renewed or a cancellation/refund is in flight).
+- Scheduling is pg_cron inside the database, daily 07:17 UTC, chosen over an Edge Function or GitHub Actions workflow because it needs no new secret and no anon-callable RPC. The migration's scheduling block is guarded: if pg_cron is unavailable it raises a NOTICE and leaves the sender ready to schedule by hand — after applying, confirm the job exists (`SELECT jobname, schedule, active FROM cron.job WHERE jobname = 'fareshare-subscription-renewal-reminders';`) before calling reminders live.
+- Limits: jobs do not run while a free project is paused; a missed day is caught up by the most-urgent-threshold rule on the next run; push delivery itself still depends on `send-push` above.
+
 ### Derived change safeguards
 
 - [ ] Confirm the current deployment method before changing the function.
