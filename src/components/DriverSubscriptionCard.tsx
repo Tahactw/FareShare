@@ -13,6 +13,7 @@ import {
   verificationObjectKey,
 } from "@/lib/upload";
 import { normalizeRefundDestination } from "@/lib/normalize-digits";
+import { useToast } from "@/components/Toast";
 import {
   DRIVER_SUBSCRIPTION,
   coveringSubscription,
@@ -145,6 +146,7 @@ export default function DriverSubscriptionCard({
   const manageOnly =
     driverStatus === "suspended" || driverStatus === "rejected";
   const headingId = useId();
+  const toast = useToast();
   const [rows, setRows] = useState<DriverSubscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -462,10 +464,13 @@ export default function DriverSubscriptionCard({
         return;
       }
       void load();
-      setFeedback(
+      // Issue #936 slice 2: short global confirmation; the card's own
+      // pending-proof status below carries the review details, so the
+      // long inline duplicate is gone.
+      toast.success(
         isFutureCoverage(saved)
-          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)}. أول ما الإدارة تأكد الاستلام هيبقى اشتراك الشهر الجاي متأكد وبيبدأ من أول الشهر${coveringSubscription(rows) ? " — ولو التأكيد حصل قبل بداية الشهر مش هتقف ولا يوم." : " — والشهر الحالي لسه محتاج دفع وتفعيل لوحده عشان تنزّل رحلات فيه."}`
-          : "وصلنا إثبات الدفع. التفعيل بيتم يدويًا بعد مراجعة الإدارة للتحويل — هيوصلك إشعار داخل التطبيق أول ما يتأكد.",
+          ? `وصلنا إثبات تجديد شهر ${coverageMonthLabel(saved)} — بيتراجع دلوقتي`
+          : "وصلنا إثبات الدفع — بيتراجع دلوقتي",
       );
     } catch (err) {
       // If the upload landed but the row write failed, the file is

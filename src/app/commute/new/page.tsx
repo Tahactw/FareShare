@@ -7,6 +7,7 @@ import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { useUserRole } from '@/lib/useUserRole';
 import { haptic } from '@/lib/haptics';
+import { useToast } from '@/components/Toast';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -164,6 +165,7 @@ function classifyLiveDriverStatus(
 
 export default function NewCommutePage() {
   const router = useRouter();
+  const toast = useToast();
 
   const { role, profile } = useUserRole();
 
@@ -757,7 +759,12 @@ export default function NewCommutePage() {
     const finishReplacement = async (tripId: string) => {
       // Reached only after the replacement trip was really published
       // (both rider and driver branches, never preview): confirm it.
-      if (!stale()) haptic('publish');
+      if (!stale()) {
+        haptic('publish');
+        // Issue #936 slice 2: one confirmation for rider + driver
+        // publish; preview paths never reach finishReplacement.
+        toast.success('رحلتك اتنشرت');
+      }
       if (!replace || !db) {
         if (!stale()) router.push(`/trips/${encodeURIComponent(tripId)}/lobby`);
         return;

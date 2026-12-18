@@ -9,6 +9,7 @@ import {
   type DriverSubscription,
 } from "@/lib/driver-subscription";
 import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
+import { useToast } from "@/components/Toast";
 
 type SubscriptionRow = DriverSubscription & { driverName: string };
 
@@ -109,7 +110,8 @@ export default function AdminDriverSubscriptions() {
   // empty-state below claimed «مفيش إثباتات دفع مستنية» next to the
   // load error, an all-clear the failed query never proved.
   const [loadFailed, setLoadFailed] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  // Issue #936 slice 3: success confirmations go to the global Toast.
+  const toast = useToast();
   const loadSeqRef = useRef(0);
   // Handler epoch (subscription-card #196 pattern): invalidation clears
   // rows and the admin page unmounts this queue, but an in-flight
@@ -117,12 +119,12 @@ export default function AdminDriverSubscriptions() {
   // proof) under the new live session. Capture + stale-guard handlers.
   const identityEpochRef = useRef(0);
   // Confirm/reject/refund are money decisions sharing one busyId and
-  // one error/feedback slot, but each button disabled only its own
+  // one error slot, but each button disabled only its own
   // row: acting on driver B while A's decision was in flight ran
   // both handlers, B overwrote busyId, and A finishing cleared it
   // while B was still running — re-enabling B for a duplicate submit
   // whose 0-row status-guard result grafted a state-changed error
-  // over the success feedback. One synchronous lock for both write
+  // over the success toast. One synchronous lock for both write
   // handlers (matches/subscription-card pattern); token-checked
   // release so a stale finally never clears a newer action's lock.
   // viewProof stays unlocked: it is a read-only signed URL.
@@ -334,7 +336,6 @@ export default function AdminDriverSubscriptions() {
     setCancellationCount(null);
     setBusyId(null);
     setError(null);
-    setFeedback(null);
     setLoadFailed(false);
     setLoading(true);
     void load();
@@ -390,7 +391,6 @@ export default function AdminDriverSubscriptions() {
     if (stale()) return;
     setBusyId(row.id);
     setError(null);
-    setFeedback(null);
     // Status guard: this card may be stale (another admin/tab already
     // decided). Without it, rejecting from a stale «قيد المراجعة» card
     // would deactivate a subscription that was already approved and
@@ -442,7 +442,7 @@ export default function AdminDriverSubscriptions() {
       await load();
       return;
     }
-    setFeedback(
+    toast.success(
       approve
         ? isFutureCoverage(row)
           ? `اتأكد تجديد ${row.driverName} ل${coverageMonthPhrase(row)} — هيشتغل من أول الشهر.`
@@ -472,7 +472,6 @@ export default function AdminDriverSubscriptions() {
     if (!db) return;
     setBusyId(row.id);
     setError(null);
-    setFeedback(null);
     const { data, error: updateError } = await db
       .from("driver_subscriptions")
       .update({ status: "cancelled" })
@@ -498,7 +497,7 @@ export default function AdminDriverSubscriptions() {
       await load();
       return;
     }
-    setFeedback(
+    toast.success(
       Number(row.refund_amount_egp ?? 0) === 0
         ? `اتقفل طلب إلغاء ${row.driverName} وتم إنهاء اشتراكه من غير مبلغ استرداد متسجّل.`
         : `اتسجّل إن باقي الشهر (${Number(row.refund_amount_egp ?? 0)} جنيه) اتبعت لـ ${row.driverName} واشتراكه اتقفل.`,
@@ -572,12 +571,6 @@ export default function AdminDriverSubscriptions() {
           {error}
         </p>
       ) : null}
-      {feedback ? (
-        <p role="status" className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]">
-          {feedback}
-        </p>
-      ) : null}
-
       {cancellations.map((row) => (
         <article
           key={row.id}

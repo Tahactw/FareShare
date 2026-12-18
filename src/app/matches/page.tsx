@@ -12,6 +12,7 @@ import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
+import { useToast } from '@/components/Toast';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -198,6 +199,7 @@ function randomShareToken() {
 
 function MatchesContent() {
   const router = useRouter();
+  const toast = useToast();
   const searchParams = useSearchParams();
   const intentId = searchParams.get('intent') ?? '';
 
@@ -868,7 +870,12 @@ function MatchesContent() {
       }
 
       if (stale()) return;
-      if (db) haptic('join');
+      if (db) {
+        haptic('join');
+        // Issue #936 slice 2: unified confirmation; provider lives in
+        // the root layout so it survives the lobby navigation.
+        toast.success('اتحجز مكانك');
+      }
       router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
     } catch (e) {
       if (stale()) return;
@@ -1069,6 +1076,7 @@ function MatchesContent() {
 
       if (stale()) return;
       haptic('publish');
+      toast.success('رحلتك اتنشرت');
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       if (stale()) return;
@@ -1443,6 +1451,7 @@ function classifyMatchesLoadError(args: {
 
       if (stale()) return;
       haptic('publish');
+      toast.success('رحلتك اتنشرت');
       router.push(`/trips/${encodeURIComponent(createdTrip.id)}/lobby`);
     } catch (caughtError) {
       if (stale()) return;
