@@ -187,9 +187,9 @@ export default function LandingPage() {
         </div>
         <LandingCtas />
         <p className="mt-2 flex justify-center px-1 text-center">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11.5px] font-medium leading-5 text-[var(--fs-text-subtle)]">
+          <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap text-[10.5px] font-medium leading-5 text-[var(--fs-text-subtle)] min-[480px]:text-[11.5px]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]" strokeWidth={2} aria-hidden="true" />
-            الانضمام للموثّقين بس • مستنداتك مش بتظهر للطلبة التانيين
+            <span>إيميل <bdi dir="ltr">@hu.edu.eg</bdi> فقط • رقم موبايلك ومستنداتك مش بيظهروا لحد</span>
           </span>
         </p>
       </section>
