@@ -998,6 +998,12 @@ export default function TripLobbyPage() {
     setDraft('');
     setChatError(null);
     setJoinError(null);
+    // Waitlist state is per-account too: without this the previous
+    // account's waiting/offered panel (countdown + accept/cancel)
+    // renders for the new account until the 3s poll overwrites it.
+    setWaitlistRow(null);
+    setWaitlistPending(false);
+    setWaitlistError(null);
     setLeaveArmed(false);
     setLeaveError(null);
     setLifecycleArmedFor(null);
@@ -1069,6 +1075,8 @@ export default function TripLobbyPage() {
 
   async function acceptWaitlistOffer() {
     if (!db || !routeId || waitlistPending) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setWaitlistPending(true);
     setWaitlistError(null);
     try {
@@ -1076,10 +1084,12 @@ export default function TripLobbyPage() {
         p_trip_id: routeId,
       });
       if (error) throw error;
+      if (stale()) return;
       setWaitlistRow(null);
       haptic('join');
       await fetchLobby(false);
     } catch (e) {
+      if (stale()) return;
       const message =
         e instanceof Error
           ? e.message
@@ -1092,18 +1102,20 @@ export default function TripLobbyPage() {
           : 'معرفناش نكمّل الحجز دلوقتي. جرّب تاني بسرعة قبل ما العرض يخلص.',
       );
     } finally {
-      setWaitlistPending(false);
+      if (!stale()) setWaitlistPending(false);
     }
   }
 
   async function cancelWaitlist() {
     if (!db || !routeId || waitlistPending) return;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
     setWaitlistPending(true);
     try {
       await db.rpc('leave_waitlist', { p_trip_id: routeId });
-      setWaitlistRow(null);
+      if (!stale()) setWaitlistRow(null);
     } finally {
-      setWaitlistPending(false);
+      if (!stale()) setWaitlistPending(false);
     }
   }
 
