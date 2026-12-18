@@ -114,3 +114,18 @@ test("pre-join and lobby surfaces use the card; dead lobby embed is gone", () =>
   assert.match(lobby, /<DriverTrustCard/);
   assert.doesNotMatch(lobby, /user_profiles\(full_name, faculty, rating_avg\)/);
 });
+
+test("home pre-join card shows the car like matches, label RPC leaks no plate", () => {
+  const sql = read("migrations/20261218220000_driver_card_vehicle_label.sql");
+  const bundle = read("supabase/01_schema_bundle.sql");
+  for (const needle of ["vehicle_label TEXT", "tp.role = 'driver'", "vehicle_make"]) {
+    assert.ok(sql.includes(needle), `migration missing ${needle}`);
+    assert.ok(bundle.includes(needle), `bundle missing ${needle}`);
+  }
+  for (const forbidden of ["plate_number", "phone_e164", "university_email"]) {
+    assert.ok(!sql.includes(forbidden), `migration leaks ${forbidden}`);
+  }
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.get_trip_members\(UUID\) FROM PUBLIC, anon/);
+  const home = read("src/app/home/HomeClient.tsx");
+  assert.match(home, /vehicleLabel=\{driver\.vehicle_label\}/);
+});

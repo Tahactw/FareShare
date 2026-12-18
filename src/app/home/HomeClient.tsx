@@ -462,6 +462,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     student_verified?: boolean | null;
     driver_verified?: boolean | null;
     vehicle_verified?: boolean | null;
+    vehicle_label?: string | null;
   };
   const [cardTrip, setCardTrip] = useState<Trip | null>(null);
   const cardDialogRef = useDialogA11y<HTMLDivElement>(cardTrip !== null, () =>
@@ -1685,6 +1686,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         name={driver.full_name || "سائق FareShare"}
                         faculty={driver.faculty}
                         avatarUrl={cardAvatarUrls[driver.user_id] ?? null}
+                        vehicleLabel={driver.vehicle_label}
                         vehicleNote="رقم اللوحة بيظهر بعد ما تنضم"
                         ratingAvg={driver.rating_avg}
                         ratingCount={driver.rating_count}
