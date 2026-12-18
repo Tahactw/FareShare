@@ -650,7 +650,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         return;
       }
       setCardError(
-        /driver_car_under_review/i.test(message)
+        /removed_from_trip/i.test(message)
+          ? "منظم المشوار شالك من الجروب ده، فمينفعش ترجعله. دوّر على مشوار تاني."
+          : /driver_car_under_review/i.test(message)
           ? "عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني."
           : /not verified|temporarily restricted/i.test(message)
           ? "حسابك لسه مش موثّق أو موقوف مؤقتًا عن الانضمام. تابع حالة التوثيق من ملفك الشخصي، ولو موقوف جرّب تاني بعد ما فترة الإيقاف تخلص."

@@ -964,6 +964,8 @@ function MatchesContent() {
         setError('إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. شوف مشوارك الحالي في «رحلاتي»، أو بدّل منه للمشوار اللي عايزه.');
       } else if (/already reserved/i.test(message)) {
         setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
+      } else if (/removed_from_trip/i.test(message)) {
+        setError('منظم المشوار شالك من الجروب ده، فمينفعش ترجعله. دوّر على مشوار تاني.');
       } else if (/intent_expired/i.test(message)) {
         setError('طلب المشوار ده وقته خلص. اعمل طلب جديد من صفحة «مشوار جديد».');
       } else if (/no longer searching/i.test(message)) {
