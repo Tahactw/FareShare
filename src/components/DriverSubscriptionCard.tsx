@@ -1368,7 +1368,7 @@ export default function DriverSubscriptionCard({
               اشتراك السائق الشهري
               <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[12px] font-black leading-none text-[var(--fs-success-text)]">٠٪ عمولة</span>
             </p>
-            <p className="mt-1 flex items-center gap-1.5 leading-none">
+            <p className="mt-1 flex items-baseline gap-1.5 leading-none tabular-nums">
               <span className="text-[32px] font-bold leading-none tabular-nums">٢٠٠</span>
               <span className="text-sm font-medium leading-none text-[var(--fs-text-muted)]">جنيه / الشهر الميلادي</span>
             </p>
