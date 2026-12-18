@@ -1671,6 +1671,21 @@ function classifyUnblockZeroRows(args: {
 
             {editing ? (
               <form id="profile-edit-form" aria-label="تعديل البيانات" onSubmit={saveProfileEdits} className="space-y-3 py-4">
+                {profileEmail ? (
+                  <div className="flex items-center gap-3 rounded-2xl border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] px-4 py-3 opacity-80">
+                    <span className={rowIconCls}>
+                      <Lock className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[12.5px] font-medium text-[var(--fs-text-muted)]">
+                        {profile.university_email ? "الإيميل الجامعي" : "الإيميل"} — مش بيتعدّل
+                      </p>
+                      <p dir="ltr" className="truncate text-right text-[14px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+                        {profileEmail}
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
                 <div>
                   <label htmlFor="edit-faculty" className="mb-1.5 block text-[13.5px] font-semibold">
                     الكلية
@@ -1696,8 +1711,9 @@ function classifyUnblockZeroRows(args: {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label htmlFor="edit-phone" className="mb-1.5 block text-[13.5px] font-semibold">
+                <div className="rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-2,var(--fs-surface-alt))] p-4">
+                  <label htmlFor="edit-phone" className="mb-1.5 flex items-center gap-2 text-[13.5px] font-semibold">
+                    <Phone className="h-[18px] w-[18px] text-[var(--fs-text-muted)]" strokeWidth={2.1} aria-hidden="true" />
                     رقم الموبايل (اختياري وخاص)
                   </label>
                   <input
@@ -1717,7 +1733,7 @@ function classifyUnblockZeroRows(args: {
                     className="fs-input text-right"
                   />
                   <p id="edit-phone-hint" className="mt-1.5 text-[12.5px] text-[var(--fs-text-muted)]">
-                    رقمك مش بيظهر لباقي الطلبة في التطبيق (الإدارة بس بتشوفه). سيب الخانة فاضية واحفظ لو عايز تشيل الرقم من حسابك.
+                    رقمك مش بيظهر لباقي الطلبة، الإدارة بس. سيب الخانة فاضية واحفظ لو عايز تشيل الرقم من حسابك.
                   </p>
                 </div>
                 <p className="text-[12.5px] leading-[1.6] text-[var(--fs-text-muted)]">
