@@ -553,7 +553,9 @@ body {
   position: absolute;
   z-index: 3;
   transform: translate(-50%, -50%);
-  width: 216px;
+  /* #986: never wider than the stage on narrow phones, so the
+     destination text + chevron keep their flex lanes. */
+  width: min(216px, 64vw);
   min-height: 60px;
   padding: 8px 9px;
   border-radius: 16px;

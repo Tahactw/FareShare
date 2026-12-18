@@ -1494,7 +1494,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     }}
                     aria-label={`${profile?.user_id && trip.creator_id === profile.user_id ? "رحلتك إنت — " : ""}${isDriverTrip ? "رحلة سائق" : "جروب طلبة"} — ${trip.destination_label ?? "مشوار من الجامعة"} — ${seatsLabel(trip.seats_available)}${isDriverTrip && trip.price_per_seat_egp ? ` — الكرسي بـ ${moneyFormatter.format(trip.price_per_seat_egp)} جنيه كاش عند الوصول` : ""} — بداية موعد التحرك ${formatDeparture(trip.departure_window_start)} — آخر موعد للانضمام ${formatDeparture(trip.departure_window_end)}${trip.gender_policy === "female_only" ? " — بنات بس" : trip.gender_policy === "male_only" ? " — ولاد بس" : ""}`}
                   >
-                    <span className="flex items-center gap-1 text-start">
+                    <span className="flex items-center gap-1.5 text-start">
                       <span
                         className={`fs-radar-icon-box !h-7 !w-7 ${isDriverTrip ? "fs-radar-icon-box-driver" : "fs-radar-icon-box-student"}`}
                         aria-hidden="true"
@@ -1506,7 +1506,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         )}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span dir="auto" className="block text-[12px] font-black leading-4 text-[var(--fs-text)] line-clamp-2">
+                        <span dir="auto" className="block truncate text-[12px] font-black leading-4 text-[var(--fs-text)]">
                           {trip.destination_label ?? "مشوار من الجامعة"}
                         </span>
                         <span className="mt-0.5 block truncate text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
