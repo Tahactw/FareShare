@@ -1484,7 +1484,7 @@ export default function MeetupPage() {
             <section aria-labelledby="meetup-arrival-heading" className={`rounded-[20px] bg-white p-6 shadow-sm sm:p-7 ${hasArrived || hasBoarded ? "ring-2 ring-[#34D399]" : "ring-2 ring-[#FF9605]"}`}>
               <div className="mb-5">
                 <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasArrived ? "bg-[#34D399] text-[#064e3b]" : "bg-[#FF9605] text-[#243a32]"}`}>{hasArrived ? "✓" : "١"}</span>
+                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasArrived || hasBoarded ? "bg-[#34D399] text-[#064e3b]" : "bg-[#FF9605] text-[#243a32]"}`}>{hasArrived || hasBoarded ? "✓" : "١"}</span>
                   <h2 id="meetup-arrival-heading" className="text-xl font-black">وصلت للنقطة؟</h2>
                 </div>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
