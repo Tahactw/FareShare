@@ -1,0 +1,35 @@
+-- Drop redundant driver_subscriptions indexes (pr-watch
+-- 2026-12-19 01:25, fresh audit hunt, no open PRs; Gemini
+-- skipped per Taha STOP SIGN-IN 22:02, NO copy/design change;
+-- Issues untouched).
+--
+-- Live catalog probe (2026-12-19): two non-unique indexes on
+-- driver_subscriptions are strict prefixes of a surviving index
+-- with the same predicate, so every lookup they serve is served
+-- identically by the survivor and they only cost write
+-- amplification on the subscription hot path (proof submit,
+-- renewal, cancel):
+--
+--   idx_driver_subscriptions_proof_key
+--     (proof_s3_key) WHERE proof_s3_key IS NOT NULL
+--   is duplicated by the UNIQUE
+--   idx_driver_subscriptions_proof_s3_key (same columns,
+--   same predicate; 20261217133000 replaced the plain index
+--   with the unique one under a new name and the older plain
+--   idx_..._proof_key from 20261217101500 was left behind).
+--
+--   idx_driver_subscriptions_status_created
+--     (status, created_at)
+--   is a prefix of
+--   driver_subscriptions_status_created_id_idx
+--     (status, created_at, id)
+--   (admin queue cursor pagination); a btree prefix lookup on
+--   (status, created_at) uses the wider index the same way.
+--
+-- No data, policy, grant, or uniqueness change: the UNIQUE
+-- proof-key index stays, so one-proof-one-subscription is
+-- still enforced. Coordinator applies to Supabase; merging
+-- alone changes nothing.
+
+DROP INDEX IF EXISTS public.idx_driver_subscriptions_proof_key;
+DROP INDEX IF EXISTS public.idx_driver_subscriptions_status_created;
