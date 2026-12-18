@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getDb, getLiveSessionUserId, isBackendConfigured, type Trip } from "@/lib/backend";
 import MainButton from "@/components/MainButton";
 import JoinCountdown from "@/components/JoinCountdown";
+import ShareTripButton from "@/components/ShareTripButton";
 import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
@@ -1635,6 +1636,21 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   سجّل دخول بحساب طالب موثّق وانضم
                 </Link>
               )}
+              {/* Invite classmates (#829): the sheet only opens on
+                  joinable trips, and the button re-checks status /
+                  seats / window itself, so it disappears honestly
+                  if the trip fills or expires while the sheet is
+                  open. Destination + window + link only. */}
+              <ShareTripButton
+                className="mt-3"
+                tripId={cardTrip.id}
+                destinationLabel={cardTrip.destination_label}
+                departureWindowStart={cardTrip.departure_window_start}
+                departureWindowEnd={cardTrip.departure_window_end}
+                status={cardTrip.status}
+                seatsAvailable={cardTrip.seats_available}
+                genderPolicy={cardTrip.gender_policy}
+              />
               </div>
             </div>
           </div>

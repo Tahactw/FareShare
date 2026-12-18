@@ -34,6 +34,7 @@ import {
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import TripLiveTracking from '@/components/TripLiveTracking';
+import ShareTripButton from '@/components/ShareTripButton';
 import { Plus } from 'lucide-react';
 import type {
   MeetupPoint,
@@ -306,6 +307,7 @@ export default function TripLobbyPage() {
   const lifecycleArmTimerRef = useRef<number | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
+  const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [meetupPickerOpen, setMeetupPickerOpen] = useState(false);
@@ -449,6 +451,7 @@ export default function TripLobbyPage() {
         const uid = sessionUser?.id ?? '';
         if (!active) return;
         setCurrentUserId(uid);
+        setIdentityResolved(true);
         if (!uid) return;
         const { data, error } = await db
           .from('user_blocks')
@@ -464,6 +467,9 @@ export default function TripLobbyPage() {
         );
       } catch {
         // Blocking is best-effort; the list just renders without toggles.
+        // Identity is still resolved (as a guest) so the invite
+        // sign-in CTA is not stuck hidden on a session-read hiccup.
+        if (active) setIdentityResolved(true);
       }
     })();
 
@@ -816,6 +822,7 @@ export default function TripLobbyPage() {
     pickerGenRef.current += 1;
     tripLoadedRef.current = false;
     setCurrentUserId('');
+    setIdentityResolved(false);
     setBlockedIds(new Set());
     setTrip(null);
     setParticipants([]);
@@ -1761,6 +1768,18 @@ setLeaveError(
     status === 'matching' &&
     !windowEnded &&
     availableSeats > 0;
+  // A guest opening a shared invite link (#829) sees the trip header
+  // (anon RLS reads matching trips) but no roster/chat and, until
+  // now, no way in: the header sign-in link dropped the trip. Offer
+  // sign-in that returns to this lobby, only while joining is
+  // actually possible and only once identity is known to be a guest.
+  const showGuestJoinPrompt =
+    !isPreview &&
+    identityResolved &&
+    currentUserId === '' &&
+    status === 'matching' &&
+    !windowEnded &&
+    availableSeats > 0;
 
   // Member slots (Taha, 2026-12-10): every group is at most 4 seats —
   // shown as avatar slots in the top info bar; the chat is the page.
@@ -2163,6 +2182,24 @@ setLeaveError(
           ) : null}
         </section>
 
+        {/* Invite classmates (#829): share sheet / copy-link while the
+            trip is joinable, disabled with the honest reason after.
+            Payload is destination + window + canonical link only —
+            no member names, phones, coordinates or tracking. Hidden
+            in preview, where the trip id is a fixture. */}
+        {!isPreview ? (
+          <ShareTripButton
+            tripId={asText(tripRow.id) || routeId}
+            destinationLabel={asText(tripRow.destination_label)}
+            departureWindowStart={asText(tripRow.departure_window_start)}
+            departureWindowEnd={asText(tripRow.departure_window_end)}
+            status={status}
+            seatsAvailable={availableSeats}
+            genderPolicy={asText(tripRow.gender_policy)}
+            showUnavailable
+          />
+        ) : null}
+
         {/* Gemini nav spec: action gateway card — meetup/summary were
             orphaned pages. Hidden while matching/locked (no premature
             check-ins); prominent at boarding/completed, compact while
@@ -2336,6 +2373,23 @@ setLeaveError(
             )}
           </div>
         )}
+
+        {showGuestJoinPrompt ? (
+          <div>
+            <Link
+              href={`/auth?mode=signin&redirect=${encodeURIComponent(
+                `/trips/${routeId}/lobby`,
+              )}`}
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+            >
+              سجّل دخول كطالب موثّق وانضم للرحلة
+            </Link>
+            <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+              الانضمام والشات لطلبة الجامعة الموثّقين بس، وهنرجّعك للرحلة
+              دي بعد تسجيل الدخول.
+            </p>
+          </div>
+        ) : null}
 
         {canJoin ? (
           <div>
