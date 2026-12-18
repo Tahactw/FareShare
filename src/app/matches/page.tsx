@@ -92,6 +92,8 @@ type MatchRow = {
   driver_student_verified?: boolean | null;
   driver_verified?: boolean | null;
   vehicle_verified?: boolean | null;
+  // #993: first letter per occupied seat, creator first.
+  seat_initials?: string[] | null;
 };
 
 type MeetupPointRow = {
@@ -154,6 +156,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       gender_policy: 'any',
       total_seats: 3,
       vehicle_label: 'هيونداي إلنترا فضي',
+      seat_initials: ['أ', 'س'],
       driver_name: 'كريم سامح',
       driver_faculty: 'هندسة',
       driver_rating_avg: 4.9,
@@ -513,6 +516,7 @@ function MatchesContent() {
               driver_student_verified: boolean | null;
               driver_verified: boolean | null;
               vehicle_verified: boolean | null;
+              seat_initials: string[] | null;
             }>).map((row) => [row.trip_id, row]),
           );
           const windowEndById = new Map(
@@ -540,6 +544,7 @@ function MatchesContent() {
                     driver_student_verified: row.driver_student_verified,
                     driver_verified: row.driver_verified,
                     vehicle_verified: row.vehicle_verified,
+                    seat_initials: row.seat_initials,
                   }
                 : {}),
             };
@@ -2567,15 +2572,31 @@ function classifyMatchesLoadError(args: {
                                 ? isDriver
                                   ? 'border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
                                   : 'border-[var(--fs-teal)] bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
-                                : 'border-dashed border-[var(--fs-border)] text-[var(--fs-text-subtle)]'
+                                : 'border-dashed border-[rgba(52,211,153,0.55)] text-[var(--fs-accent-text)]'
                             }`}
                           >
-                            {slot < occupied ? (slot === 0 && match.driver_name ? <span className="text-[13px] font-black">{match.driver_name.trim().charAt(0)}</span> : <User className="h-4 w-4" strokeWidth={2.6} />) : <span className="text-[13px] font-black">+</span>}
+                            {slot < occupied ? (
+                              match.seat_initials?.[slot] ? (
+                                <span className="text-[13px] font-black">{match.seat_initials[slot]}</span>
+                              ) : slot === 0 && match.driver_name ? (
+                                <span className="text-[13px] font-black">{match.driver_name.trim().charAt(0)}</span>
+                              ) : (
+                                <User className="h-4 w-4" strokeWidth={2.6} />
+                              )
+                            ) : (
+                              <span className="text-[13px] font-black">+</span>
+                            )}
                           </span>
                         ))}
                       </div>
                       <p className={`text-[14px] font-bold ${seats > 0 ? 'text-[var(--fs-accent-text)]' : 'text-[var(--fs-text-muted)]'}`}>
                         {seats < 1 ? 'المشوار اتملى' : `فاضل ${formatSeatCount(seats)}`}
+                        {match.driver_student_verified || match.driver_verified ? (
+                          <span className="mt-0.5 flex items-center gap-1 text-[11.5px] font-bold text-[var(--fs-accent-text)]">
+                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                            {isDriver ? 'سائق موثّق' : 'طالب موثّق'}
+                          </span>
+                        ) : null}
                       </p>
                     </div>
 
