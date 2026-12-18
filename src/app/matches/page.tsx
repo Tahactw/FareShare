@@ -420,6 +420,13 @@ function MatchesContent() {
         Number.isFinite(intentExpiresAtTime) &&
         intentExpiresAtTime <= Date.now()
       ) {
+        // Issue #955: actually expire the row in the database (not
+        // just hide it) so it stops holding the one-searching-intent
+        // index and blocking the next request. Best-effort here: the
+        // expired screen already shows, and commute/new retries.
+        void db.rpc('expire_my_searching_intent', {
+          p_intent_id: currentIntent.id,
+        });
         setMatches([]);
         setRequestExpired(true);
         clearStaleLoadError();
@@ -904,6 +911,8 @@ function MatchesContent() {
         setError('إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. شوف مشوارك الحالي في «رحلاتي»، أو بدّل منه للمشوار اللي عايزه.');
       } else if (/already reserved/i.test(message)) {
         setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
+      } else if (/intent_expired/i.test(message)) {
+        setError('طلب المشوار ده وقته خلص. اعمل طلب جديد من صفحة «مشوار جديد».');
       } else if (/no longer searching/i.test(message)) {
         setError('طلب المشوار ده مبقاش شغال. شوف رحلتك في «رحلاتي» أو اعمل طلب جديد.');
       } else if (/no longer accepting/i.test(message)) {

@@ -183,6 +183,21 @@ test("one active trip per user is enforced in reserve_trip_seat (#954)", () => {
   );
 });
 
+test("expired intent lifecycle is server-enforced (#955)", () => {
+  assertGuard(
+    "20261218030000_expired_intent_lifecycle.sql",
+    [
+      "expire_my_searching_intent",
+      "intent_expired",
+      "LEAST(COALESCE(v_intent.expires_at",
+    ],
+    "expired intent lifecycle",
+  );
+  const sql = migration("20261218030000_expired_intent_lifecycle.sql");
+  const raises = sql.split("RAISE EXCEPTION 'intent_expired'").length - 1;
+  assert.equal(raises, 2, "find_matching_trips and reserve must both reject expired intents");
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))
