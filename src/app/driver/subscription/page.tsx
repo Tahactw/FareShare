@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, Car, MapPin, RotateCcw, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
+import DriverSubscriptionHistory from "@/components/DriverSubscriptionHistory";
 import { getDb, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
@@ -161,11 +162,17 @@ export default function DriverSubscriptionPage() {
             driverStatus === "suspended" ||
             driverStatus === "rejected") &&
           userId ? (
-          <DriverSubscriptionCard
-            userId={userId}
-            eligibility={eligibility}
-            driverStatus={driverStatus}
-          />
+          <>
+            <DriverSubscriptionCard
+              userId={userId}
+              eligibility={eligibility}
+              driverStatus={driverStatus}
+            />
+            {/* Payment history + receipts (#934): same money gate as
+                the card — verified/suspended/rejected drivers keep
+                access to their own money record. */}
+            <DriverSubscriptionHistory key={userId} userId={userId} />
+          </>
         ) : statusLoadFailed || (driverStatus === "verified" && !userId) ? (
           <section className="fs-card rounded-[20px] p-5" aria-labelledby="status-error-title">
             <h2 id="status-error-title" className="text-[16px] font-bold">
