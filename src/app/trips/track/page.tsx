@@ -1,0 +1,232 @@
+"use client";
+
+// Public trip-sharing page (issue #951): whoever a rider trusts opens
+// /trips/track/?t=<token> and sees the live trip — status, driver
+// first name + car, and the fresh live location while the trip runs.
+// The token is a temporary, revocable share link: expired, revoked,
+// unknown, or finished-trip tokens all land on the same clean
+// "link expired" state with zero trip data (get_shared_trip returns
+// no rows, with no distinction an attacker could probe).
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Car, MapPin, Navigation, ShieldCheck } from "lucide-react";
+import { getDb } from "@/lib/backend";
+
+type SharedTrip = {
+  status: string;
+  destination_label: string;
+  meetup_name: string | null;
+  departure_window_start: string;
+  departure_window_end: string;
+  driver_first_name: string | null;
+  vehicle_label: string | null;
+  live_lat: number | null;
+  live_lng: number | null;
+  live_state: string | null;
+  live_updated_at: string | null;
+  expires_at: string;
+};
+
+type LoadState = "loading" | "ready" | "expired" | "error";
+
+const STATUS_LABELS: Record<string, string> = {
+  matching: "الرحلة بتتجهّز",
+  locked: "الحجز قفل والرحلة قربت",
+  boarding: "التجمع بدأ",
+  in_progress: "الرحلة جارية دلوقتي",
+};
+
+const LIVE_STATE_LABELS: Record<string, string> = {
+  en_route: "في الطريق لنقطة التجمع",
+  at_meetup: "وصل نقطة التجمع",
+  started: "المشوار بدأ",
+  arrived: "وصل بالسلامة",
+};
+
+export default function SharedTripPage() {
+  const [state, setState] = useState<LoadState>("loading");
+  const [trip, setTrip] = useState<SharedTrip | null>(null);
+  const tokenRef = useRef<string>("");
+
+  const load = useCallback(async () => {
+    const token = tokenRef.current;
+    if (!/^[0-9a-f]{48}$/.test(token)) {
+      setState("expired");
+      return;
+    }
+    const db = getDb();
+    if (!db) {
+      setState("error");
+      return;
+    }
+    const { data, error } = await db.rpc("get_shared_trip", {
+      p_token: token,
+    });
+    if (error) {
+      // A network blip must not blank a live trip already on screen.
+      setState((prev) => (prev === "ready" ? "ready" : "error"));
+      return;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) {
+      setTrip(null);
+      setState("expired");
+      return;
+    }
+    setTrip(row as SharedTrip);
+    setState("ready");
+  }, []);
+
+  useEffect(() => {
+    tokenRef.current =
+      new URLSearchParams(window.location.search).get("t") ?? "";
+    void Promise.resolve().then(load);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const departureLabel = trip
+    ? new Intl.DateTimeFormat("ar-EG", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "Africa/Cairo",
+      }).format(new Date(trip.departure_window_start))
+    : null;
+  const liveAgeLabel =
+    trip?.live_updated_at != null
+      ? new Intl.DateTimeFormat("ar-EG", {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: "Africa/Cairo",
+        }).format(new Date(trip.live_updated_at))
+      : null;
+
+  return (
+    <main
+      dir="rtl"
+      aria-labelledby="shared-trip-heading"
+      className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
+    >
+      <div className="mx-auto w-full max-w-[430px] space-y-4 px-4 pb-28 pt-6">
+        <header>
+          <p className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
+            فير شير
+          </p>
+          <h1
+            id="shared-trip-heading"
+            className="mt-1 text-[26px] font-bold leading-[1.35] tracking-tight"
+          >
+            متابعة الرحلة
+          </h1>
+        </header>
+
+        {state === "loading" && (
+          <div className="space-y-3" role="status" aria-busy="true" aria-label="بنجهّز الرحلة">
+            <div className="fs-skeleton h-40 w-full rounded-[20px]" />
+            <p className="pt-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+              بنجهّز الرحلة…
+            </p>
+          </div>
+        )}
+
+        {state === "expired" && (
+          <section className="fs-card rounded-[20px] p-6 text-center">
+            <ShieldCheck
+              className="mx-auto h-10 w-10 text-[var(--fs-accent-text)]"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <h2 className="mt-3 text-[20px] font-bold leading-[1.35]">
+              اللينك ده خلص
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[var(--fs-text-muted)]">
+              لينك متابعة الرحلة بيقفل لوحده لما الرحلة تخلص أو لما
+              صاحبها يلغيه، فمفيش بيانات رحلة تظهر هنا. لو عايز تطمن،
+              كلم صاحب الرحلة نفسه.
+            </p>
+          </section>
+        )}
+
+        {state === "error" && (
+          <section className="fs-card rounded-[20px] p-6 text-center">
+            <h2 className="text-[20px] font-bold leading-[1.35]">
+              مفيش اتصال دلوقتي
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-[14px] leading-6 text-[var(--fs-text-muted)]">
+              مقدرناش نحمّل الرحلة. اتأكد من النت وجرّب تاني.
+            </p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="tap mt-5 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+            >
+              حاول تاني
+            </button>
+          </section>
+        )}
+
+        {state === "ready" && trip && (
+          <>
+            <section className="fs-card rounded-[20px] p-5">
+              <p
+                role="status"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--fs-surface-2)] px-3 py-1 text-[13px] font-extrabold text-[var(--fs-accent-text)]"
+              >
+                <span className="h-2 w-2 rounded-full bg-[var(--fs-accent-text)]" aria-hidden="true" />
+                {STATUS_LABELS[trip.status] ?? "الرحلة جارية"}
+              </p>
+              <h2 className="mt-3 flex items-start gap-2 text-[20px] font-bold leading-[1.4]">
+                <MapPin className="mt-1 h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.4} aria-hidden="true" />
+                رايحة {trip.destination_label}
+              </h2>
+              <p className="mt-1 text-[14px] leading-6 text-[var(--fs-text-muted)]">
+                {trip.meetup_name ? `نقطة التجمع: ${trip.meetup_name} · ` : ""}
+                التحرك {departureLabel}
+              </p>
+              {(trip.driver_first_name || trip.vehicle_label) && (
+                <p className="mt-3 flex items-center gap-2 rounded-2xl bg-[var(--fs-surface-2)] px-4 py-3 text-[14px] font-bold leading-6">
+                  <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" strokeWidth={2.4} aria-hidden="true" />
+                  {trip.driver_first_name
+                    ? `السواق: ${trip.driver_first_name}`
+                    : "رحلة بسواق"}
+                  {trip.vehicle_label ? ` · ${trip.vehicle_label}` : ""}
+                </p>
+              )}
+            </section>
+
+            <section className="fs-card rounded-[20px] p-5">
+              <h2 className="flex items-center gap-2 text-[17px] font-bold leading-snug">
+                <Navigation className="h-5 w-5 text-[var(--fs-brand-text)]" strokeWidth={2.4} aria-hidden="true" />
+                الموقع المباشر
+              </h2>
+              {trip.live_lat != null && trip.live_lng != null ? (
+                <>
+                  <p className="mt-2 text-[14px] leading-6 text-[var(--fs-text-muted)]">
+                    {trip.live_state
+                      ? (LIVE_STATE_LABELS[trip.live_state] ?? "الموقع بيتحدّث")
+                      : "الموقع بيتحدّث"}
+                    {liveAgeLabel ? ` · آخر تحديث ${liveAgeLabel}` : ""}
+                  </p>
+                  <a
+                    href={`https://maps.google.com/?q=${trip.live_lat},${trip.live_lng}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+                  >
+                    افتح الموقع على الخريطة
+                  </a>
+                </>
+              ) : (
+                <p className="mt-2 text-[14px] leading-6 text-[var(--fs-text-muted)]">
+                  الموقع المباشر هيظهر هنا أول ما الرحلة تتحرك. الصفحة
+                  بتتحدّث لوحدها، واللينك هيقفل أول ما الرحلة تخلص.
+                </p>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

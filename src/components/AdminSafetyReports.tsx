@@ -59,6 +59,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   vehicle_mismatch: "العربية مختلفة",
   other: "حاجة تانية",
   data_request: "طلب بيانات (حذف / تصدير)",
+  sos: "SOS من داخل الرحلة",
 };
 const SEVERITY_LABELS: Record<string, string> = {
   low: "منخفضة",

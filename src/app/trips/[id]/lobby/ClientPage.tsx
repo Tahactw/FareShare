@@ -39,6 +39,7 @@ import { usePolling } from '@/lib/usePolling';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import ShareTripButton from '@/components/ShareTripButton';
 import DriverTrustCard from '@/components/DriverTrustCard';
+import TripSafetyActions from '@/components/TripSafetyActions';
 import { Plus } from 'lucide-react';
 import type {
   MeetupPoint,
@@ -2650,6 +2651,24 @@ setLeaveError(
             destinationPoint={tripRow.destination_point ?? null}
             meetupLabel={meetup?.name}
             meetupPoint={meetupCoordinates}
+            isPreview={isPreview}
+          />
+        ) : null}
+
+        {/* In-trip safety (#951): SOS + temporary share link for trip
+            members on a live trip (creator or confirmed/arrived/
+            boarded participant, mirroring the server membership gate
+            in send_trip_sos / create_trip_share_link). */}
+        {(isPreview ||
+          isCreator ||
+          (ownParticipant !== null &&
+            ['confirmed', 'arrived_meetup', 'boarded'].includes(
+              asText(asRecord(ownParticipant).status),
+            ))) &&
+        !tripExpired ? (
+          <TripSafetyActions
+            tripId={asText(tripRow.id) || routeId}
+            status={status}
             isPreview={isPreview}
           />
         ) : null}
