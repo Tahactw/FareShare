@@ -49,6 +49,7 @@ import {
   resolvedUploadMimeType,
   uploadVerificationFile,
   verificationObjectKey,
+  type UploadStage,
 } from "@/lib/upload";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
@@ -147,6 +148,7 @@ export default function OnboardingPage() {
   const [authChecking, setAuthChecking] = useState(isBackendConfigured());
   const [authCheckError, setAuthCheckError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadStage, setUploadStage] = useState<UploadStage | null>(null);
   const [done, setDone] = useState(false);
   const [doneInstant, setDoneInstant] = useState(false);
   // Admin decision observed while the pending done screen stays open
@@ -739,6 +741,7 @@ export default function OnboardingPage() {
     const lockToken = Symbol();
     submitLockRef.current = lockToken;
     setSaving(true);
+    setUploadStage(null);
 
     // Session-strict identity (same pattern as PRs #31-#39): getSessionUser()
     // reads only the live session (no localStorage fallback) — a stale
@@ -878,7 +881,8 @@ export default function OnboardingPage() {
       // upload first, then profile + verification submission, so the
       // account lands in the admin review queue immediately.
       const objectKey = verificationObjectKey(userId, "student_id", idFile);
-      await uploadVerificationFile(idFile, objectKey);
+      await uploadVerificationFile(idFile, objectKey, { onStage: setUploadStage });
+      setUploadStage(null);
 
       const { error: insertError } = await db.from("user_profiles").insert({
         user_id: userId,
@@ -1701,7 +1705,11 @@ export default function OnboardingPage() {
                     ? "ثواني، بنجهّز المعاينة…"
                     : googleInstant
                       ? "ثواني، بنفعّل حسابك…"
-                      : "ثواني، بنبعت الكارنيه للمراجعة…"
+                      : uploadStage === "compressing"
+                        ? "بنضغط صورة الكارنيه…"
+                        : uploadStage === "uploading"
+                          ? "بنرفع صورة الكارنيه…"
+                          : "ثواني، بنبعت الكارنيه للمراجعة…"
                   : campusLoading
                     ? "ثواني، بنجهّز بيانات الجامعة…"
                     : campus === null

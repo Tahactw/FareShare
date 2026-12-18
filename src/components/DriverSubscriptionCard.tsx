@@ -12,6 +12,7 @@ import {
   deleteVerificationFile,
   uploadVerificationFile,
   verificationObjectKey,
+  type UploadStage,
 } from "@/lib/upload";
 import { normalizeRefundDestination } from "@/lib/normalize-digits";
 import { useToast } from "@/components/Toast";
@@ -152,6 +153,7 @@ export default function DriverSubscriptionCard({
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadStage, setUploadStage] = useState<UploadStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -382,6 +384,7 @@ export default function DriverSubscriptionCard({
     const current = () => epoch === identityEpochRef.current;
     setCancelOpen(false);
     setUploading(true);
+    setUploadStage(null);
     setError(null);
     setFeedback(null);
     const objectKey = verificationObjectKey(userId, "subscription_proof", file);
@@ -392,7 +395,8 @@ export default function DriverSubscriptionCard({
       // it and the DB unique index rejects a screenshot already spent
       // on another live cycle, so a duplicate never reaches admin.
       const proofSha256 = await proofFileSha256(file);
-      await uploadVerificationFile(file, objectKey);
+      await uploadVerificationFile(file, objectKey, { onStage: setUploadStage });
+      setUploadStage(null);
       // Identity switched mid-upload: writing now would attach this
       // account's proof file to the new account's cycle (the insert
       // guard forces user_id to the live session). Stop before the
@@ -923,7 +927,7 @@ export default function DriverSubscriptionCard({
         }`}
       >
         <Upload className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-        {uploading ? "بنرفع إثبات الدفع..." : uploadLabel}
+        {uploading ? (uploadStage === "compressing" ? "بنضغط الصورة..." : "بنرفع إثبات الدفع...") : uploadLabel}
         <span className="text-[12px] font-semibold text-[var(--fs-text-muted)]">
           صورة JPG أو PNG أو WebP أو HEIC، أو PDF — لحد ١٠ ميجا
         </span>

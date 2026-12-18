@@ -1,4 +1,12 @@
 import { getSupabaseClient, isBackendConfigured } from "@/lib/backend";
+import {
+  compressImageFile,
+  isCompressibleImageType,
+  type UploadKind,
+  type UploadStage,
+} from "@/lib/image-compress";
+
+export type { UploadKind, UploadStage };
 
 // Supabase Storage (migration 2026-12-11): single private bucket, same keys
 // as the old S3 layout. Policies in supabase/02_storage.sql enforce what the
@@ -132,11 +140,25 @@ function nullClientStatus(): number {
   return isBackendConfigured() ? 503 : 401;
 }
 
-export async function uploadVerificationFile(file: File, key: string): Promise<void> {
+export async function uploadVerificationFile(
+  file: File,
+  key: string,
+  options?: { kind?: UploadKind; onStage?: (stage: UploadStage) => void },
+): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error(`upload_url_failed:${nullClientStatus()}`);
-  const { error } = await supabase.storage.from(BUCKET).upload(key, file, {
-    contentType: resolvedUploadMimeType(file) || "image/jpeg",
+  const mimeType = resolvedUploadMimeType(file) || "image/jpeg";
+  // Compress large photos before they hit campus mobile data (issue #823);
+  // PDF/HEIC and anything compression cannot shrink upload exactly as
+  // before, under the same key and contentType.
+  let toUpload = file;
+  if (isCompressibleImageType(mimeType)) {
+    options?.onStage?.("compressing");
+    toUpload = await compressImageFile(file, mimeType, options?.kind ?? "document");
+  }
+  options?.onStage?.("uploading");
+  const { error } = await supabase.storage.from(BUCKET).upload(key, toUpload, {
+    contentType: mimeType,
     upsert: false,
   });
   if (error) throw new Error(`upload_url_failed:${statusOf(error)}`);
@@ -176,10 +198,14 @@ export async function deleteAvatarFile(key: string): Promise<void> {
   return deleteVerificationFile(key);
 }
 
-export async function uploadAvatar(file: File, userId: string): Promise<string> {
+export async function uploadAvatar(
+  file: File,
+  userId: string,
+  options?: { onStage?: (stage: UploadStage) => void },
+): Promise<string> {
   const ext = EXTENSION_BY_TYPE[resolvedUploadMimeType(file)] ?? "jpg";
   const key = `avatars/${userId}/avatar-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
-  await uploadVerificationFile(file, key);
+  await uploadVerificationFile(file, key, { kind: "avatar", onStage: options?.onStage });
   return key;
 }
 
