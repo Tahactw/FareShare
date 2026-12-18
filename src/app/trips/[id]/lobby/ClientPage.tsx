@@ -38,6 +38,7 @@ import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import ShareTripButton from '@/components/ShareTripButton';
+import DriverTrustCard from '@/components/DriverTrustCard';
 import { Plus } from 'lucide-react';
 import type {
   MeetupPoint,
@@ -50,6 +51,12 @@ import type {
 
 type ProfileRow = Pick<UserProfile, 'full_name' | 'faculty' | 'rating_avg'> & {
   avatar_key?: string | null;
+  // Driver trust card (#952), merged from get_trip_members below.
+  rating_count?: number | null;
+  completed_driver_trips?: number | null;
+  student_verified?: boolean | null;
+  driver_verified?: boolean | null;
+  vehicle_verified?: boolean | null;
 };
 
 type ParticipantRow = TripParticipant & {
@@ -204,6 +211,11 @@ function createMockLobby(id: string): MockLobby {
           full_name: 'كريم سامح',
           faculty: 'هندسة',
           rating_avg: 4.9,
+          rating_count: 37,
+          completed_driver_trips: 52,
+          student_verified: true,
+          driver_verified: true,
+          vehicle_verified: true,
         },
       },
       {
@@ -216,6 +228,11 @@ function createMockLobby(id: string): MockLobby {
           full_name: 'مريم أحمد',
           faculty: 'تجارة',
           rating_avg: 4.8,
+          rating_count: 12,
+          completed_driver_trips: 0,
+          student_verified: true,
+          driver_verified: false,
+          vehicle_verified: false,
         },
       },
     ] as unknown as ParticipantRow[],
@@ -685,9 +702,13 @@ export default function TripLobbyPage() {
         const [tripResponse, participantsResponse, messagesResponse] =
           await Promise.all([
             db.from('trips').select(TRIP_PUBLIC_COLUMNS).eq('id', routeId).single(),
+            // No user_profiles embed: profile RLS is own-or-admin, so
+            // other members' name/rating came back empty in prod
+            // (#952). Names + trust signals come from the
+            // get_trip_members RPC below.
             db
               .from('trip_participants')
-              .select('*, user_profiles(full_name, faculty, rating_avg)')
+              .select('*')
               .eq('trip_id', routeId)
               .order('user_id', { ascending: true }),
             // Latest 200 only: this poll runs every 2s, so an
@@ -731,7 +752,20 @@ export default function TripLobbyPage() {
 
         setTrip(nextTrip);
         tripLoadedRef.current = true;
-        const memberNames = new Map<string, { full_name: string; faculty: string; avatar_key: string }>();
+        const memberNames = new Map<
+          string,
+          {
+            full_name: string;
+            faculty: string;
+            avatar_key: string;
+            rating_avg: number | string | null;
+            rating_count: number | null;
+            completed_driver_trips: number | null;
+            student_verified: boolean | null;
+            driver_verified: boolean | null;
+            vehicle_verified: boolean | null;
+          }
+        >();
         if (membersResponse && !membersResponse.error && Array.isArray(membersResponse.data)) {
           for (const member of membersResponse.data as Array<Record<string, unknown>>) {
             const memberId = asText(member.user_id);
@@ -740,6 +774,31 @@ export default function TripLobbyPage() {
                 full_name: asText(member.full_name),
                 faculty: asText(member.faculty),
                 avatar_key: asText(member.avatar_key),
+                rating_avg:
+                  typeof member.rating_avg === 'number' ||
+                  typeof member.rating_avg === 'string'
+                    ? member.rating_avg
+                    : null,
+                rating_count:
+                  typeof member.rating_count === 'number'
+                    ? member.rating_count
+                    : null,
+                completed_driver_trips:
+                  typeof member.completed_driver_trips === 'number'
+                    ? member.completed_driver_trips
+                    : null,
+                student_verified:
+                  typeof member.student_verified === 'boolean'
+                    ? member.student_verified
+                    : null,
+                driver_verified:
+                  typeof member.driver_verified === 'boolean'
+                    ? member.driver_verified
+                    : null,
+                vehicle_verified:
+                  typeof member.vehicle_verified === 'boolean'
+                    ? member.vehicle_verified
+                    : null,
               });
             }
           }
@@ -758,6 +817,12 @@ export default function TripLobbyPage() {
                   full_name: member.full_name,
                   faculty: member.faculty || existing.faculty,
                   avatar_key: member.avatar_key || existing.avatar_key,
+                  rating_avg: member.rating_avg,
+                  rating_count: member.rating_count,
+                  completed_driver_trips: member.completed_driver_trips,
+                  student_verified: member.student_verified,
+                  driver_verified: member.driver_verified,
+                  vehicle_verified: member.vehicle_verified,
                 },
               } as unknown as ParticipantRow;
             },
@@ -1966,6 +2031,17 @@ setLeaveError(
   // (seats_reserved=1, never decremented from seats_available) must not
   // eat one — subtracting member slots undercounted by one.
   const emptySlots = availableSeats;
+  // Driver trust card (#952): the creator's profile in a driver trip.
+  const driverParticipant =
+    asText(tripRow.trip_mode) === 'driver_carpool'
+      ? activeParticipants.find(
+          (participant) =>
+            asText(asRecord(participant).user_id) === creatorId,
+        ) ?? null
+      : null;
+  const driverProfile = driverParticipant
+    ? participantProfile(driverParticipant)
+    : null;
   // Gemini strong round 7: «مغادرة الجروب» must be visible without
   // scrolling — same two-tap leave in the header pill and at the chat
   // bottom. Preview seeds the driver (creator) state, so the exit
@@ -2234,6 +2310,34 @@ setLeaveError(
               </div>
             ))}
           </div>
+          {driverProfile ? (
+            <div className="px-3.5 pb-3">
+              <DriverTrustCard
+                name={asText(driverProfile.full_name) || 'سائق FareShare'}
+                faculty={asText(driverProfile.faculty) || null}
+                avatarUrl={avatarUrls[creatorId] ?? null}
+                ratingAvg={
+                  typeof driverProfile.rating_avg === 'number' ||
+                  typeof driverProfile.rating_avg === 'string'
+                    ? driverProfile.rating_avg
+                    : null
+                }
+                ratingCount={
+                  typeof driverProfile.rating_count === 'number'
+                    ? driverProfile.rating_count
+                    : null
+                }
+                completedTrips={
+                  typeof driverProfile.completed_driver_trips === 'number'
+                    ? driverProfile.completed_driver_trips
+                    : null
+                }
+                studentVerified={driverProfile.student_verified === true}
+                driverVerified={driverProfile.driver_verified === true}
+                vehicleVerified={driverProfile.vehicle_verified === true}
+              />
+            </div>
+          ) : null}
           {/* Block toggles stay reachable but tiny, under the bar info. */}
           {memberSlots.some(
             (slot) =>

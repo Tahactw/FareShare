@@ -14,6 +14,8 @@ import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
+import DriverTrustCard from '@/components/DriverTrustCard';
+import { getAvatarUrl } from '@/lib/upload';
 import { useToast } from '@/components/Toast';
 import {
   PullRefreshIndicator,
@@ -82,6 +84,14 @@ type MatchRow = {
   vehicle_label?: string | null;
   driver_name?: string | null;
   driver_faculty?: string | null;
+  // Driver trust card (#952): rating is null until real ratings exist.
+  driver_avatar_key?: string | null;
+  driver_rating_avg?: number | string | null;
+  driver_rating_count?: number | null;
+  driver_completed_trips?: number | null;
+  driver_student_verified?: boolean | null;
+  driver_verified?: boolean | null;
+  vehicle_verified?: boolean | null;
 };
 
 type MeetupPointRow = {
@@ -146,6 +156,12 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       vehicle_label: 'هيونداي إلنترا فضي',
       driver_name: 'كريم سامح',
       driver_faculty: 'هندسة',
+      driver_rating_avg: 4.9,
+      driver_rating_count: 37,
+      driver_completed_trips: 52,
+      driver_student_verified: true,
+      driver_verified: true,
+      vehicle_verified: true,
     },
     {
       trip_id: 'preview-trip-split',
@@ -490,6 +506,13 @@ function MatchesContent() {
               vehicle_label: string | null;
               driver_name: string | null;
               driver_faculty: string | null;
+              driver_avatar_key: string | null;
+              driver_rating_avg: number | string | null;
+              driver_rating_count: number | null;
+              driver_completed_trips: number | null;
+              driver_student_verified: boolean | null;
+              driver_verified: boolean | null;
+              vehicle_verified: boolean | null;
             }>).map((row) => [row.trip_id, row]),
           );
           const windowEndById = new Map(
@@ -510,6 +533,13 @@ function MatchesContent() {
                     vehicle_label: row.vehicle_label,
                     driver_name: row.driver_name,
                     driver_faculty: row.driver_faculty,
+                    driver_avatar_key: row.driver_avatar_key,
+                    driver_rating_avg: row.driver_rating_avg,
+                    driver_rating_count: row.driver_rating_count,
+                    driver_completed_trips: row.driver_completed_trips,
+                    driver_student_verified: row.driver_student_verified,
+                    driver_verified: row.driver_verified,
+                    vehicle_verified: row.vehicle_verified,
                   }
                 : {}),
             };
@@ -1950,6 +1980,29 @@ function classifyMatchesLoadError(args: {
 
   const selectedMatch =
     matches.find((match) => match.trip_id === selectedTripId) ?? null;
+  // Driver photo for the trust card (#952): the enrichment RPC returns
+  // the avatar key; resolve a short-lived URL only for the open sheet.
+  const [driverAvatar, setDriverAvatar] = useState<{
+    key: string;
+    url: string;
+  } | null>(null);
+  const selectedDriverAvatarKey = selectedMatch?.driver_avatar_key ?? null;
+  const driverAvatarUrl =
+    driverAvatar && driverAvatar.key === selectedDriverAvatarKey
+      ? driverAvatar.url
+      : null;
+  useEffect(() => {
+    if (!selectedDriverAvatarKey) return;
+    let cancelled = false;
+    void getAvatarUrl(selectedDriverAvatarKey).then((url) => {
+      if (!cancelled && url) {
+        setDriverAvatar({ key: selectedDriverAvatarKey, url });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDriverAvatarKey]);
   const genderBadgeLabel = (match: MatchRow) =>
     match.gender_policy === 'female_only'
       ? 'بنات بس'
@@ -2477,13 +2530,21 @@ function classifyMatchesLoadError(args: {
                     </p>
 
                     {isDriver ? (
-                      <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
-                        {match.driver_name ? <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[15px] font-black text-[var(--fs-brand-text)]">{match.driver_name.trim().charAt(0)}</span> : <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />}
-                        <span>
-                          {match.driver_name ? <span className="block">{match.driver_name}{match.driver_faculty ? ` • ${match.driver_faculty}` : ''}</span> : null}
-                          <span className="block font-semibold text-[var(--fs-text-muted)]">{match.vehicle_label ? `${match.vehicle_label} — رقم اللوحة بيظهر بعد ما تنضم` : 'بيانات العربية ورقم اللوحة بيظهروا بعد ما تنضم'}</span>
-                        </span>
-                      </p>
+                      <div className="mt-3">
+                        <DriverTrustCard
+                          name={match.driver_name ?? 'سائق FareShare'}
+                          faculty={match.driver_faculty}
+                          avatarUrl={driverAvatarUrl}
+                          vehicleLabel={match.vehicle_label}
+                          vehicleNote="رقم اللوحة بيظهر بعد ما تنضم"
+                          ratingAvg={match.driver_rating_avg}
+                          ratingCount={match.driver_rating_count}
+                          completedTrips={match.driver_completed_trips}
+                          studentVerified={match.driver_student_verified}
+                          driverVerified={match.driver_verified}
+                          vehicleVerified={match.vehicle_verified}
+                        />
+                      </div>
                     ) : (
                       <p className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--fs-surface-alt)] px-3.5 py-3 text-[13.5px] font-bold leading-6">
                         <Users className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" aria-hidden="true" />
