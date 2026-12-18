@@ -1,7 +1,8 @@
 -- FareShare Supabase Storage — mirrors the S3 presigned-route rules exactly.
 -- One private bucket, same key shapes as S3 today:
 --   verifications/<userId>/<file>  (owner or admin read; owner write/delete-if-unreferenced)
---   avatars/<userId>/<file>        (any signed-in read; owner write/delete-if-unreferenced)
+--   avatars/<userId>/<file>        (owner/admin/entitled trip member read only,
+--                                   no enumeration; owner write/delete-if-unreferenced)
 -- Run AFTER 01_schema_bundle.sql (policies reference public tables).
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -24,7 +25,96 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
   );
 $$;
 
--- READ: avatars -> verified students; verifications -> owner or admin.
+-- Avatar entitlement (issue #949; canonical definition also in
+-- migrations/20261218020000_rpc_oracle_hardening.sql, which the bundle
+-- already ran — re-created identically here so this file stands alone).
+-- Storage has no list-vs-read policy split, so the SELECT policy
+-- itself requires entitlement: listing returns only photos the caller
+-- may see (shared trip with the owner, or a pre-join visible matching
+-- trip, mirroring get_trip_members; current avatar_key only).
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC;
+GRANT USAGE ON SCHEMA private TO anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION private.can_read_avatar(p_object_name TEXT)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH caller AS (
+    SELECT up.user_id, up.gender
+    FROM public.user_profiles up
+    WHERE up.user_id = public.current_auth_user_id()
+      AND up.student_status = 'verified'
+      AND (up.restricted_until IS NULL OR up.restricted_until <= now())
+  ), owner AS (
+    SELECT up.user_id
+    FROM public.user_profiles up
+    WHERE up.avatar_key = p_object_name
+      AND (storage.foldername(p_object_name))[1] = 'avatars'
+      AND (storage.foldername(p_object_name))[2] = up.user_id
+  )
+  SELECT EXISTS (SELECT 1 FROM caller)
+     AND EXISTS (SELECT 1 FROM owner)
+     AND EXISTS (
+       SELECT 1
+       FROM public.trips t
+       JOIN public.trip_participants op
+         ON op.trip_id = t.id
+        AND op.user_id = (SELECT user_id FROM owner)
+        AND op.status <> 'cancelled'
+       WHERE
+         -- Already sharing a trip with the owner (lobby/summary),
+         -- whatever the trip status.
+         (
+           t.creator_id = (SELECT user_id FROM caller)
+           OR EXISTS (
+             SELECT 1 FROM public.trip_participants cp
+             WHERE cp.trip_id = t.id
+               AND cp.user_id = (SELECT user_id FROM caller)
+               AND cp.status <> 'cancelled'
+           )
+         )
+         -- Or pre-join: a visible matching trip the caller could
+         -- join, mirroring get_trip_members exactly (gender policy
+         -- admits caller, no block with creator or any participant).
+         OR (
+           t.status = 'matching'
+           AND t.seats_available > 0
+           AND t.departure_window_end > now()
+           AND (
+             t.gender_policy = 'any'
+             OR (t.gender_policy = 'female_only'
+                 AND (SELECT gender FROM caller) = 'female')
+             OR (t.gender_policy = 'male_only'
+                 AND (SELECT gender FROM caller) = 'male')
+           )
+           AND NOT EXISTS (
+             SELECT 1 FROM public.user_blocks b
+             WHERE (b.blocker_id = (SELECT user_id FROM caller)
+                    AND (b.blocked_id = t.creator_id
+                         OR b.blocked_id IN (
+                              SELECT user_id FROM public.trip_participants
+                              WHERE trip_id = t.id AND status <> 'cancelled')))
+                OR (b.blocked_id = (SELECT user_id FROM caller)
+                    AND (b.blocker_id = t.creator_id
+                         OR b.blocker_id IN (
+                              SELECT user_id FROM public.trip_participants
+                              WHERE trip_id = t.id AND status <> 'cancelled')))
+           )
+         )
+     );
+$$;
+
+REVOKE ALL ON FUNCTION private.can_read_avatar(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.can_read_avatar(TEXT)
+  TO authenticated, service_role;
+
+-- READ: own folder, admin, or an entitled avatar reader (above).
+-- Verifications stay owner-or-admin only.
+DROP POLICY IF EXISTS fareshare_uploads_select ON storage.objects;
 CREATE POLICY fareshare_uploads_select ON storage.objects
 FOR SELECT TO authenticated
 USING (
@@ -32,14 +122,7 @@ USING (
   AND (
     (storage.foldername(name))[2] = auth.uid()::text
     OR public.caller_is_admin()
-    OR (
-      (storage.foldername(name))[1] = 'avatars'
-      AND EXISTS (
-        SELECT 1 FROM public.user_profiles up
-        WHERE up.user_id = auth.uid()::text
-          AND up.student_status = 'verified'
-      )
-    )
+    OR private.can_read_avatar(name)
   )
 );
 
