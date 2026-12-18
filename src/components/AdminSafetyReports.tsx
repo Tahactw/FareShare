@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { ShieldAlert } from "lucide-react";
+import { useToast } from "@/components/Toast";
 
 // Gemini 3.1 Pro (2026-12-17): placement below subscriptions on
 // /admin/verifications, title/copy/labels below are its calls.
@@ -93,7 +94,8 @@ export default function AdminSafetyReports() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  // Issue #936 slice 3: success confirmations go to the global Toast.
+  const toast = useToast();
   // Note drawer: resolving/dismissing opens it; note optional except
   // data_request resolve (DB guard enforces; UI mirrors it).
   const [closing, setClosing] = useState<{
@@ -125,7 +127,6 @@ export default function AdminSafetyReports() {
     setClosing(null);
     setNote("");
     setBusyId(null);
-    setFeedback(null);
     setError(null);
   });
 
@@ -334,7 +335,6 @@ export default function AdminSafetyReports() {
     const epoch = identityEpochRef.current;
     setBusyId(row.id);
     setError(null);
-    setFeedback(null);
     try {
       const patch: Record<string, unknown> = { status: to };
       if (to === "resolved" || to === "dismissed") {
@@ -363,7 +363,7 @@ export default function AdminSafetyReports() {
       }
       setClosing(null);
       setNote("");
-      setFeedback(
+      toast.success(
         to === "investigating"
           ? row.status === "resolved" || row.status === "dismissed"
             ? "البلاغ اتفتح تاني وبقى قيد الفحص."
@@ -424,8 +424,7 @@ export default function AdminSafetyReports() {
               setFilter(f.id);
               setRows([]);
               setError(null);
-              setFeedback(null);
-              setLoading(true);
+                        setLoading(true);
               void load(false, f.id);
             }}
             className={`tap flex min-h-[44px] items-center justify-center rounded-full px-4 text-[13px] font-bold transition active:scale-[0.97] disabled:opacity-50 ${
@@ -444,12 +443,6 @@ export default function AdminSafetyReports() {
           {error}
         </p>
       )}
-      {feedback && (
-        <p role="status" className="rounded-2xl border border-[var(--fs-success-border,var(--fs-border-subtle))] bg-[var(--fs-success-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-success-text)]">
-          {feedback}
-        </p>
-      )}
-
       {loading ? (
         <p
           role="status"

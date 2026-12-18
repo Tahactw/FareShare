@@ -18,6 +18,7 @@ import {
 } from "@/lib/settlement-merge";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { haptic } from "@/lib/haptics";
+import { useToast } from "@/components/Toast";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -383,8 +384,11 @@ export default function TripSummaryPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionPending, setActionPending] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
+  // Issue #936 slice 3: success confirmations go to the global Toast;
+  // inline feedback is error-only now.
+  const toast = useToast();
   const [feedback, setFeedback] = useState<{
-    type: "success" | "error";
+    type: "error";
     text: string;
   } | null>(null);
   const [rating, setRating] = useState(0);
@@ -1003,10 +1007,8 @@ export default function TripSummaryPage() {
 
       if (db && !stale()) haptic("settle");
       if (!stale()) putSettlement(saved);
-      if (!stale()) setFeedback({
-        type: "success",
-        text: "تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.",
-      });
+      if (!stale())
+        toast.success("تمام، سجّلنا إنك دفعت. استنى لحد ما مستلم الفلوس يأكد الاستلام.");
     } catch (caughtError) {
       // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
       // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
@@ -1148,7 +1150,8 @@ export default function TripSummaryPage() {
         // the locked display can never diverge from the recorded rating.
         setRating(rating);
       }
-      if (!stale()) setRatingMessage(`شكرًا! تقييمك ${rating} من ٥ لصاحب الرحلة اتسجّل، ومش قابل للتعديل.`);
+      if (!stale())
+        toast.success(`شكرًا! تقييمك ${rating} من ٥ لصاحب الرحلة اتسجّل، ومش قابل للتعديل.`);
     } catch (caughtError) {
       // Data API بيرجّع انتهاك القيد الفريد بـ WRITE_CONFLICT من غير
       // SQLSTATE 23505 ومن غير duplicate/unique في الرسالة، فبنطابق الـcode
@@ -1387,10 +1390,7 @@ export default function TripSummaryPage() {
 
       if (db && !stale()) haptic("settle");
       if (!stale()) putSettlement(saved);
-      if (!stale()) setFeedback({
-        type: "success",
-        text: "تمام، تأكد الاستلام والتسوية دي اتقفلت.",
-      });
+      if (!stale()) toast.success("تمام، تأكد الاستلام والتسوية دي اتقفلت.");
     } catch {
       if (!stale()) setFeedback({
         type: "error",
@@ -1462,12 +1462,8 @@ export default function TripSummaryPage() {
 
         {feedback && (
           <div
-            role={feedback.type === "success" ? "status" : "alert"}
-            className={`rounded-2xl px-4 py-3 text-sm font-medium ${
-              feedback.type === "success"
-                ? "bg-emerald-50 text-emerald-800"
-                : "bg-rose-50 text-rose-800"
-            }`}
+            role="alert"
+            className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
           >
             {feedback.text}
           </div>
