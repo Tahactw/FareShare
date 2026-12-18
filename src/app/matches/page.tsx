@@ -23,6 +23,7 @@ import {
   usePullToRefresh,
 } from '@/components/PullToRefresh';
 import { isOffline, offlineActionMessage } from '@/lib/offline';
+import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -253,6 +254,12 @@ function MatchesContent() {
   // not verified'. The old generic "seat full" message hid the real cause;
   // this banner names it and points at the profile instead.
   const [verificationBlock, setVerificationBlock] = useState(false);
+  // Issue #954: when reserve hits already_active_trip, offer the same
+  // one-tap atomic switch home/lobby offer instead of a message only.
+  const [switchOffer, setSwitchOffer] = useState<{
+    fromTripId: string;
+    match: MatchRow;
+  } | null>(null);
   const [requestMissing, setRequestMissing] = useState(false);
   // The loaded intent is no longer 'searching' (consumed by a reserve, or ended).
   const [requestEnded, setRequestEnded] = useState(false);
@@ -905,7 +912,7 @@ function MatchesContent() {
     }
   }
 
-  async function reserveSeat(match: MatchRow) {
+  async function reserveSeat(match: MatchRow, replaceTripId: string | null = null) {
     if (!intent) {
       return;
     }
@@ -923,6 +930,7 @@ function MatchesContent() {
 
     setReservingId(match.trip_id);
     setError(null);
+    if (!replaceTripId) setSwitchOffer(null);
     loadErrorRef.current = false;
     setVerificationBlock(false);
 
@@ -965,6 +973,7 @@ function MatchesContent() {
           p_seats: Number(intent.seats_needed ?? 1),
           p_intent_id: intent.id,
           p_dropoff_label: intent.destination_label,
+          p_replace_trip_id: replaceTripId,
         });
 
         if (reserveError) {
@@ -982,6 +991,7 @@ function MatchesContent() {
       router.push(`/trips/${encodeURIComponent(match.trip_id)}/lobby`);
     } catch (e) {
       if (stale()) return;
+      setSwitchOffer(null);
       // Round 21: surface the real cause — an unverified account is not a
       // full seat. The RPC raises 'Account not verified or temporarily
       // restricted'; anything else keeps the generic message.
@@ -1004,7 +1014,13 @@ function MatchesContent() {
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
       } else if (/already_active_trip/i.test(message)) {
-        setError('إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. شوف مشوارك الحالي في «رحلاتي»، أو بدّل منه للمشوار اللي عايزه.');
+        const activeTripId = parseAlreadyActiveTripId(message);
+        if (activeTripId && activeTripId !== match.trip_id) {
+          setSwitchOffer({ fromTripId: activeTripId, match });
+          setError('إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. تقدر تبدّل للمشوار ده، أو ترجع لمشوارك الحالي.');
+        } else {
+          setError('إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. شوف مشوارك الحالي في «رحلاتي».');
+        }
       } else if (/already reserved/i.test(message)) {
         setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
       } else if (/removed_from_trip/i.test(message)) {
@@ -2023,6 +2039,29 @@ function classifyMatchesLoadError(args: {
     () => setSelectedTripId(null),
   );
 
+  const switchButtons = switchOffer ? (
+    <div className="mt-3 flex gap-2">
+      <button
+        type="button"
+        disabled={anyActionBusy}
+        onClick={() =>
+          void reserveSeat(switchOffer.match, switchOffer.fromTripId)
+        }
+        className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3 text-[15px] font-black text-[#171717] transition active:scale-[0.98] disabled:opacity-60"
+      >
+        {reservingId === switchOffer.match.trip_id
+          ? 'بنبدّل…'
+          : 'بدّل للمشوار ده'}
+      </button>
+      <Link
+        href={`/trips/${switchOffer.fromTripId}/lobby`}
+        className="tap flex flex-1 items-center justify-center rounded-2xl border border-[var(--fs-border)] px-4 py-3 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
+      >
+        ارجع لمشواري الحالي
+      </Link>
+    </div>
+  ) : null;
+
   return (
     <main
       dir="rtl"
@@ -2109,6 +2148,7 @@ function classifyMatchesLoadError(args: {
             className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold leading-6 text-red-800"
           >
             {error}
+            {switchButtons}
           </div>
         )}
 
@@ -2635,9 +2675,10 @@ function classifyMatchesLoadError(args: {
                         .
                       </p>
                     ) : error ? (
-                      <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-800">
+                      <div role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-800">
                         {error}
-                      </p>
+                        {switchButtons}
+                      </div>
                     ) : null}
 
                     {previewMode ? (
