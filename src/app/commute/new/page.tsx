@@ -9,6 +9,7 @@ import { usePolling } from '@/lib/usePolling';
 import { useUserRole } from '@/lib/useUserRole';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/components/Toast';
+import { isIntentExpired } from '@/lib/intent-expiry';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -579,18 +580,25 @@ export default function NewCommutePage() {
       // active request and its row holds the one-searching-intent
       // unique index, blocking any new intent. Expire it (best
       // effort) and show no banner.
-      const endsAt = [row.expires_at, row.departure_window_end]
-        .filter(Boolean)
-        .sort()[0];
-      const endsAtTime = endsAt ? new Date(endsAt).getTime() : Number.NaN;
-      if (Number.isFinite(endsAtTime) && endsAtTime <= Date.now()) {
-        await db
-          .from("commute_intents")
-          .update({ status: "expired" })
-          .eq("id", row.id)
-          .eq("user_id", ownerId)
-          .eq("status", "searching");
-        return null;
+      if (
+        isIntentExpired(
+          { expiresAt: row.expires_at, departureWindowEnd: row.departure_window_end },
+          Date.now(),
+        )
+      ) {
+        // Issue #955: the direct client UPDATE to 'expired' was
+        // rejected by guard_intent_update and the error was ignored,
+        // leaving a zombie searching row blocking new requests. Use
+        // the server RPC (server clock decides) and surface failure
+        // honestly instead of pretending there is no request.
+        const { data: expired, error: expireError } = await db.rpc(
+          "expire_my_searching_intent",
+          { p_intent_id: row.id },
+        );
+        if (expireError) throw expireError;
+        if (expired === true) return null;
+        // Server says still valid (clock skew): show it as active.
+        return row;
       }
       return row;
     } catch (caught) {
