@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { getDb, isBackendConfigured } from "@/lib/backend";
+import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { AdminQueueOps } from "@/components/AdminQueueOps";
@@ -11,7 +11,19 @@ import {
   mergeQueueRows,
   queueStats,
 } from "@/lib/admin-queue";
-import { getVerificationDownloadUrl } from "@/lib/upload";
+import {
+  DOCUMENT_ACCEPT,
+  DOCUMENT_MIME_TYPES,
+  deleteVerificationFile,
+  getVerificationDownloadUrl,
+  isAllowedUploadFile,
+  uploadVerificationFile,
+  verificationObjectKey,
+} from "@/lib/upload";
+import {
+  canCloseRefund,
+  normalizeRefundReference,
+} from "@/lib/refund-proof";
 import {
   isFutureCoverage,
   type DriverSubscription,
@@ -118,6 +130,13 @@ export default function AdminDriverSubscriptions() {
   const [queueQuery, setQueueQuery] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Refund proof inputs per row (issue #935): reference text + chosen
+  // transfer-proof file. Files live in a ref (not state) keyed by row.
+  const [refundRefs, setRefundRefs] = useState<Record<string, string>>({});
+  const [refundFileNames, setRefundFileNames] = useState<
+    Record<string, string>
+  >({});
+  const refundFilesRef = useRef<Map<string, File>>(new Map());
   const [error, setError] = useState<string | null>(null);
   // A failed queue load is not an empty queue: without this the
   // empty-state below claimed «مفيش إثباتات دفع مستنية» next to the
@@ -230,6 +249,7 @@ export default function AdminDriverSubscriptions() {
       pendingCountResult,
       cancellationCountResult,
       olderResult,
+      disputedResult,
     ] = await Promise.all([
       db
         .from("driver_subscriptions")
@@ -268,9 +288,19 @@ export default function AdminDriverSubscriptions() {
           "created_at",
           new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
         ),
+      // Disputed refunds (issue #935): driver said the money never
+      // arrived; admin follow-up / documented re-send happens here.
+      db
+        .from("driver_subscriptions")
+        .select("*")
+        .eq("status", "cancelled")
+        .not("refund_disputed_at", "is", null)
+        .is("refund_received_at", null)
+        .order("refund_disputed_at", { ascending: true })
+        .limit(100),
     ]);
     if (stale() || silentBlocked()) return true;
-    if (proofResult.error || cancellationResult.error) {
+    if (proofResult.error || cancellationResult.error || disputedResult.error) {
       // Silent failure keeps current rows + feedback; next poll retries.
       if (!silent) {
         setError("مقدرناش نحمّل طلبات الاشتراك. حدّث الصفحة وجرّب تاني.");
@@ -282,6 +312,7 @@ export default function AdminDriverSubscriptions() {
     const subs = [
       ...((proofResult.data ?? []) as DriverSubscription[]),
       ...((cancellationResult.data ?? []) as DriverSubscription[]),
+      ...((disputedResult.data ?? []) as DriverSubscription[]),
     ];
     const names = new Map<string, string>();
     const uniqueIds = [...new Set(subs.map((s) => s.user_id))];
@@ -356,6 +387,9 @@ export default function AdminDriverSubscriptions() {
     rejectTokenRef.current = null;
     setRejectTarget(null);
     setRows([]);
+    setRefundRefs({});
+    setRefundFileNames({});
+    refundFilesRef.current.clear();
     setActiveCount(0);
     setPendingCount(null);
     setCancellationCount(null);
@@ -366,14 +400,15 @@ export default function AdminDriverSubscriptions() {
     void load();
   });
 
-  async function viewProof(row: SubscriptionRow) {
-    if (!row.proof_s3_key) return;
+  async function viewProof(row: SubscriptionRow, key?: string | null) {
+    const proofKey = key ?? row.proof_s3_key;
+    if (!proofKey) return;
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     const win = window.open("", "_blank");
     if (win) win.opener = null;
     try {
-      const url = await getVerificationDownloadUrl(row.proof_s3_key);
+      const url = await getVerificationDownloadUrl(proofKey);
       if (stale()) {
         win?.close();
         return;
@@ -577,11 +612,32 @@ export default function AdminDriverSubscriptions() {
     pendingCount !== null && cancellationCount !== null
       ? pendingCount + cancellationCount
       : null;
+  const disputed = visibleRows.filter(
+    (r) => r.status === "cancelled" && r.refund_disputed_at && !r.refund_received_at,
+  );
 
   async function markRefundSent(row: SubscriptionRow) {
+    const resend = row.status === "cancelled";
+    const reference = normalizeRefundReference(refundRefs[row.id] ?? "");
+    const file = refundFilesRef.current.get(row.id) ?? null;
+    if ((refundRefs[row.id] ?? "").trim() && !reference) {
+      setError("رقم العملية مش مظبوط. راجعه من إيصال إنستاباي واكتبه زي ما هو.");
+      return;
+    }
+    if (!canCloseRefund(row.refund_amount_egp, reference, file ? "pending" : null)) {
+      setError(
+        "لازم رقم عملية التحويل أو صورة إثبات التحويل قبل ما تقفل الاسترداد — السائق لازم يشوف دليل إن الفلوس اتبعتت.",
+      );
+      return;
+    }
+    if (file && (file.size === 0 || file.size > 10 * 1024 * 1024 || !isAllowedUploadFile(file, DOCUMENT_MIME_TYPES))) {
+      setError("ملف إثبات التحويل مش صالح. اختار صورة أو PDF لحد ١٠ ميجا.");
+      return;
+    }
     const token = acquireAction();
     if (!token) return;
     loadSeqRef.current += 1;
+    let uploadedKey: string | null = null;
     try {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
@@ -589,21 +645,43 @@ export default function AdminDriverSubscriptions() {
     if (!db) return;
     setBusyId(row.id);
     setError(null);
-    const { data, error: updateError } = await db
+    if (file) {
+      const admin = await getSessionUser();
+      if (!admin || stale()) return;
+      uploadedKey = verificationObjectKey(admin.id, "refund_proof", file);
+      await uploadVerificationFile(file, uploadedKey);
+      if (stale()) return;
+    }
+    const base = db
       .from("driver_subscriptions")
-      .update({ status: "cancelled" })
-      .eq("id", row.id)
-      .eq("status", "cancel_requested")
-      .select("id, status");
+      .update({
+        status: "cancelled",
+        refund_reference: reference,
+        refund_proof_s3_key: uploadedKey,
+      })
+      .eq("id", row.id);
+    const { data, error: updateError } = await (resend
+      ? base
+          .eq("status", "cancelled")
+          .not("refund_disputed_at", "is", null)
+          .is("refund_received_at", null)
+      : base.eq("status", "cancel_requested")
+    ).select("id, status, refund_reference, refund_proof_s3_key, refund_send_count");
     if (stale()) return;
     setBusyId(null);
     const updated = ((data ?? []) as Array<{ status: string }>)[0];
     if (updateError) {
-      setError("مقدرناش نسجّل إن الفلوس اتبعتت. حدّث الصفحة وجرّب تاني.");
+      if (uploadedKey) void deleteVerificationFile(uploadedKey).catch(() => {});
+      setError(
+        (updateError.message ?? "").includes("refund_proof_required")
+          ? "قاعدة البيانات رفضت قفل الاسترداد من غير رقم عملية أو إثبات تحويل جديد."
+          : "مقدرناش نسجّل إن الفلوس اتبعتت. حدّث الصفحة وجرّب تاني.",
+      );
       void load();
       return;
     }
     if (!updated || updated.status !== "cancelled") {
+      if (uploadedKey) void deleteVerificationFile(uploadedKey).catch(() => {});
       // 0-row: another admin/tab already closed this refund. Keeping
       // the stale card invited a second out-of-band InstaPay send to
       // the same driver; drop it and refresh like review() does.
@@ -614,16 +692,68 @@ export default function AdminDriverSubscriptions() {
       await load();
       return;
     }
+    refundFilesRef.current.delete(row.id);
     toast.success(
-      Number(row.refund_amount_egp ?? 0) === 0
-        ? `اتقفل طلب إلغاء ${row.driverName} وتم إنهاء اشتراكه من غير مبلغ استرداد متسجّل.`
-        : `اتسجّل إن باقي الشهر (${Number(row.refund_amount_egp ?? 0)} جنيه) اتبعت لـ ${row.driverName} واشتراكه اتقفل.`,
+      resend
+        ? `اتسجّلت إعادة إرسال استرداد ${row.driverName} برقم العملية والإثبات، وهيوصله تأكيد.`
+        : Number(row.refund_amount_egp ?? 0) === 0
+          ? `اتقفل طلب إلغاء ${row.driverName} وتم إنهاء اشتراكه من غير مبلغ استرداد متسجّل.`
+          : `اتسجّل إن باقي الشهر (${Number(row.refund_amount_egp ?? 0)} جنيه) اتبعت لـ ${row.driverName} مع رقم العملية/الإثبات، واشتراكه اتقفل.`,
     );
     setRows((prev) => prev.filter((r) => r.id !== row.id));
     await load();
+    } catch {
+      if (uploadedKey) void deleteVerificationFile(uploadedKey).catch(() => {});
+      setBusyId(null);
+      setError("مقدرناش نرفع إثبات التحويل أو نسجّل الإرسال. جرّب تاني.");
     } finally {
       releaseAction(token);
     }
+  }
+
+  function refundProofForm(row: SubscriptionRow) {
+    if (Number(row.refund_amount_egp ?? 0) <= 0 && row.status !== "cancelled") {
+      return null;
+    }
+    return (
+      <div className="flex flex-col gap-2">
+        <label className="text-sm font-bold" htmlFor={`refund-ref-${row.id}`}>
+          رقم عملية تحويل الاسترداد أو صورة الإثبات (واحد منهم على الأقل)
+        </label>
+        <input
+          id={`refund-ref-${row.id}`}
+          dir="ltr"
+          value={refundRefs[row.id] ?? ""}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          maxLength={64}
+          placeholder="رقم العملية من إيصال إنستاباي"
+          onChange={(event) => {
+            setRefundRefs((prev) => ({ ...prev, [row.id]: event.target.value }));
+            setError(null);
+          }}
+          className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"
+        />
+        <label className="tap flex h-12 cursor-pointer items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-4 text-sm font-bold">
+          {refundFileNames[row.id]
+            ? `إثبات التحويل: ${refundFileNames[row.id]}`
+            : "ارفع صورة إثبات تحويل الاسترداد"}
+          <input
+            type="file"
+            accept={DOCUMENT_ACCEPT}
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (!file) return;
+              refundFilesRef.current.set(row.id, file);
+              setRefundFileNames((prev) => ({ ...prev, [row.id]: file.name }));
+              setError(null);
+            }}
+          />
+        </label>
+      </div>
+    );
   }
 
   return (
@@ -744,6 +874,7 @@ export default function AdminDriverSubscriptions() {
               شوف صورة التحويل
             </button>
           ) : null}
+          {refundProofForm(row)}
           <button
             type="button"
             disabled={busyId !== null}
@@ -765,6 +896,52 @@ export default function AdminDriverSubscriptions() {
         </article>
       ))}
 
+      {disputed.map((row) => (
+        <article
+          key={row.id}
+          className="flex flex-col gap-3 rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4"
+        >
+          <div>
+            <h3 className="text-[16px] font-bold text-[var(--fs-danger)]">
+              {row.driverName} بيقول الاسترداد موصلوش
+            </h3>
+            <p className="mt-1 text-sm leading-6 tabular-nums text-[var(--fs-text)]">
+              المبلغ {Number(row.refund_amount_egp ?? 0)} جنيه
+              {row.refund_reference
+                ? `، رقم العملية المسجّل ${row.refund_reference}`
+                : "، ومفيش رقم عملية مسجّل (إرسال قديم)"}
+              {row.refund_sent_at
+                ? `، اتبعت ${dateFormatter.format(new Date(row.refund_sent_at))}`
+                : ""}
+              . راجع التحويل الأول، وما تعيدش الإرسال غير لو متأكد إن
+              الفلوس موصلتش — إعادة الإرسال بتتسجّل برقم عملية أو
+              إثبات جديد.
+            </p>
+          </div>
+          {row.refund_proof_s3_key ? (
+            <button
+              type="button"
+              onClick={() => void viewProof(row, row.refund_proof_s3_key)}
+              className="tap flex h-[52px] w-full items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-surface-2)] px-4 font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
+            >
+              <Eye aria-hidden="true" className="h-4 w-4" strokeWidth={2.4} />
+              شوف إثبات تحويل الاسترداد
+            </button>
+          ) : null}
+          {refundProofForm(row)}
+          <button
+            type="button"
+            disabled={busyId !== null}
+            aria-busy={busyId === row.id}
+            onClick={() => void markRefundSent(row)}
+            className="tap flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:opacity-50"
+          >
+            {busyId === row.id
+              ? "بنسجّل..."
+              : "راجعت التحويل — إعادة إرسال موثّقة"}
+          </button>
+        </article>
+      ))}
       {pending.length === 0 ? (
         <p className="fs-c-empty-inline">
           <BadgeCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} />

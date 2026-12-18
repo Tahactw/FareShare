@@ -10,11 +10,13 @@ import {
   DOCUMENT_MIME_TYPES,
   isAllowedUploadFile,
   deleteVerificationFile,
+  getVerificationDownloadUrl,
   uploadVerificationFile,
   verificationObjectKey,
   type UploadStage,
 } from "@/lib/upload";
 import { normalizeRefundDestination } from "@/lib/normalize-digits";
+import { refundProofState } from "@/lib/refund-proof";
 import { useToast } from "@/components/Toast";
 import {
   DRIVER_SUBSCRIPTION,
@@ -162,6 +164,7 @@ export default function DriverSubscriptionCard({
   const [refundEditOpen, setRefundEditOpen] = useState(false);
   const [refundEditValue, setRefundEditValue] = useState("");
   const [savingRefundEdit, setSavingRefundEdit] = useState(false);
+  const [refundReceiptBusy, setRefundReceiptBusy] = useState(false);
   // Two-step refund destination confirmation (issue #841): the first
   // tap only validates and pins {target row, canonical destination}
   // here; nothing is written until the driver explicitly confirms
@@ -244,6 +247,11 @@ export default function DriverSubscriptionCard({
                 refund_amount_egp: null,
                 refund_days_remaining: null,
                 refund_sent_at: null,
+                refund_reference: null,
+                refund_proof_s3_key: null,
+                refund_received_at: null,
+                refund_disputed_at: null,
+                refund_send_count: 0,
                 cancelled_at: null,
               },
             ]);
@@ -337,6 +345,7 @@ export default function DriverSubscriptionCard({
     setRefundEditValue("");
     setSavingRefundEdit(false);
     setRefundEditConfirm(null);
+    setRefundReceiptBusy(false);
     setCopyState("idle");
     setLoading(true);
     void load();
@@ -733,6 +742,146 @@ export default function DriverSubscriptionCard({
                   ? "الشهر خلص"
                   : "لسه ما اتفعّلش";
 
+
+  // Refund receipt confirm/dispute (issue #935): the driver stamps
+  // exactly one outcome on his own sent refund; the DB guard sets
+  // the server time and pins every money field. A dispute alerts
+  // admin without reopening a silent second payment.
+  async function handleRefundReceipt(
+    row: DriverSubscription,
+    received: boolean,
+  ) {
+    const token = acquireAction();
+    if (!token) return;
+    const epoch = identityEpochRef.current;
+    const current = () => epoch === identityEpochRef.current;
+    setRefundReceiptBusy(true);
+    setError(null);
+    try {
+      const db = getDb();
+      if (!db) throw new Error("Database unavailable");
+      const now = new Date().toISOString();
+      const { data, error: updateError } = await db
+        .from("driver_subscriptions")
+        .update(
+          received
+            ? { refund_received_at: now }
+            : { refund_disputed_at: now },
+        )
+        .eq("id", row.id)
+        .eq("user_id", userId)
+        .eq("status", "cancelled")
+        .is("refund_received_at", null)
+        .is("refund_disputed_at", null)
+        .select("id, refund_received_at, refund_disputed_at");
+      if (!current()) return;
+      const updated = ((data ?? []) as Array<Record<string, unknown>>)[0];
+      if (updateError || !updated) {
+        setError(
+          "حالة الاسترداد اتغيّرت أو مقدرناش نسجّل ردك. حدّث الصفحة وشوف الحالة الحالية.",
+        );
+        void load();
+        return;
+      }
+      toast.success(
+        received
+          ? "تمام، سجّلنا إن الاسترداد وصلك ✅"
+          : "سجّلنا إن الاسترداد موصلكش، والإدارة هتراجع التحويل",
+      );
+      void load();
+    } catch {
+      if (current()) {
+        setError("مقدرناش نسجّل ردك على الاسترداد. جرّب تاني.");
+      }
+    } finally {
+      if (current()) setRefundReceiptBusy(false);
+      releaseAction(token);
+    }
+  }
+
+  async function viewRefundProof(row: DriverSubscription) {
+    if (!row.refund_proof_s3_key) return;
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
+    try {
+      const url = await getVerificationDownloadUrl(row.refund_proof_s3_key);
+      if (win) win.location.assign(url);
+      else setError("المتصفح منع فتح نافذة جديدة. اسمح بالنوافذ المنبثقة وجرّب تاني.");
+    } catch {
+      if (win) win.close();
+      setError("مقدرناش نفتح إثبات تحويل الاسترداد.");
+    }
+  }
+
+  const refundRow =
+    rows.find(
+      (row) =>
+        row.status === "cancelled" &&
+        row.refund_sent_at &&
+        Number(row.refund_amount_egp ?? 0) > 0,
+    ) ?? null;
+  const refundPanel = refundRow ? (
+    <div className="rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
+      <p className="font-black">
+        استرداد باقي الشهر: {formatMoney(Number(refundRow.refund_amount_egp ?? 0))}
+      </p>
+      <p className="mt-1 tabular-nums">
+        اتبعت على إنستاباي يوم {formatDate(refundRow.refund_sent_at)}
+        {refundRow.refund_reference ? (
+          <>
+            {" "}· رقم العملية{" "}
+            <span dir="ltr" className="font-black">
+              {refundRow.refund_reference}
+            </span>
+          </>
+        ) : refundProofState(refundRow) === "legacy_no_proof" ? (
+          " · الإرسال ده كان قبل تسجيل رقم العملية، فمفيش رقم متسجّل له"
+        ) : null}
+        .
+      </p>
+      {refundProofState(refundRow) === "received" ? (
+        <p className="mt-2 font-bold text-[var(--fs-success-text)]">
+          أكّدت استلام الاسترداد ✅
+        </p>
+      ) : refundProofState(refundRow) === "disputed" ? (
+        <p className="mt-2 font-bold text-[var(--fs-amber-text)]">
+          سجّلت إن الفلوس موصلتش، والإدارة بتراجع التحويل. لو اتبعت
+          تاني هيظهر هنا برقم عملية أو إثبات جديد.
+        </p>
+      ) : (
+        <>
+          <p className="mt-2">وصلتك الفلوس على إنستاباي؟</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              disabled={refundReceiptBusy}
+              onClick={() => void handleRefundReceipt(refundRow, true)}
+              className="tap h-12 flex-1 rounded-xl bg-[image:var(--fs-brand-grad)] font-bold text-[var(--fs-on-brand)] disabled:opacity-60"
+            >
+              وصلني
+            </button>
+            <button
+              type="button"
+              disabled={refundReceiptBusy}
+              onClick={() => void handleRefundReceipt(refundRow, false)}
+              className="tap h-12 flex-1 rounded-xl border border-[var(--fs-border)] font-bold disabled:opacity-60"
+            >
+              موصلنيش
+            </button>
+          </div>
+        </>
+      )}
+      {refundRow.refund_proof_s3_key ? (
+        <button
+          type="button"
+          onClick={() => void viewRefundProof(refundRow)}
+          className="tap mt-2 h-11 w-full rounded-xl border border-[var(--fs-border)] font-bold"
+        >
+          شوف إثبات تحويل الاسترداد
+        </button>
+      ) : null}
+    </div>
+  ) : null;
 
   // Copy the InstaPay destination. navigator.clipboard is absent in
   // in-app webviews / non-secure contexts (the old optional-chain tap
@@ -1231,6 +1380,7 @@ export default function DriverSubscriptionCard({
         </div>
       </div>
 
+      {refundPanel}
       {!manageOnly && !current && !future && cancels.length === 0 ? (
         <ul className="space-y-1.5 px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
           <li>✓ ١٠٠٪ ليك — من غير أي نسبة، الأجرة كاش كاملة</li>
@@ -1528,7 +1678,7 @@ export default function DriverSubscriptionCard({
           {latest?.status === "cancelled" ? (
             <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
               اشتراكك اتلغى
-              {latest.refund_sent_at
+              {latest.refund_sent_at && !refundRow
                 ? ` وباقي الشهر (${formatMoney(Number(latest.refund_amount_egp ?? 0))}) اتبعت لك على إنستاباي يوم ${formatDate(latest.refund_sent_at)}`
                 : ""}
               {manageOnly
