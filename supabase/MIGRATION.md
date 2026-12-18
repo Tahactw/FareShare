@@ -57,6 +57,9 @@ Not idempotent as a whole — fresh project only.
 
 Dashboard settings after creating the project:
 - Authentication → Email provider ON, **Confirm email OFF**.
+- Authentication → password minimum length **8** (matches the client
+  signup/recovery rule in `AuthClient.tsx`; the Supabase default 6 let
+  direct Auth API signups undercut it — raised on prod 2026-12-19).
 - Authentication → URL config: Site URL `https://fare-share.me`, redirect allowlist `https://fare-share.me/**`.
 - Built-in email sending is heavily rate-limited on free tier (a few/hour) —
   password-reset emails may throttle. Fix later with free custom SMTP
