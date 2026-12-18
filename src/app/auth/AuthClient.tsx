@@ -363,10 +363,8 @@ export default function AuthClient({
             <GoogleMark />
             <span>{googleBusy ? "بنحوّلك لـ Google…" : "كمّل بحساب الجامعة على Google"}</span>
           </button>
-          <p className="mt-2.5 text-center text-[12.5px] font-medium leading-[1.6] text-[var(--fs-accent-text)]">
-            {mode === "signup"
-              ? "للحساب الجديد بحساب Google الجامعي @hu.edu.eg: تفعيل فوري عادةً بعد تأكيد الاسم واختيار الكلية والنوع — من غير رفع كارنيه"
-              : "لو حسابك معمول بالإيميل وكلمة السر، الدخول بحساب Google الجامعي بنفس الإيميل بيوصّلك لنفس حسابك ومش هيتعمل حساب تاني — ولو حسابك لسه مش مكتمل هتكمّل خطوات التفعيل الأول، وحالة تفعيلك الحالية هتفضل زي ما هي"}
+          <p className="mt-2.5 text-center text-[11px] leading-[1.6] text-[var(--fs-text-muted)]">
+            تفعيل فوري بعد اختيار الكلية والنوع — من غير رفع بطاقة طالب
           </p>
           <div className="mb-3 mt-4 flex items-center gap-3" aria-hidden="true">
             <span className="h-px flex-1 bg-[var(--fs-border)]" />
