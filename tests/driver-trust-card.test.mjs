@@ -129,3 +129,17 @@ test("home pre-join card shows the car like matches, label RPC leaks no plate", 
   const home = read("src/app/home/HomeClient.tsx");
   assert.match(home, /vehicleLabel=\{driver\.vehicle_label\}/);
 });
+
+test("meetup/boarding screen shows the driver card to confirmed members", () => {
+  const meetup = read("src/app/trips/[id]/meetup/ClientPage.tsx");
+  assert.match(meetup, /<DriverTrustCard/);
+  assert.match(meetup, /get_trip_members/);
+  assert.match(meetup, /vehicleLabel=\{driverCard\.vehicle_label\}/);
+  // Driver trips only, confirmed-member gate, never the driver's own
+  // card, and the read is fail-soft (never blocks arrival/boarding).
+  assert.match(meetup, /trip_mode === "driver_carpool"/);
+  assert.match(meetup, /actorId !== driverCard\.user_id/);
+  assert.match(meetup, /"confirmed", "arrived_meetup", "boarded"/);
+  assert.match(meetup, /driverReadFailed/);
+  assert.doesNotMatch(meetup, /driverCard\.(phone|plate|email)/);
+});
