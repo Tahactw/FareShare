@@ -8,6 +8,13 @@ import { getVerificationDownloadUrl } from "@/lib/upload";
 import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
 import AdminSafetyReports from "@/components/AdminSafetyReports";
+import { AdminQueueOps } from "@/components/AdminQueueOps";
+import {
+  cursorFilter,
+  matchesQueueSearch,
+  mergeQueueRows,
+  queueStats,
+} from "@/lib/admin-queue";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
@@ -163,6 +170,9 @@ export default function AdminVerificationsPage() {
   // filters the loaded batch locally with no refill — falsely renders
   // the all-clear empty state while pending rows remain.
   const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [olderThan24h, setOlderThan24h] = useState<number | null>(null);
+  const [queueQuery, setQueueQuery] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
   const [preview, setPreview] = useState(false);
   const [adminId, setAdminId] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -310,9 +320,15 @@ export default function AdminVerificationsPage() {
           .eq("status", "pending")
           .eq("submission_type", type)
           .order("created_at", { ascending: true })
+          .order("id", { ascending: true })
           .limit(100);
-      const [studentResult, licenseResult, registrationResult, countResult] =
-        await Promise.all([
+      const [
+        studentResult,
+        licenseResult,
+        registrationResult,
+        countResult,
+        olderResult,
+      ] = await Promise.all([
           queueQuery("student_id"),
           queueQuery("driver_license"),
           queueQuery("vehicle_registration"),
@@ -324,6 +340,15 @@ export default function AdminVerificationsPage() {
             .from("verification_submissions")
             .select("id", { count: "exact", head: true })
             .eq("status", "pending"),
+          // Exact SLA count: pending longer than 24h (issue #946).
+          db
+            .from("verification_submissions")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "pending")
+            .lt(
+              "created_at",
+              new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+            ),
         ]);
       const queueError =
         studentResult.error ?? licenseResult.error ?? registrationResult.error;
@@ -333,6 +358,7 @@ export default function AdminVerificationsPage() {
       // A failed count never blocks the queue itself: pendingCount
       // stays null (unknown) and the UI says so instead of guessing.
       setPendingCount(countResult.error ? null : (countResult.count ?? null));
+      setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
 
       const queueItems = [
         ...((studentResult.data ?? []) as unknown as QueueItem[]),
@@ -367,8 +393,7 @@ export default function AdminVerificationsPage() {
       }
       if (stale() || silentBlocked()) return true;
       const loadedVehiclesByDriver = vehiclesByDriver;
-      setItems(
-        queueItems.map((item) => {
+      const withVehicles = queueItems.map((item) => {
           if (
             item.submission_type !== "vehicle_registration" ||
             loadedVehiclesByDriver === undefined
@@ -379,7 +404,12 @@ export default function AdminVerificationsPage() {
             ...item,
             vehicle: loadedVehiclesByDriver.get(item.user_id) ?? null,
           };
-        }),
+        });
+      // Silent refresh merges the fresh first pages into any extra
+      // cursor pages already loaded, so pagination does not collapse
+      // every 30s; dedupe by id keeps FIFO order with no duplicates.
+      setItems((current) =>
+        silent ? mergeQueueRows(current, withVehicles) : withVehicles,
       );
       setPhase("ready");
       return true;
@@ -445,6 +475,92 @@ export default function AdminVerificationsPage() {
     refreshOnFocus: true,
     canRun: () =>
       actionLockRef.current === null && rejectingIdRef.current === null,
+  });
+
+
+  // Cursor pagination beyond the first 100 per type (issue #946):
+  // keyset on (created_at, id) per submission_type stream, merged
+  // deduped into the loaded FIFO list. Vehicle rows for new
+  // registration items are attached the same way load() does.
+  async function loadMore() {
+    const db = getDb();
+    if (!db || preview || loadingMore || actionLockRef.current !== null) return;
+    setLoadingMore(true);
+    try {
+      const types = [
+        "student_id",
+        "driver_license",
+        "vehicle_registration",
+      ] as const;
+      const pages = await Promise.all(
+        types.map(async (type) => {
+          const stream = items.filter((i) => i.submission_type === type);
+          const cursor = stream[stream.length - 1];
+          let query = db
+            .from("verification_submissions")
+            .select(
+              "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
+            )
+            .eq("status", "pending")
+            .eq("submission_type", type)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(100);
+          if (cursor) query = query.or(cursorFilter(cursor));
+          const { data, error } = await query;
+          if (error) throw error;
+          return (data ?? []) as unknown as QueueItem[];
+        }),
+      );
+      const fresh = pages.flat();
+      const registrationDriverIds = Array.from(
+        new Set(
+          fresh
+            .filter((i) => i.submission_type === "vehicle_registration")
+            .map((i) => i.user_id),
+        ),
+      );
+      let vehiclesByDriver: Map<string, QueueVehicle> | undefined;
+      if (registrationDriverIds.length > 0) {
+        const { data: vehiclesData, error: vehiclesError } = await db
+          .from("vehicles")
+          .select(
+            "driver_id, make, model, model_year, color, plate_number, max_passenger_seats, verification_status",
+          )
+          .in("driver_id", registrationDriverIds);
+        if (!vehiclesError) {
+          vehiclesByDriver = new Map(
+            ((vehiclesData ?? []) as unknown as QueueVehicle[]).map((row) => [
+              row.driver_id,
+              row,
+            ]),
+          );
+        }
+      }
+      const withVehicles = fresh.map((item) =>
+        item.submission_type !== "vehicle_registration" ||
+        vehiclesByDriver === undefined
+          ? item
+          : { ...item, vehicle: vehiclesByDriver.get(item.user_id) ?? null },
+      );
+      setItems((current) => mergeQueueRows(current, withVehicles));
+    } catch {
+      setActionError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const visibleItems = items.filter((item) => {
+    const profile = Array.isArray(item.user_profiles)
+      ? item.user_profiles[0]
+      : item.user_profiles;
+    return matchesQueueSearch(queueQuery, [
+      profile?.full_name,
+      profile?.university_email,
+      profile?.faculty,
+      TYPE_LABELS[item.submission_type] ?? item.submission_type,
+    ]);
   });
 
   async function review(
@@ -1022,6 +1138,21 @@ export default function AdminVerificationsPage() {
               </button>
             </div>
 
+            <AdminQueueOps
+              stats={queueStats(items, pendingCount)}
+              olderThan24h={olderThan24h}
+              query={queueQuery}
+              onQueryChange={setQueueQuery}
+              searchLabel="ابحث بالاسم أو الإيميل أو نوع المستند"
+              hasMore={
+                !preview &&
+                pendingCount !== null &&
+                pendingCount > items.length
+              }
+              loadingMore={loadingMore}
+              onLoadMore={() => void loadMore()}
+            />
+
             {pendingCount !== null && items.length > 0 && pendingCount > items.length && (
               <p className="text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                 الظاهر هنا{" "}
@@ -1104,7 +1235,7 @@ export default function AdminVerificationsPage() {
               )
             ) : (
               <section className="space-y-3" aria-label="طلبات التوثيق المعلقة">
-                {items.map((item) => {
+                {visibleItems.map((item) => {
                   const profile = getJoinedProfile(item);
                   const isBusy = busyId === item.id;
 

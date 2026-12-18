@@ -4,6 +4,13 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
+import { AdminQueueOps } from "@/components/AdminQueueOps";
+import {
+  cursorFilter,
+  matchesQueueSearch,
+  mergeQueueRows,
+  queueStats,
+} from "@/lib/admin-queue";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import {
   isFutureCoverage,
@@ -107,6 +114,9 @@ export default function AdminDriverSubscriptions() {
     null,
   );
   const [loading, setLoading] = useState(true);
+  const [olderThan24h, setOlderThan24h] = useState<number | null>(null);
+  const [queueQuery, setQueueQuery] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // A failed queue load is not an empty queue: without this the
@@ -219,18 +229,21 @@ export default function AdminDriverSubscriptions() {
       countResult,
       pendingCountResult,
       cancellationCountResult,
+      olderResult,
     ] = await Promise.all([
       db
         .from("driver_subscriptions")
         .select("*")
         .eq("status", "proof_submitted")
         .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
         .limit(100),
       db
         .from("driver_subscriptions")
         .select("*")
         .eq("status", "cancel_requested")
         .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
         .limit(100),
       db
         .from("driver_subscriptions")
@@ -246,6 +259,15 @@ export default function AdminDriverSubscriptions() {
         .from("driver_subscriptions")
         .select("id", { count: "exact", head: true })
         .eq("status", "cancel_requested"),
+      // Exact SLA count: waiting longer than 24h (issue #946).
+      db
+        .from("driver_subscriptions")
+        .select("id", { count: "exact", head: true })
+        .in("status", ["proof_submitted", "cancel_requested"])
+        .lt(
+          "created_at",
+          new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        ),
     ]);
     if (stale() || silentBlocked()) return true;
     if (proofResult.error || cancellationResult.error) {
@@ -286,8 +308,15 @@ export default function AdminDriverSubscriptions() {
         ? null
         : (cancellationCountResult.count ?? null),
     );
-    setRows(
-      subs.map((s) => ({ ...s, driverName: names.get(s.user_id) ?? "سائق" })),
+    setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
+    const withNames = subs.map((s) => ({
+      ...s,
+      driverName: names.get(s.user_id) ?? "سائق",
+    }));
+    // Silent refresh merges fresh first pages into loaded cursor
+    // pages so pagination does not collapse every 30s (#946).
+    setRows((current) =>
+      silent ? mergeQueueRows(current, withNames) : withNames,
     );
     setLoadFailed(false);
     setLoading(false);
@@ -481,8 +510,73 @@ export default function AdminDriverSubscriptions() {
 
   if (loading) return <div role="status" aria-busy="true" aria-label="بنحمّل اشتراكات السائقين" className="fs-skel h-36" />;
 
-  const pending = rows.filter((r) => r.status === "proof_submitted");
-  const cancellations = rows.filter((r) => r.status === "cancel_requested");
+  // Cursor pagination beyond the first 100 per status (issue #946).
+  async function loadMore() {
+    const db = getDb();
+    if (!db || loadingMore || actionLockRef.current !== null) return;
+    setLoadingMore(true);
+    try {
+      const statuses = ["proof_submitted", "cancel_requested"] as const;
+      const pages = await Promise.all(
+        statuses.map(async (status) => {
+          const stream = rows.filter((r) => r.status === status);
+          const cursor = stream[stream.length - 1];
+          let query = db
+            .from("driver_subscriptions")
+            .select("*")
+            .eq("status", status)
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(100);
+          if (cursor) query = query.or(cursorFilter(cursor));
+          const { data, error: pageError } = await query;
+          if (pageError) throw pageError;
+          return (data ?? []) as DriverSubscription[];
+        }),
+      );
+      const fresh = pages.flat();
+      const names = new Map<string, string>();
+      const uniqueIds = [...new Set(fresh.map((r) => r.user_id))];
+      for (let i = 0; i < uniqueIds.length; i += 50) {
+        const { data: profiles, error: namesError } = await db
+          .from("user_profiles")
+          .select("user_id, full_name")
+          .in("user_id", uniqueIds.slice(i, i + 50));
+        if (namesError) break;
+        for (const profile of (profiles ?? []) as Array<{
+          user_id: string;
+          full_name: string | null;
+        }>) {
+          names.set(profile.user_id, profile.full_name ?? "سائق");
+        }
+      }
+      setRows((current) =>
+        mergeQueueRows(
+          current,
+          fresh.map((r) => ({
+            ...r,
+            driverName: names.get(r.user_id) ?? "سائق",
+          })),
+        ),
+      );
+    } catch {
+      setError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const visibleRows = rows.filter((r) =>
+    matchesQueueSearch(queueQuery, [r.driverName, r.status]),
+  );
+  const pending = visibleRows.filter((r) => r.status === "proof_submitted");
+  const cancellations = visibleRows.filter(
+    (r) => r.status === "cancel_requested",
+  );
+  const totalWaiting =
+    pendingCount !== null && cancellationCount !== null
+      ? pendingCount + cancellationCount
+      : null;
 
   async function markRefundSent(row: SubscriptionRow) {
     const token = acquireAction();
@@ -588,6 +682,17 @@ export default function AdminDriverSubscriptions() {
         })()}
         </div>
       </div>
+
+      <AdminQueueOps
+        stats={queueStats(rows, totalWaiting)}
+        olderThan24h={olderThan24h}
+        query={queueQuery}
+        onQueryChange={setQueueQuery}
+        searchLabel="ابحث باسم السائق"
+        hasMore={totalWaiting !== null && totalWaiting > rows.length}
+        loadingMore={loadingMore}
+        onLoadMore={() => void loadMore()}
+      />
 
       {error ? (
         <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
