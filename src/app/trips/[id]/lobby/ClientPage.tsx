@@ -24,6 +24,7 @@ import {
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
 import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
 import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
+import { formatVehicleHeader, type VehicleHeader } from '@/lib/vehicle-header';
 import { haptic } from '@/lib/haptics';
 import {
   confirmMessage,
@@ -40,7 +41,7 @@ import TripLiveTracking from '@/components/TripLiveTracking';
 import ShareTripButton from '@/components/ShareTripButton';
 import DriverTrustCard from '@/components/DriverTrustCard';
 import TripSafetyActions from '@/components/TripSafetyActions';
-import { Plus } from 'lucide-react';
+import { BadgeCheck, Car, Plus } from 'lucide-react';
 import type {
   MeetupPoint,
   Trip,
@@ -328,6 +329,8 @@ export default function TripLobbyPage() {
   const lifecycleArmTimerRef = useRef<number | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
+  // Issue #988: vehicle header from the members-gated RPC only.
+  const [vehicleHeader, setVehicleHeader] = useState<VehicleHeader | null>(null);
   const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
   const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
@@ -2043,6 +2046,30 @@ setLeaveError(
   const driverProfile = driverParticipant
     ? participantProfile(driverParticipant)
     : null;
+  const vehicleIdForHeader = asText(tripRow.vehicle_id);
+  const isDriverTripForHeader = asText(tripRow.trip_mode) === 'driver_carpool';
+  useEffect(() => {
+    // Clear first: a plate from a previous account/trip must never
+    // linger across identity or trip changes.
+    setVehicleHeader(null);
+    if (isPreview) {
+      if (isDriverTripForHeader) {
+        setVehicleHeader({ label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' });
+      }
+      return;
+    }
+    if (!db || !isDriverTripForHeader || !vehicleIdForHeader || !currentUserId) return;
+    let cancelled = false;
+    void db
+      .rpc('get_trip_vehicle', { p_trip_id: routeId })
+      .then(({ data }) => {
+        if (cancelled || !Array.isArray(data)) return;
+        setVehicleHeader(formatVehicleHeader(data[0] as never));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, isPreview, isDriverTripForHeader, vehicleIdForHeader, currentUserId, routeId]);
   // Gemini strong round 7: «مغادرة الجروب» must be visible without
   // scrolling — same two-tap leave in the header pill and at the chat
   // bottom. Preview seeds the driver (creator) state, so the exit
@@ -2311,6 +2338,33 @@ setLeaveError(
               </div>
             ))}
           </div>
+          {vehicleHeader ? (
+            <div
+              aria-label="بيانات عربية السائق"
+              className="mx-3.5 mb-2 flex items-center justify-between gap-3 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3.5 py-2.5"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-bold leading-5">{vehicleHeader.label}</span>
+                  {driverProfile?.vehicle_verified === true ? (
+                    <span className="flex items-center gap-1 text-[11.5px] font-bold text-[var(--fs-accent-text)]">
+                      <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      العربية موثّقة
+                    </span>
+                  ) : null}
+                </span>
+              </span>
+              {vehicleHeader.plate ? (
+                <span
+                  dir="ltr"
+                  className="shrink-0 rounded-lg border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-2.5 py-1 font-mono text-[14px] font-black tracking-wide tabular-nums"
+                >
+                  {vehicleHeader.plate}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           {driverProfile ? (
             <div className="px-3.5 pb-3">
               <DriverTrustCard
