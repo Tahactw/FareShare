@@ -50,6 +50,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { useToast } from "@/components/Toast";
 
 type VehicleRow = Pick<
   Vehicle,
@@ -436,7 +437,7 @@ export default function DriverVehiclesPage() {
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const toast = useToast();
 
   const userId = identity.userId ?? (isPreview ? PREVIEW_USER_ID : null);
   // Sequence guard: a load started for the previous account must not
@@ -705,7 +706,6 @@ export default function DriverVehiclesPage() {
     setForm(createEmptyVehicleForm());
     setShowVehicleForm(false);
     setError(null);
-    setFeedback(null);
     setVehicleLoadFailed(false);
     void loadPage();
   });
@@ -814,7 +814,6 @@ export default function DriverVehiclesPage() {
 
     setSavingVehicle(true);
     setError(null);
-    setFeedback(null);
 
     const payload = {
       make: form.make.trim(),
@@ -922,7 +921,7 @@ export default function DriverVehiclesPage() {
       }
       setForm(createEmptyVehicleForm());
       setShowVehicleForm(false);
-      setFeedback(
+      toast.success(
         !vehicle
           ? "اتضافت عربيتك. ارفع رخصة العربية تحت عشان نراجعها على البيانات دي ونوثّقها."
           : identityChanged && (wasVerified || docIdentityChanged)
@@ -1041,7 +1040,6 @@ export default function DriverVehiclesPage() {
 
     setUploadingType(submissionType);
     setError(null);
-    setFeedback(null);
 
     // Random suffix: two concurrent same-millisecond uploads must never
     // share a key, or an orphan cleanup could delete the other's live file.
@@ -1209,7 +1207,7 @@ export default function DriverVehiclesPage() {
       if (stale()) return;
       setSubmissions((current) => [savedSubmission, ...current]);
       setDriverStatus(storedDriverStatus);
-      setFeedback(
+      toast.success(
         storedDriverStatus === "verified"
           ? "اترفع المستند واتسجّل للمراجعة، وحسابك لسه موثّق — مش محتاج تستنى."
           : "اترفع المستند واتسجّل للمراجعة. هنبلغك أول ما الإدارة تراجعه.",
@@ -1293,14 +1291,6 @@ export default function DriverVehiclesPage() {
           </div>
         ) : null}
 
-        {feedback ? (
-          <div
-            role="status"
-            className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold text-[var(--fs-success-text)]"
-          >
-            {feedback}
-          </div>
-        ) : null}
 
         {loading ? (
           <div

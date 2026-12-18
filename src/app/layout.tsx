@@ -10,6 +10,7 @@ import BottomNav from "@/components/BottomNav";
 import SmoothScroll from "@/components/SmoothScroll";
 import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
+import { ToastProvider } from "@/components/Toast";
 import { InstallManager } from "@/components/InstallApp";
 import { PushManager } from "@/components/PushNotifications";
 import NotificationsBell from "@/components/NotificationsBell";
@@ -131,6 +132,7 @@ export default function RootLayout({
         {supabaseOrigin ? (
           <link rel="preconnect" href={supabaseOrigin} crossOrigin="anonymous" />
         ) : null}
+        <ToastProvider>
         <MotionProvider>
         {/* Keyboard/screen-reader shortcut past the header into the page.
             Visually hidden until focused; targets the internal scroller
@@ -210,6 +212,7 @@ export default function RootLayout({
           </Suspense>
         </div>
         </MotionProvider>
+        </ToastProvider>
       </body>
     </html>
   );
