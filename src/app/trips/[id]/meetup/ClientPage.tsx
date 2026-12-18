@@ -28,6 +28,7 @@ import {
 import { resolveTripId } from "@/lib/trip-id";
 import { tripLifecycleStep } from "@/lib/trip-lifecycle";
 import { haptic } from "@/lib/haptics";
+import { isOffline, offlineActionMessage } from "@/lib/offline";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 
@@ -829,6 +830,13 @@ export default function MeetupPage() {
     const participant = ownParticipant;
 
     if (!currentTrip || !participant || busy || hasArrived || meetupBlocked) return;
+    // Issue #812: arrival is part of the boarding flow — offline must
+    // read as a connection problem, not a failed arrival.
+    if (db && isOffline()) {
+      setActionMessage(null);
+      setActionError(offlineActionMessage("نسجّل وصولك"));
+      return;
+    }
     if (actionLockRef.current) return;
     const lockToken = Symbol();
     actionLockRef.current = lockToken;
@@ -977,6 +985,13 @@ export default function MeetupPage() {
             ? "الرقم ده مش صح. اتأكد من الرقم اللي معاك وجرّب تاني."
             : "الرقم ده مش صح. اتأكد من الكابتن وجرّب تاني.",
         );
+      return;
+    }
+
+    // Issue #812: boarding while offline is a connection problem, not
+    // a wrong PIN. The typed PIN stays in place for the retry.
+    if (db && isOffline()) {
+      if (!stale()) setActionError(offlineActionMessage("نأكد ركوبك"));
       return;
     }
 

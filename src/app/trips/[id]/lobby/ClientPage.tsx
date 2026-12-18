@@ -33,6 +33,7 @@ import {
   removeOptimistic,
   type OptimisticMessage,
 } from '@/lib/optimistic-messages';
+import { isOffline, offlineActionMessage } from '@/lib/offline';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import TripLiveTracking from '@/components/TripLiveTracking';
@@ -1000,6 +1001,11 @@ export default function TripLobbyPage() {
 
   async function handleJoinTrip(replaceTripId: string | null = null) {
     if (!db || joining || !routeId) return;
+    // Issue #812: name the connection before dispatching the join.
+    if (isOffline()) {
+      setJoinError(offlineActionMessage('نضمّك للرحلة'));
+      return;
+    }
     if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
