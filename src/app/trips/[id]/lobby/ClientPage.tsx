@@ -22,6 +22,7 @@ import {
   meetupDirectionsUrl,
 } from '@/lib/meetup-points';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
+import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
 import { haptic } from '@/lib/haptics';
 import {
   confirmMessage,
@@ -309,6 +310,7 @@ export default function TripLobbyPage() {
   const [currentUserId, setCurrentUserId] = useState('');
   const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [meetupPickerOpen, setMeetupPickerOpen] = useState(false);
   const [meetupOptions, setMeetupOptions] = useState<
@@ -860,7 +862,7 @@ export default function TripLobbyPage() {
     void fetchLobby(true);
   });
 
-  async function handleJoinTrip() {
+  async function handleJoinTrip(replaceTripId: string | null = null) {
     if (!db || joining || !routeId) return;
     if (actionLockRef.current) return;
     const token = Symbol();
@@ -879,6 +881,7 @@ export default function TripLobbyPage() {
         p_seats: 1,
         p_intent_id: null,
         p_dropoff_label: asText(tripRowNow.destination_label) || null,
+        p_replace_trip_id: replaceTripId,
       });
       if (error) throw error;
       if (!stale()) haptic('join');
@@ -899,8 +902,12 @@ export default function TripLobbyPage() {
           : genderPolicy === 'male_only'
             ? 'الرحلة دي ولاد بس، فمش هينفع تنضم ليها.'
             : 'الرحلة دي مخصصة لنوع معيّن، فمش هينفع تنضم ليها.';
+      const activeTripId = parseAlreadyActiveTripId(message);
+      if (activeTripId) setSwitchFromTripId(activeTripId);
       setJoinError(
-        /driver_car_under_review/i.test(message)
+        activeTripId
+          ? 'إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. تقدر تبدّل للمشوار ده على طول، أو ترجع لمشوارك الحالي.'
+          : /driver_car_under_review/i.test(message)
           ? 'عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.'
           : /Unauthorized/i.test(message)
           ? 'انتهت جلستك. سجّل دخول من الأول وجرّب تاني.'
@@ -2397,6 +2404,24 @@ setLeaveError(
               <p className="mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {joinError}
               </p>
+            ) : null}
+            {switchFromTripId ? (
+              <div className="mb-3 flex gap-2">
+                <button
+                  type="button"
+                  disabled={joining}
+                  onClick={() => void handleJoinTrip(switchFromTripId)}
+                  className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] transition active:scale-[0.985] disabled:opacity-60"
+                >
+                  {joining ? 'بنبدّل…' : 'بدّل للمشوار ده'}
+                </button>
+                <Link
+                  href={`/trips/${switchFromTripId}/lobby`}
+                  className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[var(--fs-border)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
+                >
+                  ارجع لمشواري الحالي
+                </Link>
+              </div>
             ) : null}
             <button
               type="button"

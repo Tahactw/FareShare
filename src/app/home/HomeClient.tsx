@@ -23,6 +23,7 @@ import {
 } from "@/components/PullToRefresh";
 import { tripAdmitsGender } from "@/lib/gender-policy";
 import { haptic } from "@/lib/haptics";
+import { parseAlreadyActiveTripId } from "@/lib/one-active-trip";
 import {
   driverPublishable,
   loadDriverEligibility,
@@ -462,6 +463,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [cardMeetup, setCardMeetup] = useState<string | null>(null);
   const [cardJoining, setCardJoining] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
+  // Issue #954: current live trip blocking this booking, for one-tap switch.
+  const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
   const cardErrorRef = useRef<HTMLParagraphElement | null>(null);
   // The error box lives inside the sheet's scroll region (Gemini
   // 2026-12-15): if a join fails while scrolled up, bring it into
@@ -577,7 +580,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
 
-  async function joinFromCard() {
+  async function joinFromCard(replaceTripId: string | null = null) {
     if (!cardTrip || cardJoining || joinLockRef.current) return;
     const db = getDb();
     if (!db) return;
@@ -594,12 +597,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     const stale = () => epoch !== identityEpochRef.current;
     setCardJoining(true);
     setCardError(null);
+    if (!replaceTripId) setSwitchFromTripId(null);
     try {
       const { error } = await db.rpc("reserve_trip_seat", {
         p_trip_id: trip.id,
         p_seats: 1,
         p_intent_id: null,
         p_dropoff_label: trip.destination_label ?? null,
+        p_replace_trip_id: replaceTripId,
       });
       if (error) throw error;
       if (stale()) return;
@@ -625,6 +630,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           : typeof e === "object" && e !== null && "message" in e
             ? String((e as { message?: unknown }).message ?? "")
             : String(e ?? "");
+      const activeTripId = parseAlreadyActiveTripId(message);
+      if (activeTripId) {
+        // One active trip (#954): show the choice, never a raw error.
+        setSwitchFromTripId(activeTripId);
+        setCardError(
+          "إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. تقدر تبدّل للمشوار ده على طول، أو ترجع لمشوارك الحالي.",
+        );
+        releaseLock();
+        setCardJoining(false);
+        return;
+      }
       if (/already reserved/i.test(message)) {
         // openTripCard clears cardError at its start, so re-sync FIRST, then set the message; the reloaded members flip the card to the 'إنت في المجموعة — ادخل الشات' link.
         void openTripCard(trip);
@@ -1716,6 +1732,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <p ref={cardErrorRef} role="alert" className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
                   {cardError}
                 </p>
+              ) : null}
+              {switchFromTripId ? (
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={cardJoining}
+                    onClick={() => void joinFromCard(switchFromTripId)}
+                    className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3 text-[15px] font-black text-[#171717] transition active:scale-[0.98] disabled:opacity-60"
+                  >
+                    {cardJoining ? "بنبدّل…" : "بدّل للمشوار ده"}
+                  </button>
+                  <Link
+                    href={`/trips/${switchFromTripId}/lobby`}
+                    className="tap flex flex-1 items-center justify-center rounded-2xl border border-[var(--fs-border)] px-4 py-3 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
+                  >
+                    ارجع لمشواري الحالي
+                  </Link>
+                </div>
               ) : null}
 
               </div>
