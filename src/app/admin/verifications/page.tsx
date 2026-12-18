@@ -9,6 +9,7 @@ import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import AdminDriverSubscriptions from "@/components/AdminDriverSubscriptions";
 import AdminSafetyReports from "@/components/AdminSafetyReports";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
   BadgeCheck,
@@ -204,7 +205,7 @@ export default function AdminVerificationsPage() {
   const rejectingIdRef = useRef<string | null>(null);
   rejectingIdRef.current = rejectingId;
 
-  const load = useCallback(async (silent = false) => {
+  const load = useCallback(async (silent = false): Promise<boolean> => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     // Silent auto-refresh (below) must never flip the page to its
@@ -228,11 +229,11 @@ export default function AdminVerificationsPage() {
       // stored id must never stand in for the signed-in admin, because
       // review() records reviewed_by and it must match the real reviewer.
       const sessionUser = await getSessionUser();
-      if (stale()) return;
+      if (stale()) return true;
       const userId = sessionUser?.id ?? null;
 
       if (!db) {
-        if (silent) return;
+        if (silent) return false;
         // Preview seed is only for a genuinely unconfigured backend.
         // getDb() is also null when a configured backend failed to
         // initialise — seeding MOCK_ITEMS then would show fake pending
@@ -245,24 +246,24 @@ export default function AdminVerificationsPage() {
           setPendingCount(null);
           setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
           setPhase("error");
-          return;
+          return true;
         }
         setPreview(true);
         setAdminId(userId ?? "preview-admin");
         setItems(MOCK_ITEMS);
         setPendingCount(null);
         setPhase("ready");
-        return;
+        return true;
       }
 
       if (!userId) {
-        if (silent) return;
+        if (silent) return false;
         setAdminId("");
         setItems([]);
         setPendingCount(null);
         setDeniedHref("/auth?next=/admin/verifications");
         setPhase("denied");
-        return;
+        return true;
       }
 
       setPreview(false);
@@ -272,7 +273,7 @@ export default function AdminVerificationsPage() {
         .eq("user_id", userId)
         .limit(1);
 
-      if (stale()) return;
+      if (stale()) return true;
       if (profileError) throw profileError;
 
       const profiles = (profileData ?? []) as unknown as AdminProfile[];
@@ -281,7 +282,7 @@ export default function AdminVerificationsPage() {
       const isAdmin = Array.isArray(flags) && flags.includes("admin");
 
       if (!profile || !isAdmin) {
-        if (silent) return;
+        if (silent) return false;
         setAdminId("");
         setItems([]);
         setPendingCount(null);
@@ -289,7 +290,7 @@ export default function AdminVerificationsPage() {
         // sign-in returns to ?next=/admin/verifications, denied again.
         setDeniedHref("/home");
         setPhase("denied");
-        return;
+        return true;
       }
 
       setAdminId(userId);
@@ -327,7 +328,7 @@ export default function AdminVerificationsPage() {
       const queueError =
         studentResult.error ?? licenseResult.error ?? registrationResult.error;
 
-      if (stale() || silentBlocked()) return;
+      if (stale() || silentBlocked()) return true;
       if (queueError) throw queueError;
       // A failed count never blocks the queue itself: pendingCount
       // stays null (unknown) and the UI says so instead of guessing.
@@ -364,7 +365,7 @@ export default function AdminVerificationsPage() {
           }
         }
       }
-      if (stale() || silentBlocked()) return;
+      if (stale() || silentBlocked()) return true;
       const loadedVehiclesByDriver = vehiclesByDriver;
       setItems(
         queueItems.map((item) => {
@@ -381,15 +382,17 @@ export default function AdminVerificationsPage() {
         }),
       );
       setPhase("ready");
+      return true;
     } catch (error) {
       // Silent failure keeps the current queue + feedback intact; the
       // next poll retries. Never graft a blocking error over it.
-      if (stale() || silent) return;
+      if (stale() || silent) return stale();
       console.error("Failed to load verification queue:", error);
       setItems([]);
       setPendingCount(null);
       setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
       setPhase("error");
+      return false;
     }
   }, []);
 
@@ -432,35 +435,17 @@ export default function AdminVerificationsPage() {
   // multi-query load than the driver-side 10s cards) plus
   // focus/visibility return; only in the ready, non-preview phase,
   // skipped while a review or the reject drawer owns the page.
-  useEffect(() => {
-    if (phase !== "ready" || preview) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null ||
-        rejectingIdRef.current !== null
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void load(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId = window.setInterval(refreshSilently, 30_000);
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [load, phase, preview]);
+  // Shared poller (#939): 30s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus; skipped (not failed) while a review or
+  // the reject drawer owns the page.
+  usePolling(() => load(true), {
+    intervalMs: 30_000,
+    enabled: phase === "ready" && !preview,
+    refreshOnFocus: true,
+    canRun: () =>
+      actionLockRef.current === null && rejectingIdRef.current === null,
+  });
 
   async function review(
     item: QueueItem,

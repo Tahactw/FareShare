@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 import { ShieldAlert } from "lucide-react";
 
 // Gemini 3.1 Pro (2026-12-17): placement below subscriptions on
@@ -129,7 +130,7 @@ export default function AdminSafetyReports() {
     setError(null);
   });
 
-  const load = useCallback(async (silent = false, forFilter?: ReportFilter) => {
+  const load = useCallback(async (silent = false, forFilter?: ReportFilter): Promise<boolean> => {
     const activeFilter = forFilter ?? filterRef.current;
     const statuses =
       FILTERS.find((f) => f.id === activeFilter)?.statuses ??
@@ -146,7 +147,7 @@ export default function AdminSafetyReports() {
           setError("مقدرناش نحمّل بلاغات الأمان وطلبات البيانات. حدّث الصفحة وجرّب تاني.");
           setLoading(false);
         }
-        return;
+        return false;
       }
       if (!silent) {
         setRows(
@@ -176,7 +177,7 @@ export default function AdminSafetyReports() {
         setOpenCount(1);
         setLoading(false);
       }
-      return;
+      return true;
     }
     // Actionable views oldest first (triage order); closed views newest
     // first (audit order). The pill count always tracks actionable work,
@@ -195,13 +196,13 @@ export default function AdminSafetyReports() {
         .select("id", { count: "exact", head: true })
         .in("status", ["open", "investigating"]),
     ]);
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return true;
     if (rowsResult.error) {
       if (!silent) {
         setError("مقدرناش نحمّل بلاغات الأمان وطلبات البيانات. حدّث الصفحة وجرّب تاني.");
         setLoading(false);
       }
-      return;
+      return true;
     }
     const reports = (rowsResult.data ?? []) as Array<
       Omit<ReportRow, "reporterName" | "reportedName" | "reviewerName" | "tripLabel">
@@ -271,7 +272,7 @@ export default function AdminSafetyReports() {
         );
       }
     }
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return true;
     setOpenCount(countResult.error ? null : (countResult.count ?? null));
     setRows(
       reports.map((r) => ({
@@ -287,6 +288,7 @@ export default function AdminSafetyReports() {
       })),
     );
     setLoading(false);
+    return true;
   }, []);
 
   useEffect(() => {
@@ -296,35 +298,16 @@ export default function AdminSafetyReports() {
   // Silent refresh like the other admin queues: 30s visible-tab poll
   // + focus/visibility, never while a triage action owns the queue or
   // the note drawer is open (typed note must not be wiped).
-  useEffect(() => {
-    if (loading) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null ||
-        closing !== null
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void load(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId = window.setInterval(refreshSilently, 30_000);
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [loading, load, closing]);
+  // Shared poller (#939): 30s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus; skipped while a triage action owns the
+  // queue or the note drawer is open.
+  usePolling(() => load(true), {
+    intervalMs: 30_000,
+    enabled: !loading,
+    refreshOnFocus: true,
+    canRun: () => actionLockRef.current === null && closing === null,
+  });
 
   async function transition(row: ReportRow, to: ReportStatus) {
     const db = getDb();

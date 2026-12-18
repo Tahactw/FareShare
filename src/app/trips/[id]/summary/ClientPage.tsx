@@ -17,6 +17,7 @@ import {
   type SettlementStatus,
 } from "@/lib/settlement-merge";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 import { haptic } from "@/lib/haptics";
 
 type TripMode = "driver_carpool" | "rider_split";
@@ -406,7 +407,6 @@ export default function TripSummaryPage() {
   // merge monotonically (settlement-merge.ts): a poll that read
   // before a local «دفعت»/confirm write must not regress it.
   const loadSeqRef = useRef(0);
-  const refreshInFlightRef = useRef(false);
   // Synchronous cross-action locks (lobby/profile pattern): the
   // actionPending/ratingSubmitting state flags only disable buttons
   // after a re-render, so a fast double-tap re-enters the handlers
@@ -420,7 +420,7 @@ export default function TripSummaryPage() {
   // silent=true is the two-party refresh path (poll/focus/post-action):
   // it replaces only the server snapshot — no loading flash, and it
   // never touches rating/paymentMethod/feedback/actionPending.
-  const load = useCallback(async (options: { silent?: boolean } = {}) => {
+  const load = useCallback(async (options: { silent?: boolean } = {}): Promise<boolean> => {
     const silent = options.silent === true;
     const epoch = loadEpochRef.current;
     const seq = ++loadSeqRef.current;
@@ -431,7 +431,7 @@ export default function TripSummaryPage() {
         setLoadError("رقم المشوار مش موجود في اللينك.");
         setLoading(false);
       }
-      return;
+      return true;
     }
 
     if (!silent) {
@@ -447,7 +447,7 @@ export default function TripSummaryPage() {
           setLoadError("مش قادرين نحمّل ملخص المشوار دلوقتي. جرّب تاني.");
           setLoading(false);
         }
-        return;
+        return false;
       }
       const preview = createPreview(tripId);
       setTrip(preview.trip);
@@ -458,7 +458,7 @@ export default function TripSummaryPage() {
       );
       setCurrentUserId("preview-rider");
       if (!silent) setLoading(false);
-      return;
+      return true;
     }
 
     try {
@@ -555,7 +555,7 @@ export default function TripSummaryPage() {
         }
       }
 
-      if (!epochIsCurrent()) return;
+      if (!epochIsCurrent()) return true;
       // A successful (silent) recovery must clear a previous load
       // error, or the recovered snapshot stays hidden behind it.
       setLoadError(null);
@@ -578,7 +578,7 @@ export default function TripSummaryPage() {
             .select("stars")
             .eq("trip_id", tripId)
             .eq("rater_id", userId)) as DbResult<Array<{ stars: number }>>;
-          if (!epochIsCurrent()) return;
+          if (!epochIsCurrent()) return true;
           const existing = ratingResult.data?.[0];
           if (existing) {
             setExistingRating(existing.stars);
@@ -589,8 +589,9 @@ export default function TripSummaryPage() {
           // Ratings are best-effort on load; the widget still works without this.
         }
       }
+      return true;
     } catch (caughtError) {
-      if (!epochIsCurrent()) return;
+      if (!epochIsCurrent()) return true;
       const code =
         typeof caughtError === "object" &&
         caughtError !== null &&
@@ -607,7 +608,7 @@ export default function TripSummaryPage() {
         // the UUID PK → «invalid input syntax for type uuid»): no trip to
         // show, and retrying the same id can never succeed — so it gets the
         // same fallback instead of the generic load error (PR #125 pattern).
-        return;
+        return true;
       }
 
       // A failed silent refresh keeps the last good snapshot and
@@ -615,6 +616,7 @@ export default function TripSummaryPage() {
       if (!silent) {
         setLoadError("حصلت مشكلة وإحنا بنحمّل الحساب. جرّب تحمّل الصفحة كمان مرة.");
       }
+      return false;
     } finally {
       if (!silent && epochIsCurrent()) setLoading(false);
     }
@@ -653,56 +655,19 @@ export default function TripSummaryPage() {
   // without a manual reload. Visible-tab poll + immediate refresh on
   // focus/visibility return; backs off once everything is settled
   // (never hard-stops: a new participant/settlement can still land).
-  const refreshSilently = useCallback(async () => {
-    if (refreshInFlightRef.current || document.visibilityState !== "visible") {
-      return;
-    }
-    refreshInFlightRef.current = true;
-    try {
-      await load({ silent: true });
-    } finally {
-      refreshInFlightRef.current = false;
-    }
-  }, [load]);
-
   const allSettlementsSettled =
     settlements.length > 0 &&
     settlements.every((settlement) => settlement.status === "settled");
   const summaryPollMs = allSettlementsSettled ? 30_000 : 5_000;
 
-  useEffect(() => {
-    if (!db || !tripId || loading) return;
-    let intervalId: number | undefined;
-    const stopPolling = () => {
-      if (intervalId !== undefined) {
-        window.clearInterval(intervalId);
-        intervalId = undefined;
-      }
-    };
-    const startPolling = () => {
-      stopPolling();
-      if (document.visibilityState !== "visible") return;
-      intervalId = window.setInterval(() => {
-        void refreshSilently();
-      }, summaryPollMs);
-    };
-    const refreshOnReturn = () => {
-      if (document.visibilityState !== "visible") {
-        stopPolling();
-        return;
-      }
-      void refreshSilently();
-      startPolling();
-    };
-    startPolling();
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      stopPolling();
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [db, tripId, loading, summaryPollMs, refreshSilently]);
+  // Shared poller (#939): 5s/30s cadence as above, failure backoff
+  // with jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus, no overlapping loads.
+  usePolling(() => load({ silent: true }), {
+    intervalMs: summaryPollMs,
+    enabled: Boolean(db) && Boolean(tripId) && !loading,
+    refreshOnFocus: true,
+  });
 
   const boardedSeats = useMemo(() => totalBoardedSeats(participants), [participants]);
   const participantShares = useMemo(

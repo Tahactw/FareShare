@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 import { getVerificationDownloadUrl } from "@/lib/upload";
 import {
   isFutureCoverage,
@@ -137,7 +138,7 @@ export default function AdminDriverSubscriptions() {
     if (actionLockRef.current === token) actionLockRef.current = null;
   };
 
-  const load = useCallback(async (silent = false) => {
+  const load = useCallback(async (silent = false): Promise<boolean> => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     // Silent auto-refresh payload is discarded if a money decision
@@ -160,7 +161,7 @@ export default function AdminDriverSubscriptions() {
           setLoadFailed(true);
           setLoading(false);
         }
-        return;
+        return false;
       }
       if (!silent) {
         setRows([
@@ -184,7 +185,7 @@ export default function AdminDriverSubscriptions() {
         setPendingCount(1);
         setLoading(false);
       }
-      return;
+      return true;
     }
     // Actionable rows only, oldest first (FIFO): reviewing clears rows
     // and the next load brings the following batch. The two actionable
@@ -233,7 +234,7 @@ export default function AdminDriverSubscriptions() {
         .select("id", { count: "exact", head: true })
         .eq("status", "cancel_requested"),
     ]);
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return true;
     if (proofResult.error || cancellationResult.error) {
       // Silent failure keeps current rows + feedback; next poll retries.
       if (!silent) {
@@ -241,7 +242,7 @@ export default function AdminDriverSubscriptions() {
         setLoadFailed(true);
         setLoading(false);
       }
-      return;
+      return false;
     }
     const subs = [
       ...((proofResult.data ?? []) as DriverSubscription[]),
@@ -262,7 +263,7 @@ export default function AdminDriverSubscriptions() {
         names.set(p.user_id, p.full_name ?? "سائق");
       }
     }
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return true;
     setActiveCount(countResult.error ? null : (countResult.count ?? 0));
     setPendingCount(
       pendingCountResult.error ? null : (pendingCountResult.count ?? null),
@@ -277,6 +278,7 @@ export default function AdminDriverSubscriptions() {
     );
     setLoadFailed(false);
     setLoading(false);
+    return true;
   }, []);
 
   useEffect(() => {
@@ -289,34 +291,15 @@ export default function AdminDriverSubscriptions() {
   // all-clear went stale. Silent refresh on a 30s visible-tab poll
   // plus focus/visibility return, only after the first load and
   // never while a decision owns the queue.
-  useEffect(() => {
-    if (loading) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void load(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId = window.setInterval(refreshSilently, 30_000);
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [load, loading]);
+  // Shared poller (#939): 30s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus; skipped while a decision owns the queue.
+  usePolling(() => load(true), {
+    intervalMs: 30_000,
+    enabled: !loading,
+    refreshOnFocus: true,
+    canRun: () => actionLockRef.current === null,
+  });
 
   // Cross-tab sign-out / account switch: rows carry driver names and
   // refund InstaPay numbers, so clear them synchronously and reload

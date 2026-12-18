@@ -33,6 +33,7 @@ import { useUserRole } from "@/lib/useUserRole";
 import { usePushState } from "@/components/PushNotifications";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import EmptyState from "@/components/EmptyState";
+import { usePolling } from "@/lib/usePolling";
 
 type InboxRow = {
   id: string;
@@ -246,7 +247,7 @@ export default function NotificationsBell() {
 
   const signedIn = role !== "guest" && role !== "loading";
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<boolean> => {
     const seq = ++loadSeqRef.current;
     const failInitialLoad = () => {
       // Flag refresh failures too, not just the first load: with rows
@@ -258,13 +259,13 @@ export default function NotificationsBell() {
       const db = getDb();
       if (!db) {
         failInitialLoad();
-        return;
+        return false;
       }
       const user = await getSessionUser();
-      if (seq !== loadSeqRef.current) return;
+      if (seq !== loadSeqRef.current) return true;
       if (!user) {
         failInitialLoad();
-        return;
+        return false;
       }
       if (userIdRef.current && userIdRef.current !== user.id) {
         // Account switch: never show the previous account's inbox.
@@ -291,10 +292,10 @@ export default function NotificationsBell() {
           .eq("is_read", false),
       ]);
       const { data, error } = rowsResult;
-      if (seq !== loadSeqRef.current || userIdRef.current !== user.id) return;
+      if (seq !== loadSeqRef.current || userIdRef.current !== user.id) return true;
       if (error || !data) {
         failInitialLoad();
-        return;
+        return false;
       }
       const list = (data as unknown[]).filter(isInboxRow);
       rowsRef.current = list;
@@ -307,8 +308,10 @@ export default function NotificationsBell() {
           : countResult.count,
       );
       setLoadFailed(false);
+      return true;
     } catch {
       if (seq === loadSeqRef.current) failInitialLoad();
+      return false;
     }
   }, []);
 
@@ -440,21 +443,14 @@ export default function NotificationsBell() {
 
   // Badge freshness: on mount, on focus/visibility, and a slow poll
   // while the tab is visible. No realtime channel needed for this.
-  useEffect(() => {
-    if (!signedIn) return;
-    void load();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    const timer = setInterval(onVisible, 60000);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-      clearInterval(timer);
-    };
-  }, [signedIn, load]);
+  // Shared poller (#939): 60s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume online.
+  usePolling(load, {
+    intervalMs: 60000,
+    enabled: signedIn,
+    immediate: true,
+    refreshOnFocus: true,
+  });
 
   if (!signedIn && !sessionHint) return null;
   if (role === "guest" && !sessionHint) return null;

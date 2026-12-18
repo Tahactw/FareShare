@@ -11,6 +11,7 @@
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDb } from '@/lib/backend';
+import { createPoller } from '@/lib/polling';
 import { ChevronDown, MapPin } from 'lucide-react';
 import {
   fetchRoute,
@@ -468,10 +469,12 @@ export default function TripLiveTracking({
     let cancelled = false;
     let fetchInFlight = false;
 
-    const fetchOnce = async () => {
+    const fetchOnce = async (): Promise<boolean> => {
       // Polls never overlap: on a slow network the 8s interval would
       // otherwise stack reads whose responses can land out of order.
-      if (fetchInFlight) return;
+      // (The shared poller also dedupes; this guard covers the
+      // initial fetch racing the first poll tick.)
+      if (fetchInFlight) return true;
       fetchInFlight = true;
       const startSeq = applySeqRef.current;
       try {
@@ -487,15 +490,16 @@ export default function TripLiveTracking({
           // empty result, not an error — the lobby gate now keeps
           // non-confirmed participants off this card entirely.)
           if (!cancelled) setLoadFailed(true);
-          return;
+          return false;
         }
         if (!cancelled) setLoadFailed(false);
         // A Realtime event (or the driver's local stop) applied newer
         // state while this read was in flight: discard the stale
         // snapshot instead of overwriting it — the next poll re-reads
         // fresh state if anything was missed.
-        if (cancelled || startSeq !== applySeqRef.current) return;
+        if (cancelled || startSeq !== applySeqRef.current) return true;
         applyRow((data as LivePosition | null) ?? null);
+        return true;
       } finally {
         fetchInFlight = false;
       }
@@ -521,19 +525,27 @@ export default function TripLiveTracking({
       .subscribe();
 
     // Polling safety net if Realtime drops (RLS still gates every read).
-    // Visible-tab only, mirroring every other poller in the app: a
-    // hidden tab must not keep reading the live position every 8s, and
-    // returning to the tab refreshes immediately instead of waiting
-    // out the interval with a stale position/age label.
-    const pollOnce = () => {
-      if (document.visibilityState === 'visible') void fetchOnce();
+    // Shared poller (#939): healthy cadence stays 8s; failures back
+    // off with jitter, offline / hidden tabs make zero requests, and
+    // returning online / visible refreshes immediately instead of
+    // waiting out the interval with a stale position/age label.
+    const poller = createPoller(fetchOnce, { intervalMs: 8_000 });
+    const onOffline = () => poller.pause();
+    const onOnline = () => poller.resume();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') poller.resume();
+      else poller.pause();
     };
-    const poll = window.setInterval(pollOnce, 8_000);
-    document.addEventListener('visibilitychange', pollOnce);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    poller.start();
     return () => {
       cancelled = true;
-      window.clearInterval(poll);
-      document.removeEventListener('visibilitychange', pollOnce);
+      poller.stop();
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
       void db.removeChannel(channel);
     };
   }, [applyRow, isPreview, tripId]);

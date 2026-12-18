@@ -12,6 +12,8 @@ import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificat
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
+import { createPoller } from "@/lib/polling";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 import {
@@ -321,13 +323,33 @@ export default function ProfilePage() {
         });
     };
     refresh(true);
-    const timer = window.setInterval(
-      () => refresh(false),
-      AVATAR_URL_REFRESH_MS,
+    // Shared poller (#939): re-sign on cadence while online/visible,
+    // backoff on failure, immediate resume when back online/visible.
+    const poller = createPoller(
+      async () => {
+        const url = await getAvatarUrl(avatarKey).catch(() => null);
+        if (!active) return true;
+        if (url) setAvatarUrl(url);
+        return Boolean(url);
+      },
+      { intervalMs: AVATAR_URL_REFRESH_MS },
     );
+    const onOffline = () => poller.pause();
+    const onOnline = () => poller.resume();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") poller.resume();
+      else poller.pause();
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisibility);
+    poller.start();
     return () => {
       active = false;
-      window.clearInterval(timer);
+      poller.stop();
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [profile?.avatar_key]);
 
@@ -442,7 +464,7 @@ export default function ProfilePage() {
     }
   }
 
-  const loadProfile = useCallback(async (silent = false) => {
+  const loadProfile = useCallback(async (silent = false): Promise<boolean> => {
       const seq = ++loadSeqRef.current;
       const epoch = identityEpochRef.current;
       const stale = () => seq !== loadSeqRef.current;
@@ -468,34 +490,34 @@ export default function ProfilePage() {
           setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
           setLoading(false);
         }
-        return;
+        return false;
       }
 
-      if (silent && (!db || !liveUserId)) return;
+      if (silent && (!db || !liveUserId)) return false;
 
       if (!db) {
-        if (!commit()) return;
+        if (!commit()) return true;
         if (isBackendConfigured()) {
           setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
           setLoading(false);
-          return;
+          return false;
         }
         const previewUserId = liveUserId ?? "preview-user";
         setPreview(true);
         setUserId(previewUserId);
         setProfile({ ...previewProfile, id: previewUserId });
         setLoading(false);
-        return;
+        return true;
       }
 
       if (!liveUserId) {
-        if (!commit()) return;
+        if (!commit()) return true;
         setNeedsAuth(true);
         setLoading(false);
-        return;
+        return true;
       }
 
-      if (!commit()) return;
+      if (!commit()) return true;
       setUserId(liveUserId);
 
       try {
@@ -516,14 +538,14 @@ export default function ProfilePage() {
           .maybeSingle();
 
         if (error) throw error;
-        if (!commit()) return;
+        if (!commit()) return true;
 
         if (!data) {
-          if (silent) return;
+          if (silent) return false;
           // Signed in but onboarding never finished (Taha, 2026-12-10:
           // dead-end error screen) — send them to complete their data.
           router.replace("/onboarding");
-          return;
+          return true;
         }
 
         setProfile(data as unknown as ProfileRow);
@@ -566,7 +588,7 @@ export default function ProfilePage() {
           .order("created_at", { ascending: false })
           .limit(1);
 
-        if (!commit()) return;
+        if (!commit()) return true;
 
         if (!submissionResponse.error) {
           const rows = (submissionResponse.data ??
@@ -580,7 +602,7 @@ export default function ProfilePage() {
         // their real name. The old trip_participants-join path stays as a
         // fallback if the RPC is unavailable (e.g. pre-deploy window).
         const rpcBlocks = await db.rpc("list_my_blocks");
-        if (!commit()) return;
+        if (!commit()) return true;
 
         if (!rpcBlocks.error && rpcBlocks.data) {
           setBlockListError(null);
@@ -591,7 +613,7 @@ export default function ProfilePage() {
               full_name: row.full_name ?? null,
             })),
           );
-          return;
+          return true;
         }
 
         const blocksResponse = await db
@@ -600,7 +622,7 @@ export default function ProfilePage() {
           .eq("blocker_id", liveUserId)
           .order("created_at", { ascending: false });
 
-        if (!commit()) return;
+        if (!commit()) return true;
 
         if (blocksResponse.error) {
           if (!silent)
@@ -648,10 +670,12 @@ export default function ProfilePage() {
             );
           }
         }
+        return true;
       } catch {
         if (!silent && !stale()) {
           setLoadError("حصلت مشكلة وإحنا بنحمّل البروفايل. جرّب تاني.");
         }
+        return stale();
       } finally {
         if (!silent && !stale()) setLoading(false);
       }
@@ -683,38 +707,19 @@ export default function ProfilePage() {
       (driverSubscriptionActive !== true &&
         (driverSubscriptionPendingProof ||
           driverSubscriptionCancelRequested)));
-  useEffect(() => {
-    if (preview || userId === null) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        loadingRef.current ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null ||
-        editingRef.current
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void loadProfile(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId = awaitingAdmin
-      ? window.setInterval(refreshSilently, 10_000)
-      : undefined;
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [awaitingAdmin, loadProfile, preview, userId]);
+  // Shared poller (#939): 10s poll while awaiting admin, focus/
+  // visibility/online refresh in any state, failure backoff with
+  // jitter, zero requests offline/hidden; skipped while loading,
+  // an action, or the edit form owns the page.
+  usePolling(() => loadProfile(true), {
+    intervalMs: awaitingAdmin ? 10_000 : null,
+    enabled: !preview && userId !== null,
+    refreshOnFocus: true,
+    canRun: () =>
+      !loadingRef.current &&
+      actionLockRef.current === null &&
+      !editingRef.current,
+  });
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null;

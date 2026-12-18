@@ -11,6 +11,7 @@ import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 import { getAvatarUrl } from "@/lib/upload";
 import { tripAdmitsGender } from "@/lib/gender-policy";
 import { haptic } from "@/lib/haptics";
@@ -159,20 +160,20 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const driverSubscriptionSeqRef = useRef(0);
   const [driverEligibility, setDriverEligibility] =
     useState<DriverEligibility | null>(null);
-  const loadActiveGroup = useCallback(async (silent = false) => {
-    if (browse) return;
+  const loadActiveGroup = useCallback(async (silent = false): Promise<boolean> => {
+    if (browse) return true;
     const seq = ++activeGroupSeqRef.current;
     const active = () => seq === activeGroupSeqRef.current;
     {
       const db = getDb();
       const userId = await getLiveSessionUserId();
-      if (!active()) return;
+      if (!active()) return true;
       if (!db || !userId) {
         // Silent refresh preserves the card on a transient session/db
         // hiccup; genuine sign-out/switch is cleared non-silently by
         // the identity-invalidation handler below.
         if (!silent) setActiveGroup(null);
-        return;
+        return false;
       }
       const activeStatuses = ["matching", "locked", "boarding", "in_progress", "completed"];
       const [ownTrip, joined] = await Promise.all([
@@ -198,7 +199,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           .order("created_at", { ascending: false })
           .limit(5),
       ]);
-      if (!active()) return;
+      if (!active()) return true;
       type TripRow = {
         id: string;
         destination_label?: string | null;
@@ -267,11 +268,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           }
         }
       }
-      if (!active()) return;
+      if (!active()) return true;
       // A failed query proves nothing about membership: preserve the
       // current card instead of clearing it on a transient error.
       // Only a confirmed-empty result (both queries succeeded) clears.
-      if (!found && (ownTrip.error || joined.error)) return;
+      if (!found && (ownTrip.error || joined.error)) return false;
       // Clear when none: a reload after sign-out / account switch must
       // not keep the previous user's group card on screen.
       setActiveGroup(
@@ -287,10 +288,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             }
           : null,
       );
+      return !(ownTrip.error || joined.error);
     }
   }, [browse]);
 
-  const loadDriverSubscription = useCallback(async (_silent = false) => {
+  const loadDriverSubscription = useCallback(async (_silent = false): Promise<boolean> => {
     // Guard branch below always clears (role/mode change is
     // authoritative); query errors already preserve current state,
     // so silent and non-silent share this body.
@@ -304,17 +306,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         setDriverSubscriptionCancelRequested(false);
         setDriverEligibility(null);
       }
-      return;
+      return true;
     }
     const db = getDb();
-    if (!db) return;
+    if (!db) return false;
     const { data, error } = await db
       .from("driver_subscriptions")
       .select("*")
       .eq("user_id", profile.user_id)
       .order("created_at", { ascending: false })
       .limit(4);
-    if (!active() || error) return;
+    if (!active()) return true;
+    if (error) return false;
     const rows = (data ?? []) as unknown as DriverSubscription[];
     const covering = coveringSubscription(rows);
     setDriverSubscriptionActive(covering !== null);
@@ -329,18 +332,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     );
     const elig = await loadDriverEligibility(db, profile.user_id);
     if (active() && elig) setDriverEligibility(elig);
+    return true;
   }, [browse, profile?.user_id, role]);
 
+  // One initial-load effect for both hub surfaces (#939 rebase: the
+  // shared poller below handles every refresh after this).
   useEffect(() => {
     void loadDriverSubscription();
-  }, [loadDriverSubscription]);
-
-  useEffect(() => {
     void loadActiveGroup();
     return () => {
       activeGroupSeqRef.current += 1;
     };
-  }, [loadActiveGroup]);
+  }, [loadActiveGroup, loadDriverSubscription]);
 
   // Hub silent refresh (2026-12-16): staying on /home, the active
   // group card and the driver-subscription CTA used to freeze at
@@ -350,22 +353,19 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // visible + refresh on focus/visibility return; silent failures
   // preserve what is on screen. Browse mode keeps its sonar sweep
   // and renders neither surface, so it is excluded.
-  useEffect(() => {
-    if (browse) return;
-    const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-      void loadActiveGroup(true);
-      void loadDriverSubscription(true);
-    };
-    const timer = window.setInterval(refresh, 15000);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [browse, loadActiveGroup, loadDriverSubscription]);
+  // Shared poller (#939): 15s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus. Failure of either load backs the pair off.
+  usePolling(
+    async () => {
+      const [groupOk, subscriptionOk] = await Promise.all([
+        loadActiveGroup(true),
+        loadDriverSubscription(true),
+      ]);
+      return groupOk && subscriptionOk;
+    },
+    { intervalMs: 15000, enabled: !browse, refreshOnFocus: true },
+  );
   const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
 
@@ -825,19 +825,16 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // only (hub-refresh / TripLiveTracking #337 pattern): a hidden tab
   // must not keep querying trips every 20s; refresh immediately when
   // the tab becomes visible again instead.
-  useEffect(() => {
-    if (!browse) return;
-    const sweep = () => {
-      if (document.visibilityState !== "visible") return;
+  // Shared poller (#939): 20s sweep while online/visible, immediate
+  // sweep on online/visibility return, zero sweeps offline/hidden.
+  // (The sweep only bumps reloadKey; the load effect owns the fetch
+  // and its stale guard, so there is no failure signal to back off.)
+  usePolling(
+    () => {
       setReloadKey((value) => value + 1);
-    };
-    const timer = window.setInterval(sweep, 20000);
-    document.addEventListener("visibilitychange", sweep);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", sweep);
-    };
-  }, [browse]);
+    },
+    { intervalMs: 20000, enabled: browse },
+  );
 
   // Keep an open info sheet honest: the 20s sweep reloads `trips`,
   // but cardTrip was a tap-time snapshot, so seats/price stayed stale

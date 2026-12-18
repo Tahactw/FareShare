@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import DriverSubscriptionCard from "@/components/DriverSubscriptionCard";
 import { getDb, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 import {
   loadDriverEligibility,
   type DriverEligibility,
@@ -38,14 +39,14 @@ export default function DriverSubscriptionPage() {
   );
   const [loading, setLoading] = useState(!isPreview);
   const loadSeqRef = useRef(0);
-  const refreshInFlightRef = useRef(false);
 
-  const load = useCallback(async (silent = false) => {
-    if (!isBackendConfigured()) return; // preview seed above
+  const load = useCallback(async (silent = false): Promise<boolean> => {
+    if (!isBackendConfigured()) return true; // preview seed above
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
+    let ok = true;
     const id = await getLiveSessionUserId();
-    if (stale()) return;
+    if (stale()) return true;
     setUserId(id);
     const db = getDb();
     if (!db && isBackendConfigured() && !silent && !stale()) {
@@ -58,6 +59,7 @@ export default function DriverSubscriptionPage() {
       // unchanged), and a silent refresh keeps the current screen,
       // matching the query-failure path below.
       setStatusLoadFailed(true);
+      ok = false;
     }
     if (id && db) {
       const { data, error } = await db
@@ -69,6 +71,7 @@ export default function DriverSubscriptionPage() {
         // A failed read is not «not verified»: showing the signup gate
         // to an already-verified driver hides their subscription.
         if (error) {
+          ok = false;
           // A silent refresh hiccup must not flip a driver who is
           // already on screen (verified card / explainer) to the
           // error card; the next poll/focus retries.
@@ -84,6 +87,7 @@ export default function DriverSubscriptionPage() {
       }
     }
     if (!stale()) setLoading(false);
+    return ok;
   }, []);
 
   useEffect(() => {
@@ -111,30 +115,14 @@ export default function DriverSubscriptionPage() {
         (eligibility === null ||
           !(eligibility.studentVerified &&
             eligibility.vehicleStatus === "verified"))));
-  useEffect(() => {
-    if (loading || userId === null) return;
-    const refreshSilently = () => {
-      if (refreshInFlightRef.current || document.visibilityState !== "visible")
-        return;
-      refreshInFlightRef.current = true;
-      void load(true).finally(() => {
-        refreshInFlightRef.current = false;
-      });
-    };
-    const intervalId = awaitingVerification
-      ? window.setInterval(refreshSilently, 10_000)
-      : undefined;
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [awaitingVerification, load, loading, userId]);
+  // Shared poller (#939): 10s poll only while awaiting verification,
+  // focus/visibility/online refresh in any state, failure backoff
+  // with jitter, zero requests offline/hidden, no overlapping loads.
+  usePolling(() => load(true), {
+    intervalMs: awaitingVerification ? 10_000 : null,
+    enabled: !loading && userId !== null,
+    refreshOnFocus: true,
+  });
 
   // Cross-tab sign-out / account switch: clear the previous driver's
   // identity + status immediately (their subscription card, refund

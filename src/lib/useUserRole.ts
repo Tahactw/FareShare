@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadBackend } from "@/lib/backend-lazy";
+import { nextPollDelay } from "@/lib/polling";
 
 export type UserRole =
   | "loading"
@@ -81,6 +82,7 @@ let loadQueued = false;
 let globalListenersStarted = false;
 let authListenerAttached = false;
 let retryTimer: number | null = null;
+let retryFailures = 0; // consecutive failures, for backoff (#939)
 // Pending-decision poll (pr-watch 2026-12-16): once a role resolves,
 // focus/visibility/auth listeners are the only reload triggers, so a
 // pending driver approved by the admin while staying on a page that
@@ -174,8 +176,13 @@ function armPendingPoll() {
   if (!profileIsPending(store.profile)) return;
   pendingPollTimer = window.setTimeout(() => {
     pendingPollTimer = null;
-    if (document.visibilityState === "visible") void load();
-    else armPendingPoll();
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      void load();
+    } else {
+      // Hidden/offline: zero requests; the online/visibility
+      // listeners reload immediately on return.
+      armPendingPoll();
+    }
   }, 15000);
 }
 
@@ -188,6 +195,7 @@ function markProfileResolved() {
 
 function clearToGuest() {
   loadGeneration += 1;
+  retryFailures = 0;
   if (retryTimer !== null) {
     window.clearTimeout(retryTimer);
     retryTimer = null;
@@ -202,16 +210,30 @@ function clearToGuest() {
 }
 
 function scheduleRetry() {
-  // The 3s unresolved/transient retry owns recovery while it is armed;
+  // The unresolved/transient retry owns recovery while it is armed;
   // never stack the 15s pending poll on top of it. A successful retry
   // load re-arms the poll if the profile is still pending.
+  // Shared backoff (#939): 3s base doubling per consecutive failure,
+  // capped at 60s with jitter, instead of a fixed 3s hammering while
+  // the network/server is down. Offline needs no timer at all: the
+  // global `online` listener reloads immediately on reconnect.
   clearPendingPoll();
   if (retryTimer !== null) return;
+  if (!navigator.onLine) return;
+  retryFailures += 1;
+  // Base 1500 × 2^failures: first retry ≈3s, then 6s, 12s, … capped.
+  const delay = nextPollDelay(1500, retryFailures, 60_000);
   retryTimer = window.setTimeout(() => {
     retryTimer = null;
-    if (document.visibilityState === "visible") void load();
-    else scheduleRetry();
-  }, 3000);
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      void load();
+    } else if (navigator.onLine) {
+      // Hidden tab: re-arm without counting another failure.
+      retryFailures -= 1;
+      scheduleRetry();
+    }
+    // Offline: stay silent; `online` listener reloads on reconnect.
+  }, delay);
 }
 
 async function loadOnce(): Promise<boolean> {
@@ -323,7 +345,8 @@ async function loadOnce(): Promise<boolean> {
       markProfileResolved();
       setRole("rider");
       emit();
-      return true;
+      retryFailures = 0;
+    return true;
     }
 
     // Google instant activation heal (Taha, 2026-12-11 10:34): a profile
@@ -365,6 +388,7 @@ async function loadOnce(): Promise<boolean> {
     // keeps ticking while an admin decision is pending and stops
     // itself on the load where the decision lands.
     armPendingPoll();
+    retryFailures = 0;
     return true;
   } catch {
     if (cachedUserId !== null && storedUserId !== cachedUserId) {

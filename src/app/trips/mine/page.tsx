@@ -8,6 +8,7 @@ import Link from "next/link";
 import { getDb, getLiveSessionUserId, isBackendConfigured, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import EmptyState from "@/components/EmptyState";
+import { usePolling } from "@/lib/usePolling";
 
 type TripRow = {
   id: string;
@@ -197,7 +198,7 @@ export default function MyTripsPage() {
     setReloadKey((key) => key + 1);
   });
 
-  const loadTrips = useCallback(async (silent = false) => {
+  const loadTrips = useCallback(async (silent = false): Promise<boolean> => {
     const seq = ++loadSeqRef.current;
     const epoch = identityEpochRef.current;
     const stale = () => seq !== loadSeqRef.current;
@@ -206,7 +207,7 @@ export default function MyTripsPage() {
     // transient poll failure — the next tick retries.
     const silentBlocked = () =>
       silent && epoch !== identityEpochRef.current;
-    if (silent && loadingRef.current) return;
+    if (silent && loadingRef.current) return true;
     if (!silent) {
       setLoading(true);
       setLoadError(null);
@@ -217,39 +218,39 @@ export default function MyTripsPage() {
     // Round 17: session-strict id — expired sessions show the sign-in screen,
     // never a stale stored id; cleared localStorage still resolves via the session.
     const storedUserId = await getLiveSessionUserId();
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return true;
 
     if (!db) {
-      if (silent) return;
+      if (silent) return false;
       if (isBackendConfigured()) {
         setLoadError("حصلت مشكلة وإحنا بنحمّل رحلاتك. جرّب تاني.");
         setLoading(false);
-        return;
+        return false;
       }
       const previewUserId = storedUserId ?? "preview-user";
       setPreview(true);
       setUserId(previewUserId);
       setTrips(createPreviewTrips(previewUserId));
       setLoading(false);
-      return;
+      return true;
     }
 
     if (!storedUserId) {
       // A silent tick must not yank a loaded list into the sign-in
       // screen on a transient session read; identity invalidation
       // owns real sign-out.
-      if (silent) return;
+      if (silent) return false;
       setPreview(false);
       setNeedsAuth(true);
       setTrips([]);
       setLoading(false);
-      return;
+      return true;
     }
 
     if (silent) {
       // Session identity drifted without an invalidation event:
       // never commit another account's list silently.
-      if (userIdRef.current !== storedUserId) return;
+      if (userIdRef.current !== storedUserId) return true;
     } else {
       setPreview(false);
       setUserId(storedUserId);
@@ -459,11 +460,13 @@ export default function MyTripsPage() {
           }
         }
       }
+      return true;
     } catch {
       if (!stale() && !silent) {
         setLoadError("حصلت مشكلة وإحنا بنجيب رحلاتك. جرّب تاني.");
         setTrips([]);
       }
+      return stale();
     } finally {
       if (!stale() && !silent) setLoading(false);
     }
@@ -486,37 +489,15 @@ export default function MyTripsPage() {
     (trip) => trip.status !== "completed" && trip.status !== "cancelled",
   );
   const listEmpty = trips.length === 0;
-  useEffect(() => {
-    if (preview || needsAuth || loading) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        loadingRef.current ||
-        document.visibilityState !== "visible"
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void loadTrips(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId =
-      hasLiveTrip || listEmpty
-        ? window.setInterval(refreshSilently, 15_000)
-        : undefined;
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [preview, needsAuth, loading, hasLiveTrip, listEmpty, loadTrips]);
+  // Shared poller (#939): 15s poll while a trip is live (or list
+  // empty), focus/visibility/online refresh in any state, failure
+  // backoff with jitter, zero requests offline/hidden.
+  usePolling(() => loadTrips(true), {
+    intervalMs: hasLiveTrip || listEmpty ? 15_000 : null,
+    enabled: !preview && !needsAuth && !loading,
+    refreshOnFocus: true,
+    canRun: () => !loadingRef.current,
+  });
 
   const visibleTrips = trips.filter((trip) => {
     // Round 19: a trip stuck in matching/locked whose departure window
