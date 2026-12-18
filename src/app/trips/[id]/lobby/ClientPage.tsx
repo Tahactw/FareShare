@@ -329,8 +329,46 @@ export default function TripLobbyPage() {
   const lifecycleArmTimerRef = useRef<number | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
-  // Issue #988: vehicle header from the members-gated RPC only.
-  const [vehicleHeader, setVehicleHeader] = useState<VehicleHeader | null>(null);
+  // Issue #988: vehicle header from the members-gated RPC only. The
+  // fetched header is keyed by trip+user+vehicle and only rendered
+  // while the key still matches, so a plate from a previous account
+  // or trip can never linger across identity/trip changes — without
+  // a synchronous setState clear inside the effect. This hook block
+  // must stay above the `if (!trip)` early return below: the first
+  // version sat after it, so hook order changed when the trip loaded
+  // (rules-of-hooks error on main).
+  const [vehicleHeaderState, setVehicleHeaderState] = useState<{
+    key: string;
+    header: VehicleHeader | null;
+  } | null>(null);
+  const headerTripRow = asRecord(trip);
+  const vehicleIdForHeader = asText(headerTripRow.vehicle_id);
+  const isDriverTripForHeader =
+    asText(headerTripRow.trip_mode) === 'driver_carpool';
+  const vehicleHeaderKey = `${routeId}|${currentUserId}|${vehicleIdForHeader}`;
+  const vehicleHeader = isPreview
+    ? isDriverTripForHeader
+      ? { label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' }
+      : null
+    : vehicleHeaderState?.key === vehicleHeaderKey
+      ? vehicleHeaderState.header
+      : null;
+  useEffect(() => {
+    if (isPreview || !db || !isDriverTripForHeader || !vehicleIdForHeader || !currentUserId) return;
+    let cancelled = false;
+    void db
+      .rpc('get_trip_vehicle', { p_trip_id: routeId })
+      .then(({ data }) => {
+        if (cancelled || !Array.isArray(data)) return;
+        setVehicleHeaderState({
+          key: vehicleHeaderKey,
+          header: formatVehicleHeader(data[0] as never),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, isPreview, isDriverTripForHeader, vehicleIdForHeader, currentUserId, routeId, vehicleHeaderKey]);
   const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
   const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
@@ -2046,30 +2084,6 @@ setLeaveError(
   const driverProfile = driverParticipant
     ? participantProfile(driverParticipant)
     : null;
-  const vehicleIdForHeader = asText(tripRow.vehicle_id);
-  const isDriverTripForHeader = asText(tripRow.trip_mode) === 'driver_carpool';
-  useEffect(() => {
-    // Clear first: a plate from a previous account/trip must never
-    // linger across identity or trip changes.
-    setVehicleHeader(null);
-    if (isPreview) {
-      if (isDriverTripForHeader) {
-        setVehicleHeader({ label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' });
-      }
-      return;
-    }
-    if (!db || !isDriverTripForHeader || !vehicleIdForHeader || !currentUserId) return;
-    let cancelled = false;
-    void db
-      .rpc('get_trip_vehicle', { p_trip_id: routeId })
-      .then(({ data }) => {
-        if (cancelled || !Array.isArray(data)) return;
-        setVehicleHeader(formatVehicleHeader(data[0] as never));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [db, isPreview, isDriverTripForHeader, vehicleIdForHeader, currentUserId, routeId]);
   // Gemini strong round 7: «مغادرة الجروب» must be visible without
   // scrolling — same two-tap leave in the header pill and at the chat
   // bottom. Preview seeds the driver (creator) state, so the exit
