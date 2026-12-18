@@ -32,6 +32,10 @@ import {
   driverPublishable,
   type DriverEligibility,
 } from "@/lib/driver-eligibility";
+import {
+  renewalReminderDue,
+  subscriptionHasExpired,
+} from "@/lib/subscription-renewal-reminder";
 
 const dateFormatter = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium" });
 // Subscription starts_at is the first instant of a Cairo month
@@ -714,9 +718,18 @@ export default function DriverSubscriptionCard({
     (estimate?.amountEgp ?? 0) +
     (future ? DRIVER_SUBSCRIPTION.amountEgp : 0);
   const cancelTarget = current ?? future;
+  // Renewal reminder state (issue #937): same rule the DB job uses
+  // to send the inbox/push reminder, so the card warns before the
+  // publishing block instead of only after it. Already-renewed and
+  // cancel/refund rows return null inside the helper.
+  const renewalDue = current ? renewalReminderDue(rows) : null;
+  const expiredSubscription =
+    !current && !future && subscriptionHasExpired(latest) ? latest : null;
 
   const statusLabel = current
-    ? "مفعّل"
+    ? renewalDue
+      ? "قرب يخلص"
+      : "مفعّل"
     : cancels.length > 0
       ? "الإلغاء اتسجّل"
       : future
@@ -1225,7 +1238,7 @@ export default function DriverSubscriptionCard({
               </span>
             </p>
           </div>
-          <span className={`fs-pill shrink-0 ${current ? "border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : "bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]"}`}>
+          <span className={`fs-pill shrink-0 ${renewalDue ? "border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] text-[var(--fs-amber-text)]" : current ? "border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : "bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]"}`}>
             {statusLabel}
           </span>
         </div>
@@ -1272,6 +1285,17 @@ export default function DriverSubscriptionCard({
                   : "رحلاتك المنشورة بتظهر على السونار للطلبة الموثّقين."}
             </p>
           </div>
+
+          {renewalDue && !manageOnly ? (
+            <p
+              role="status"
+              className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-amber-text)]"
+            >
+              {renewalDue.event === "expiry_day"
+                ? "النهاردة آخر يوم في اشتراكك. جدّد دلوقتي بـ٢٠٠ جنيه إنستاباي وارفع الإيصال تحت، عشان نشر الرحلات ما يقفش من بكرة — مفيش تجديد تلقائي ولا عمولة."
+                : `اشتراكك قرب يخلص — ${remainingDaysText(renewalDue.daysRemaining)}. تجديد الشهر الجاي مفتوح تحت: ٢٠٠ جنيه إنستاباي وارفع الإيصال، ومفيش تجديد تلقائي ولا عمولة.`}
+            </p>
+          ) : null}
 
           {future ? (
             <p className="rounded-[20px] border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-success-text)]">
@@ -1525,6 +1549,17 @@ export default function DriverSubscriptionCard({
         </>
       ) : (
         <>
+          {expiredSubscription ? (
+            <p
+              role="status"
+              className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-amber-text)]"
+            >
+              اشتراكك خلص، فمش هتقدر تنشر رحلات جديدة دلوقتي. جدّد
+              بـ٢٠٠ جنيه إنستاباي وارفع الإيصال تحت، وأول ما الإدارة
+              تأكد الاستلام هيرجع النشر يشتغل — مفيش تجديد تلقائي ولا
+              عمولة، والأجرة كلها ليك كاش.
+            </p>
+          ) : null}
           {latest?.status === "cancelled" ? (
             <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text)]">
               اشتراكك اتلغى
