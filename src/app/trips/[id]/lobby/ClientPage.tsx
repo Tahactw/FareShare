@@ -308,8 +308,8 @@ export default function TripLobbyPage() {
   const optimisticInFlightRef = useRef<Set<string>>(new Set());
   const [chatError, setChatError] = useState<string | null>(null);
 
-  // Round 20: rider leave (two-tap confirm; leave goes through the
-  // cancel_trip_reservation RPC because only it can restore seats).
+  // Rider leave (two-tap confirm; leave goes through the
+  // leave_trip RPC, which restores seats and offers the waitlist).
   const [leaveArmed, setLeaveArmed] = useState(false);
   const [leavePending, setLeavePending] = useState(false);
   const [leaveError, setLeaveError] = useState<string | null>(null);
