@@ -900,6 +900,8 @@ function MatchesContent() {
         setError('عربية السائق مش موثّقة دلوقتي، فمش هينفع تحجز مكان في المشوار ده. دوّر على مشوار تاني.');
       } else if (/not verified|temporarily restricted/i.test(message)) {
         setVerificationBlock(true);
+      } else if (/already_active_trip/i.test(message)) {
+        setError('إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. شوف مشوارك الحالي في «رحلاتي»، أو بدّل منه للمشوار اللي عايزه.');
       } else if (/already reserved/i.test(message)) {
         setError('إنت حاجز مكانك في الرحلة دي أصلًا. شوفها في «رحلاتي».');
       } else if (/no longer searching/i.test(message)) {

@@ -170,6 +170,19 @@ test("abandoned boarding trips have a governed exit and stale sweep (#953)", () 
   );
 });
 
+test("one active trip per user is enforced in reserve_trip_seat (#954)", () => {
+  assertGuard(
+    "20261218020000_one_active_trip_reserve.sql",
+    [
+      "already_active_trip:%",
+      "p_replace_trip_id",
+      "switched_trip",
+      "DROP FUNCTION IF EXISTS public.reserve_trip_seat(UUID, INT, UUID, TEXT)",
+    ],
+    "one active trip",
+  );
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))
