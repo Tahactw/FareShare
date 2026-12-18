@@ -2591,7 +2591,7 @@ function classifyMatchesLoadError(args: {
                       </div>
                       <p className={`text-[14px] font-bold ${seats > 0 ? 'text-[var(--fs-accent-text)]' : 'text-[var(--fs-text-muted)]'}`}>
                         {seats < 1 ? 'المشوار اتملى' : `فاضل ${formatSeatCount(seats)}`}
-                        {match.driver_student_verified || match.driver_verified ? (
+                        {(isDriver ? match.driver_verified : match.driver_student_verified) ? (
                           <span className="mt-0.5 flex items-center gap-1 text-[11.5px] font-bold text-[var(--fs-accent-text)]">
                             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             {isDriver ? 'سائق موثّق' : 'طالب موثّق'}
