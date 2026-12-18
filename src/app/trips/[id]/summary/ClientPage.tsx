@@ -16,6 +16,16 @@ import {
   mergeSettlements,
   type SettlementStatus,
 } from "@/lib/settlement-merge";
+import {
+  canConfirmSettlement,
+  canDisputeSettlement,
+  canWaiveSettlement,
+  canWithdrawDispute,
+  disputeWithdrawTarget,
+  normalizeDisputeReason,
+  settlementReceipt,
+  DISPUTE_REASON_MAX,
+} from "@/lib/settlement-dispute";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { haptic } from "@/lib/haptics";
@@ -63,6 +73,11 @@ type SettlementRow = {
   payer_marked_paid_at: string | null;
   payee_confirmed_at: string | null;
   status: SettlementStatus;
+  dispute_reason?: string | null;
+  disputed_by?: string | null;
+  disputed_at?: string | null;
+  dispute_from_status?: string | null;
+  updated_at?: string | null;
 };
 
 type ProfileRow = {
@@ -325,6 +340,11 @@ function createPreview(tripId: string): {
         payer_marked_paid_at: now.toISOString(),
         payee_confirmed_at: null,
         status: "payer_sent",
+        dispute_reason: null,
+        disputed_by: null,
+        disputed_at: null,
+        dispute_from_status: null,
+        updated_at: now.toISOString(),
       },
     ],
     profiles: [
@@ -397,6 +417,11 @@ export default function TripSummaryPage() {
   const [ratingMessage, setRatingMessage] = useState<string | null>(null);
   const [existingRating, setExistingRating] = useState<number | null>(null);
   const [ratingSubmitting, setRatingSubmitting] = useState(false);
+  // Issue #933 dispute form state, keyed by settlement id (or
+  // "own-new" when the payer disputes before any row exists).
+  const [disputeOpenKey, setDisputeOpenKey] = useState<string | null>(null);
+  const [disputeReason, setDisputeReason] = useState("");
+  const [waiveConfirmKey, setWaiveConfirmKey] = useState<string | null>(null);
 
   // Epoch guard: results from a load started before a cross-tab
   // identity change must never commit over the cleared page.
@@ -649,6 +674,9 @@ export default function TripSummaryPage() {
     setRatingMessage(null);
     setRatingSubmitting(false);
     setPaymentMethod("cash");
+    setDisputeOpenKey(null);
+    setDisputeReason("");
+    setWaiveConfirmKey(null);
     setFeedback(null);
     setActionPending(null);
     setLoadError(null);
@@ -662,7 +690,10 @@ export default function TripSummaryPage() {
   // (never hard-stops: a new participant/settlement can still land).
   const allSettlementsSettled =
     settlements.length > 0 &&
-    settlements.every((settlement) => settlement.status === "settled");
+    settlements.every(
+      (settlement) =>
+        settlement.status === "settled" || settlement.status === "waived",
+    );
   const summaryPollMs = allSettlementsSettled ? 30_000 : 5_000;
 
   // Shared poller (#939): 5s/30s cadence as above, failure backoff
@@ -717,7 +748,9 @@ export default function TripSummaryPage() {
   const ownSettlement =
     ownSettlements.find(
       (settlement) =>
-        settlement.status === "payer_sent" || settlement.status === "settled",
+        settlement.status === "payer_sent" ||
+        settlement.status === "settled" ||
+        settlement.status === "disputed",
     ) ?? ownSettlements[0];
   // Cash only (Taha): a legacy instapay/mobile_wallet settlement must not
   // sync into the editable payment state — pressing «دفعت» would rewrite
@@ -753,7 +786,10 @@ export default function TripSummaryPage() {
       myParticipant?.status ?? "",
     );
   const paymentLocked =
-    ownSettlement?.status === "payer_sent" || ownSettlement?.status === "settled";
+    ownSettlement?.status === "payer_sent" ||
+    ownSettlement?.status === "settled" ||
+    ownSettlement?.status === "disputed" ||
+    ownSettlement?.status === "waived";
   // Issue #798: cash can change hands at the curb before boarding, so
   // confirmed/arrived riders may pay while the trip is live. Once the
   // trip completes, initiating a settlement requires boarding evidence
@@ -1259,7 +1295,7 @@ export default function TripSummaryPage() {
     if (
       !currentUserId ||
       currentUserId !== settlement.payee_id ||
-      settlement.status === "settled"
+      !canConfirmSettlement(settlement, currentUserId)
     ) {
       return;
     }
@@ -1290,6 +1326,11 @@ export default function TripSummaryPage() {
           ...settlement,
           payee_confirmed_at: now,
           status: "settled",
+          dispute_reason: null,
+          disputed_by: null,
+          disputed_at: null,
+          dispute_from_status: null,
+          updated_at: now,
         };
       } else {
         // Round 22: the confirm used to match by id only, so confirming an
@@ -1304,7 +1345,7 @@ export default function TripSummaryPage() {
             .from("settlements")
             .update(update)
             .eq("id", settlement.id)
-            .eq("status", "payer_sent")
+            .in("status", ["payer_sent", "disputed"])
             .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         } else {
           result = (await db
@@ -1313,7 +1354,7 @@ export default function TripSummaryPage() {
             .eq("trip_id", settlement.trip_id)
             .eq("payer_id", settlement.payer_id)
             .eq("payee_id", settlement.payee_id)
-            .eq("status", "payer_sent")
+            .in("status", ["payer_sent", "disputed"])
             .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
         }
         const updatedRows = requiredData(result);
@@ -1355,7 +1396,8 @@ export default function TripSummaryPage() {
           const feedbackText =
             reReadRows.length === 0
               ? "انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني."
-              : reReadRows[0]?.status !== "payer_sent"
+              : reReadRows[0]?.status !== "payer_sent" &&
+                  reReadRows[0]?.status !== "disputed"
                 ? "التسوية دي اتأكدت قبل كده أو اتغيرت حالتها. حدّث الصفحة."
                 : "مقدرناش نأكد الاستلام. حدّث الصفحة وجرّب تاني.";
           if (!stale()) await load({ silent: true });
@@ -1369,6 +1411,11 @@ export default function TripSummaryPage() {
           ...settlement,
           payee_confirmed_at: now,
           status: "settled",
+          dispute_reason: null,
+          disputed_by: null,
+          disputed_at: null,
+          dispute_from_status: null,
+          updated_at: now,
         };
       }
 
@@ -1384,6 +1431,257 @@ export default function TripSummaryPage() {
       if (actionLockRef.current === lockToken) actionLockRef.current = null;
       if (!stale()) setActionPending(null);
     }
+  }
+
+
+  // Issue #933: dispute open / withdraw / waive share one guarded
+  // update path (same pattern as handleReceived): match on the
+  // expected current statuses, verify a row changed, re-read the
+  // authoritative row. The DB guard server-stamps dispute metadata
+  // and forces platform_fee_egp = 0; notifications to the other
+  // party are written by the settlements_notify_dispute trigger.
+  async function applySettlementUpdate(args: {
+    settlement: SettlementRow;
+    update: Record<string, unknown>;
+    fromStatuses: SettlementStatus[];
+    pendingKey: string;
+    successText: string;
+    localSaved: SettlementRow;
+  }) {
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
+    if (actionLockRef.current) return;
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
+    setActionPending(args.pendingKey);
+    setFeedback(null);
+    try {
+      let saved: SettlementRow;
+      if (!db) {
+        saved = args.localSaved;
+      } else {
+        let result: DbResult<Array<Pick<SettlementRow, "id">>>;
+        if (args.settlement.id) {
+          result = (await db
+            .from("settlements")
+            .update(args.update)
+            .eq("id", args.settlement.id)
+            .in("status", args.fromStatuses)
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
+        } else {
+          result = (await db
+            .from("settlements")
+            .update(args.update)
+            .eq("trip_id", args.settlement.trip_id)
+            .eq("payer_id", args.settlement.payer_id)
+            .eq("payee_id", args.settlement.payee_id)
+            .in("status", args.fromStatuses)
+            .select("id")) as DbResult<Array<Pick<SettlementRow, "id">>>;
+        }
+        const updatedRows = requiredData(result);
+        if (updatedRows.length === 0) {
+          if (!stale()) await load({ silent: true });
+          if (!stale())
+            setFeedback({
+              type: "error",
+              text: "حالة التسوية اتغيّرت قبل ما يتسجّل الإجراء. حدّثنا الصفحة بأحدث حالة.",
+            });
+          return;
+        }
+        const refreshedResult = (await db
+          .from("settlements")
+          .select("*")
+          .eq("id", updatedRows[0].id)
+          .single()) as DbResult<SettlementRow>;
+        saved = requiredData(refreshedResult);
+      }
+      if (!stale()) putSettlement(saved);
+      if (!stale()) {
+        setDisputeOpenKey(null);
+        setDisputeReason("");
+        setWaiveConfirmKey(null);
+        toast.success(args.successText);
+      }
+    } catch {
+      if (!stale())
+        setFeedback({
+          type: "error",
+          text: "الإجراء ما اتسجّلش. اتأكد من النت وجرّب تاني.",
+        });
+    } finally {
+      if (actionLockRef.current === lockToken) actionLockRef.current = null;
+      if (!stale()) setActionPending(null);
+    }
+  }
+
+  async function handleDispute(settlement: SettlementRow) {
+    if (!canDisputeSettlement(settlement, currentUserId)) return;
+    const now = new Date().toISOString();
+    const reason = normalizeDisputeReason(disputeReason);
+    await applySettlementUpdate({
+      settlement,
+      update: { status: "disputed", dispute_reason: reason },
+      fromStatuses: ["pending", "payer_sent"],
+      pendingKey: `dispute-${settlement.id ?? settlement.payer_id}`,
+      successText: "اتسجّلت المشكلة، وبعتناها للطرف التاني.",
+      localSaved: {
+        ...settlement,
+        status: "disputed",
+        dispute_reason: reason,
+        disputed_by: currentUserId,
+        disputed_at: now,
+        dispute_from_status: settlement.status,
+        updated_at: now,
+      },
+    });
+  }
+
+  // Payer disputing before any settlement row exists: insert the row
+  // directly as disputed (guard server-computes the amount, stamps
+  // dispute metadata, keeps platform_fee_egp = 0).
+  async function handleDisputeNew() {
+    if (
+      !trip ||
+      !myParticipant ||
+      !currentUserId ||
+      !payeeId ||
+      currentUserId === payeeId ||
+      ownSettlement ||
+      !canInitiatePayment
+    ) {
+      return;
+    }
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
+    if (actionLockRef.current) return;
+    const lockToken = Symbol();
+    actionLockRef.current = lockToken;
+    setActionPending("dispute-own-new");
+    setFeedback(null);
+    const now = new Date().toISOString();
+    const reason = normalizeDisputeReason(disputeReason);
+    try {
+      let saved: SettlementRow;
+      if (!db) {
+        saved = {
+          id: "preview-settlement-dispute",
+          trip_id: trip.id,
+          payer_id: currentUserId,
+          payee_id: payeeId,
+          gross_amount_egp: myShare,
+          platform_fee_egp: 0,
+          net_payee_amount_egp: myShare,
+          calculation_breakdown: shareBreakdown(trip, myParticipant, boardedSeats),
+          payment_method: "cash",
+          payer_marked_paid_at: null,
+          payee_confirmed_at: null,
+          status: "disputed",
+          dispute_reason: reason,
+          disputed_by: currentUserId,
+          disputed_at: now,
+          dispute_from_status: "pending",
+          updated_at: now,
+        };
+      } else {
+        const existingResult = (await db
+          .from("settlements")
+          .select("id,status")
+          .eq("trip_id", trip.id)
+          .eq("payer_id", currentUserId)
+          .limit(1)) as DbResult<Array<Pick<SettlementRow, "id" | "status">>>;
+        if (requiredData(existingResult).length > 0) {
+          if (!stale()) await load({ silent: true });
+          if (!stale())
+            setFeedback({
+              type: "error",
+              text: "التسوية دي اتسجلت قبل كده. حدّثنا الصفحة بأحدث حالة.",
+            });
+          return;
+        }
+        if (stale()) return;
+        const result = (await db
+          .from("settlements")
+          .insert({
+            trip_id: trip.id,
+            payer_id: currentUserId,
+            payee_id: payeeId,
+            gross_amount_egp: myShare,
+            platform_fee_egp: 0,
+            net_payee_amount_egp: myShare,
+            calculation_breakdown: shareBreakdown(
+              trip,
+              myParticipant,
+              boardedSeats,
+            ),
+            payment_method: "cash",
+            payer_marked_paid_at: null,
+            payee_confirmed_at: null,
+            status: "disputed",
+            dispute_reason: reason,
+          })
+          .select("*")
+          .single()) as DbResult<SettlementRow>;
+        saved = requiredData(result);
+      }
+      if (!stale()) putSettlement(saved);
+      if (!stale()) {
+        setDisputeOpenKey(null);
+        setDisputeReason("");
+        toast.success("اتسجّلت المشكلة، وبعتناها للطرف التاني.");
+      }
+    } catch {
+      if (!stale())
+        setFeedback({
+          type: "error",
+          text: "المشكلة ما اتسجّلتش. اتأكد من النت وجرّب تاني.",
+        });
+    } finally {
+      if (actionLockRef.current === lockToken) actionLockRef.current = null;
+      if (!stale()) setActionPending(null);
+    }
+  }
+
+  async function handleWithdrawDispute(settlement: SettlementRow) {
+    if (!canWithdrawDispute(settlement, currentUserId)) return;
+    const now = new Date().toISOString();
+    const target = disputeWithdrawTarget(settlement);
+    await applySettlementUpdate({
+      settlement,
+      update: { status: target },
+      fromStatuses: ["disputed"],
+      pendingKey: `withdraw-${settlement.id ?? settlement.payer_id}`,
+      successText: "سحبت المشكلة، والحساب رجع زي ما كان.",
+      localSaved: {
+        ...settlement,
+        status: target,
+        dispute_reason: null,
+        disputed_by: null,
+        disputed_at: null,
+        dispute_from_status: null,
+        updated_at: now,
+      },
+    });
+  }
+
+  async function handleWaive(settlement: SettlementRow) {
+    if (!canWaiveSettlement(settlement, currentUserId)) return;
+    const now = new Date().toISOString();
+    await applySettlementUpdate({
+      settlement,
+      update: { status: "waived" },
+      fromStatuses: ["pending", "payer_sent", "disputed"],
+      pendingKey: `waive-${settlement.id ?? settlement.payer_id}`,
+      successText: "تمام، المبلغ اتعفى منه والحساب اتقفل.",
+      localSaved: {
+        ...settlement,
+        status: "waived",
+        dispute_reason: null,
+        disputed_by: null,
+        disputed_at: null,
+        dispute_from_status: null,
+        updated_at: now,
+      },
+    });
   }
 
   if (loading && !trip) {
@@ -1579,6 +1877,14 @@ export default function TripSummaryPage() {
                 <p className="rounded-2xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">
                   الفلوس اتأكد استلامها والحساب اتقفل ✓
                 </p>
+              ) : ownSettlement?.status === "waived" ? (
+                <p className="rounded-2xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">
+                  المبلغ اتعفى منه والحساب اتقفل ✓
+                </p>
+              ) : ownSettlement?.status === "disputed" ? (
+                <p role="status" className="rounded-2xl bg-amber-50 p-4 text-center text-sm font-bold text-amber-900">
+                  فيه مشكلة في الدفع — شوف تفاصيلها وحلّها من قسم المدفوعات تحت.
+                </p>
               ) : ownSettlement?.status === "payer_sent" ? (
                 <p className="rounded-2xl bg-blue-50 p-4 text-center text-sm font-bold text-blue-800">
                   تسجيل الدفع تم — مستني تأكيد الاستلام.
@@ -1594,6 +1900,54 @@ export default function TripSummaryPage() {
                 >
                   {actionPending === "pay" ? "ثواني، بنسجّل…" : "دفعت"}
                 </button>
+              )}
+              {!ownSettlement && canInitiatePayment && (
+                <div className="mt-3">
+                  {disputeOpenKey === "own-new" ? (
+                    <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                      <label htmlFor="dispute-reason-own-new" className="block text-sm font-bold text-amber-950">
+                        إيه المشكلة؟ (اختياري)
+                      </label>
+                      <textarea
+                        id="dispute-reason-own-new"
+                        value={disputeReason}
+                        maxLength={DISPUTE_REASON_MAX}
+                        onChange={(event) => setDisputeReason(event.target.value)}
+                        rows={2}
+                        className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm"
+                        placeholder="مثال: المبلغ مش مظبوط"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleDisputeNew()}
+                          disabled={actionPending !== null}
+                          aria-busy={actionPending === "dispute-own-new" || undefined}
+                          className="min-h-[44px] rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                        >
+                          {actionPending === "dispute-own-new" ? "بنسجّل…" : "ابعت المشكلة"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setDisputeOpenKey(null); setDisputeReason(""); }}
+                          disabled={actionPending !== null}
+                          className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-60"
+                        >
+                          إلغاء
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setDisputeOpenKey("own-new"); setDisputeReason(""); }}
+                      disabled={actionPending !== null}
+                      className="min-h-[44px] w-full rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60"
+                    >
+                      فيه مشكلة في الدفع
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </section>
@@ -1622,10 +1976,16 @@ export default function TripSummaryPage() {
                   settlement.id ??
                   `${settlement.payer_id}-${settlement.payee_id}-${settlement.status}`;
                 const pendingKey = `receive-${settlement.id ?? settlement.payer_id}`;
-                // الزر يظهر فقط بعد تسجيل الدفع: pending يعني الدافع لسه ما دفعش، وdisputed فيها مشكلة؛ وفحص 0-row في handleReceived يفضل شبكة أمان.
-                const canConfirm =
-                  currentUserId === settlement.payee_id &&
-                  settlement.status === "payer_sent";
+                const disputeKey = settlement.id ?? settlement.payer_id;
+                // Issue #933: confirm also resolves a dispute; either
+                // party may dispute pending/payer_sent; the disputer
+                // may withdraw; the payee may waive. The DB guard is
+                // the authority — helpers only gate the buttons.
+                const canConfirm = canConfirmSettlement(settlement, currentUserId);
+                const canDispute = canDisputeSettlement(settlement, currentUserId);
+                const canWithdraw = canWithdrawDispute(settlement, currentUserId);
+                const canWaive = canWaiveSettlement(settlement, currentUserId);
+                const receipt = settlementReceipt(settlement.calculation_breakdown);
 
                 return (
                   <article key={key} className="rounded-2xl border border-slate-200 p-4">
@@ -1644,10 +2004,25 @@ export default function TripSummaryPage() {
                     </div>
 
                     <dl className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                      {receipt && (
+                        <div>
+                          <dt className="inline">الحساب: </dt>
+                          <dd className="inline font-bold text-slate-700">
+                            {receipt.seats} مقعد × {money(receipt.pricePerSeatEgp)} ={" "}
+                            {money(receipt.grossEgp)}
+                          </dd>
+                        </div>
+                      )}
                       <div>
-                        <dt className="inline">المستلم بياخده كله: </dt>
+                        <dt className="inline">السائق بياخد المبلغ كامل: </dt>
                         <dd className="inline font-bold text-slate-700">
-                          {money(settlement.gross_amount_egp)}
+                          {money(settlement.gross_amount_egp)} — من غير أي عمولة
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="inline">الحالة: </dt>
+                        <dd className="inline font-bold text-slate-700">
+                          {settlementStatusLabel(settlement.status)}
                         </dd>
                       </div>
                       <div>
@@ -1660,17 +2035,135 @@ export default function TripSummaryPage() {
                       </div>
                     </dl>
 
-                    {canConfirm && (
-                      <button
-                        type="button"
-                        aria-label={`استلمت ${money(settlement.gross_amount_egp)} من ${nameOf(settlement.payer_id)}`}
-                        onClick={() => void handleReceived(settlement)}
-                        disabled={actionPending !== null}
-                        aria-busy={actionPending === pendingKey || undefined}
-                        className="mt-4 min-h-[44px] w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 sm:w-auto"
-                      >
-                        {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
-                      </button>
+                    {settlement.status === "disputed" && (
+                      <div role="status" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                        <p className="font-black">فيه مشكلة في الدفع</p>
+                        <p className="mt-1">
+                          {settlement.disputed_by
+                            ? settlement.disputed_by === currentUserId
+                              ? "إنت اللي فتحت المشكلة دي."
+                              : "الطرف التاني فتح المشكلة دي."
+                            : "المشكلة دي مفتوحة على الحساب."}
+                          {settlement.disputed_at && (
+                            <> اتفتحت <time dateTime={settlement.disputed_at}>{dateTime(settlement.disputed_at)}</time>.</>
+                          )}
+                        </p>
+                        {settlement.dispute_reason && (
+                          <p className="mt-1">السبب: {settlement.dispute_reason}</p>
+                        )}
+                        <p className="mt-1 text-xs">
+                          الحل: مستلم الفلوس يأكد الاستلام، أو اللي فتح المشكلة يسحبها، أو المستلم يعفي من المبلغ.
+                        </p>
+                      </div>
+                    )}
+
+                    {(canConfirm || canDispute || canWithdraw || canWaive) && (
+                      <div className="mt-4 space-y-3">
+                        <div className="flex flex-wrap gap-2">
+                          {canConfirm && (
+                            <button
+                              type="button"
+                              aria-label={`استلمت ${money(settlement.gross_amount_egp)} من ${nameOf(settlement.payer_id)}`}
+                              onClick={() => void handleReceived(settlement)}
+                              disabled={actionPending !== null}
+                              aria-busy={actionPending === pendingKey || undefined}
+                              className="min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+                            >
+                              {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
+                            </button>
+                          )}
+                          {canWithdraw && (
+                            <button
+                              type="button"
+                              onClick={() => void handleWithdrawDispute(settlement)}
+                              disabled={actionPending !== null}
+                              aria-busy={actionPending === `withdraw-${disputeKey}` || undefined}
+                              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                            >
+                              {actionPending === `withdraw-${disputeKey}` ? "بنسحب…" : "اسحب المشكلة"}
+                            </button>
+                          )}
+                          {canDispute && disputeOpenKey !== disputeKey && (
+                            <button
+                              type="button"
+                              onClick={() => { setDisputeOpenKey(disputeKey); setDisputeReason(""); }}
+                              disabled={actionPending !== null}
+                              className="min-h-[44px] rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60"
+                            >
+                              فيه مشكلة في الدفع
+                            </button>
+                          )}
+                          {canWaive && waiveConfirmKey !== disputeKey && (
+                            <button
+                              type="button"
+                              onClick={() => setWaiveConfirmKey(disputeKey)}
+                              disabled={actionPending !== null}
+                              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                            >
+                              اعفي من المبلغ
+                            </button>
+                          )}
+                        </div>
+                        {canWaive && waiveConfirmKey === disputeKey && (
+                          <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+                            <p className="font-bold">متأكد؟ الإعفاء بيقفل الحساب ومش قابل للتراجع.</p>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void handleWaive(settlement)}
+                                disabled={actionPending !== null}
+                                aria-busy={actionPending === `waive-${disputeKey}` || undefined}
+                                className="min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                              >
+                                {actionPending === `waive-${disputeKey}` ? "بنعفي…" : "أيوه، اعفي من المبلغ"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setWaiveConfirmKey(null)}
+                                disabled={actionPending !== null}
+                                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-60"
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {canDispute && disputeOpenKey === disputeKey && (
+                          <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                            <label htmlFor={`dispute-reason-${disputeKey}`} className="block text-sm font-bold text-amber-950">
+                              إيه المشكلة؟ (اختياري)
+                            </label>
+                            <textarea
+                              id={`dispute-reason-${disputeKey}`}
+                              value={disputeReason}
+                              maxLength={DISPUTE_REASON_MAX}
+                              onChange={(event) => setDisputeReason(event.target.value)}
+                              rows={2}
+                              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm"
+                              placeholder="مثال: دفعت كاش والمبلغ ما اتأكدش"
+                            />
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => void handleDispute(settlement)}
+                                disabled={actionPending !== null}
+                                aria-busy={actionPending === `dispute-${disputeKey}` || undefined}
+                                className="min-h-[44px] rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                              >
+                                {actionPending === `dispute-${disputeKey}` ? "بنسجّل…" : "ابعت المشكلة"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setDisputeOpenKey(null); setDisputeReason(""); }}
+                                disabled={actionPending !== null}
+                                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-60"
+                              >
+                                إلغاء
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </article>
                 );
