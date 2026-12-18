@@ -147,12 +147,24 @@ WITH CHECK (
   )
 );
 
--- UPDATE (overwrite): owner only, never a referenced verification doc.
+-- UPDATE (overwrite/rename): owner only, never a referenced object.
+-- Referenced checks run on BOTH names (20261218390000): USING is the
+-- old name, WITH CHECK the new one -- checking only the new name let
+-- a move() rename a referenced doc/proof/avatar away from its row.
 CREATE POLICY fareshare_uploads_update ON storage.objects
 FOR UPDATE TO authenticated
 USING (
   bucket_id = 'fareshare-uploads'
   AND (storage.foldername(name))[2] = auth.uid()::text
+  AND NOT EXISTS (
+    SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.user_profiles up WHERE up.avatar_key = name
+  )
 )
 WITH CHECK (
   bucket_id = 'fareshare-uploads'
@@ -162,6 +174,9 @@ WITH CHECK (
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.user_profiles up WHERE up.avatar_key = name
   )
 );
 
@@ -274,6 +289,15 @@ FOR UPDATE TO authenticated
 USING (
   bucket_id = 'fareshare-uploads'
   AND (storage.foldername(name))[2] = auth.uid()::text
+  AND NOT EXISTS (
+    SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.user_profiles up WHERE up.avatar_key = name
+  )
 )
 WITH CHECK (
   bucket_id = 'fareshare-uploads'
@@ -283,6 +307,9 @@ WITH CHECK (
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM public.user_profiles up WHERE up.avatar_key = name
   )
   AND public.storage_quota_ok(name, metadata)
 );
