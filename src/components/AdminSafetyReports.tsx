@@ -9,6 +9,7 @@ import {
   cursorFilter,
   matchesQueueSearch,
   mergeQueueRows,
+  refreshQueueRows,
   queueStats,
 } from "@/lib/admin-queue";
 import { ShieldAlert } from "lucide-react";
@@ -311,10 +312,21 @@ export default function AdminSafetyReports() {
         tripLabel: r.trip_id ? (tripLabels.get(r.trip_id) ?? null) : null,
       }));
     // Silent refresh merges the fresh first page into loaded cursor
-    // pages so pagination does not collapse every 30s (#946).
+    // pages so pagination does not collapse every 30s (#946), and
+    // prunes reports triaged elsewhere instead of leaving ghosts.
     setRows((current) =>
       silent
-        ? mergeQueueRows(current, enriched, closedView ? "desc" : "asc")
+        ? refreshQueueRows(
+            current,
+            [
+              {
+                fresh: enriched,
+                direction: closedView ? "desc" : "asc",
+                inStream: (r) => statuses.includes(r.status),
+              },
+            ],
+            closedView ? "desc" : "asc",
+          )
         : enriched,
     );
     setLoading(false);

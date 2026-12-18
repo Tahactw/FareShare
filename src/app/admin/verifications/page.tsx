@@ -13,6 +13,7 @@ import {
   cursorFilter,
   matchesQueueSearch,
   mergeQueueRows,
+  refreshQueueRows,
   queueStats,
 } from "@/lib/admin-queue";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -415,9 +416,23 @@ export default function AdminVerificationsPage() {
         });
       // Silent refresh merges the fresh first pages into any extra
       // cursor pages already loaded, so pagination does not collapse
-      // every 30s; dedupe by id keeps FIFO order with no duplicates.
+      // every 30s, and prunes submissions reviewed elsewhere (a
+      // ghost card invites a duplicate decision on a closed row).
       setItems((current) =>
-        silent ? mergeQueueRows(current, withVehicles) : withVehicles,
+        silent
+          ? refreshQueueRows(
+              current,
+              (
+                ["student_id", "driver_license", "vehicle_registration"] as const
+              ).map((type) => ({
+                fresh: withVehicles.filter(
+                  (item) => item.submission_type === type,
+                ),
+                inStream: (item: QueueItem) =>
+                  item.submission_type === type,
+              })),
+            )
+          : withVehicles,
       );
       setPhase("ready");
       return true;
