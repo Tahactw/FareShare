@@ -14,7 +14,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 const migration = read(
-  "migrations/20261219020000_drop_redundant_subscription_indexes.sql",
+  "migrations/20261219030000_drop_redundant_subscription_indexes.sql",
 );
 const bundle = read("supabase/01_schema_bundle.sql");
 
