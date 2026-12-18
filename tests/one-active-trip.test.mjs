@@ -3,6 +3,7 @@
 // pinned in server-contracts.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   isLiveTripForOneActive,
@@ -34,4 +35,14 @@ test("live definition matches guard_one_active_trip semantics", () => {
   assert.equal(isLiveTripForOneActive("locked", NOW, NOW), false);
   assert.equal(isLiveTripForOneActive("completed", NOW + 60e3, NOW), false);
   assert.equal(isLiveTripForOneActive("cancelled", NOW + 60e3, NOW), false);
+});
+
+test("matches booking offers one-tap switch on already_active_trip (#954)", () => {
+  const page = readFileSync(
+    new URL("../src/app/matches/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(page, /parseAlreadyActiveTripId\(message\)/);
+  assert.match(page, /p_replace_trip_id: replaceTripId/);
+  assert.match(page, /reserveSeat\(switchOffer\.match, switchOffer\.fromTripId\)/);
 });
