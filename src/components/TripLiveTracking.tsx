@@ -1355,27 +1355,6 @@ export default function TripLiveTracking({
                   {etaPill}
                 </span>
               ) : null}
-              <button
-                type="button"
-                onClick={() => setFollow((value) => !value)}
-                aria-pressed={follow}
-                aria-label={
-                  isDriver
-                    ? follow
-                      ? 'إيقاف متابعة موقعك على الخريطة'
-                      : 'متابعة موقعك على الخريطة'
-                    : follow
-                      ? 'إيقاف متابعة العربية على الخريطة'
-                      : 'متابعة العربية على الخريطة'
-                }
-                className={`tap absolute bottom-2 end-2 z-[500] min-h-[44px] rounded-xl border px-3 text-[12px] font-bold shadow-[var(--fs-shadow-card)] backdrop-blur-md transition active:scale-95 [background:color-mix(in_srgb,var(--fs-surface-1)_92%,transparent)] ${
-                  follow
-                    ? 'border-[var(--fs-brand)] text-[var(--fs-brand-text)]'
-                    : 'border-[var(--fs-border-subtle)] text-[var(--fs-text)]'
-                }`}
-              >
-                {isDriver ? (follow ? 'بيتابع موقعك' : 'تابع موقعك') : follow ? 'بيتابع العربية' : 'تابع العربية'}
-              </button>
             </div>
           ) : (
             <div className="px-5 py-6 text-center">
@@ -1392,6 +1371,38 @@ export default function TripLiveTracking({
               </p>
             </div>
           )}
+
+          {/* #987: tracking controls live in a dedicated bar BELOW the
+              map frame (Google Maps/Careem pattern) — never floating
+              over the map or the chat quick-replies below. */}
+          {live ? (
+            <div className="flex items-center justify-between gap-2.5 border-t border-[var(--fs-border-subtle)] px-3.5 py-2">
+              <span className="min-w-0 truncate text-[12.5px] font-bold text-[var(--fs-text-muted)]">
+                {statusLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => setFollow((value) => !value)}
+                aria-pressed={follow}
+                aria-label={
+                  isDriver
+                    ? follow
+                      ? 'إيقاف متابعة موقعك على الخريطة'
+                      : 'متابعة موقعك على الخريطة'
+                    : follow
+                      ? 'إيقاف متابعة العربية على الخريطة'
+                      : 'متابعة العربية على الخريطة'
+                }
+                className={`tap min-h-[44px] shrink-0 rounded-xl border px-3 text-[12px] font-bold transition active:scale-95 ${
+                  follow
+                    ? 'border-[var(--fs-brand)] text-[var(--fs-brand-text)]'
+                    : 'border-[var(--fs-border-subtle)] text-[var(--fs-text)]'
+                }`}
+              >
+                {isDriver ? (follow ? 'بيتابع موقعك' : 'تابع موقعك') : follow ? 'بيتابع العربية' : 'تابع العربية'}
+              </button>
+            </div>
+          ) : null}
 
           {/* Driver/car card pinned under the map (Uber pattern). */}
           <div className="flex items-center gap-2.5 px-3.5 py-1">
