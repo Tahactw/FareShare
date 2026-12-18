@@ -12,7 +12,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 const migration = read(
-  "migrations/20261218480000_subscription_history_indexes.sql",
+  "migrations/20261218490000_subscription_history_indexes.sql",
 );
 const bundle = read("supabase/01_schema_bundle.sql");
 
