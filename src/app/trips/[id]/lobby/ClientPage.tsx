@@ -329,20 +329,30 @@ export default function TripLobbyPage() {
   const lifecycleArmTimerRef = useRef<number | null>(null);
 
   const [currentUserId, setCurrentUserId] = useState('');
-  // Issue #988: vehicle header from the members-gated RPC only.
-  // Keyed by trip+identity+vehicle so a plate from a previous
-  // account/trip can never render after a switch (review fix:
-  // the effect must live above the !trip early return — a hook
-  // after it changes hook order when the trip loads and crashes).
+  // Issue #988: vehicle header from the members-gated RPC only. The
+  // fetched header is keyed by trip+user+vehicle and only rendered
+  // while the key still matches, so a plate from a previous account
+  // or trip can never linger across identity/trip changes — without
+  // a synchronous setState clear inside the effect. This hook block
+  // must stay above the `if (!trip)` early return below: the first
+  // version sat after it, so hook order changed when the trip loaded
+  // (rules-of-hooks error on main).
   const [vehicleHeaderState, setVehicleHeaderState] = useState<{
     key: string;
     header: VehicleHeader | null;
   } | null>(null);
-  const vehicleTripRow = asRecord(trip);
-  const vehicleIdForHeader = asText(vehicleTripRow.vehicle_id);
+  const headerTripRow = asRecord(trip);
+  const vehicleIdForHeader = asText(headerTripRow.vehicle_id);
   const isDriverTripForHeader =
-    asText(vehicleTripRow.trip_mode) === 'driver_carpool';
-  const vehicleHeaderKey = `${routeId}:${currentUserId}:${vehicleIdForHeader}:${isDriverTripForHeader}`;
+    asText(headerTripRow.trip_mode) === 'driver_carpool';
+  const vehicleHeaderKey = `${routeId}|${currentUserId}|${vehicleIdForHeader}`;
+  const vehicleHeader = isPreview
+    ? isDriverTripForHeader
+      ? { label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' }
+      : null
+    : vehicleHeaderState?.key === vehicleHeaderKey
+      ? vehicleHeaderState.header
+      : null;
   useEffect(() => {
     if (isPreview || !db || !isDriverTripForHeader || !vehicleIdForHeader || !currentUserId) return;
     let cancelled = false;
@@ -359,12 +369,6 @@ export default function TripLobbyPage() {
       cancelled = true;
     };
   }, [db, isPreview, isDriverTripForHeader, vehicleIdForHeader, currentUserId, routeId, vehicleHeaderKey]);
-  const vehicleHeader: VehicleHeader | null =
-    isPreview && isDriverTripForHeader
-      ? { label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' }
-      : vehicleHeaderState?.key === vehicleHeaderKey
-        ? vehicleHeaderState.header
-        : null;
   const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
   const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
