@@ -42,5 +42,7 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Performance budget
+        run: npm run perf:budget
       - name: Bundle matches migrations
         run: node supabase/bundle.mjs verify

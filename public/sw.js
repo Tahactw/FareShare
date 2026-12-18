@@ -64,7 +64,11 @@ async function matchCache(cacheName, request) {
 }
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  // No skipWaiting (issue #947): an updated worker waits until the
+  // user taps "حدّث دلوقتي" in the update notice, which posts
+  // SKIP_WAITING below. First install still activates immediately
+  // (no existing controller), and navigations stay network-first,
+  // so a waiting worker never serves a stale app.
   // Precache the app shells individually (never atomic addAll: one
   // failure must not lose the rest). Without this the first visit is
   // uncontrolled, so install -> close -> reopen offline was a cache
@@ -335,4 +339,13 @@ self.addEventListener("pushsubscriptionchange", (event) => {
       }
     })(),
   );
+});
+
+// Update flow (issue #947): the page's update notice posts this
+// when the user accepts the new version; activation then claims
+// clients and the page reloads once on controllerchange.
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
