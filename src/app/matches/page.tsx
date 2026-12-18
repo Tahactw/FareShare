@@ -2300,7 +2300,7 @@ function classifyMatchesLoadError(args: {
                     }}
                     aria-label={`${isDriver ? 'رحلة سائق' : 'جروب طلبة بيقسّم الأجرة'} — ${match.destination_label}${badge ? ` — ${badge}` : ''} — بداية نافذة التحرك ${formatDeparture(match.departure_window_start)}${isDriver && match.price_per_seat_egp != null ? ` — ${formatArabicNumber(Number(match.price_per_seat_egp))} ج للكرسي كاش` : ''} — ${seats > 0 ? `فاضل ${formatSeatCount(seats)}` : 'المشوار اتملى'} — دوس لعرض التفاصيل`}
                   >
-                    <span className="flex items-center gap-1 text-start">
+                    <span className="flex items-center gap-1.5 text-start">
                       <span
                         className={`fs-radar-icon-box !h-7 !w-7 ${isDriver ? 'fs-radar-icon-box-driver' : 'fs-radar-icon-box-student'}`}
                         aria-hidden="true"
