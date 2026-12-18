@@ -232,6 +232,23 @@ export default function AdminVerificationsPage() {
       setActionError("");
       setNotice("");
     }
+    // Fail-closed admin guard (#989): until role_flags proves "admin"
+    // in THIS load, no admin header/card/retry may render — the only
+    // exits are the skeleton and a silent redirect (guest to /auth,
+    // signed-in non-admin to /home). verifiedAdmin gates the error
+    // card below so it can only ever show to a proven admin.
+    let verifiedAdmin = false;
+    let sawUser = false;
+    const deny = (href: string): boolean => {
+      setPreview(false);
+      setAdminId("");
+      setItems([]);
+      setPendingCount(null);
+      setOlderThan24h(null);
+      setDeniedHref(href);
+      setPhase("denied");
+      return true;
+    };
 
     try {
       const db = getDb();
@@ -250,13 +267,10 @@ export default function AdminVerificationsPage() {
         // submissions (with review actions) to a real admin instead
         // of the load error. Same gate as AdminDriverSubscriptions.
         if (isBackendConfigured()) {
-          setPreview(false);
-          setAdminId("");
-          setItems([]);
-          setPendingCount(null);
-          setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
-          setPhase("error");
-          return true;
+          // Admin cannot be verified without a db, so fail closed
+          // (#989): silent redirect instead of an admin error card
+          // with a retry that any non-admin could see and tap.
+          return deny(userId ? "/home" : "/auth?next=/admin/verifications");
         }
         setPreview(true);
         setAdminId(userId ?? "preview-admin");
@@ -267,14 +281,11 @@ export default function AdminVerificationsPage() {
       }
 
       if (!userId) {
-        if (silent) return false;
-        setAdminId("");
-        setItems([]);
-        setPendingCount(null);
-        setDeniedHref("/auth?next=/admin/verifications");
-        setPhase("denied");
-        return true;
+        // Even on silent refresh: a session that ended while the
+        // queue was open must not leave admin rows on screen.
+        return deny("/auth?next=/admin/verifications");
       }
+      sawUser = true;
 
       setPreview(false);
       const { data: profileData, error: profileError } = await db
@@ -292,17 +303,14 @@ export default function AdminVerificationsPage() {
       const isAdmin = Array.isArray(flags) && flags.includes("admin");
 
       if (!profile || !isAdmin) {
-        if (silent) return false;
-        setAdminId("");
-        setItems([]);
-        setPendingCount(null);
-        // Signed-in non-admin goes home — sending him to /auth loops:
-        // sign-in returns to ?next=/admin/verifications, denied again.
-        setDeniedHref("/home");
-        setPhase("denied");
-        return true;
+        // Even on silent refresh: a revoked admin flag must clear
+        // the queue, not leave it mounted. Signed-in non-admin goes
+        // home — sending him to /auth loops: sign-in returns to
+        // ?next=/admin/verifications, denied again.
+        return deny("/home");
       }
 
+      verifiedAdmin = true;
       setAdminId(userId);
 
       // Split FIFO per submission type (mirrors the subscription queue
@@ -418,6 +426,13 @@ export default function AdminVerificationsPage() {
       // next poll retries. Never graft a blocking error over it.
       if (stale() || silent) return stale();
       console.error("Failed to load verification queue:", error);
+      // Failure before admin was proven (session/profile read): fail
+      // closed with a silent redirect (#989) — the admin header +
+      // retry card below is only for a verified admin whose queue
+      // load failed.
+      if (!verifiedAdmin) {
+        return deny(sawUser ? "/home" : "/auth?next=/admin/verifications");
+      }
       setItems([]);
       setPendingCount(null);
       setLoadError("مش قادرين نحمّل طلبات التوثيق دلوقتي. جرّب تاني.");
