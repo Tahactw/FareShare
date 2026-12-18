@@ -7,7 +7,7 @@
 // create (second tab / direct API) misses the concurrently
 // inserted link -- its UPDATE snapshot predates that row -- and
 // returns while the new link stays live, even though the UI then
-// shows the revoked state. Migration 20261218350000 adds the same
+// shows the revoked state. Migration 20261218360000 adds the same
 // advisory xact lock to revoke_trip_share_link. No database
 // connection; live behavior is verified with rollback probes when
 // it ships.
@@ -20,7 +20,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 
-const sql = read("migrations/20261218350000_revoke_share_link_lock.sql");
+const sql = read("migrations/20261218360000_revoke_share_link_lock.sql");
 const bundle = read("supabase/01_schema_bundle.sql");
 const lock =
   "PERFORM pg_advisory_xact_lock(hashtext(v_caller), hashtext(p_trip_id::text));";

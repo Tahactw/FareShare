@@ -19,7 +19,8 @@
 -- the auth check, so create and revoke for one (caller, trip)
 -- serialize and a revoke always sees every link created before
 -- it. Body otherwise verbatim from 20261218170000; grants
--- re-asserted.
+-- re-asserted. Renumbered 20261218350000 -> 20261218360000
+-- by Remy at merge (collision with rate-cap guard locks #1074).
 
 CREATE OR REPLACE FUNCTION public.revoke_trip_share_link(p_trip_id UUID)
 RETURNS BOOLEAN
