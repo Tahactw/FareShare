@@ -14,6 +14,7 @@ import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
+import { useToast } from "@/components/Toast";
 import {
   driverGateSubscription,
   type DriverGateState,
@@ -175,6 +176,7 @@ const previewProfile: ProfileRow = {
 
 export default function ProfilePage() {
   const router = useRouter();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const driverSectionTitleId = useId();
   const verificationSectionTitleId = useId();
@@ -203,7 +205,6 @@ export default function ProfilePage() {
   const [editPhone, setEditPhone] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
-  const [editSuccess, setEditSuccess] = useState<string | null>(null);
   const [generatedObjectKey, setGeneratedObjectKey] = useState<string | null>(
     null,
   );
@@ -274,7 +275,6 @@ export default function ProfilePage() {
     setEditFaculty("");
     setEditPhone("");
     setEditError(null);
-    setEditSuccess(null);
     setSelectedFile(null);
     setUploadError(null);
     setUploadSuccess(null);
@@ -1268,7 +1268,6 @@ function classifyUnblockZeroRows(args: {
     setEditFaculty(profile?.faculty ?? "");
     setEditPhone(profile?.phone_e164 ?? "");
     setEditError(null);
-    setEditSuccess(null);
     setEditing(true);
   };
 
@@ -1344,7 +1343,7 @@ function classifyUnblockZeroRows(args: {
       if (!stale()) {
         setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
         setEditing(false);
-        setEditSuccess("بياناتك اتحدّثت.");
+        toast.success("بياناتك اتحدّثت");
       }
     } catch (err) {
       if (!stale()) {
@@ -1791,14 +1790,6 @@ function classifyUnblockZeroRows(args: {
               <span className="flex-1">{loggingOut ? "بنخرجك…" : anyBusy ? "تسجيل الخروج (استنّى العملية الحالية تخلص)" : "تسجيل الخروج"}</span>
             </button>
           </div>
-          {editSuccess && !editing ? (
-            <p
-              aria-live="polite"
-              className="mt-3 rounded-2xl bg-[var(--fs-teal-soft)] p-3.5 text-sm font-medium text-[var(--fs-accent-text)]"
-            >
-              {editSuccess}
-            </p>
-          ) : null}
         </section>
 
         {/* Student verification */}
