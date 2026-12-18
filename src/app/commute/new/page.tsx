@@ -1948,8 +1948,28 @@ export default function NewCommutePage() {
                   <span className="text-[16px] font-bold leading-6">
                     اللي هتاخده كاش لو الكراسي اتملت
                     <span className="mt-0.5 block text-[12px] font-medium leading-5 text-[var(--fs-text-muted)]">
-                      ١٠٠٪ ليك، من غير أي نسبة، كاش من الركاب لما توصّلهم — وده قبل مصاريفك واشتراكك الشهري
+                      ١٠٠٪ ليك كاش — ٠٪ عمولة، من غير أي نسبة بتتخصم، والفلوس من الركاب لما توصّلهم — وده قبل مصاريفك واشتراكك الشهري
                     </span>
+                    {(() => {
+                      // Seats × price breakdown for the same total shown
+                      // beside it (#997): only when submit would accept
+                      // these inputs, so the math never previews a fare
+                      // the publish button then rejects.
+                      const total = previewFareTotal(
+                        offerSeats,
+                        offerPrice,
+                        driverVehicle?.max_passenger_seats ?? 6,
+                      );
+                      const price = parseSeatPrice(offerPrice);
+                      if (total === null || price === null) return null;
+                      return (
+                        <span className="mt-1 block text-[12px] font-bold leading-5 tabular-nums text-[var(--fs-accent-text)]">
+                          {numFmt.format(offerSeats)}{' '}
+                          {offerSeats === 1 ? 'كرسي' : offerSeats === 2 ? 'كرسيين' : 'كراسي'} ×{' '}
+                          {moneyFmt.format(price)} جنيه = {moneyFmt.format(total)} جنيه كاش كلها ليك
+                        </span>
+                      );
+                    })()}
                   </span>
                   <span
                     dir="ltr"
