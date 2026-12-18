@@ -1,7 +1,8 @@
 "use client";
 
 // In-trip safety actions (issue #951): SOS + temporary trip-sharing
-// link, reachable in one tap from the lobby during a live trip.
+// link, reachable in one tap from the lobby and from the meetup/
+// boarding screen during a live trip.
 //
 // SOS is two taps total (button -> confirm) so a pocket press cannot
 // fire it, but there is no form and no friction in an emergency. It
@@ -70,6 +71,7 @@ export default function TripSafetyActions({
   const [sosState, setSosState] = useState<SosState>("idle");
   const [shareState, setShareState] = useState<ShareState>("idle");
   const [shareUrl, setShareUrl] = useState("");
+  const [shareExpiresAt, setShareExpiresAt] = useState("");
   const [copied, setCopied] = useState(false);
   const busyRef = useRef(false);
 
@@ -121,7 +123,12 @@ export default function TripSafetyActions({
           ? String((row as { token: unknown }).token)
           : "";
       if (!token) throw new Error("missing-token");
+      const expiresAt =
+        row && typeof row === "object" && "expires_at" in row
+          ? String((row as { expires_at: unknown }).expires_at ?? "")
+          : "";
       setShareUrl(`${window.location.origin}/trips/track/?t=${token}`);
+      setShareExpiresAt(expiresAt);
       setShareState("ready");
     } catch {
       setShareState("error");
@@ -145,6 +152,7 @@ export default function TripSafetyActions({
       });
       if (error) throw error;
       setShareUrl("");
+      setShareExpiresAt("");
       setShareState("revoked");
     } catch {
       setShareState("error");
@@ -172,6 +180,17 @@ export default function TripSafetyActions({
       }
     }
   }, [shareUrl]);
+
+  const shareExpiryLabel =
+    shareExpiresAt && Number.isFinite(Date.parse(shareExpiresAt))
+      ? new Intl.DateTimeFormat("ar-EG", {
+          day: "numeric",
+          month: "short",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: "Africa/Cairo",
+        }).format(new Date(shareExpiresAt))
+      : null;
 
   if (!ACTIVE_STATUSES.includes(status)) return null;
 
@@ -210,11 +229,29 @@ export default function TripSafetyActions({
       {panel === "sos" && (
         <div className="mt-4 rounded-2xl border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-2)] p-4">
           {sosState === "sent" ? (
-            <p role="status" className="flex items-start gap-2 text-[14px] font-bold leading-6 text-[var(--fs-text)]">
-              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.4} aria-hidden="true" />
-              وصلنا بلاغك واتسجل عند الإدارة ببيانات الرحلة وموقعك. لو في
-              خطر مباشر، كلم النجدة ١٢٢ دلوقتي.
-            </p>
+            <>
+              <p role="status" className="flex items-start gap-2 text-[14px] font-bold leading-6 text-[var(--fs-text)]">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.4} aria-hidden="true" />
+                وصلنا بلاغك واتسجل عند الإدارة ببيانات الرحلة وموقعك. لو في
+                خطر مباشر، كلم النجدة ١٢٢ دلوقتي.
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <a
+                  href="tel:122"
+                  className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[rgba(220,38,38,0.45)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-extrabold text-[#DC2626] transition active:scale-[0.98]"
+                >
+                  <PhoneCall className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+                  النجدة ١٢٢
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setSosState("idle")}
+                  className="tap flex min-h-[52px] items-center justify-center rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-extrabold text-[var(--fs-text)] transition active:scale-[0.98]"
+                >
+                  ابعت بلاغ جديد
+                </button>
+              </div>
+            </>
           ) : (
             <>
               <p className="text-[14px] font-bold leading-6 text-[var(--fs-text)]">
@@ -273,6 +310,12 @@ export default function TripSafetyActions({
               >
                 {shareUrl}
               </p>
+              {shareExpiryLabel && (
+                <p role="status" className="mt-2 text-[13px] font-bold leading-6 text-[var(--fs-text-muted)]">
+                  اللينك شغال لحد {shareExpiryLabel}، وبيقفل قبلها لو
+                  الرحلة خلصت.
+                </p>
+              )}
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <button
                   type="button"

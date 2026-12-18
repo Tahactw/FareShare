@@ -30,6 +30,7 @@ import { tripLifecycleStep } from "@/lib/trip-lifecycle";
 import { haptic } from "@/lib/haptics";
 import { isOffline, offlineActionMessage } from "@/lib/offline";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import TripSafetyActions from "@/components/TripSafetyActions";
 import { usePolling } from "@/lib/usePolling";
 
 type MeetupTrip = {
@@ -1480,6 +1481,28 @@ export default function MeetupPage() {
                 {actionError && <p className={actionMessage ? "mt-2" : ""}>{actionError}</p>}
               </div>
             )}
+
+            {/* In-trip safety (#951): the meetup screen is where a rider
+                physically waits and boards, so SOS + the temporary
+                share link must be reachable here too, not only in the
+                lobby. Same member gate as the lobby (creator or
+                confirmed/arrived/boarded participant, mirroring the
+                server gate); the component itself hides on non-active
+                trip statuses, and an expired window hides it here. */}
+            {(isPreview ||
+              isCreator ||
+              (ownParticipant !== null &&
+                ["confirmed", "arrived_meetup", "boarded"].includes(
+                  ownParticipant.status,
+                ))) &&
+            !tripExpired &&
+            !tripClosed ? (
+              <TripSafetyActions
+                tripId={trip.id}
+                status={trip.status}
+                isPreview={isPreview}
+              />
+            ) : null}
 
             <section aria-labelledby="meetup-arrival-heading" className={`rounded-[20px] bg-white p-6 shadow-sm sm:p-7 ${hasArrived || hasBoarded ? "ring-2 ring-[#34D399]" : "ring-2 ring-[#FF9605]"}`}>
               <div className="mb-5">

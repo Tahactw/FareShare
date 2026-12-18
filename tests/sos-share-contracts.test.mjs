@@ -126,3 +126,24 @@ test("client wires SOS + share into the lobby and the public page", () => {
   const admin = read("src/components/AdminSafetyReports.tsx");
   assert.ok(admin.includes('sos: "SOS من داخل الرحلة"'));
 });
+
+test("safety actions are reachable at meetup, SOS can be re-sent, expiry is shown", () => {
+  const actions = read("src/components/TripSafetyActions.tsx");
+  // After a sent SOS the rider can file a fresh report later in the
+  // same trip without reloading, and 122 stays one tap away.
+  assert.ok(actions.includes("ابعت بلاغ جديد"));
+  assert.ok(actions.includes('onClick={() => setSosState("idle")}'));
+  assert.ok((actions.match(/href="tel:122"/g) ?? []).length >= 2);
+  // The creator sees when the temporary link stops working.
+  assert.ok(actions.includes("expires_at"));
+  assert.ok(actions.includes("اللينك شغال لحد"));
+
+  // The meetup/boarding screen mounts the same actions behind the
+  // same member gate as the lobby (creator or confirmed/arrived/
+  // boarded), hidden once the trip window expired or the trip closed.
+  const meetup = read("src/app/trips/[id]/meetup/ClientPage.tsx");
+  assert.ok(meetup.includes("<TripSafetyActions"));
+  assert.ok(meetup.includes('["confirmed", "arrived_meetup", "boarded"]'));
+  assert.ok(meetup.includes("!tripExpired"));
+  assert.ok(meetup.includes("!tripClosed"));
+});
