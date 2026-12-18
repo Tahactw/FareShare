@@ -2039,7 +2039,7 @@ export default function NewCommutePage() {
                 <span className="fs-field-label" id="seats-label">
                   محتاج كام مكان ليك وللي معاك؟
                 </span>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-labelledby="seats-label" aria-describedby="seats-hint">
+                <div className="fs-segmented grid-cols-3 !gap-[3px] !rounded-2xl !bg-[var(--fs-surface-2)] !p-[3px]" role="group" aria-labelledby="seats-label" aria-describedby="seats-hint">
                   {[
                     { value: 1, label: 'مكان واحد' },
                     { value: 2, label: 'مكانين' },
@@ -2050,7 +2050,7 @@ export default function NewCommutePage() {
                       type="button"
                       aria-pressed={seatsNeeded === option.value}
                       onClick={() => setSeatsNeeded(option.value)}
-                      className="fs-choice-chip tap !min-h-[46px] !rounded-full aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-segmented-btn tap !min-h-[40px] !rounded-xl !px-2 !py-1.5 !text-[13.5px]"
                     >
                       {option.label}
                     </button>
@@ -2114,7 +2114,7 @@ export default function NewCommutePage() {
                   هتتحرك دلوقتي — تستنى الناس قد إيه؟
                 </span>
               </span>
-              <div className="grid grid-cols-5 gap-1.5" role="group" aria-labelledby="wait-label" aria-describedby="wait-hint">
+              <div className="fs-segmented grid-cols-5 !gap-[3px] !rounded-2xl !bg-[var(--fs-surface-2)] !p-[3px]" role="group" aria-labelledby="wait-label" aria-describedby="wait-hint">
                 {[5, 10, 15, 20, 30].map((minutes) => (
                   <button
                     key={minutes}
@@ -2122,7 +2122,7 @@ export default function NewCommutePage() {
                     aria-pressed={maxWaitMinutes === minutes}
                     aria-label={`استنى ${numFmt.format(minutes)} ${minutes <= 10 ? 'دقائق' : 'دقيقة'}`}
                     onClick={() => setMaxWaitMinutes(minutes)}
-                    className="fs-choice-chip tap !min-h-[44px] !rounded-full !px-1 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                    className="fs-segmented-btn tap !min-h-[40px] !rounded-xl !px-1 !py-1.5 !text-[13.5px] tabular-nums"
                   >
                     <span style={{ fontFamily: 'system-ui, sans-serif' }}>{numFmt.format(minutes)}</span> د
                   </button>
