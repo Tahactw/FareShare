@@ -25,6 +25,7 @@ import {
 import { tripAdmitsGender } from "@/lib/gender-policy";
 import { haptic } from "@/lib/haptics";
 import { parseAlreadyActiveTripId } from "@/lib/one-active-trip";
+import { isOffline, offlineActionMessage } from "@/lib/offline";
 import {
   driverPublishable,
   loadDriverEligibility,
@@ -632,6 +633,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     if (!cardTrip || cardJoining || joinLockRef.current) return;
     const db = getDb();
     if (!db) return;
+    // Issue #812: offline is a connection problem, not a join failure —
+    // say so before dispatching, and leave the card retryable in place.
+    if (isOffline()) {
+      setCardError(offlineActionMessage("نضمّك للرحلة"));
+      return;
+    }
     const lockToken = Symbol();
     joinLockRef.current = lockToken;
     const releaseLock = () => {

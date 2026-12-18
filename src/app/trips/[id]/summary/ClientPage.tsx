@@ -30,6 +30,7 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { haptic } from "@/lib/haptics";
 import { useToast } from "@/components/Toast";
+import { isOffline, offlineActionMessage } from "@/lib/offline";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -851,6 +852,15 @@ export default function TripSummaryPage() {
     }
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
+    // Issue #812: settling while offline is a connection problem, not
+    // a payment failure — nothing is recorded until the retry lands.
+    if (db && isOffline()) {
+      if (!stale()) setFeedback({
+        type: "error",
+        text: offlineActionMessage("نسجّل إنك دفعت"),
+      });
+      return;
+    }
     if (trip.trip_mode === "rider_split" && boardedSeats <= 0) {
       if (!stale()) setFeedback({
         type: "error",
@@ -1292,6 +1302,15 @@ export default function TripSummaryPage() {
 
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
+    // Issue #812: confirming receipt while offline is a connection
+    // problem, not a settlement failure.
+    if (db && isOffline()) {
+      if (!stale()) setFeedback({
+        type: "error",
+        text: offlineActionMessage("نأكد استلام الفلوس"),
+      });
+      return;
+    }
     if (actionLockRef.current) return;
     const lockToken = Symbol();
     actionLockRef.current = lockToken;

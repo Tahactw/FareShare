@@ -22,6 +22,7 @@ import {
   RefreshBar,
   usePullToRefresh,
 } from '@/components/PullToRefresh';
+import { isOffline, offlineActionMessage } from '@/lib/offline';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -903,6 +904,13 @@ function MatchesContent() {
     if (!intent) {
       return;
     }
+    // Issue #812: offline join is a connection problem, not a full
+    // trip. Preview mode (no db) stays local and unaffected.
+    if (getDb() && isOffline()) {
+      setError(offlineActionMessage('نضمّك للرحلة'));
+      loadErrorRef.current = false;
+      return;
+    }
     const lockToken = acquireActionLock();
     if (!lockToken) return;
     const epoch = identityEpochRef.current;
@@ -1017,6 +1025,12 @@ function MatchesContent() {
 
   async function startSplitLobby() {
     if (!intent) {
+      return;
+    }
+    // Issue #812: name the connection before publishing the trip.
+    if (getDb() && isOffline()) {
+      setError(offlineActionMessage('نفتح جروب الرحلة'));
+      loadErrorRef.current = false;
       return;
     }
     const lockToken = acquireActionLock();
@@ -1350,6 +1364,11 @@ function classifyMatchesLoadError(args: {
 
   async function startDriverOffer() {
     if (!intent) {
+      return;
+    }
+    // Issue #812: name the connection before publishing the offer.
+    if (getDb() && isOffline()) {
+      setOfferError(offlineActionMessage('نعرض رحلتك'));
       return;
     }
     const lockToken = acquireActionLock();
