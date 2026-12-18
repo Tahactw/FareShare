@@ -1542,14 +1542,14 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
 }
 html[data-theme="light"] {
   --fs-canvas: #F4F2ED; --fs-surface-1: #FFFFFF; --fs-surface-2: #ECE9E2; --fs-surface-3: #E2DED5;
-  --fs-border-subtle: rgba(15,23,26,0.08); --fs-border-strong: rgba(15,23,26,0.16);
+  --fs-border-subtle: #D8D3C8; --fs-border-strong: #C4BCA9;
   --fs-bg: #F4F2ED; --fs-surface: #FFFFFF; --fs-surface-alt: #ECE9E2; --fs-surface-elevated: #ECE9E2;
-  --fs-input-bg: #ECE9E2; --fs-nav: #FFFFFF; --fs-nav-border: rgba(15,23,26,0.08);
-  --fs-text: #0F171A; --fs-navy: #0F171A; --fs-text-muted: #4E5B61; --fs-muted: #4E5B61; --fs-text-subtle: #7D8A90;
-  --fs-border: rgba(15,23,26,0.08);
-  --fs-brand: #F58A00; --fs-orange: #F58A00; --fs-brand-text: #B45F00; --fs-accent: #B45F00;
+  --fs-input-bg: #ECE9E2; --fs-nav: #FFFFFF; --fs-nav-border: #D8D3C8;
+  --fs-text: #0F171A; --fs-navy: #0F171A; --fs-text-muted: #4E5B61; --fs-muted: #4E5B61; --fs-text-subtle: #526066;
+  --fs-border: #D8D3C8;
+  --fs-brand: #F58A00; --fs-orange: #F58A00; --fs-brand-text: #9A5200; --fs-accent: #9A5200;
   --fs-teal: #047857; --fs-success: #047857; --fs-success-text: #047857; --fs-accent-text: #047857;
-  --fs-danger: #DC2626;
+  --fs-danger: #B91C1C;
   --fs-shadow-card: 0 1px 2px rgba(15,23,26,0.05), 0 8px 24px -16px rgba(15,23,26,0.18);
   --fs-card-shadow: var(--fs-shadow-card);
   --fs-shadow-elevated: 0 16px 40px -16px rgba(15,23,26,0.25), 0 2px 8px rgba(15,23,26,0.08);
