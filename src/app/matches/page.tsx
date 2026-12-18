@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshCw, ShieldCheck, User, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
+import JoinCountdown from '@/components/JoinCountdown';
 import { useUserRole } from '@/lib/useUserRole';
 import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
@@ -65,7 +66,9 @@ type MatchRow = {
   destination_label: string;
   trip_mode: TripMode;
   // Enriched after the RPC (find_matching_trips does not return these):
+  // join deadline (departure_window_end) for the countdown chip, plus
   // gender badge + seat circles + car make/color for the info sheet.
+  departure_window_end?: string | null;
   // Plate/phone/docs are NEVER fetched here — plate shows in the lobby
   // only after joining.
   gender_policy?: string | null;
@@ -128,6 +131,7 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       score: 94,
       seats_available: 2,
       departure_window_start: intent.departure_window_start,
+      departure_window_end: intent.departure_window_end,
       price_per_seat_egp: 55,
       destination_label: 'مدينة نصر — الحي السابع',
       trip_mode: 'driver_carpool',
@@ -143,6 +147,9 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
       seats_available: 3,
       departure_window_start: new Date(
         new Date(intent.departure_window_start).getTime() + 10 * 60 * 1000,
+      ).toISOString(),
+      departure_window_end: new Date(
+        new Date(intent.departure_window_end).getTime() + 10 * 60 * 1000,
       ).toISOString(),
       price_per_seat_egp: 40,
       destination_label: 'مصر الجديدة — روكسي',
@@ -450,10 +457,21 @@ function MatchesContent() {
       let enriched = rpcMatches;
       if (rpcMatches.length > 0) {
         try {
-          const { data: enrichRows } = await db.rpc(
-            'get_trip_sheet_enrichment',
-            { p_trip_ids: rpcMatches.map((m) => m.trip_id) },
-          );
+          const tripIds = rpcMatches.map((m) => m.trip_id);
+          // The join deadline is not in find_matching_trips or the
+          // enrichment RPC, but trips itself is readable pre-join by
+          // verified students (the home sonar reads
+          // departure_window_end the same way), so fetch just that
+          // column alongside the enrichment. Best-effort like the
+          // rest: a failure omits the countdown chip, never matches.
+          const [{ data: enrichRows }, { data: windowRows }] =
+            await Promise.all([
+              db.rpc('get_trip_sheet_enrichment', { p_trip_ids: tripIds }),
+              db
+                .from('trips')
+                .select('id,departure_window_end')
+                .in('id', tripIds),
+            ]);
           if (stale()) return true;
           const enrichById = new Map(
             ((enrichRows ?? []) as unknown as Array<{
@@ -465,18 +483,27 @@ function MatchesContent() {
               driver_faculty: string | null;
             }>).map((row) => [row.trip_id, row]),
           );
+          const windowEndById = new Map(
+            ((windowRows ?? []) as unknown as Array<{
+              id: string;
+              departure_window_end: string | null;
+            }>).map((row) => [row.id, row.departure_window_end]),
+          );
           enriched = rpcMatches.map((m) => {
             const row = enrichById.get(m.trip_id);
-            return row
-              ? {
-                  ...m,
-                  gender_policy: row.gender_policy,
-                  total_seats: row.total_seats,
-                  vehicle_label: row.vehicle_label,
-                  driver_name: row.driver_name,
-                  driver_faculty: row.driver_faculty,
-                }
-              : m;
+            return {
+              ...m,
+              departure_window_end: windowEndById.get(m.trip_id) ?? null,
+              ...(row
+                ? {
+                    gender_policy: row.gender_policy,
+                    total_seats: row.total_seats,
+                    vehicle_label: row.vehicle_label,
+                    driver_name: row.driver_name,
+                    driver_faculty: row.driver_faculty,
+                  }
+                : {}),
+            };
           });
         } catch {
           enriched = rpcMatches;
@@ -2356,6 +2383,20 @@ function classifyMatchesLoadError(args: {
                       >
                         {formatDeparture(match.departure_window_start)}
                       </time>
+                      {match.departure_window_end ? (
+                        <>
+                          {' '}— آخر موعد للانضمام{' '}
+                          <time
+                            dateTime={match.departure_window_end}
+                            className="font-bold text-[var(--fs-text)]"
+                          >
+                            {formatDeparture(match.departure_window_end)}
+                          </time>{' '}
+                          <JoinCountdown
+                            windowEnd={match.departure_window_end}
+                          />
+                        </>
+                      ) : null}
                     </p>
 
                     {isDriver ? (
