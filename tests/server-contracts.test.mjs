@@ -198,6 +198,22 @@ test("expired intent lifecycle is server-enforced (#955)", () => {
   assert.equal(raises, 2, "find_matching_trips and reserve must both reject expired intents");
 });
 
+test("participant removal and no-show closure are server-enforced (#956)", () => {
+  assertGuard(
+    "20261218040000_participant_removal_noshow.sql",
+    [
+      "remove_trip_participant",
+      "removed_by_creator",
+      "removed_from_trip",
+      "participant_not_removable",
+      "close_participants_on_trip_completed",
+      "no_show_count = no_show_count + 1",
+      "arrived_not_boarded",
+    ],
+    "removal + no-show closure",
+  );
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))

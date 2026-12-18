@@ -408,6 +408,10 @@ export default function TripLobbyPage() {
 
   const [blockPendingId, setBlockPendingId] = useState<string | null>(null);
   const [blockError, setBlockError] = useState<string | null>(null);
+  // Issue #956: creator participant removal, two-tap armed per person.
+  const [removeArmedId, setRemoveArmedId] = useState<string | null>(null);
+  const [removePendingId, setRemovePendingId] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const fetchingRef = useRef(false);
   // Bumped on cross-tab identity change: an in-flight poll/identity
@@ -483,6 +487,47 @@ export default function TripLobbyPage() {
       active = false;
     };
   }, [db, identityReloadKey]);
+
+  async function removeParticipant(targetUserId: string) {
+    if (!db || !routeId || removePendingId) return;
+    if (removeArmedId !== targetUserId) {
+      setRemoveArmedId(targetUserId);
+      setRemoveError(null);
+      return;
+    }
+    const epoch = identityEpochRef.current;
+    setRemovePendingId(targetUserId);
+    setRemoveError(null);
+    try {
+      const { error } = await db.rpc('remove_trip_participant', {
+        p_trip_id: routeId,
+        p_user_id: targetUserId,
+      });
+      if (error) throw error;
+      if (epoch === identityEpochRef.current) {
+        setRemoveArmedId(null);
+        await fetchLobby(false);
+      }
+    } catch (e) {
+      if (epoch !== identityEpochRef.current) return;
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === 'object' && e !== null && 'message' in e
+            ? String((e as { message?: unknown }).message ?? '')
+            : String(e ?? '');
+      setRemoveError(
+        /participant_not_removable/i.test(message)
+          ? 'المشارك ده ركب فعلًا أو حالته اتقفلت، فمينفعش يتشال دلوقتي.'
+          : /trip_not_open/i.test(message)
+            ? 'المشوار بدأ خلاص، فمينفعش تشيل مشاركين دلوقتي.'
+            : 'معرفناش نشيل المشارك دلوقتي. جرّب تاني.',
+      );
+      setRemoveArmedId(null);
+    } finally {
+      if (epoch === identityEpochRef.current) setRemovePendingId(null);
+    }
+  }
 
   async function toggleBlock(targetUserId: string) {
     if (
@@ -939,6 +984,10 @@ export default function TripLobbyPage() {
             : 'الرحلة دي مخصصة لنوع معيّن، فمش هينفع تنضم ليها.';
       const activeTripId = parseAlreadyActiveTripId(message);
       if (activeTripId) setSwitchFromTripId(activeTripId);
+      if (/removed_from_trip/i.test(message)) {
+        setJoinError('منظم المشوار شالك من الجروب ده، فمينفعش ترجعله. دوّر على مشوار تاني.');
+        return;
+      }
       setJoinError(
         activeTripId
           ? 'إنت حاجز في مشوار شغال دلوقتي، ومينفعش تحجز في مشوارين في نفس الوقت. تقدر تبدّل للمشوار ده على طول، أو ترجع لمشوارك الحالي.'
@@ -2197,6 +2246,7 @@ setLeaveError(
                     currentUserId !== '',
                 )
                 .map((slot) => (
+                  <span key={`actions-${slot.key}`} className="inline-flex items-center">
                   <button
                     key={`block-${slot.key}`}
                     type="button"
@@ -2211,6 +2261,28 @@ setLeaveError(
                         ? `⋮ إلغاء حظر ${slot.name.split(' ')[0]}`
                         : `⋮ حظر ${slot.name.split(' ')[0]}`}
                   </button>
+                  {isCreator &&
+                  !isPreview &&
+                  !slot.isHost &&
+                  (status === 'matching' ||
+                    status === 'locked' ||
+                    status === 'boarding') &&
+                  (slot.status === 'confirmed' ||
+                    slot.status === 'arrived_meetup') ? (
+                    <button
+                      type="button"
+                      disabled={removePendingId === slot.userId}
+                      onClick={() => void removeParticipant(slot.userId)}
+                      className="tap inline-flex min-h-[44px] items-center px-2 py-1 text-[12px] font-bold text-[var(--fs-danger)] underline-offset-2 transition hover:underline disabled:opacity-50"
+                    >
+                      {removePendingId === slot.userId
+                        ? 'بنشيل…'
+                        : removeArmedId === slot.userId
+                          ? `متأكد؟ شيل ${slot.name.split(' ')[0]}`
+                          : `شيل ${slot.name.split(' ')[0]} من الجروب`}
+                    </button>
+                  ) : null}
+                  </span>
                 ))}
               <p className="w-full text-center text-[11px] font-medium text-[var(--fs-text-subtle)]">
                 الحظر بيخفي رسايل الشخص العادية عنك (إعلانات النظام بتفضل ظاهرة) ومش بيمنعه يبعت للجروب، وكمان مش هينفع أي حد فيكم ينضم لمجموعة التاني فيها بعد كده.
@@ -2220,6 +2292,11 @@ setLeaveError(
           {blockError && (
             <p role="alert" className="px-4 pb-3 text-center text-[12px] font-semibold text-[var(--fs-danger)]">
               {blockError}
+            </p>
+          )}
+          {removeError && (
+            <p role="alert" className="px-4 pb-3 text-center text-[12px] font-semibold text-[var(--fs-danger)]">
+              {removeError}
             </p>
           )}
 
