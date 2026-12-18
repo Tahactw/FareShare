@@ -1513,7 +1513,7 @@ export default function AdminVerificationsPage() {
                             }
                             aria-label="سبب الرفض"
                             aria-describedby={`reject-hint-${item.id}`}
-                            className="mt-3 h-12 w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[14px] text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-danger)]"
+                            className="mt-3 h-12 w-full rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-3.5 text-[14px] text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-muted)] focus:border-[var(--fs-danger)]"
                           />
                           <button
                             type="button"

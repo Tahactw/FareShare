@@ -675,7 +675,7 @@ export default function AdminSafetyReports() {
                             ? "سبب رفض طلب البيانات (اختياري)…"
                             : "ملحوظة القفل (اختياري)…"
                       }
-                      className="w-full rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] p-3 text-[14px] text-[var(--fs-text)]"
+                      className="w-full rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] p-3 text-[14px] text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-muted)] focus:border-[var(--fs-danger)]"
                     />
                     <div className="flex gap-2">
                       <button
