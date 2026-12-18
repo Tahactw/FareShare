@@ -7,12 +7,9 @@ import HeaderNav, { HeaderAvatar } from "@/components/HeaderNav";
 import Logo from "@/components/Logo";
 import BrandMark from "@/components/BrandMark";
 import BottomNav from "@/components/BottomNav";
-import SmoothScroll from "@/components/SmoothScroll";
-import ScrollProgress from "@/components/ScrollProgress";
 import MotionProvider from "@/components/MotionProvider";
 import { ToastProvider } from "@/components/Toast";
-import { InstallManager } from "@/components/InstallApp";
-import { PushManager } from "@/components/PushNotifications";
+import GlobalExtras from "@/components/GlobalExtras";
 import NotificationsBell from "@/components/NotificationsBell";
 import ConnectionStatusBar from "@/components/ConnectionStatusBar";
 import { ThemeToggleButton } from "@/components/ThemeToggle";
@@ -33,7 +30,9 @@ const chewy = Chewy({
 // is Chewy (MainButton), so nothing keeps Playpen.
 const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
+  // 500 dropped (issue #947): font-medium falls back to 400, saving
+  // one preloaded woff2 (~34KB) on every route.
+  weight: ["400", "600", "700"],
   variable: "--font-plex",
   display: "swap",
 });
@@ -143,10 +142,7 @@ export default function RootLayout({
         >
           تخطَّ إلى المحتوى
         </a>
-        <InstallManager />
-        <PushManager />
-        <Suspense fallback={null}><SmoothScroll /></Suspense>
-        <ScrollProgress />
+        <GlobalExtras />
         <ConnectionStatusBar />
         <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] md:max-w-4xl lg:max-w-7xl">
           <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)]">
