@@ -116,7 +116,7 @@ test("pre-join and lobby surfaces use the card; dead lobby embed is gone", () =>
 });
 
 test("home pre-join card shows the car like matches, label RPC leaks no plate", () => {
-  const sql = read("migrations/20261218220000_driver_card_vehicle_label.sql");
+  const sql = read("migrations/20261218230000_driver_card_vehicle_label.sql");
   const bundle = read("supabase/01_schema_bundle.sql");
   for (const needle of ["vehicle_label TEXT", "tp.role = 'driver'", "vehicle_make"]) {
     assert.ok(sql.includes(needle), `migration missing ${needle}`);
