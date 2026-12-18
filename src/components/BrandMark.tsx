@@ -4,7 +4,7 @@ import { useId } from "react";
 
 /**
  * Geometric header brand mark (Gemini strong round 4): a clean 28px
- * orange-gradient squircle with a white route arc between two dots.
+ * orange-gradient (#FF9605 -> #E87D00, #1000) squircle with a white route arc between two dots.
  * Taha's hand-drawn logo stays only in the BottomNav medallion.
  */
 export default function BrandMark({ className = "h-7 w-7" }: { className?: string }) {
@@ -16,8 +16,8 @@ export default function BrandMark({ className = "h-7 w-7" }: { className?: strin
     <svg viewBox="0 0 28 28" className={className} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FFB03A" />
-          <stop offset="1" stopColor="#F08C00" />
+          <stop offset="0" stopColor="#FF9605" />
+          <stop offset="1" stopColor="#E87D00" />
         </linearGradient>
       </defs>
       <rect width="28" height="28" rx="8" fill={`url(#${gradientId})`} />

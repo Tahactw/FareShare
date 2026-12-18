@@ -124,14 +124,10 @@ export default function LandingPage() {
         }}
       />
       <section className="relative pt-1" aria-labelledby="landing-hero-heading">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(52,211,153,0.35)] bg-[var(--fs-success-bg)] px-3 py-1 text-[12px] font-bold text-[var(--fs-success-text)]">
-          <span className="relative flex h-2 w-2" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
-          </span>
-          الانضمام والرحلات لطلبة جامعة هليوبوليس بس
-        </span>
-        <h1 id="landing-hero-heading" className="mt-2.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
+        {/* No Heliopolis pill below the header (#1000): the header brand
+            is the single identity mark, and student-only eligibility is
+            stated in the hero preview, security line, and FAQ below. */}
+        <h1 id="landing-hero-heading" className="mt-1.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
           مروّح من الجامعة؟ طريقك أسهل مع طلبة زيك.
         </h1>
         <p className="mt-2 max-w-[36ch] text-right text-[14px] leading-[1.55] text-[var(--fs-text-muted)]">
