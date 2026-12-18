@@ -29,6 +29,7 @@ import { resolveTripId } from "@/lib/trip-id";
 import { tripLifecycleStep } from "@/lib/trip-lifecycle";
 import { haptic } from "@/lib/haptics";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 
 type MeetupTrip = {
   id: string;
@@ -382,7 +383,7 @@ export default function MeetupPage() {
   }, [db, pinTripId, pinCreatorId, actorId]);
 
   const loadMeetup = useCallback(
-    async (silent = false) => {
+    async (silent = false): Promise<boolean> => {
       const seq = ++loadSeqRef.current;
       const epoch = identityEpochRef.current;
       const stale = () => seq !== loadSeqRef.current;
@@ -402,7 +403,7 @@ export default function MeetupPage() {
       }
 
       // Silent refresh never touches preview mock state.
-      if (silent && !db) return;
+      if (silent && !db) return false;
 
       if (!db) {
         if (isBackendConfigured()) {
@@ -414,7 +415,7 @@ export default function MeetupPage() {
             );
             setLoading(false);
           }
-          return;
+          return false;
         }
         const now = new Date().toISOString();
 
@@ -454,7 +455,7 @@ export default function MeetupPage() {
           },
         ]);
         setLoading(false);
-        return;
+        return true;
       }
 
       const client = db;
@@ -506,7 +507,7 @@ export default function MeetupPage() {
           }
         }
 
-        if (stale() || silentBlocked()) return;
+        if (stale() || silentBlocked()) return true;
 
         setTrip(loadedTrip);
         setParticipants((participantsResponse.data ?? []) as Participant[]);
@@ -519,10 +520,12 @@ export default function MeetupPage() {
           // Full silent recovery: clear only a stale load error.
           setLoadError(null);
         }
+        return !pointReadFailed;
       } catch (error) {
         if (!stale() && !silent) {
           setLoadError(getErrorMessage(error));
         }
+        return stale();
       } finally {
         if (!stale() && !silent) setLoading(false);
       }
@@ -544,38 +547,16 @@ export default function MeetupPage() {
   const tripLoaded = trip !== null;
   const tripClosedForPoll =
     trip?.status === "cancelled" || trip?.status === "completed";
-  useEffect(() => {
-    if (isPreview) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        loadingRef.current ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void loadMeetup(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId =
-      tripLoaded && !tripClosedForPoll
-        ? window.setInterval(refreshSilently, 10_000)
-        : undefined;
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [isPreview, tripLoaded, tripClosedForPoll, loadMeetup]);
+  // Shared poller (#939): 10s poll while the trip is live, focus/
+  // visibility/online refresh in any state, failure backoff with
+  // jitter, zero requests offline/hidden; skipped while loading or
+  // an action owns the page.
+  usePolling(() => loadMeetup(true), {
+    intervalMs: tripLoaded && !tripClosedForPoll ? 10_000 : null,
+    enabled: !isPreview,
+    refreshOnFocus: true,
+    canRun: () => !loadingRef.current && actionLockRef.current === null,
+  });
 
   const ownParticipant =
     participants.find((participant) => participant.user_id === actorId) ?? null;

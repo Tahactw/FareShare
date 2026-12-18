@@ -122,11 +122,6 @@
       "count": 1
     }
   },
-  "src/components/NotificationsBell.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "src/components/Reveal.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 1

@@ -52,6 +52,7 @@ import {
 } from "lucide-react";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { useToast } from "@/components/Toast";
+import { usePolling } from "@/lib/usePolling";
 
 type VehicleRow = Pick<
   Vehicle,
@@ -487,7 +488,7 @@ export default function DriverVehiclesPage() {
     loadingRef.current = loading;
   }, [loading]);
 
-  const loadPage = useCallback(async (silent = false) => {
+  const loadPage = useCallback(async (silent = false): Promise<boolean> => {
     const seq = ++loadSeqRef.current;
     const epoch = identityEpochRef.current;
     const stale = () => seq !== loadSeqRef.current;
@@ -512,7 +513,7 @@ export default function DriverVehiclesPage() {
     // must reach «محتاجين تسجيل الدخول». A signed-in user with cleared
     // localStorage still resolves via the live session (Round 17 case).
     const sessionUser = await getSessionUser();
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return true;
     const liveUserId = sessionUser?.id ?? null;
     let campusId: string | null = null;
     try {
@@ -527,7 +528,7 @@ export default function DriverVehiclesPage() {
 
     // Silent refresh never touches preview mock state or clears a
     // signed-out page — identity invalidation owns those transitions.
-    if (silent && (!db || !liveUserId)) return;
+    if (silent && (!db || !liveUserId)) return false;
 
     if (!db) {
       if (isBackendConfigured()) {
@@ -538,14 +539,14 @@ export default function DriverVehiclesPage() {
         setVehicleLoadFailed(true);
         setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
         setLoading(false);
-        return;
+        return false;
       }
       setIsPreview(true);
       setVehicle(MOCK_VEHICLE);
       setSubmissions(MOCK_SUBMISSIONS);
       setDriverStatus("pending_review");
       setLoading(false);
-      return;
+      return true;
     }
 
     setIsPreview(false);
@@ -554,7 +555,7 @@ export default function DriverVehiclesPage() {
       setVehicle(null);
       setSubmissions([]);
       setLoading(false);
-      return;
+      return true;
     }
 
     try {
@@ -588,7 +589,7 @@ export default function DriverVehiclesPage() {
             .limit(4),
         ]);
 
-      if (stale() || silentBlocked()) return;
+      if (stale() || silentBlocked()) return true;
       // Apply each successful read independently: discarding a loaded
       // vehicle because submissions/profile failed rendered a false,
       // actionable «no car — add yours» state (one-car constraint then
@@ -641,11 +642,17 @@ export default function DriverVehiclesPage() {
             : current,
         );
       }
+      return !(
+        submissionsResult.error ||
+        profileResult.error ||
+        subscriptionResult.error
+      );
     } catch (caughtError) {
-      if (stale() || silent) return;
+      if (stale() || silent) return stale();
       console.error(caughtError);
       setVehicleLoadFailed(true);
       setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
+      return false;
     } finally {
       if (!stale() && !silent) setLoading(false);
     }
@@ -671,38 +678,19 @@ export default function DriverVehiclesPage() {
       submissions.some((row) => row.status === "pending") ||
       (subscriptionActive !== true &&
         (subscriptionPendingProof || subscriptionCancelRequested)));
-  useEffect(() => {
-    if (isPreview || identity.userId === null) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        loadingRef.current ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null ||
-        showVehicleFormRef.current
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void loadPage(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId = awaitingAdmin
-      ? window.setInterval(refreshSilently, 10_000)
-      : undefined;
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [awaitingAdmin, identity.userId, isPreview, loadPage]);
+  // Shared poller (#939): 10s poll while awaiting admin, focus/
+  // visibility/online refresh in any state, failure backoff with
+  // jitter, zero requests offline/hidden; skipped while loading,
+  // an action, or the vehicle form owns the page.
+  usePolling(() => loadPage(true), {
+    intervalMs: awaitingAdmin ? 10_000 : null,
+    enabled: !isPreview && identity.userId !== null,
+    refreshOnFocus: true,
+    canRun: () =>
+      !loadingRef.current &&
+      actionLockRef.current === null &&
+      !showVehicleFormRef.current,
+  });
 
   // Cross-tab sign-out / account switch: clear the previous driver's
   // vehicle/submissions/form immediately, then reload as the live user.

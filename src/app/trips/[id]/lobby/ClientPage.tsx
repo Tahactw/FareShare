@@ -32,6 +32,7 @@ import {
   type OptimisticMessage,
 } from '@/lib/optimistic-messages';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import { usePolling } from '@/lib/usePolling';
 import TripLiveTracking from '@/components/TripLiveTracking';
 import { Plus } from 'lucide-react';
 import type {
@@ -595,8 +596,8 @@ export default function TripLobbyPage() {
   }
 
   const fetchLobby = useCallback(
-    async (showLoading = false, queueIfBusy = false) => {
-      if (!db || !routeId) return;
+    async (showLoading = false, queueIfBusy = false): Promise<boolean> => {
+      if (!db || !routeId) return true;
       if (fetchingRef.current) {
         // A foreground (identity-change) fetch blocked by an
         // in-flight poll must not be dropped: the poll's finally
@@ -608,7 +609,9 @@ export default function TripLobbyPage() {
           refetchAfterInFlightRef.current = true;
           if (showLoading) refetchShowLoadingRef.current = true;
         }
-        return;
+        // Busy is not a failure: the in-flight fetch (plus any queued
+        // refetch) covers this tick, so the poller must not back off.
+        return true;
       }
       const epoch = identityEpochRef.current;
 
@@ -661,7 +664,7 @@ export default function TripLobbyPage() {
           db.rpc('get_trip_members', { p_trip_id: routeId }),
         ]);
 
-        if (!mountedRef.current || epoch !== identityEpochRef.current) return;
+        if (!mountedRef.current || epoch !== identityEpochRef.current) return true;
 
         setTrip(nextTrip);
         tripLoadedRef.current = true;
@@ -710,6 +713,7 @@ export default function TripLobbyPage() {
             : null,
         );
         setError(null);
+        return true;
       } catch (caughtError) {
         if (mountedRef.current && epoch === identityEpochRef.current) {
           const errorObject =
@@ -749,6 +753,7 @@ export default function TripLobbyPage() {
             );
           }
         }
+        return false;
       } finally {
         fetchingRef.current = false;
         if (mountedRef.current && epoch === identityEpochRef.current) {
@@ -777,6 +782,16 @@ export default function TripLobbyPage() {
     setLoading(false);
   }, [isPreview, routeId]);
 
+  // Shared poller (#939): this 2s poll is the heaviest in the app
+  // (trip + participants + latest 200 messages). Healthy cadence
+  // stays 2s; failures back off exponentially with jitter, offline /
+  // hidden tabs make zero requests, and returning online / visible
+  // refreshes immediately (queued if a fetch is still in flight).
+  usePolling(() => fetchLobby(false, true), {
+    intervalMs: 2000,
+    enabled: !isPreview && !backendUnavailable && Boolean(routeId),
+  });
+
   useEffect(() => {
     if (isPreview || backendUnavailable) return;
 
@@ -787,31 +802,6 @@ export default function TripLobbyPage() {
     }
 
     void fetchLobby(true);
-
-    // Visible-tab only, mirroring every other poller in the app
-    // (tracking #337, sonar #338): this 2s poll is the heaviest in
-    // the app (trip + participants + latest 200 messages), and a
-    // hidden/backgrounded tab must not keep querying it forever.
-    // Returning to the tab refreshes immediately (queued if a
-    // pre-hide fetch is still in flight) instead of waiting out
-    // the interval with stale chat.
-    const pollTimer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      void fetchLobby(false);
-    }, 2000);
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        void fetchLobby(false, true);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      window.clearInterval(pollTimer);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
   }, [backendUnavailable, fetchLobby, isPreview, routeId]);
 
   // Cross-tab sign-out / account switch: clear the previous account's

@@ -51,6 +51,7 @@ import {
   verificationObjectKey,
 } from "@/lib/upload";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
+import { usePolling } from "@/lib/usePolling";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
@@ -447,54 +448,50 @@ export default function OnboardingPage() {
   // started before a cross-tab account switch can never flip the new
   // identity's screen; silent failure/session loss keeps the pending
   // screen untouched; polling stops on a terminal decision.
-  useEffect(() => {
-    if (!done || doneInstant || previewMode || doneDecision !== "pending") {
-      return;
-    }
-    let seq = 0;
-    let lastRunAt = 0;
-    const checkDecision = async () => {
-      if (document.visibilityState !== "visible") return;
-      const now = Date.now();
-      if (now - lastRunAt < 2_000) return;
-      lastRunAt = now;
-      const runSeq = ++seq;
+  // Shared poller (#939): 15s visible-tab poll, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus; identity-epoch guarded so a poll started
+  // before a cross-tab account switch can never flip the new
+  // identity's screen; stops on a terminal decision (enabled gate).
+  const { trigger: triggerDecisionCheck } = usePolling(
+    async () => {
       const epoch = identityEpochRef.current;
-      const isCurrent = () =>
-        seq === runSeq && identityEpochRef.current === epoch;
+      const isCurrent = () => identityEpochRef.current === epoch;
       try {
         const sessionUser = await getSessionUser();
-        if (!isCurrent() || !sessionUser?.id) return;
+        if (!isCurrent()) return true;
+        if (!sessionUser?.id) return false;
         const db = getDb();
-        if (!db) return;
+        if (!db) return false;
         const { data, error: queryError } = await db
           .from("user_profiles")
           .select("student_status")
           .eq("user_id", sessionUser.id)
           .maybeSingle();
-        if (!isCurrent() || queryError || !data) return;
+        if (!isCurrent()) return true;
+        if (queryError || !data) return false;
         if (data.student_status === "verified") {
           setDoneDecision("verified");
         } else if (data.student_status === "rejected") {
           setDoneDecision("rejected");
         }
+        return true;
       } catch {
-        // Silent: keep the pending screen; the next tick retries.
+        // Silent: keep the pending screen; backoff retries.
+        return false;
       }
-    };
-    const timer = window.setInterval(() => void checkDecision(), 15_000);
-    const onReturn = () => void checkDecision();
-    window.addEventListener("focus", onReturn);
-    document.addEventListener("visibilitychange", onReturn);
-    window.addEventListener("pageshow", onReturn);
-    return () => {
-      seq += 1;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", onReturn);
-      document.removeEventListener("visibilitychange", onReturn);
-      window.removeEventListener("pageshow", onReturn);
-    };
-  }, [done, doneInstant, previewMode, doneDecision]);
+    },
+    {
+      intervalMs: 15_000,
+      enabled: done && !doneInstant && !previewMode && doneDecision === "pending",
+      refreshOnFocus: true,
+    },
+  );
+  useEffect(() => {
+    const onPageShow = () => triggerDecisionCheck();
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [triggerDecisionCheck]);
 
   const loadCampus = useCallback(async () => {
     // A retry invalidates any older request; cleanup invalidates the latest

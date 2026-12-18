@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import { usePolling } from '@/lib/usePolling';
 import { useUserRole } from '@/lib/useUserRole';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/components/Toast';
@@ -572,13 +573,13 @@ export default function NewCommutePage() {
   }, [userId]);
 
   const loadDriverGate = useCallback(
-    async (silent = false) => {
-      if (role !== 'driver_verified' || !userId) return;
+    async (silent = false): Promise<boolean> => {
+      if (role !== 'driver_verified' || !userId) return true;
       // Gemini GO-WITH-EDITS: never start (or commit) a silent refresh
       // while a submit/retire action holds the lock, and dedupe
       // focus+visibility bursts behind one in-flight load.
       if (silent && (actionLockRef.current !== null || driverGateInFlightRef.current !== 0)) {
-        return;
+        return true;
       }
       const db = getDb();
       if (!db) {
@@ -589,7 +590,7 @@ export default function NewCommutePage() {
         // subscribe prompt on unknown state. Silent refresh keeps
         // the last good gate state; unconfigured preview unchanged.
         if (!silent && isBackendConfigured()) setDriverGateError(true);
-        return;
+        return false;
       }
       const seq = ++driverGateSeqRef.current;
       const epoch = identityEpochRef.current;
@@ -617,8 +618,8 @@ export default function NewCommutePage() {
             .order('created_at', { ascending: false })
             .limit(8),
         ]);
-        if (!current()) return;
-        if (silent && actionLockRef.current !== null) return;
+        if (!current()) return true;
+        if (silent && actionLockRef.current !== null) return true;
         if (vehicleRes.error || subRes.error) throw vehicleRes.error ?? subRes.error;
         const car =
           ((vehicleRes.data ?? [])[0] as unknown as DriverVehicle) ?? null;
@@ -639,10 +640,12 @@ export default function NewCommutePage() {
         setDriverSub(gate.subscription);
         setDriverGateState(gate.state);
         setDriverGateError(false);
+        return true;
       } catch {
         // Silent refresh keeps the last good gate state; the next tick
         // retries. Only the foreground load surfaces the error card.
         if (!silent && current()) setDriverGateError(true);
+        return !current();
       } finally {
         if (driverGateInFlightRef.current === seq) {
           driverGateInFlightRef.current = 0;
@@ -669,21 +672,13 @@ export default function NewCommutePage() {
     (!subscriptionIsActive(driverSub) ||
       !driverVehicle ||
       driverVehicle.verification_status !== 'verified');
-  useEffect(() => {
-    if (!driverGateBlocking) return;
-    const refreshSilently = () => {
-      if (document.visibilityState !== 'visible') return;
-      void loadDriverGate(true);
-    };
-    const intervalId = window.setInterval(refreshSilently, 10_000);
-    window.addEventListener('focus', refreshSilently);
-    document.addEventListener('visibilitychange', refreshSilently);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', refreshSilently);
-      document.removeEventListener('visibilitychange', refreshSilently);
-    };
-  }, [driverGateBlocking, loadDriverGate]);
+  // Shared poller (#939): 10s while blocking, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume online.
+  usePolling(() => loadDriverGate(true), {
+    intervalMs: 10_000,
+    enabled: driverGateBlocking,
+    refreshOnFocus: true,
+  });
 
   // Cross-tab identity invalidation (earnings/admin pattern): the banner
   // above shows the mount-time account's intent, so a sign-out or account

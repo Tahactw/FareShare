@@ -10,6 +10,7 @@ import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
 import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
+import { usePolling } from '@/lib/usePolling';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
 import { useToast } from '@/components/Toast';
@@ -310,7 +311,7 @@ function MatchesContent() {
   const offerGateInFlightRef = useRef(0);
   const offerGateVehicleRef = useRef<OfferVehicle | null>(null);
   const offerSeatsTouchedRef = useRef(false);
-  const loadMatches = useCallback(async (silent = false) => {
+  const loadMatches = useCallback(async (silent = false): Promise<boolean> => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     if (!silent) {
@@ -342,7 +343,7 @@ function MatchesContent() {
       setPreviewMode(false);
       setRequestMissing(true);
       setLoading(false);
-      return;
+      return true;
     }
 
     const db = getDb();
@@ -353,7 +354,7 @@ function MatchesContent() {
       setIntent(previewIntent);
       setMatches(createPreviewMatches(previewIntent));
       setLoading(false);
-      return;
+      return true;
     }
 
     setPreviewMode(false);
@@ -365,7 +366,7 @@ function MatchesContent() {
         .eq('id', intentId)
         .maybeSingle();
 
-      if (stale()) return;
+      if (stale()) return true;
       if (intentError) {
         throw intentError;
       }
@@ -380,14 +381,14 @@ function MatchesContent() {
         // requestMissing stays honest there. Null session → the request
         // exists, only the session ended.
         const liveSessionUserId = await getLiveSessionUserId();
-        if (stale()) return;
+        if (stale()) return true;
         if (liveSessionUserId == null) {
           setSessionExpired(true);
         } else {
           setRequestMissing(true);
         }
         clearStaleLoadError();
-        return;
+        return true;
       }
 
       const currentIntent = intentData as unknown as IntentRecord;
@@ -402,7 +403,7 @@ function MatchesContent() {
         setMatches([]);
         setRequestEnded(true);
         clearStaleLoadError();
-        return;
+        return true;
       }
 
       // A searching status is not enough once the request's own time is up.
@@ -423,7 +424,7 @@ function MatchesContent() {
         setMatches([]);
         setRequestExpired(true);
         clearStaleLoadError();
-        return;
+        return true;
       }
 
       const { data, error: matchError } = await db.rpc(
@@ -431,7 +432,7 @@ function MatchesContent() {
         { p_intent_id: intentId },
       );
 
-      if (stale()) return;
+      if (stale()) return true;
       if (matchError) {
         throw matchError;
       }
@@ -453,7 +454,7 @@ function MatchesContent() {
             'get_trip_sheet_enrichment',
             { p_trip_ids: rpcMatches.map((m) => m.trip_id) },
           );
-          if (stale()) return;
+          if (stale()) return true;
           const enrichById = new Map(
             ((enrichRows ?? []) as unknown as Array<{
               trip_id: string;
@@ -481,11 +482,12 @@ function MatchesContent() {
           enriched = rpcMatches;
         }
       }
-      if (stale()) return;
+      if (stale()) return true;
       setMatches(enriched);
       clearStaleLoadError();
+      return true;
     } catch (caughtError) {
-      if (stale()) return;
+      if (stale()) return true;
       // find_matching_trips raises 'Commute intent not found, not owned by
       // the caller, or not searching' when the intent stopped searching
       // between the load above and this call (another tab reserved in the
@@ -530,7 +532,8 @@ function MatchesContent() {
         loadErrorRef.current = true;
       }
       // Silent refresh + transient failure: keep showing the last good
-      // results; the next sweep retries in 20s.
+      // results; the shared poller retries with backoff (#939).
+      return outcome === 'malformedId' || outcome === 'notSearching';
     } finally {
       if (!silent && !stale()) {
         setLoading(false);
@@ -587,30 +590,18 @@ function MatchesContent() {
   // the empty state promises «السونار شغّال، وممكن حد يظهر على خطك في أي
   // لحظة» — without this the page never re-checked and the claim was
   // false. Paused while an action is in flight or the tab is hidden.
-  useEffect(() => {
-    if (
-      !intent ||
-      intent.status !== 'searching' ||
-      previewMode ||
-      requestExpired
-    ) {
-      return;
-    }
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      if (reservingId !== null || startingLobby || offering) return;
-      void loadMatches(true);
-    }, 20000);
-    return () => window.clearInterval(timer);
-  }, [
-    intent,
-    previewMode,
-    requestExpired,
-    reservingId,
-    startingLobby,
-    offering,
-    loadMatches,
-  ]);
+  // Shared poller (#939): 20s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume online.
+  // Paused while an action is in flight (canRun gate, not a failure).
+  usePolling(() => loadMatches(true), {
+    intervalMs: 20000,
+    enabled:
+      Boolean(intent) &&
+      intent?.status === 'searching' &&
+      !previewMode &&
+      !requestExpired,
+    canRun: () => reservingId === null && !startingLobby && !offering,
+  });
 
   // Load the driver's verified car + subscription state when this is a
   // driver offer intent (same gate reader as /commute/new). Keyed on the
@@ -621,7 +612,7 @@ function MatchesContent() {
   const offerIntentUserId =
     intent?.preferred_mode === 'driver_carpool' ? intent.user_id : null;
   const loadOfferGate = useCallback(
-    async (silent = false) => {
+    async (silent = false): Promise<boolean> => {
       if (!offerIntentUserId || role !== 'driver_verified') {
         if (!silent) {
           offerGateVehicleRef.current = null;
@@ -634,7 +625,7 @@ function MatchesContent() {
           setOfferSubError(false);
           setOfferLoading(false);
         }
-        return;
+        return true;
       }
       // Gemini GO-WITH-EDITS: never start (or commit) a silent refresh
       // while an action holds the lock; dedupe focus+visibility bursts.
@@ -642,7 +633,7 @@ function MatchesContent() {
         silent &&
         (actionLockRef.current !== null || offerGateInFlightRef.current !== 0)
       ) {
-        return;
+        return true;
       }
       const db = getDb();
       if (!db) {
@@ -651,7 +642,7 @@ function MatchesContent() {
           setOfferSubError(false);
           setOfferLoading(false);
         }
-        return;
+        return false;
       }
       const seq = ++offerGateSeqRef.current;
       const epoch = identityEpochRef.current;
@@ -692,8 +683,8 @@ function MatchesContent() {
             .eq('user_id', offerIntentUserId)
             .maybeSingle(),
         ]);
-        if (!current()) return;
-        if (silent && actionLockRef.current !== null) return;
+        if (!current()) return true;
+        if (silent && actionLockRef.current !== null) return true;
         if (vehicleRes.error || subRes.error || profileRes.error) {
           throw vehicleRes.error ?? subRes.error ?? profileRes.error;
         }
@@ -725,6 +716,7 @@ function MatchesContent() {
         setOfferGateState(gate.state);
         setOfferVehicleError(false);
         setOfferSubError(false);
+        return true;
       } catch {
         // Silent refresh keeps the last good gate state; next tick retries.
         if (!silent && current()) {
@@ -736,6 +728,7 @@ function MatchesContent() {
           setOfferGateState('inactive');
           setOfferSubError(true);
         }
+        return !current();
       } finally {
         if (offerGateInFlightRef.current === seq) {
           offerGateInFlightRef.current = 0;
@@ -762,21 +755,14 @@ function MatchesContent() {
     (!subscriptionIsActive(offerSub) ||
       !offerVehicle ||
       offerStudentStatus !== 'verified');
-  useEffect(() => {
-    if (!offerGateBlocking) return;
-    const refreshSilently = () => {
-      if (document.visibilityState !== 'visible') return;
-      void loadOfferGate(true);
-    };
-    const intervalId = window.setInterval(refreshSilently, 10_000);
-    window.addEventListener('focus', refreshSilently);
-    document.addEventListener('visibilitychange', refreshSilently);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', refreshSilently);
-      document.removeEventListener('visibilitychange', refreshSilently);
-    };
-  }, [offerGateBlocking, loadOfferGate]);
+  // Shared poller (#939): 10s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume on
+  // online/visible/focus.
+  usePolling(() => loadOfferGate(true), {
+    intervalMs: 10_000,
+    enabled: offerGateBlocking,
+    refreshOnFocus: true,
+  });
 
   const showNoRequestState = !intentId || requestMissing;
 

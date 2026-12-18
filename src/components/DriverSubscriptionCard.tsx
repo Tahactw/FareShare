@@ -2,6 +2,7 @@
 
 import { type ChangeEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
+import { usePolling } from "@/lib/usePolling";
 import Link from "next/link";
 import { Check, Copy, ShieldCheck, Upload } from "lucide-react";
 import {
@@ -208,7 +209,7 @@ export default function DriverSubscriptionCard({
   }, [cancelOpen]);
 
   const load = useCallback(
-    async (silent = false) => {
+    async (silent = false): Promise<boolean> => {
       const seq = ++loadSeqRef.current;
       const stale = () => seq !== loadSeqRef.current;
       const db = getDb();
@@ -247,7 +248,7 @@ export default function DriverSubscriptionCard({
             setLoadFailed(false);
             setLoading(false);
           }
-          return;
+          return true;
         }
         // getDb() is also null when the backend IS configured but
         // client initialization failed. Falling through with rows=[]
@@ -260,7 +261,7 @@ export default function DriverSubscriptionCard({
           if (isBackendConfigured() && !silent) setLoadFailed(true);
           setLoading(false);
         }
-        return;
+        return false;
       }
       // Latest few rows: current month + next month's renewal can
       // coexist, so a single latest row would misread the state.
@@ -270,13 +271,13 @@ export default function DriverSubscriptionCard({
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(4);
-      if (stale()) return;
+      if (stale()) return true;
       // Silent (background) refresh: never commit over an in-flight
       // proof-upload/cancel action or an open cancel form, and never
       // replace a good card with the error screen on a transient
       // poll failure — the next tick retries.
       if (silent && (actionLockRef.current !== null || cancelOpenRef.current)) {
-        return;
+        return true;
       }
       // A failed read must never render as «لسه ما اتفعّلش» with the pay
       // prompt: an already-active (or proof-pending) driver could pay a
@@ -288,6 +289,7 @@ export default function DriverSubscriptionCard({
         setRows((data ?? []) as DriverSubscription[]);
       }
       setLoading(false);
+      return !loadError;
     },
     [userId],
   );
@@ -302,36 +304,15 @@ export default function DriverSubscriptionCard({
   const awaitingAdmin = rows.some(
     (row) => row.status === "proof_submitted" || row.status === "cancel_requested",
   );
-  useEffect(() => {
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        document.visibilityState !== "visible" ||
-        actionLockRef.current !== null ||
-        cancelOpenRef.current
-      ) {
-        return;
-      }
-      refreshInFlight = true;
-      void load(true).finally(() => {
-        refreshInFlight = false;
-      });
-    };
-    const intervalId = awaitingAdmin
-      ? window.setInterval(refreshSilently, 10_000)
-      : undefined;
-    const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
-    };
-    window.addEventListener("focus", refreshOnReturn);
-    document.addEventListener("visibilitychange", refreshOnReturn);
-    return () => {
-      if (intervalId !== undefined) window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshOnReturn);
-      document.removeEventListener("visibilitychange", refreshOnReturn);
-    };
-  }, [awaitingAdmin, load]);
+  // Shared poller (#939): 10s poll while awaiting admin, focus/
+  // visibility/online refresh in any state, failure backoff with
+  // jitter, zero requests offline/hidden; skipped while an action
+  // or the cancel form owns the card.
+  usePolling(() => load(true), {
+    intervalMs: awaitingAdmin ? 10_000 : null,
+    refreshOnFocus: true,
+    canRun: () => actionLockRef.current === null && !cancelOpenRef.current,
+  });
 
   useEffect(() => {
     // Identity changed (cross-tab account switch re-renders this card
