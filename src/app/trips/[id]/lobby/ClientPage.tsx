@@ -330,7 +330,41 @@ export default function TripLobbyPage() {
 
   const [currentUserId, setCurrentUserId] = useState('');
   // Issue #988: vehicle header from the members-gated RPC only.
-  const [vehicleHeader, setVehicleHeader] = useState<VehicleHeader | null>(null);
+  // Keyed by trip+identity+vehicle so a plate from a previous
+  // account/trip can never render after a switch (review fix:
+  // the effect must live above the !trip early return — a hook
+  // after it changes hook order when the trip loads and crashes).
+  const [vehicleHeaderState, setVehicleHeaderState] = useState<{
+    key: string;
+    header: VehicleHeader | null;
+  } | null>(null);
+  const vehicleTripRow = asRecord(trip);
+  const vehicleIdForHeader = asText(vehicleTripRow.vehicle_id);
+  const isDriverTripForHeader =
+    asText(vehicleTripRow.trip_mode) === 'driver_carpool';
+  const vehicleHeaderKey = `${routeId}:${currentUserId}:${vehicleIdForHeader}:${isDriverTripForHeader}`;
+  useEffect(() => {
+    if (isPreview || !db || !isDriverTripForHeader || !vehicleIdForHeader || !currentUserId) return;
+    let cancelled = false;
+    void db
+      .rpc('get_trip_vehicle', { p_trip_id: routeId })
+      .then(({ data }) => {
+        if (cancelled || !Array.isArray(data)) return;
+        setVehicleHeaderState({
+          key: vehicleHeaderKey,
+          header: formatVehicleHeader(data[0] as never),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [db, isPreview, isDriverTripForHeader, vehicleIdForHeader, currentUserId, routeId, vehicleHeaderKey]);
+  const vehicleHeader: VehicleHeader | null =
+    isPreview && isDriverTripForHeader
+      ? { label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' }
+      : vehicleHeaderState?.key === vehicleHeaderKey
+        ? vehicleHeaderState.header
+        : null;
   const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
   const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
@@ -2046,30 +2080,6 @@ setLeaveError(
   const driverProfile = driverParticipant
     ? participantProfile(driverParticipant)
     : null;
-  const vehicleIdForHeader = asText(tripRow.vehicle_id);
-  const isDriverTripForHeader = asText(tripRow.trip_mode) === 'driver_carpool';
-  useEffect(() => {
-    // Clear first: a plate from a previous account/trip must never
-    // linger across identity or trip changes.
-    setVehicleHeader(null);
-    if (isPreview) {
-      if (isDriverTripForHeader) {
-        setVehicleHeader({ label: 'فضي هيونداي إلنترا', plate: 'أ ب ج ١٣٢' });
-      }
-      return;
-    }
-    if (!db || !isDriverTripForHeader || !vehicleIdForHeader || !currentUserId) return;
-    let cancelled = false;
-    void db
-      .rpc('get_trip_vehicle', { p_trip_id: routeId })
-      .then(({ data }) => {
-        if (cancelled || !Array.isArray(data)) return;
-        setVehicleHeader(formatVehicleHeader(data[0] as never));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [db, isPreview, isDriverTripForHeader, vehicleIdForHeader, currentUserId, routeId]);
   // Gemini strong round 7: «مغادرة الجروب» must be visible without
   // scrolling — same two-tap leave in the header pill and at the chat
   // bottom. Preview seeds the driver (creator) state, so the exit
