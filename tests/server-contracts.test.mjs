@@ -214,6 +214,25 @@ test("participant removal and no-show closure are server-enforced (#956)", () =>
   );
 });
 
+test("smart waitlist is server-enforced with a 90s hold (#957)", () => {
+  assertGuard(
+    "20261218050000_smart_waitlist.sql",
+    [
+      "trip_waitlist",
+      "join_waitlist",
+      "accept_waitlist_offer",
+      "offer_next_waitlisted",
+      "expire_waitlist_offers",
+      "INTERVAL '90 seconds'",
+      "idx_waitlist_one_active_per_user",
+    ],
+    "smart waitlist",
+  );
+  const sql = migration("20261218050000_smart_waitlist.sql");
+  const hooks = sql.split("PERFORM public.offer_next_waitlisted(p_trip_id)").length - 1;
+  assert.ok(hooks >= 3, "leave, removal and leave_waitlist must offer the next waiter");
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))

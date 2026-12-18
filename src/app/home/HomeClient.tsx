@@ -392,6 +392,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const [cardError, setCardError] = useState<string | null>(null);
   // Issue #954: current live trip blocking this booking, for one-tap switch.
   const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
+  const [waitlistJoinedTripId, setWaitlistJoinedTripId] = useState<string | null>(null);
   const cardErrorRef = useRef<HTMLParagraphElement | null>(null);
   // The error box lives inside the sheet's scroll region (Gemini
   // 2026-12-15): if a join fails while scrolled up, bring it into
@@ -497,6 +498,44 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     );
   }
 
+
+  async function joinWaitlistFromCard() {
+    if (!cardTrip || cardJoining) return;
+    const db = getDb();
+    if (!db) return;
+    setCardJoining(true);
+    setCardError(null);
+    try {
+      const { error } = await db.rpc("join_waitlist", {
+        p_trip_id: cardTrip.id,
+        p_seats: 1,
+        p_intent_id: null,
+      });
+      if (error) throw error;
+      setWaitlistJoinedTripId(cardTrip.id);
+      haptic("join");
+    } catch (e) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === "object" && e !== null && "message" in e
+            ? String((e as { message?: unknown }).message ?? "")
+            : String(e ?? "");
+      const activeTripId = parseAlreadyActiveTripId(message);
+      if (activeTripId) setSwitchFromTripId(activeTripId);
+      setCardError(
+        /seats_available/i.test(message)
+          ? "في مكان فاضي دلوقتي — احجز على طول بدل الانتظار."
+          : activeTripId
+            ? "إنت حاجز في مشوار شغال دلوقتي، ومينفعش تستنى مشوار تاني في نفس الوقت."
+            : /removed_from_trip|already_in_trip/i.test(message)
+              ? "مينفعش تستنى المشوار ده. دوّر على مشوار تاني."
+              : "معرفناش نضيفك لقائمة الانتظار دلوقتي. جرّب تاني.",
+      );
+    } finally {
+      setCardJoining(false);
+    }
+  }
 
   async function joinFromCard(replaceTripId: string | null = null) {
     if (!cardTrip || cardJoining || joinLockRef.current) return;
@@ -650,10 +689,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               "id,creator_id,trip_mode,status,departure_window_start,departure_window_end,seats_available,total_seats,meetup_point_id,gender_policy,price_per_seat_egp,destination_label",
             )
             .eq("status", "matching")
-            // Round 17: hide trips that can't take riders any more (full) or
-            // whose departure window already ended — they used to render with
-            // a "شوف تفاصيل الرحلة" button leading to a dead end.
-            .gt("seats_available", 0)
+            // Issue #957: full trips stay visible as «اكتملت — بلّغني
+            // لو فضي مكان» waitlist cards (sorted last below), never
+            // presented as directly bookable. Ended windows still hide.
             .gte("departure_window_end", windowEndFloor);
           if (cursor) {
             query = query.or(
@@ -818,7 +856,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           return;
         }
         setPreviewMode(false);
-        setTrips(filtered);
+        // Full (waitlist-only) trips last, bookable first; stable otherwise.
+        setTrips(
+          [...filtered].sort(
+            (a, b) =>
+              Number(a.seats_available <= 0) - Number(b.seats_available <= 0),
+          ),
+        );
         setTripsHasMore(hasMoreBeyondCap);
       } catch {
         if (active) {
@@ -1608,15 +1652,23 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </p>
                 <button
                   type="button"
-                  onClick={() => void joinFromCard()}
-                  disabled={cardJoining || cardTrip.seats_available <= 0}
+                  onClick={() =>
+                    void (cardTrip.seats_available <= 0
+                      ? joinWaitlistFromCard()
+                      : joinFromCard())
+                  }
+                  disabled={
+                    cardJoining || waitlistJoinedTripId === cardTrip.id
+                  }
                   aria-busy={cardJoining}
                   className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
                 >
                   {cardJoining
-                    ? "بنضمّك…"
-                    : cardTrip.seats_available <= 0
-                      ? "اكتملت — مفيش مقاعد فاضية"
+                    ? "لحظة…"
+                    : waitlistJoinedTripId === cardTrip.id
+                      ? "إنت في قائمة الانتظار — هنبلّغك لو فضي مكان"
+                      : cardTrip.seats_available <= 0
+                        ? "اكتملت — بلّغني لو فضي مكان"
                       : cardTrip.trip_mode === "driver_carpool"
                       ? cardTrip.price_per_seat_egp
                         ? `انضم للرحلة (${moneyFormatter.format(cardTrip.price_per_seat_egp)} ج كاش عند الوصول)`
