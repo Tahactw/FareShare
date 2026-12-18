@@ -148,7 +148,7 @@ WITH CHECK (
 );
 
 -- UPDATE (overwrite/rename): owner only, never a referenced object.
--- Referenced checks run on BOTH names (20261218390000): USING is the
+-- Referenced checks run on BOTH names (20261218400000): USING is the
 -- old name, WITH CHECK the new one -- checking only the new name let
 -- a move() rename a referenced doc/proof/avatar away from its row.
 CREATE POLICY fareshare_uploads_update ON storage.objects

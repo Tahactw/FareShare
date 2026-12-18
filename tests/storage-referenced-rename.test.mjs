@@ -5,7 +5,7 @@
 // referenced verification doc / subscription proof / refund
 // proof / avatar to an unreferenced key passed and dangled the
 // row reference -- the DELETE policy's fail-closed protection
-// bypassed via UPDATE. Migration 20261218390000 mirrors the
+// bypassed via UPDATE. Migration 20261218400000 mirrors the
 // DELETE referenced checks into USING (the OLD name) and adds
 // avatar_key to WITH CHECK. No database connection; live
 // behavior is verified with rollback probes when it ships.
@@ -18,7 +18,7 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 
-const sql = read("migrations/20261218390000_storage_referenced_rename_guard.sql");
+const sql = read("migrations/20261218400000_storage_referenced_rename_guard.sql");
 const bundle = read("supabase/01_schema_bundle.sql");
 const storage = read("supabase/02_storage.sql");
 
@@ -56,7 +56,7 @@ test("migration guards referenced keys on both old and new name", () => {
 
 test("bundle and 02_storage carry the rename guard", () => {
   assert.ok(
-    bundle.includes("20261218390000_storage_referenced_rename_guard.sql"),
+    bundle.includes("20261218400000_storage_referenced_rename_guard.sql"),
     "bundle missing migration",
   );
   const policies = updatePolicies(storage);
