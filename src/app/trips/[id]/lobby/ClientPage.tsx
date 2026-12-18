@@ -23,6 +23,7 @@ import {
 } from '@/lib/meetup-points';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
 import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
+import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
 import { haptic } from '@/lib/haptics';
 import {
   confirmMessage,
@@ -311,6 +312,14 @@ export default function TripLobbyPage() {
   const [identityResolved, setIdentityResolved] = useState(false);
   const [joining, setJoining] = useState(false);
   const [switchFromTripId, setSwitchFromTripId] = useState<string | null>(null);
+  // Issue #957: own waitlist row for this trip (waiting/offered).
+  const [waitlistRow, setWaitlistRow] = useState<{
+    status: string;
+    offer_expires_at: string | null;
+  } | null>(null);
+  const [waitlistPending, setWaitlistPending] = useState(false);
+  const [waitlistError, setWaitlistError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [joinError, setJoinError] = useState<string | null>(null);
   const [meetupPickerOpen, setMeetupPickerOpen] = useState(false);
   const [meetupOptions, setMeetupOptions] = useState<
@@ -906,6 +915,88 @@ export default function TripLobbyPage() {
     setIdentityReloadKey((key) => key + 1);
     void fetchLobby(true);
   });
+
+  useEffect(() => {
+    if (!db || isPreview || !routeId || !currentUserId) return;
+    let active = true;
+    const load = async () => {
+      // Opportunistic offer expiry (pg_cron is the other path).
+      void db.rpc('expire_waitlist_offers').then(() => undefined, () => undefined);
+      const { data } = await db
+        .from('trip_waitlist')
+        .select('status, offer_expires_at')
+        .eq('trip_id', routeId)
+        .eq('user_id', currentUserId)
+        .in('status', ['waiting', 'offered'])
+        .maybeSingle();
+      if (active) {
+        setWaitlistRow(
+          data
+            ? {
+                status: String((data as { status?: unknown }).status ?? ''),
+                offer_expires_at:
+                  ((data as { offer_expires_at?: string | null })
+                    .offer_expires_at ?? null),
+              }
+            : null,
+        );
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 3000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [db, isPreview, routeId, currentUserId]);
+
+  useEffect(() => {
+    if (waitlistRow?.status !== 'offered') return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, [waitlistRow?.status]);
+
+  async function acceptWaitlistOffer() {
+    if (!db || !routeId || waitlistPending) return;
+    setWaitlistPending(true);
+    setWaitlistError(null);
+    try {
+      const { error } = await db.rpc('accept_waitlist_offer', {
+        p_trip_id: routeId,
+      });
+      if (error) throw error;
+      setWaitlistRow(null);
+      haptic('join');
+      await fetchLobby(false);
+    } catch (e) {
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === 'object' && e !== null && 'message' in e
+            ? String((e as { message?: unknown }).message ?? '')
+            : String(e ?? '');
+      setWaitlistError(
+        /offer_expired|no_active_offer/i.test(message)
+          ? 'العرض خلص والمكان راح للي بعدك. لسه تقدر تستنى لو فضي مكان تاني.'
+          : 'معرفناش نكمّل الحجز دلوقتي. جرّب تاني بسرعة قبل ما العرض يخلص.',
+      );
+    } finally {
+      setWaitlistPending(false);
+    }
+  }
+
+  async function cancelWaitlist() {
+    if (!db || !routeId || waitlistPending) return;
+    setWaitlistPending(true);
+    try {
+      await db.rpc('leave_waitlist', { p_trip_id: routeId });
+      setWaitlistRow(null);
+    } finally {
+      setWaitlistPending(false);
+    }
+  }
 
   async function handleJoinTrip(replaceTripId: string | null = null) {
     if (!db || joining || !routeId) return;
@@ -2372,6 +2463,52 @@ setLeaveError(
             </p>
           </div>
         ) : null}
+
+        {/* Issue #957: waitlist state — waiting, or an offer with a
+            live 90-second countdown and one-tap acceptance. */}
+        {waitlistRow && !isPreview ? (
+          <section
+            aria-label="قائمة الانتظار"
+            className="fs-card rounded-[20px] p-4 text-center"
+          >
+            <p className="text-[15px] font-bold">
+              {waitlistStateLabel(waitlistRow.status)}
+            </p>
+            {waitlistRow.status === 'offered' ? (
+              <>
+                <p
+                  className="mt-1 text-[28px] font-black tabular-nums text-[var(--fs-brand-text)]"
+                  aria-live="polite"
+                >
+                  {offerSecondsLeft(waitlistRow.offer_expires_at, nowMs)} ثانية
+                </p>
+                <button
+                  type="button"
+                  disabled={waitlistPending}
+                  onClick={() => void acceptWaitlistOffer()}
+                  className="tap mt-2 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] transition active:scale-[0.985] disabled:opacity-60"
+                >
+                  {waitlistPending ? 'بنحجز مكانك…' : 'اقبل واحجز المكان'}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                disabled={waitlistPending}
+                onClick={() => void cancelWaitlist()}
+                className="tap mt-3 inline-flex min-h-[44px] items-center px-3 text-[13px] font-bold text-[var(--fs-danger)] underline-offset-2 hover:underline disabled:opacity-50"
+              >
+                إلغاء الانتظار
+              </button>
+            )}
+            {waitlistError ? (
+              <p role="alert" className="mt-2 text-[13px] font-semibold text-[var(--fs-danger)]">
+                {waitlistError}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
 
         {/* Live tracking (Taha 2026-12-15, Uber-style): DRIVER trips only
             («التراكينج ده بس لو هو راكب مع سواق») — student ride-splits
