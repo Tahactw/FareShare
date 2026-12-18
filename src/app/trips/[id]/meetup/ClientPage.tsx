@@ -31,11 +31,14 @@ import { haptic } from "@/lib/haptics";
 import { isOffline, offlineActionMessage } from "@/lib/offline";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import TripSafetyActions from "@/components/TripSafetyActions";
+import DriverTrustCard from "@/components/DriverTrustCard";
+import { getAvatarUrl } from "@/lib/upload";
 import { usePolling } from "@/lib/usePolling";
 
 type MeetupTrip = {
   id: string;
   creator_id: string;
+  trip_mode: string | null;
   meetup_point_id: string | null;
   destination_label: string | null;
   boarding_pin: string | null;
@@ -68,6 +71,25 @@ type Participant = {
   status: string;
   arrived_at: string | null;
   boarded_at: string | null;
+};
+
+// Driver trust card (#952) row from get_trip_members: the same
+// member-gated RPC the lobby/home cards read. vehicle_label is
+// make/model/color for the driver row of a driver_carpool trip only;
+// the RPC never returns plate, phone, email, or documents.
+type MeetupDriver = {
+  user_id: string;
+  full_name: string;
+  faculty?: string | null;
+  role: string;
+  avatar_key?: string | null;
+  rating_avg?: number | string | null;
+  rating_count?: number | null;
+  completed_driver_trips?: number | null;
+  student_verified?: boolean | null;
+  driver_verified?: boolean | null;
+  vehicle_verified?: boolean | null;
+  vehicle_label?: string | null;
 };
 
 type MeetupPoint = {
@@ -239,6 +261,11 @@ export default function MeetupPage() {
   const [trip, setTrip] = useState<MeetupTrip | null>(null);
   const [meetupPoint, setMeetupPoint] = useState<MeetupPoint | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
+  const [driverCard, setDriverCard] = useState<MeetupDriver | null>(null);
+  const [driverAvatarUrl, setDriverAvatarUrl] = useState<string | null>(null);
+  // Avatar key the current driverAvatarUrl belongs to, so the 10s
+  // silent poll does not blank/refetch the photo every tick.
+  const driverAvatarKeyRef = useRef<string | null>(null);
   const [actorId, setActorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -324,6 +351,9 @@ export default function MeetupPage() {
     setTrip(null);
     setMeetupPoint(null);
     setParticipants([]);
+    setDriverCard(null);
+    setDriverAvatarUrl(null);
+    driverAvatarKeyRef.current = null;
     setActorId(null);
     setCreatorPin(null);
     setOwnPosition(null);
@@ -424,6 +454,7 @@ export default function MeetupPage() {
         setTrip({
           id: tripId,
           creator_id: PREVIEW_DRIVER_ID,
+          trip_mode: "driver_carpool",
           meetup_point_id: "preview-meetup-point",
           destination_label: "ميدان التحرير",
           boarding_pin: "2468",
@@ -436,6 +467,9 @@ export default function MeetupPage() {
           landmark_hint:
             "جنب كشك الأمن، عند المظلة الكبيرة. اقف في مكان آمن ومتعترضش دخول العربيات.",
         });
+        setDriverCard(null);
+        setDriverAvatarUrl(null);
+        driverAvatarKeyRef.current = null;
         setParticipants([
           {
             id: "preview-participant-current",
@@ -509,10 +543,53 @@ export default function MeetupPage() {
           }
         }
 
+        // Driver trust card (#952): who the rider is boarding with,
+        // at the physical meetup moment. Fail-soft like the point
+        // read — a members-read failure hides the card, it must
+        // never block arrival/boarding. Driver trips only; a
+        // student ride-split has no driver card.
+        let loadedDriver: MeetupDriver | null = null;
+        let driverReadFailed = false;
+        if (loadedTrip.trip_mode === "driver_carpool") {
+          const membersResponse = await client.rpc("get_trip_members", {
+            p_trip_id: tripId,
+          });
+          if (!membersResponse.error && Array.isArray(membersResponse.data)) {
+            loadedDriver =
+              (membersResponse.data as MeetupDriver[]).find(
+                (member) => member.role === "driver",
+              ) ?? null;
+          } else {
+            driverReadFailed = true;
+          }
+        }
+
         if (stale() || silentBlocked()) return true;
 
         setTrip(loadedTrip);
         setParticipants((participantsResponse.data ?? []) as Participant[]);
+        // A silent refresh must not blank a known driver card on a
+        // transient members-read failure (meetup-point pattern).
+        if (!silent || !driverReadFailed) {
+          setDriverCard(loadedDriver);
+          const avatarKey = loadedDriver?.avatar_key ?? null;
+          if (avatarKey !== driverAvatarKeyRef.current) {
+            driverAvatarKeyRef.current = avatarKey;
+            setDriverAvatarUrl(null);
+            if (avatarKey) {
+              void getAvatarUrl(avatarKey).then((url) => {
+                if (
+                  url &&
+                  !stale() &&
+                  epoch === identityEpochRef.current &&
+                  driverAvatarKeyRef.current === avatarKey
+                ) {
+                  setDriverAvatarUrl(url);
+                }
+              });
+            }
+          }
+        }
         // A silent refresh must not blank a known meetup point on a
         // transient point-read failure.
         if (!silent || !pointReadFailed) {
@@ -1440,6 +1517,47 @@ export default function MeetupPage() {
                   : "لو مش لاقي الكابتن، كلمه من شات الرحلة بدل ما تتحرك لمكان تاني."}
               </div>
             </section>
+
+            {/* Driver trust card (#952): the meetup screen is where
+                the rider physically waits and boards, so the
+                driver/car identity check must be here too, not only
+                pre-join (matches/home) and in the lobby. Same member
+                gate as the safety actions below; the driver never
+                sees their own card. Plate/phone are never in the
+                payload. */}
+            {driverCard &&
+            trip.trip_mode === "driver_carpool" &&
+            actorId !== driverCard.user_id &&
+            ownParticipant !== null &&
+            ["confirmed", "arrived_meetup", "boarded"].includes(
+              ownParticipant.status,
+            ) &&
+            !tripExpired &&
+            !tripClosed ? (
+              <section
+                aria-labelledby="meetup-driver-heading"
+                className="rounded-[20px] bg-white p-5 shadow-sm sm:p-6"
+              >
+                <h2
+                  id="meetup-driver-heading"
+                  className="mb-3 text-lg font-black"
+                >
+                  اتأكد من الكابتن والعربية قبل ما تركب
+                </h2>
+                <DriverTrustCard
+                  name={driverCard.full_name || "سائق FareShare"}
+                  faculty={driverCard.faculty}
+                  avatarUrl={driverAvatarUrl}
+                  vehicleLabel={driverCard.vehicle_label}
+                  ratingAvg={driverCard.rating_avg}
+                  ratingCount={driverCard.rating_count}
+                  completedTrips={driverCard.completed_driver_trips}
+                  studentVerified={driverCard.student_verified}
+                  driverVerified={driverCard.driver_verified}
+                  vehicleVerified={driverCard.vehicle_verified}
+                />
+              </section>
+            ) : null}
 
             {!actorId && !isPreview && (
               <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-900">
