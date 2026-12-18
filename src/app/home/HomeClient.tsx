@@ -1123,7 +1123,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   }
 
   return (
-    <main aria-labelledby="home-heading" className="mx-auto flex w-full max-w-[560px] flex-col space-y-4 px-4 pb-24 pt-5 md:pb-10">
+    <main aria-labelledby="home-heading" className="mx-auto flex w-full max-w-[560px] flex-col space-y-3 px-4 pb-24 pt-4 md:pb-10">
       <PullRefreshIndicator
         pull={ptr.pull}
         refreshing={ptr.refreshing}
@@ -1320,12 +1320,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <ArrowLeft className="h-5 w-5 shrink-0 text-[var(--fs-text-muted)]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
           ) : null}
-          <div className="fs-stagger mt-5 space-y-3">
-            <Link href="/home?browse=1" className="tap fs-a-action-primary">
+          {/* Two-tile hero (#991, Uber/Lyft reference): large Find Ride
+              tile beside a narrower Create tile instead of stacked
+              full-width cards, so the driver teaser and PWA card fit
+              above the bottom nav without dead space at 390x844. In
+              RTL the first (larger) tile sits at the inline start. */}
+          <div className="fs-stagger mt-4 grid grid-cols-[1.3fr_1fr] items-stretch gap-3">
+            <Link href="/home?browse=1" className="tap fs-a-action-primary min-w-0 !flex-col !items-start !justify-start !gap-2.5 !p-3.5">
               <span className="fs-a-action-icon">
                 <Search className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0">
                 <span className="fs-a-action-title block">دوّر على رحلة</span>
                 <span className="fs-a-action-sub">
                   {profile?.user_id
@@ -1333,7 +1338,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     : "رحلات طالعة من الجامعة — الانضمام بعد تسجيل الدخول"}
                 </span>
               </span>
-              <ArrowLeft className="h-5 w-5 shrink-0 text-[#141A1C]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
             <Link
               href={
@@ -1341,7 +1345,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   ? "/commute/new?mode=drive"
                   : "/commute/new"
               }
-              className="tap fs-a-action-secondary"
+              className="tap fs-a-action-secondary min-w-0 !flex-col !items-start !justify-start !gap-2.5 !p-3.5"
             >
               <span className="fs-icon-tile">
                 {role === "driver_verified" ? (
@@ -1350,11 +1354,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   <Plus className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
                 )}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15.5px] font-bold leading-snug">
+              <span className="min-w-0">
+                <span className="block text-[15px] font-bold leading-snug">
                   {role === "driver_verified" ? "انشر رحلة بعربيتك" : "إنشاء رحلة"}
                 </span>
-                <span className="fs-action-sub">
+                <span className="fs-action-sub !text-[12.5px] !leading-[1.5]">
                   {role === "driver_verified"
                     ? driverSubscriptionPendingProof
                       ? "إثبات دفعك قيد المراجعة — النشر بيفتح بعد تفعيل الاشتراك"
@@ -1372,7 +1376,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         : "ابدأ جروب وزمايلك هينضموا ليك"}
                 </span>
               </span>
-              <ArrowLeft className="h-5 w-5 shrink-0 text-[#9BAEB3]" strokeWidth={2} aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -1390,7 +1393,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse && (role === "rider" || role === "guest") ? (
         <Link
           href="/driver/vehicles"
-          className="tap fs-pop-in fs-card block rounded-[20px] p-4"
+          className="tap fs-pop-in fs-card block rounded-[20px] p-3.5"
         >
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
