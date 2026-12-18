@@ -74,6 +74,13 @@ export default function AuthClient({
     if (recovery) {
       const auth = getAuth();
       if (!auth) { setError("حصلت مشكلة في الاتصال بالخادم. جرّب تاني."); return; }
+      // The form is noValidate (no native browser tooltips), so the
+      // minLength/required rules the browser used to enforce are
+      // checked here and reported in the themed Arabic error banner.
+      if (password.length < 8) {
+        setError("كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.");
+        return;
+      }
       if (password !== confirmPassword) {
         setError("كلمة السر وتأكيدها مش زي بعض، راجعهم وحاول تاني.");
         return;
@@ -110,9 +117,28 @@ export default function AuthClient({
     // confirm field), so no mismatch check here; recovery keeps confirm.
     // Round 13: the @hu.edu.eg rule was only copy text — enforce it here so
     // a non-university email is rejected before it reaches the backend.
+    // The form is noValidate (no native browser tooltips), so the
+    // required/minLength rules the browser used to enforce are
+    // checked here, in field order, and reported in the themed
+    // Arabic error banner. Sign-in deliberately does not enforce
+    // the 8-char rule (older passwords may sit under it) — only
+    // that a password was typed at all.
+    const cleanName = name.trim();
+    if (mode === "signup" && cleanName.length < 3) {
+      setError("اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.");
+      return;
+    }
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail.endsWith("@hu.edu.eg")) {
       setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — استخدم إيميلك الجامعي.");
+      return;
+    }
+    if (mode === "signup" && password.length < 8) {
+      setError("كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.");
+      return;
+    }
+    if (mode === "signin" && !password) {
+      setError("اكتب كلمة السر عشان تكمّل.");
       return;
     }
     const auth = getAuth();
@@ -133,7 +159,7 @@ export default function AuthClient({
     try {
       const { data, error } =
         mode === "signup"
-          ? await auth.signUp.email({ email: cleanEmail, password, name })
+          ? await auth.signUp.email({ email: cleanEmail, password, name: cleanName })
           : await auth.signIn.email({ email: cleanEmail, password });
       if (error) throw new Error(error.message ?? "auth failed");
       const userId = (data as { user?: { id?: string } } | null)?.user?.id;
@@ -350,7 +376,7 @@ export default function AuthClient({
         </>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3">
         {!recovery && mode === "signup" && (
           <div>
             <label htmlFor="auth-name" className={labelCls}>
