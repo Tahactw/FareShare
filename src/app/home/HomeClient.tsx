@@ -9,6 +9,7 @@ import { getDb, getLiveSessionUserId, isBackendConfigured, type Trip } from "@/l
 import MainButton from "@/components/MainButton";
 import JoinCountdown from "@/components/JoinCountdown";
 import ShareTripButton from "@/components/ShareTripButton";
+import DriverTrustCard from "@/components/DriverTrustCard";
 import { InstallCard } from "@/components/InstallApp";
 import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
@@ -449,9 +450,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   type CardMember = {
     user_id: string;
     full_name: string;
+    faculty?: string | null;
     role: string;
     seats_reserved: number;
     avatar_key?: string | null;
+    // Driver trust card (#952) from get_trip_members.
+    rating_avg?: number | string | null;
+    rating_count?: number | null;
+    completed_driver_trips?: number | null;
+    student_verified?: boolean | null;
+    driver_verified?: boolean | null;
+    vehicle_verified?: boolean | null;
   };
   const [cardTrip, setCardTrip] = useState<Trip | null>(null);
   const cardDialogRef = useDialogA11y<HTMLDivElement>(cardTrip !== null, () =>
@@ -1650,6 +1659,33 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   </span>
                 )}
               </div>
+
+              {/* Driver trust card (#952): who you are riding with,
+                  verified badges, real rating/trips — before joining.
+                  Plate/phone never shown here. */}
+              {cardTrip.trip_mode === "driver_carpool" &&
+              cardMembers?.some((member) => member.role === "driver") ? (
+                <div className="mt-4">
+                  {cardMembers
+                    .filter((member) => member.role === "driver")
+                    .slice(0, 1)
+                    .map((driver) => (
+                      <DriverTrustCard
+                        key={driver.user_id}
+                        name={driver.full_name || "سائق FareShare"}
+                        faculty={driver.faculty}
+                        avatarUrl={cardAvatarUrls[driver.user_id] ?? null}
+                        vehicleNote="رقم اللوحة بيظهر بعد ما تنضم"
+                        ratingAvg={driver.rating_avg}
+                        ratingCount={driver.rating_count}
+                        completedTrips={driver.completed_driver_trips}
+                        studentVerified={driver.student_verified}
+                        driverVerified={driver.driver_verified}
+                        vehicleVerified={driver.vehicle_verified}
+                      />
+                    ))}
+                </div>
+              ) : null}
 
               {/* Members: 4 slots exactly, filled with avatar + name. */}
               <div className="mt-5 flex flex-wrap items-start justify-center gap-4">
