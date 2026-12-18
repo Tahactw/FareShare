@@ -30,6 +30,60 @@ export function mergeQueueRows<T extends QueueRow>(
   return direction === "desc" ? merged.reverse() : merged;
 }
 
+
+export interface QueueRefreshStream<T extends QueueRow> {
+  /** Fresh first page for one query stream, in query order. */
+  fresh: T[];
+  /** Page size the fresh page was fetched with (default 100). */
+  pageSize?: number;
+  direction?: "asc" | "desc";
+  /** Whether a loaded row belongs to this stream's query. */
+  inStream: (row: T) => boolean;
+  /**
+   * Set false when the stream orders by a different key than
+   * (created_at, id): only an exhaustive (< pageSize) fresh page
+   * prunes then, never the bounded comparison.
+   */
+  pruneBounded?: boolean;
+}
+
+/**
+ * Silent-refresh merge that also PRUNES resolved rows. Plain
+ * mergeQueueRows only unions, so a row resolved elsewhere (another
+ * admin tab/device) stayed as a ghost card forever — for a refund
+ * cancellation that card still instructs an out-of-band InstaPay
+ * send, inviting a second refund. Per stream: an exhaustive fresh
+ * page (< pageSize) drops every loaded stream row absent from it; a
+ * full page drops absent rows at or before its last row (they would
+ * have appeared in the first page) and keeps cursor-loaded rows
+ * beyond it, so pagination does not collapse (#946).
+ */
+export function refreshQueueRows<T extends QueueRow>(
+  existing: T[],
+  streams: Array<QueueRefreshStream<T>>,
+  direction: "asc" | "desc" = "asc",
+): T[] {
+  const freshById = new Map<string, T>();
+  for (const stream of streams) {
+    for (const row of stream.fresh) freshById.set(row.id, row);
+  }
+  const kept = existing.filter((row) => {
+    if (freshById.has(row.id)) return false; // replaced by fresh copy
+    for (const stream of streams) {
+      if (!stream.inStream(row)) continue;
+      const pageSize = stream.pageSize ?? 100;
+      if (stream.fresh.length < pageSize) return false;
+      if (stream.pruneBounded === false) return true;
+      const last = stream.fresh[stream.fresh.length - 1];
+      const cmp = compareQueueRows(row, last);
+      return (stream.direction ?? "asc") === "asc" ? cmp > 0 : cmp < 0;
+    }
+    // Belongs to no refreshed stream (e.g. stale filter): drop.
+    return false;
+  });
+  return mergeQueueRows(kept, [...freshById.values()], direction);
+}
+
 /**
  * PostgREST `or` filter for rows strictly after the cursor row in
  * FIFO order: (created_at, id) > (cursor.created_at, cursor.id).

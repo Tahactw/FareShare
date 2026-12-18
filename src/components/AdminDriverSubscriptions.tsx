@@ -10,6 +10,7 @@ import {
   matchesQueueSearch,
   mergeQueueRows,
   queueStats,
+  refreshQueueRows,
 } from "@/lib/admin-queue";
 import {
   DOCUMENT_ACCEPT,
@@ -340,14 +341,43 @@ export default function AdminDriverSubscriptions() {
         : (cancellationCountResult.count ?? null),
     );
     setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
-    const withNames = subs.map((s) => ({
+    const withName = (s: DriverSubscription): SubscriptionRow => ({
       ...s,
       driverName: names.get(s.user_id) ?? "سائق",
-    }));
+    });
+    const withNames = subs.map(withName);
     // Silent refresh merges fresh first pages into loaded cursor
-    // pages so pagination does not collapse every 30s (#946).
+    // pages so pagination does not collapse every 30s (#946), and
+    // prunes rows resolved elsewhere: a ghost cancellation card
+    // still instructs an out-of-band InstaPay refund send.
     setRows((current) =>
-      silent ? mergeQueueRows(current, withNames) : withNames,
+      silent
+        ? refreshQueueRows(current, [
+            {
+              fresh: ((proofResult.data ?? []) as DriverSubscription[]).map(
+                withName,
+              ),
+              inStream: (r) => r.status === "proof_submitted",
+            },
+            {
+              fresh: (
+                (cancellationResult.data ?? []) as DriverSubscription[]
+              ).map(withName),
+              inStream: (r) => r.status === "cancel_requested",
+            },
+            {
+              fresh: ((disputedResult.data ?? []) as DriverSubscription[]).map(
+                withName,
+              ),
+              inStream: (r) =>
+                r.status === "cancelled" &&
+                Boolean(r.refund_disputed_at) &&
+                !r.refund_received_at,
+              // Ordered by refund_disputed_at, not (created_at, id).
+              pruneBounded: false,
+            },
+          ])
+        : withNames,
     );
     setLoadFailed(false);
     setLoading(false);

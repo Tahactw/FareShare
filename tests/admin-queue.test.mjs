@@ -7,6 +7,7 @@ import {
   formatQueueAge,
   matchesQueueSearch,
   mergeQueueRows,
+  refreshQueueRows,
   queueStats,
 } from "../src/lib/admin-queue.ts";
 
@@ -62,4 +63,53 @@ test("formatQueueAge and search", () => {
   assert.equal(matchesQueueSearch("ahmed", ["Ahmed Samy", null]), true);
   assert.equal(matchesQueueSearch("xyz", ["Ahmed"]), false);
   assert.equal(matchesQueueSearch("  ", ["Ahmed"]), true);
+});
+
+test("refreshQueueRows: exhaustive fresh page prunes resolved ghosts", () => {
+  const cancel = { ...row("c1", "2026-12-18T10:00:00Z"), status: "cancel_requested" };
+  const proof = { ...row("p1", "2026-12-18T11:00:00Z"), status: "proof_submitted" };
+  const freshProof = { ...proof };
+  const out = refreshQueueRows([cancel, proof], [
+    { fresh: [freshProof], inStream: (r) => r.status === "proof_submitted" },
+    { fresh: [], inStream: (r) => r.status === "cancel_requested" },
+  ]);
+  assert.deepEqual(out.map((r) => r.id), ["p1"], "ghost cancellation pruned");
+});
+
+test("refreshQueueRows: full page prunes bounded ghosts, keeps cursor rows", () => {
+  const fresh = Array.from({ length: 100 }, (_, i) =>
+    row(`f-${String(i).padStart(3, "0")}`, `2026-12-18T10:${String(i % 60).padStart(2, "0")}:00Z`),
+  ).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  const ghost = row("ghost", "2026-12-18T09:00:00Z"); // before fresh page
+  const cursor = row("cursor", "2026-12-18T12:00:00Z"); // beyond fresh page
+  const out = refreshQueueRows([ghost, cursor, ...fresh], [
+    { fresh, inStream: () => true },
+  ]);
+  assert.equal(out.some((r) => r.id === "ghost"), false);
+  assert.equal(out.some((r) => r.id === "cursor"), true);
+  assert.equal(out.length, 101);
+});
+
+test("refreshQueueRows: desc mirror + pruneBounded false keeps full-page rows", () => {
+  const fresh = Array.from({ length: 100 }, (_, i) =>
+    row(`d-${String(i).padStart(3, "0")}`, `2026-12-18T${String(23 - Math.floor(i / 5)).padStart(2, "0")}:00:00Z`),
+  );
+  const ghost = row("ghost", "2026-12-19T00:00:00Z"); // newer than desc page
+  const cursor = row("cursor", "2026-12-17T00:00:00Z"); // older, cursor-loaded
+  const out = refreshQueueRows(
+    [ghost, cursor],
+    [{ fresh, direction: "desc", inStream: () => true }],
+    "desc",
+  );
+  assert.equal(out.some((r) => r.id === "ghost"), false);
+  assert.equal(out.some((r) => r.id === "cursor"), true);
+
+  const kept = refreshQueueRows([ghost], [
+    { fresh, inStream: () => true, pruneBounded: false },
+  ]);
+  assert.equal(kept.some((r) => r.id === "ghost"), true);
+  const pruned = refreshQueueRows([ghost], [
+    { fresh: [], inStream: () => true, pruneBounded: false },
+  ]);
+  assert.equal(pruned.length, 0, "exhaustive page still prunes");
 });
