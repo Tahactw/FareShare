@@ -64,7 +64,7 @@ test("completed trips without ratings still count as experience", () => {
 });
 
 test("RPC migration returns rating only with real ratings, no private data", () => {
-  const sql = read("migrations/20261218060000_driver_trust_card.sql");
+  const sql = read("migrations/20261218130000_driver_trust_card.sql");
   const bundle = read("supabase/01_schema_bundle.sql");
   for (const needle of [
     "driver_rating_avg",
