@@ -2378,11 +2378,14 @@ function classifyMatchesLoadError(args: {
               </section>
             ) : null}
 
-            {/* One create CTA (Gemini strong round 5): the create flow
-                itself carries the mode choice (driver vs split). */}
+            {/* One create CTA only (#985): a single secondary floating
+                dock pinned to the bottom of the sonar column — no
+                header/inline/dashed duplicates. The create flow itself
+                carries the mode choice (driver vs split). */}
+            <div className="sticky bottom-3 z-30 mt-auto">
             <Link
               href="/commute/new"
-              className="tap flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition hover:border-[rgba(255,150,5,0.5)] active:scale-[0.985]"
+              className="tap flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-elevated)] transition hover:border-[rgba(255,150,5,0.5)] active:scale-[0.985]"
             >
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(255,150,5,0.15)] text-[var(--fs-brand-text)]" aria-hidden="true">
                 <Plus className="h-5 w-5" strokeWidth={2.4} />
@@ -2394,6 +2397,7 @@ function classifyMatchesLoadError(args: {
                 </span>
               </span>
             </Link>
+            </div>
 
           </div>
         ) : error ? (
