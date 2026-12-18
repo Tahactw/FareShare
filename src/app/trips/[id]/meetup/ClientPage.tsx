@@ -1481,10 +1481,12 @@ export default function MeetupPage() {
               </div>
             )}
 
-            <section aria-labelledby="meetup-arrival-heading" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+            <section aria-labelledby="meetup-arrival-heading" className={`rounded-[20px] bg-white p-6 shadow-sm sm:p-7 ${hasArrived || hasBoarded ? "ring-2 ring-[#34D399]" : "ring-2 ring-[#FF9605]"}`}>
               <div className="mb-5">
-                <span className="text-xs font-black text-[#18725f]">١</span>
-                <h2 id="meetup-arrival-heading" className="mt-1 text-xl font-black">وصلت للنقطة؟</h2>
+                <div className="flex items-center gap-3">
+                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasArrived ? "bg-[#34D399] text-[#064e3b]" : "bg-[#FF9605] text-[#243a32]"}`}>{hasArrived ? "✓" : "١"}</span>
+                  <h2 id="meetup-arrival-heading" className="text-xl font-black">وصلت للنقطة؟</h2>
+                </div>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
                   {meetupBlocked || !ownParticipant
                     ? "تسجيل الوصول مش متاح لحسابك في الرحلة دي دلوقتي."
@@ -1519,10 +1521,15 @@ export default function MeetupPage() {
               )}
             </section>
 
-            <section aria-labelledby="meetup-boarding-heading" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-7">
+            <section aria-labelledby="meetup-boarding-heading" className={`rounded-[20px] p-6 shadow-sm transition sm:p-7 ${hasBoarded ? "bg-white ring-2 ring-[#34D399]" : hasArrived ? "bg-white ring-2 ring-[#FF9605]" : "bg-slate-50 opacity-70 ring-1 ring-slate-200"}`}>
               <div className="mb-5">
-                <span className="text-xs font-black text-[#18725f]">٢</span>
-                <h2 id="meetup-boarding-heading" className="mt-1 text-xl font-black">رقم الركوب السري</h2>
+                <div className="flex items-center gap-3">
+                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasBoarded ? "bg-[#34D399] text-[#064e3b]" : hasArrived ? "bg-[#FF9605] text-[#243a32]" : "bg-slate-200 text-slate-500"}`}>{hasBoarded ? "✓" : "٢"}</span>
+                  <h2 id="meetup-boarding-heading" className="text-xl font-black">رقم الركوب السري</h2>
+                  {!hasArrived && !hasBoarded && (
+                    <span className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-black text-slate-600">بعد تسجيل الوصول</span>
+                  )}
+                </div>
                 <p className="mt-2 text-sm leading-7 text-slate-600">
                   {meetupBlocked || !ownParticipant
                     ? "تأكيد الركوب بالرقم مش متاح لحسابك في الرحلة دي دلوقتي."
