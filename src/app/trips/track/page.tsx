@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Car, MapPin, Navigation, ShieldCheck } from "lucide-react";
 import { getDb } from "@/lib/backend";
+import { usePolling } from "@/lib/usePolling";
 
 type SharedTrip = {
   status: string;
@@ -56,7 +57,7 @@ export default function SharedTripPage() {
     const db = getDb();
     if (!db) {
       setState("error");
-      return;
+      return false;
     }
     const { data, error } = await db.rpc("get_shared_trip", {
       p_token: token,
@@ -64,7 +65,7 @@ export default function SharedTripPage() {
     if (error) {
       // A network blip must not blank a live trip already on screen.
       setState((prev) => (prev === "ready" ? "ready" : "error"));
-      return;
+      return false;
     }
     const row = Array.isArray(data) ? data[0] : data;
     if (!row) {
@@ -74,17 +75,18 @@ export default function SharedTripPage() {
     }
     setTrip(row as SharedTrip);
     setState("ready");
+    return true;
   }, []);
+
+  // Shared poller (#939): 15s healthy cadence, failure backoff with
+  // jitter, zero requests offline/hidden, immediate resume online.
+  const { trigger } = usePolling(load, { intervalMs: 15_000 });
 
   useEffect(() => {
     tokenRef.current =
       new URLSearchParams(window.location.search).get("t") ?? "";
-    void Promise.resolve().then(load);
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void load();
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [load]);
+    trigger();
+  }, [trigger]);
 
   const departureLabel = trip
     ? new Intl.DateTimeFormat("ar-EG", {
