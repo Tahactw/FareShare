@@ -249,9 +249,9 @@ export default function DriverSubscriptionPage() {
                   ? "تابع حالة توثيقك كسائق"
                   : "سجّل كسائق"}
             </Link>
-            <p className="mt-3 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
+            <p className="mt-3 flex w-full items-start gap-2.5 rounded-xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3.5 py-3 text-[13px] font-bold leading-5 text-[var(--fs-success-text)]">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-              <span>
+              <span className="min-w-0 flex-1">
                 ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت من
                 الصفحة دي، والإدارة ترجّع لك يدويًا — فممكن ياخد وقت —
                 على رقم إنستاباي اللي تكتبه،

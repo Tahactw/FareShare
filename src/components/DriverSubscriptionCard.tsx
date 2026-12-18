@@ -1380,17 +1380,17 @@ export default function DriverSubscriptionCard({
                 من غير أي نسبة، والأجرة كاش من الركاب.
               </p>
             ) : null}
-            <p className="mt-2 flex items-start gap-2 rounded-2xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
-              <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
-              <span>
-                ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت من الصفحة دي، ويرجع لك يدويًا (فممكن ياخد وقت) على رقم إنستاباي اللي تكتبه باقي الشهر تناسبيًا (٢٠٠ × الأيام الباقية بما فيها يوم الإلغاء ÷ أيام الشهر)، والشهر الجاي المدفوع مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.
-              </span>
-            </p>
           </div>
           <span className={`fs-pill shrink-0 ${renewalDue ? "border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] text-[var(--fs-amber-text)]" : current ? "border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : "bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)]"}`}>
             {statusLabel}
           </span>
         </div>
+        <p className="mt-3 flex w-full items-start gap-2 rounded-xl border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-3 py-2 text-[12px] font-bold leading-5 text-[var(--fs-success-text)]">
+          <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            ضمان الاسترداد: بعد التفعيل تقدر تلغي في أي وقت من الصفحة دي، ويرجع لك يدويًا (فممكن ياخد وقت) على رقم إنستاباي اللي تكتبه باقي الشهر تناسبيًا (٢٠٠ × الأيام الباقية بما فيها يوم الإلغاء ÷ أيام الشهر)، والشهر الجاي المدفوع مقدمًا بيرجع كامل. الاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.
+          </span>
+        </p>
       </div>
 
       {refundPanel}
