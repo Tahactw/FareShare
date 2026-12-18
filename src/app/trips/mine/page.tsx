@@ -8,6 +8,7 @@ import Link from "next/link";
 import { getDb, getLiveSessionUserId, isBackendConfigured, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import EmptyState from "@/components/EmptyState";
+import ShareTripButton from "@/components/ShareTripButton";
 
 type TripRow = {
   id: string;
@@ -22,6 +23,7 @@ type TripRow = {
   created_at?: string | null;
   trip_mode?: string | null;
   seats_available?: number | null;
+  gender_policy?: string | null;
   price_per_seat_egp?: number | null;
 };
 
@@ -918,6 +920,19 @@ export default function MyTripsPage() {
                     ) : null}
                     {primary.label}
                   </Link>
+
+                  {/* Invite classmates (#829) while the trip is
+                      still joinable; renders nothing once booking
+                      closes, seats fill, or the window passes. */}
+                  <ShareTripButton
+                    tripId={trip.id}
+                    destinationLabel={trip.destination_label ?? null}
+                    departureWindowStart={trip.departure_window_start ?? null}
+                    departureWindowEnd={trip.departure_window_end ?? null}
+                    status={trip.status ?? null}
+                    seatsAvailable={trip.seats_available ?? null}
+                    genderPolicy={trip.gender_policy ?? null}
+                  />
 
                   {showChatLink ? (
                     <div className="mt-3 flex items-center justify-between px-1">
