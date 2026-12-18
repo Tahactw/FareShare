@@ -257,7 +257,7 @@ export default function OnboardingPage() {
       if (silentBlocked()) {
         return;
       }
-      router.replace("/auth?mode=signin&redirect=/onboarding");
+      router.replace("/auth?mode=signin&next=/onboarding");
       return;
     }
 
@@ -306,7 +306,7 @@ export default function OnboardingPage() {
       if (!isCurrent() || silentBlocked()) {
         return;
       }
-      router.replace("/auth?mode=signin&error=university_email");
+      router.replace("/auth?mode=signin&error=university_email&next=/onboarding");
       return;
     }
 
@@ -803,7 +803,7 @@ export default function OnboardingPage() {
         if (!isCurrentIdentity()) return;
         setError("لازم تدخل بإيميل الجامعة \u2066@hu.edu.eg\u2069.");
         setSaving(false);
-        router.replace("/auth?mode=signin&error=university_email");
+        router.replace("/auth?mode=signin&error=university_email&next=/onboarding");
         return;
       }
 
