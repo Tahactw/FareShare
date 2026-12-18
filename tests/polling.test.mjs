@@ -331,3 +331,22 @@ test("pause during a run then resume queues one fresh follow-up", async () => {
   await Promise.resolve();
   poller.stop();
 });
+
+test("network pollers use the shared poller, not raw setInterval (#939)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const track = await readFile(
+    new URL("../src/app/trips/track/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(track, /usePolling\(load, \{ intervalMs: 15_000 \}\)/);
+  assert.doesNotMatch(track, /setInterval/);
+
+  const lobby = await readFile(
+    new URL("../src/app/trips/[id]/lobby/ClientPage.tsx", import.meta.url),
+    "utf8",
+  );
+  // Waitlist refresh goes through usePolling at its 3s cadence; the
+  // only remaining lobby interval is the 500ms offer-countdown clock.
+  assert.match(lobby, /intervalMs: 3000,\s+immediate: true/);
+  assert.doesNotMatch(lobby, /setInterval\(\(\) => \{\s+if \(document\.visibilityState/);
+});

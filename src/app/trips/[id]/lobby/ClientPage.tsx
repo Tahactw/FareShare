@@ -1024,41 +1024,42 @@ export default function TripLobbyPage() {
     void fetchLobby(true);
   });
 
-  useEffect(() => {
-    if (!db || isPreview || !routeId || !currentUserId) return;
-    let active = true;
-    const load = async () => {
+  // Shared poller (#939): 3s waitlist cadence, failure backoff with
+  // jitter, zero requests offline/hidden, no overlapping loads, and
+  // an immediate refresh when the tab returns online/visible.
+  usePolling(
+    async () => {
+      if (!db || !routeId || !currentUserId) return true;
+      const epoch = identityEpochRef.current;
       // Opportunistic offer expiry (pg_cron is the other path).
       void db.rpc('expire_waitlist_offers').then(() => undefined, () => undefined);
-      const { data } = await db
+      const { data, error } = await db
         .from('trip_waitlist')
         .select('status, offer_expires_at')
         .eq('trip_id', routeId)
         .eq('user_id', currentUserId)
         .in('status', ['waiting', 'offered'])
         .maybeSingle();
-      if (active) {
-        setWaitlistRow(
-          data
-            ? {
-                status: String((data as { status?: unknown }).status ?? ''),
-                offer_expires_at:
-                  ((data as { offer_expires_at?: string | null })
-                    .offer_expires_at ?? null),
-              }
-            : null,
-        );
-      }
-    };
-    void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load();
-    }, 3000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [db, isPreview, routeId, currentUserId]);
+      if (epoch !== identityEpochRef.current) return true;
+      if (error) return false;
+      setWaitlistRow(
+        data
+          ? {
+              status: String((data as { status?: unknown }).status ?? ''),
+              offer_expires_at:
+                ((data as { offer_expires_at?: string | null })
+                  .offer_expires_at ?? null),
+            }
+          : null,
+      );
+      return true;
+    },
+    {
+      intervalMs: 3000,
+      immediate: true,
+      enabled: Boolean(db && !isPreview && routeId && currentUserId),
+    },
+  );
 
   useEffect(() => {
     if (waitlistRow?.status !== 'offered') return;
