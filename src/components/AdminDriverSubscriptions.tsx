@@ -10,6 +10,8 @@ import {
 } from "@/lib/driver-subscription";
 import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
 import { useToast } from "@/components/Toast";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
+import { normalizeRejectionReason } from "@/lib/rejection-reason";
 
 type SubscriptionRow = DriverSubscription & { driverName: string };
 
@@ -112,6 +114,15 @@ export default function AdminDriverSubscriptions() {
   const [loadFailed, setLoadFailed] = useState(false);
   // Issue #936 slice 3: success confirmations go to the global Toast.
   const toast = useToast();
+  // #943: reject-reason sheet (in-brand, replaces the browser prompt).
+  // The action lock is acquired when the sheet opens — the reason is
+  // part of the decision and no other row's decision may start under
+  // it — and released on cancel or handed to review() on confirm.
+  const [rejectTarget, setRejectTarget] = useState<{
+    row: SubscriptionRow;
+    reason: string;
+  } | null>(null);
+  const rejectTokenRef = useRef<symbol | null>(null);
   const loadSeqRef = useRef(0);
   // Handler epoch (subscription-card #196 pattern): invalidation clears
   // rows and the admin page unmounts this queue, but an in-flight
@@ -330,6 +341,8 @@ export default function AdminDriverSubscriptions() {
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
     actionLockRef.current = null;
+    rejectTokenRef.current = null;
+    setRejectTarget(null);
     setRows([]);
     setActiveCount(0);
     setPendingCount(null);
@@ -361,10 +374,43 @@ export default function AdminDriverSubscriptions() {
     }
   }
 
-  async function review(row: SubscriptionRow, approve: boolean) {
-    // Acquire before the reject prompt: the prompt is part of the
-    // decision, and no other row's decision may start under it.
+  function openReject(row: SubscriptionRow) {
+    // Acquire before the reject sheet opens: the reason is part of
+    // the decision, and no other row's decision may start under it.
     const token = acquireAction();
+    if (!token) return;
+    loadSeqRef.current += 1;
+    rejectTokenRef.current = token;
+    setRejectTarget({ row, reason: "" });
+  }
+
+  function cancelReject() {
+    if (rejectTokenRef.current) releaseAction(rejectTokenRef.current);
+    rejectTokenRef.current = null;
+    setRejectTarget(null);
+  }
+
+  function confirmReject() {
+    const target = rejectTarget;
+    const token = rejectTokenRef.current;
+    if (!target || !token) return;
+    rejectTokenRef.current = null;
+    setRejectTarget(null);
+    void review(
+      target.row,
+      false,
+      normalizeRejectionReason(target.reason),
+      token,
+    );
+  }
+
+  async function review(
+    row: SubscriptionRow,
+    approve: boolean,
+    rejectReason?: string,
+    heldToken?: symbol,
+  ) {
+    const token = heldToken ?? acquireAction();
     if (!token) return;
     // Invalidate any silent refresh in flight: its snapshot predates
     // this decision and must not resurrect the decided row. The
@@ -375,18 +421,12 @@ export default function AdminDriverSubscriptions() {
     const stale = () => epoch !== identityEpochRef.current;
     const db = getDb();
     if (!db) return;
-    let reason: string | null = null;
-    if (!approve) {
-      reason = window.prompt("اكتب سبب الرفض — هيظهر للسائق زي ما هو بعد حذف المسافات من الطرفين، وبحد أقصى ٥٠٠ حرف (الزيادة هتتقص). سيبه فاضي وهنستخدم: إثبات الدفع مش واضح. ارفع صورة أوضح.");
-      if (reason === null) return;
-      // DB caps rejection_reason at 500 chars; prompt() has no
-      // maxLength, so cap by code points (never split a surrogate
-      // pair) instead of letting the update fail generically.
-      reason =
-        [...reason.trim()].slice(0, 500).join("") ||
-        "إثبات الدفع مش واضح. ارفع صورة أوضح.";
-    }
-    // Account may have switched while the prompt was open: the row is
+    // Reject reason arrives normalized from the sheet (#943):
+    // trimmed, capped at 500 code points, default when empty.
+    const reason: string | null = approve
+      ? null
+      : normalizeRejectionReason(rejectReason ?? "");
+    // Account may have switched while the sheet was open: the row is
     // the previous admin's queue, never decide it as the new identity.
     if (stale()) return;
     setBusyId(row.id);
@@ -400,7 +440,7 @@ export default function AdminDriverSubscriptions() {
     // the status stays proof_submitted — the status guard alone would
     // let this decision land on a proof the admin never saw. Pin the
     // exact key this card loaded (row is the frozen snapshot, so the
-    // reject prompt cannot drift it); a replaced proof makes the
+    // reject sheet cannot drift it); a replaced proof makes the
     // update 0-row and the state-changed branch below refreshes the
     // queue for a fresh look. Null keys stay decidable only while
     // still null (.is, since .eq never matches NULL).
@@ -726,7 +766,7 @@ export default function AdminDriverSubscriptions() {
                 disabled={busyId !== null}
                 aria-busy={busyId === row.id}
                 aria-label={`ارفض إثبات دفع ${row.driverName}`}
-                onClick={() => void review(row, false)}
+                onClick={() => openReject(row)}
                 className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >
                 <X aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
@@ -736,6 +776,36 @@ export default function AdminDriverSubscriptions() {
           </article>
         ))
       )}
+      <ConfirmSheet
+        open={rejectTarget !== null}
+        title="رفض إثبات الدفع؟"
+        description="اكتب سبب الرفض — هيظهر للسائق زي ما هو بعد حذف المسافات من الطرفين، وبحد أقصى ٥٠٠ حرف (الزيادة هتتقص). سيبه فاضي وهنستخدم: إثبات الدفع مش واضح. ارفع صورة أوضح."
+        confirmLabel="ارفض الإثبات"
+        cancelLabel="إلغاء"
+        severity="destructive"
+        initialFocus="children"
+        onCancel={cancelReject}
+        onConfirm={confirmReject}
+      >
+        <label
+          htmlFor="admin-reject-reason"
+          className="mb-1.5 block text-sm font-bold text-[var(--fs-text)]"
+        >
+          سبب الرفض
+        </label>
+        <textarea
+          id="admin-reject-reason"
+          value={rejectTarget?.reason ?? ""}
+          onChange={(event) =>
+            setRejectTarget((prev) =>
+              prev ? { ...prev, reason: event.target.value } : prev,
+            )
+          }
+          rows={3}
+          placeholder="إثبات الدفع مش واضح. ارفع صورة أوضح."
+          className="w-full rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2)] px-4 py-3 text-sm leading-6 text-[var(--fs-text)] outline-none focus:ring-2 focus:ring-[var(--fs-brand-text)]"
+        />
+      </ConfirmSheet>
     </section>
   );
 }
