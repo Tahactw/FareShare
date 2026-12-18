@@ -123,6 +123,11 @@ USING (
     (storage.foldername(name))[2] = auth.uid()::text
     OR public.caller_is_admin()
     OR private.can_read_avatar(name)
+    OR EXISTS (
+      SELECT 1 FROM public.driver_subscriptions ds
+      WHERE ds.refund_proof_s3_key = name
+        AND ds.user_id = auth.uid()::text
+    )
   )
 );
 
@@ -138,7 +143,7 @@ WITH CHECK (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
   AND NOT EXISTS (
-    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
   )
 );
 
@@ -156,7 +161,7 @@ WITH CHECK (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
   AND NOT EXISTS (
-    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
   )
 );
 
@@ -173,7 +178,7 @@ USING (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
   AND NOT EXISTS (
-    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
   )
   AND NOT EXISTS (
     SELECT 1 FROM public.user_profiles up WHERE up.avatar_key = name
@@ -248,7 +253,7 @@ WITH CHECK (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
   AND NOT EXISTS (
-    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
   )
   AND public.storage_quota_ok(name, metadata)
 );
@@ -267,7 +272,7 @@ WITH CHECK (
     SELECT 1 FROM public.verification_submissions vs WHERE vs.s3_object_key = name
   )
   AND NOT EXISTS (
-    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name
+    SELECT 1 FROM public.driver_subscriptions ds WHERE ds.proof_s3_key = name OR ds.refund_proof_s3_key = name
   )
   AND public.storage_quota_ok(name, metadata)
 );

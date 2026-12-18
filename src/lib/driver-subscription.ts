@@ -60,6 +60,18 @@ export interface DriverSubscription {
   refund_amount_egp: number | null;
   refund_days_remaining: number | null;
   refund_sent_at: string | null;
+  // Refund proof (issue #935): admin records the InstaPay reference
+  // and/or transfer proof when closing a refund with money owed —
+  // the DB guard rejects closing without one. The driver then
+  // confirms receipt or disputes non-arrival; a dispute reopens
+  // admin follow-up without a silent second payment (re-send is a
+  // documented admin action, counted in refund_send_count). Legacy
+  // rows closed before this have all-null proof fields.
+  refund_reference: string | null;
+  refund_proof_s3_key: string | null;
+  refund_received_at: string | null;
+  refund_disputed_at: string | null;
+  refund_send_count: number;
   cancelled_at: string | null;
 }
 
