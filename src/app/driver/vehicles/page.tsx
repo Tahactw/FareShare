@@ -441,6 +441,16 @@ export default function DriverVehiclesPage() {
   // driver's decision; cancel clears it with zero change.
   const [pendingReplaceType, setPendingReplaceType] =
     useState<DocumentType | null>(null);
+  // One-shot pass for the input click that follows a confirmed replace:
+  // the input's own click guard (keyboard activation bypasses the
+  // label) lets this one through and re-arms immediately (#818).
+  const confirmedReplaceRef = useRef<DocumentType | null>(null);
+  // Mirror for the silent-refresh guards: a background poll must not
+  // swap the submissions underneath the open replace sheet.
+  const pendingReplaceTypeRef = useRef<DocumentType | null>(null);
+  useEffect(() => {
+    pendingReplaceTypeRef.current = pendingReplaceType;
+  }, [pendingReplaceType]);
   const [error, setError] = useState<string | null>(null);
   const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
   const toast = useToast();
@@ -489,6 +499,7 @@ export default function DriverVehiclesPage() {
       silent &&
       (epoch !== identityEpochRef.current ||
         actionLockRef.current !== null ||
+        pendingReplaceTypeRef.current !== null ||
         showVehicleFormRef.current);
     if (!silent) {
       setLoading(true);
@@ -711,6 +722,8 @@ export default function DriverVehiclesPage() {
     setSubscriptionCancelRequested(false);
     setForm(createEmptyVehicleForm());
     setShowVehicleForm(false);
+    setPendingReplaceType(null);
+    confirmedReplaceRef.current = null;
     setError(null);
     setVehicleLoadFailed(false);
     void loadPage();
@@ -1747,6 +1760,21 @@ export default function DriverVehiclesPage() {
                       // photo or a PDF scan, which accept (and manual admin
                       // review) explicitly allow.
                       disabled={uploadingType !== null || savingVehicle || pendingLocked}
+                      onClick={(event) => {
+                        // Keyboard activation (Enter/Space on the focused
+                        // input) never fires the label click below, so
+                        // the approved-document guard lives here too.
+                        // The one click after an explicit sheet
+                        // confirmation carries the one-shot pass.
+                        if (confirmedReplaceRef.current === document.type) {
+                          confirmedReplaceRef.current = null;
+                          return;
+                        }
+                        if (latest?.status === "approved") {
+                          event.preventDefault();
+                          setPendingReplaceType(document.type);
+                        }
+                      }}
                       onChange={(event) =>
                         void handleDocumentSelected(document.type, event)
                       }
@@ -1898,8 +1926,15 @@ export default function DriverVehiclesPage() {
             return;
           }
           // Synchronous click inside the confirm handler keeps the
-          // user activation file pickers require (Safari/iOS).
+          // user activation file pickers require (Safari/iOS). The
+          // one-shot pass lets this click past the input guard.
+          confirmedReplaceRef.current = type;
           document.getElementById(`driver-doc-${type}`)?.click();
+          // If the picker did not consume the pass (click refused),
+          // do not leave a stale pass armed for a later activation.
+          if (confirmedReplaceRef.current === type) {
+            confirmedReplaceRef.current = null;
+          }
         }}
       />
     </main>
