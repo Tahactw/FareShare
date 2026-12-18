@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, RefreshCw, ShieldCheck, User, Users, Wallet, X } from 'lucide-react';
+import { Car, ChevronLeft, Clock3, Compass, GraduationCap, Plus, Radar, ShieldCheck, User, Users, Wallet, X } from 'lucide-react';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { useUserRole } from '@/lib/useUserRole';
@@ -12,6 +12,11 @@ import { useDialogA11y } from '@/lib/useDialogA11y';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
+import {
+  PullRefreshIndicator,
+  RefreshBar,
+  usePullToRefresh,
+} from '@/components/PullToRefresh';
 import {
   normalizeDigits,
   parseSeatPrice,
@@ -308,7 +313,7 @@ function MatchesContent() {
   const offerGateInFlightRef = useRef(0);
   const offerGateVehicleRef = useRef<OfferVehicle | null>(null);
   const offerSeatsTouchedRef = useRef(false);
-  const loadMatches = useCallback(async (silent = false) => {
+  const loadMatches = useCallback(async (silent = false): Promise<boolean | null> => {
     const seq = ++loadSeqRef.current;
     const stale = () => seq !== loadSeqRef.current;
     if (!silent) {
@@ -340,7 +345,7 @@ function MatchesContent() {
       setPreviewMode(false);
       setRequestMissing(true);
       setLoading(false);
-      return;
+      return null;
     }
 
     const db = getDb();
@@ -351,7 +356,7 @@ function MatchesContent() {
       setIntent(previewIntent);
       setMatches(createPreviewMatches(previewIntent));
       setLoading(false);
-      return;
+      return null;
     }
 
     setPreviewMode(false);
@@ -363,7 +368,7 @@ function MatchesContent() {
         .eq('id', intentId)
         .maybeSingle();
 
-      if (stale()) return;
+      if (stale()) return null;
       if (intentError) {
         throw intentError;
       }
@@ -378,14 +383,14 @@ function MatchesContent() {
         // requestMissing stays honest there. Null session → the request
         // exists, only the session ended.
         const liveSessionUserId = await getLiveSessionUserId();
-        if (stale()) return;
+        if (stale()) return null;
         if (liveSessionUserId == null) {
           setSessionExpired(true);
         } else {
           setRequestMissing(true);
         }
         clearStaleLoadError();
-        return;
+        return true;
       }
 
       const currentIntent = intentData as unknown as IntentRecord;
@@ -400,7 +405,7 @@ function MatchesContent() {
         setMatches([]);
         setRequestEnded(true);
         clearStaleLoadError();
-        return;
+        return true;
       }
 
       // A searching status is not enough once the request's own time is up.
@@ -421,7 +426,7 @@ function MatchesContent() {
         setMatches([]);
         setRequestExpired(true);
         clearStaleLoadError();
-        return;
+        return true;
       }
 
       const { data, error: matchError } = await db.rpc(
@@ -429,7 +434,7 @@ function MatchesContent() {
         { p_intent_id: intentId },
       );
 
-      if (stale()) return;
+      if (stale()) return null;
       if (matchError) {
         throw matchError;
       }
@@ -451,7 +456,7 @@ function MatchesContent() {
             'get_trip_sheet_enrichment',
             { p_trip_ids: rpcMatches.map((m) => m.trip_id) },
           );
-          if (stale()) return;
+          if (stale()) return null;
           const enrichById = new Map(
             ((enrichRows ?? []) as unknown as Array<{
               trip_id: string;
@@ -479,11 +484,12 @@ function MatchesContent() {
           enriched = rpcMatches;
         }
       }
-      if (stale()) return;
+      if (stale()) return null;
       setMatches(enriched);
       clearStaleLoadError();
+      return true;
     } catch (caughtError) {
-      if (stale()) return;
+      if (stale()) return null;
       // find_matching_trips raises 'Commute intent not found, not owned by
       // the caller, or not searching' when the intent stopped searching
       // between the load above and this call (another tab reserved in the
@@ -528,7 +534,12 @@ function MatchesContent() {
         loadErrorRef.current = true;
       }
       // Silent refresh + transient failure: keep showing the last good
-      // results; the next sweep retries in 20s.
+      // results; the next sweep retries in 20s. Either way this fetch
+      // failed, so freshness must not move (#814); the classified
+      // terminal outcomes above proved the real state instead.
+      return outcome === 'malformedId' || outcome === 'notSearching'
+        ? true
+        : false;
     } finally {
       if (!silent && !stale()) {
         setLoading(false);
@@ -536,9 +547,7 @@ function MatchesContent() {
     }
   }, [intentId]);
 
-  useEffect(() => {
-    void loadMatches();
-  }, [loadMatches]);
+  const ptrRef = useRef<ReturnType<typeof usePullToRefresh> | null>(null);
 
   // Cross-tab sign-out / account switch: clear the previous account's
   // intent, matches and driver-offer car (plate included) immediately,
@@ -578,7 +587,8 @@ function MatchesContent() {
     setOfferPrice('');
     setOffering(false);
     setOfferError(null);
-    void loadMatches();
+    ptrRef.current?.resetFreshness();
+    void ptrRef.current?.refreshInitial();
   });
 
   // Radar sweep (same 20s cadence as the /home sonar, Taha 2026-12-10):
@@ -597,7 +607,7 @@ function MatchesContent() {
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       if (reservingId !== null || startingLobby || offering) return;
-      void loadMatches(true);
+      void ptrRef.current?.refreshSilently();
     }, 20000);
     return () => window.clearInterval(timer);
   }, [
@@ -607,7 +617,6 @@ function MatchesContent() {
     reservingId,
     startingLobby,
     offering,
-    loadMatches,
   ]);
 
   // Load the driver's verified car + subscription state when this is a
@@ -743,6 +752,40 @@ function MatchesContent() {
     },
     [offerIntentUserId, role],
   );
+
+  // Pull-to-refresh coordinator (#814): initial load, 20s radar
+  // sweep, pull gesture, and refresh button share one single-flight
+  // gate; manual refresh uses the silent path so the sonar never
+  // flashes its skeleton over existing results, and freshness stamps
+  // only when a fetch actually succeeds.
+  const ptr = usePullToRefresh({
+    enabled:
+      Boolean(intent) &&
+      intent?.status === 'searching' &&
+      !previewMode &&
+      !requestExpired &&
+      !requestEnded &&
+      !sessionExpired,
+    onRefresh: async (mode) => {
+      if (mode === 'initial') return loadMatches(false);
+      if (mode === 'silent') return loadMatches(true);
+      const results = await Promise.all([
+        loadMatches(true),
+        intent?.preferred_mode === 'driver_carpool' &&
+        role === 'driver_verified'
+          ? loadOfferGate(true).then(() => null)
+          : Promise.resolve(null),
+      ]);
+      return results[0];
+    },
+  });
+  const { refreshInitial } = ptr;
+  useEffect(() => {
+    ptrRef.current = ptr;
+  });
+  useEffect(() => {
+    void refreshInitial();
+  }, [refreshInitial, intentId]);
 
   useEffect(() => {
     void loadOfferGate();
@@ -1878,6 +1921,12 @@ function classifyMatchesLoadError(args: {
       className="flex min-h-[100dvh] flex-col px-4 pb-24 pt-4 md:pb-10"
     >
       <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
+        <PullRefreshIndicator
+          pull={ptr.pull}
+          refreshing={ptr.refreshing}
+          manualFailed={ptr.manualFailed}
+          hasSuccess={ptr.lastSuccessAt !== null}
+        />
         {/* Sonar header (Gemini strong round 5): origin eyebrow + title +
             general subtitle (never one forced destination), refresh only —
             the single create CTA lives under the radar. */}
@@ -1912,19 +1961,18 @@ function classifyMatchesLoadError(args: {
               </p>
             ) : null}
           </div>
-          {!showNoRequestState && !requestEnded && !requestExpired && (
-            <button
-              type="button"
-              onClick={() => void loadMatches()}
-              disabled={loading}
-              aria-busy={loading || undefined}
-              aria-label={loading ? 'بنحدّث النتائج…' : 'حدّث النتائج'}
-              className="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] transition active:scale-[0.98] disabled:opacity-50"
-            >
-              <RefreshCw className={`h-[18px] w-[18px] ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          )}
         </div>
+        {!showNoRequestState && !requestEnded && !requestExpired && !previewMode && (
+          <div className="mb-4">
+            <RefreshBar
+              lastSuccessAt={ptr.lastSuccessAt}
+              refreshing={ptr.refreshing}
+              onRefresh={() => void ptr.refresh()}
+              disabled={loading}
+              refreshLabel="حدّث النتائج"
+            />
+          </div>
+        )}
 
         {verificationBlock && !showNoRequestState && (
           <div
@@ -2254,12 +2302,12 @@ function classifyMatchesLoadError(args: {
             </h2>
             <button
               type="button"
-              onClick={() => void loadMatches()}
-              disabled={loading}
-              aria-busy={loading || undefined}
+              onClick={() => void ptr.refresh()}
+              disabled={loading || ptr.refreshing}
+              aria-busy={loading || ptr.refreshing || undefined}
               className="tap mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] disabled:opacity-50"
             >
-              تحديث
+              {ptr.refreshing ? 'بنحدّث…' : 'تحديث'}
             </button>
           </section>
         ) : null}

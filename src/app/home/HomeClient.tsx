@@ -12,6 +12,12 @@ import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { getAvatarUrl } from "@/lib/upload";
+import {
+  PullRefreshIndicator,
+  RefreshBar,
+  usePullToRefresh,
+  type RefreshMode,
+} from "@/components/PullToRefresh";
 import { tripAdmitsGender } from "@/lib/gender-policy";
 import { haptic } from "@/lib/haptics";
 import {
@@ -159,20 +165,20 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   const driverSubscriptionSeqRef = useRef(0);
   const [driverEligibility, setDriverEligibility] =
     useState<DriverEligibility | null>(null);
-  const loadActiveGroup = useCallback(async (silent = false) => {
-    if (browse) return;
+  const loadActiveGroup = useCallback(async (silent = false): Promise<boolean | null> => {
+    if (browse) return null;
     const seq = ++activeGroupSeqRef.current;
     const active = () => seq === activeGroupSeqRef.current;
     {
       const db = getDb();
       const userId = await getLiveSessionUserId();
-      if (!active()) return;
+      if (!active()) return null;
       if (!db || !userId) {
         // Silent refresh preserves the card on a transient session/db
         // hiccup; genuine sign-out/switch is cleared non-silently by
         // the identity-invalidation handler below.
         if (!silent) setActiveGroup(null);
-        return;
+        return null;
       }
       const activeStatuses = ["matching", "locked", "boarding", "in_progress", "completed"];
       const [ownTrip, joined] = await Promise.all([
@@ -198,7 +204,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           .order("created_at", { ascending: false })
           .limit(5),
       ]);
-      if (!active()) return;
+      if (!active()) return null;
       type TripRow = {
         id: string;
         destination_label?: string | null;
@@ -267,11 +273,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           }
         }
       }
-      if (!active()) return;
+      if (!active()) return null;
       // A failed query proves nothing about membership: preserve the
       // current card instead of clearing it on a transient error.
       // Only a confirmed-empty result (both queries succeeded) clears.
-      if (!found && (ownTrip.error || joined.error)) return;
+      if (!found && (ownTrip.error || joined.error)) return false;
       // Clear when none: a reload after sign-out / account switch must
       // not keep the previous user's group card on screen.
       setActiveGroup(
@@ -287,10 +293,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             }
           : null,
       );
+      return true;
     }
   }, [browse]);
 
-  const loadDriverSubscription = useCallback(async (_silent = false) => {
+  const loadDriverSubscription = useCallback(async (_silent = false): Promise<boolean | null> => {
     // Guard branch below always clears (role/mode change is
     // authoritative); query errors already preserve current state,
     // so silent and non-silent share this body.
@@ -304,17 +311,18 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         setDriverSubscriptionCancelRequested(false);
         setDriverEligibility(null);
       }
-      return;
+      return null;
     }
     const db = getDb();
-    if (!db) return;
+    if (!db) return false;
     const { data, error } = await db
       .from("driver_subscriptions")
       .select("*")
       .eq("user_id", profile.user_id)
       .order("created_at", { ascending: false })
       .limit(4);
-    if (!active() || error) return;
+    if (!active()) return null;
+    if (error) return false;
     const rows = (data ?? []) as unknown as DriverSubscription[];
     const covering = coveringSubscription(rows);
     setDriverSubscriptionActive(covering !== null);
@@ -329,44 +337,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     );
     const elig = await loadDriverEligibility(db, profile.user_id);
     if (active() && elig) setDriverEligibility(elig);
+    return true;
   }, [browse, profile?.user_id, role]);
 
-  useEffect(() => {
-    void loadDriverSubscription();
-  }, [loadDriverSubscription]);
+  // Initial loads, the hub 15s poll, and the sonar 20s sweep all run
+  // through the pull-to-refresh coordinator defined below (issue
+  // #814), so they can never race a manual pull or each other.
 
-  useEffect(() => {
-    void loadActiveGroup();
-    return () => {
-      activeGroupSeqRef.current += 1;
-    };
-  }, [loadActiveGroup]);
-
-  // Hub silent refresh (2026-12-16): staying on /home, the active
-  // group card and the driver-subscription CTA used to freeze at
-  // mount — a group joined/left/cancelled or seats changed on
-  // another device, and an admin-confirmed subscription, only
-  // appeared after a manual reload. Poll silently while the tab is
-  // visible + refresh on focus/visibility return; silent failures
-  // preserve what is on screen. Browse mode keeps its sonar sweep
-  // and renders neither surface, so it is excluded.
-  useEffect(() => {
-    if (browse) return;
-    const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-      void loadActiveGroup(true);
-      void loadDriverSubscription(true);
-    };
-    const timer = window.setInterval(refresh, 15000);
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [browse, loadActiveGroup, loadDriverSubscription]);
-  const [reloadKey, setReloadKey] = useState(0);
   const router = useRouter();
 
   // Trip card (Taha, 2026-12-10): tapping a sonar bubble does NOT enter
@@ -411,6 +388,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // lobby navigation.
   const joinLockRef = useRef<symbol | null>(null);
 
+  const ptrRef = useRef<ReturnType<typeof usePullToRefresh> | null>(null);
+  const tripsSeqRef = useRef(0);
+  const hasLoadedTripsRef = useRef(false);
+
   // Cross-tab sign-out / account switch: the previous user's active
   // group card and any open sonar info card (member names/avatars,
   // join action) must not stay on screen under the new session.
@@ -419,6 +400,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     joinLockRef.current = null;
     activeGroupSeqRef.current += 1;
     driverSubscriptionSeqRef.current += 1;
+    tripsSeqRef.current += 1;
     setDriverSubscriptionActive(null);
     setDriverSubscriptionDays(null);
     setDriverSubscriptionPendingProof(false);
@@ -433,8 +415,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardJoining(false);
     setCardError(null);
     setCardAvatarUrls({});
-    void loadActiveGroup();
-    void loadDriverSubscription();
+    ptrRef.current?.resetFreshness();
+    void ptrRef.current?.refreshInitial();
   });
 
 
@@ -581,17 +563,19 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     }
   }
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadTrips() {
-      if (reloadKey === 0) setLoading(true);
-      setError(null);
+  const loadTrips = useCallback(async (mode: RefreshMode): Promise<boolean | null> => {
+      const seq = ++tripsSeqRef.current;
+      const active = () => seq === tripsSeqRef.current;
+      // Skeleton only before the first successful load; manual and
+      // silent refreshes keep the current sonar on screen (#814).
+      if (mode === "initial" && !hasLoadedTripsRef.current) {
+        setLoading(true);
+      }
 
       const db = getDb();
 
       if (!db) {
-        if (active) {
+        if (active()) {
           if (isBackendConfigured()) {
             // Configured backend whose client failed to initialize is an
             // outage, not preview (same gate as #323-#329): don't claim
@@ -605,8 +589,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             setTripsHasMore(false);
           }
           setLoading(false);
+          return isBackendConfigured() ? false : null;
         }
-        return;
+        return null;
       }
 
       try {
@@ -662,9 +647,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           blockedQuery,
         ]);
 
-        if (!active) {
-          return;
-        }
+        if (!active()) return null;
 
         if (queryError) {
           throw new Error(queryError.message);
@@ -714,9 +697,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           }
         }
 
-        if (!active) {
-          return;
-        }
+        if (!active()) return null;
 
         // R18: /home used to show blocked creators' trips although matching and
         // booking exclude blocks both ways; mirror that for the browse list.
@@ -738,9 +719,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               start: last.departure_window_start,
               id: last.id,
             });
-            if (!active) {
-              return;
-            }
+            if (!active()) return null;
             if (nextError) {
               throw new Error(nextError.message);
             }
@@ -760,14 +739,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 await db.rpc("trips_with_blocked_participant", {
                   p_trip_ids: batch.map((trip) => trip.id),
                 });
-              if (!active) return;
+              if (!active()) return null;
               if (!blockedTripsError && Array.isArray(blockedRows)) {
                 for (const row of blockedRows as Array<{ trip_id?: string }>) {
                   if (row.trip_id) blockedTripIds.add(row.trip_id);
                 }
               }
             } catch {
-              if (!active) return;
+              if (!active()) return null;
             }
           }
           for (const trip of batch) {
@@ -796,48 +775,104 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             hasMoreBeyondCap = true;
           }
         }
-        if (!active) {
-          return;
-        }
+        if (!active()) return null;
         setPreviewMode(false);
+        setError(null);
         setTrips(filtered);
         setTripsHasMore(hasMoreBeyondCap);
+        hasLoadedTripsRef.current = true;
+        return true;
       } catch {
-        if (active) {
+        if (active()) {
           setError("مش قادرين نحمّل الرحلات دلوقتي. ممكن يكون في مشكلة في النت أو جلستك انتهت — جرّب تاني، ولو فضلت المشكلة سجّل دخول من جديد.");
+          return false;
         }
+        return null;
       } finally {
-        if (active) {
+        if (active()) {
           setLoading(false);
         }
       }
-    }
+  }, [profile]);
 
-    void loadTrips();
-
-    return () => {
-      active = false;
-    };
-  }, [reloadKey, profile?.user_id, profile?.gender]);
-
-  // Sonar sweep (Taha, 2026-12-10): the search page keeps looking — new
-  // trips pop onto the radar without a manual refresh. Visible-tab
-  // only (hub-refresh / TripLiveTracking #337 pattern): a hidden tab
-  // must not keep querying trips every 20s; refresh immediately when
-  // the tab becomes visible again instead.
+  // Pull-to-refresh coordinator (#814): the initial load, hub 15s
+  // poll, sonar 20s sweep, pull gesture, and refresh button all share
+  // one single-flight gate, and freshness stamps only on success.
+  const activationGate =
+    role !== "guest" &&
+    role !== "loading" &&
+    ((profileResolved && !profile) ||
+      (profile?.student_status && profile.student_status !== "verified"));
+  const ptr = usePullToRefresh({
+    enabled: !activationGate && !previewMode,
+    onRefresh: async (mode) => {
+      if (browse) return loadTrips(mode);
+      // Hub: silent ticks refresh only the hub surfaces (existing
+      // behaviour); a manual pull / initial load also re-checks the
+      // sonar trips so a guest pull still fetches something real.
+      const results = await Promise.all([
+        loadActiveGroup(mode !== "initial"),
+        loadDriverSubscription(mode !== "initial"),
+        mode === "silent" ? Promise.resolve(null) : loadTrips(mode),
+      ]);
+      if (results.some((result) => result === false)) return false;
+      if (results.some((result) => result === true)) return true;
+      return null;
+    },
+  });
+  const { refreshInitial, refreshSilently, resetFreshness } = ptr;
   useEffect(() => {
-    if (!browse) return;
-    const sweep = () => {
+    ptrRef.current = ptr;
+  });
+
+  // Hub <-> browse is a different list: never carry one surface's
+  // freshness stamp onto the other.
+  const prevBrowseRef = useRef(browse);
+  useEffect(() => {
+    if (prevBrowseRef.current !== browse) {
+      prevBrowseRef.current = browse;
+      resetFreshness();
+    }
+  }, [browse, resetFreshness]);
+
+  useEffect(() => {
+    void refreshInitial();
+  }, [
+    refreshInitial,
+    browse,
+    profile?.user_id,
+    profile?.gender,
+    role,
+  ]);
+
+  // Silent timers (hub 15s, sonar sweep 20s), visible-tab only, with
+  // an immediate refresh on focus/visibility return. Routed through
+  // the coordinator so a tick landing mid-pull joins that fetch
+  // instead of stacking a duplicate.
+  useEffect(() => {
+    const tick = () => {
       if (document.visibilityState !== "visible") return;
-      setReloadKey((value) => value + 1);
+      void refreshSilently();
     };
-    const timer = window.setInterval(sweep, 20000);
-    document.addEventListener("visibilitychange", sweep);
+    const timer = window.setInterval(tick, browse ? 20000 : 15000);
+    window.addEventListener("focus", tick);
+    document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", sweep);
+      window.removeEventListener("focus", tick);
+      document.removeEventListener("visibilitychange", tick);
     };
-  }, [browse]);
+  }, [browse, refreshSilently]);
+
+  // Discard in-flight commits after unmount.
+  useEffect(
+    () => () => {
+      tripsSeqRef.current += 1;
+      activeGroupSeqRef.current += 1;
+      driverSubscriptionSeqRef.current += 1;
+    },
+    [],
+  );
 
   // Keep an open info sheet honest: the 20s sweep reloads `trips`,
   // but cardTrip was a tap-time snapshot, so seats/price stayed stale
@@ -866,12 +901,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
   // and sonar stay closed until the admin approves. A confirmed missing
   // profile means onboarding is unfinished and gets the completion screen
   // instead of bypassing the gate (profile?.student_status was falsy).
-  if (
-    role !== "guest" &&
-    role !== "loading" &&
-    (noProfile ||
-      (profile?.student_status && profile.student_status !== "verified"))
-  ) {
+  if (activationGate) {
     const rejected = profile?.student_status === "rejected";
     // A suspended student can't lift the suspension by re-uploading an ID:
     // the profile shows no upload form, and the DB guard excludes suspended.
@@ -922,6 +952,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
 
   return (
     <main aria-labelledby="home-heading" className="mx-auto flex w-full max-w-[560px] flex-col space-y-4 px-4 pb-24 pt-5 md:pb-10">
+      <PullRefreshIndicator
+        pull={ptr.pull}
+        refreshing={ptr.refreshing}
+        manualFailed={ptr.manualFailed}
+        hasSuccess={ptr.lastSuccessAt !== null}
+      />
       {browse ? (
         <section aria-label="روابط الرجوع وإنشاء رحلة" className="flex items-center justify-between">
           <Link
@@ -1141,6 +1177,15 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       )}
 
+      {!previewMode ? (
+        <RefreshBar
+          lastSuccessAt={ptr.lastSuccessAt}
+          refreshing={ptr.refreshing}
+          onRefresh={() => void ptr.refresh()}
+          disabled={browse && loading}
+          refreshLabel={browse ? "حدّث الرحلات" : "حدّث الصفحة"}
+        />
+      ) : null}
       {!browse && (role === "rider" || role === "guest") ? (
         <Link
           href="/driver/vehicles"
@@ -1290,7 +1335,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setReloadKey((value) => value + 1)}
+                  onClick={() => void ptr.refresh()}
                   className="tap mt-3 min-h-[44px] rounded-full bg-[#FF9605] px-5 py-2 text-sm font-black text-[#171717]"
                 >
                   جرّب تاني

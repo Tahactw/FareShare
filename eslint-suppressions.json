@@ -37,7 +37,7 @@
       "count": 1
     },
     "react-hooks/set-state-in-effect": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/matches/page.tsx": {
@@ -48,7 +48,7 @@
       "count": 3
     },
     "react-hooks/set-state-in-effect": {
-      "count": 2
+      "count": 1
     }
   },
   "src/app/onboarding/page.tsx": {
@@ -99,9 +99,6 @@
   "src/app/trips/mine/page.tsx": {
     "react-hooks/purity": {
       "count": 2
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
     }
   },
   "src/components/BottomNav.tsx": {

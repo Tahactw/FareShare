@@ -8,6 +8,11 @@ import Link from "next/link";
 import { getDb, getLiveSessionUserId, isBackendConfigured, TRIP_PUBLIC_COLUMNS } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import EmptyState from "@/components/EmptyState";
+import {
+  PullRefreshIndicator,
+  RefreshBar,
+  usePullToRefresh,
+} from "@/components/PullToRefresh";
 
 type TripRow = {
   id: string;
@@ -162,7 +167,6 @@ export default function MyTripsPage() {
   const [roleFilter, setRoleFilter] = useState<"all" | "driver" | "rider">("all");
   const [timeFilter, setTimeFilter] = useState<"upcoming" | "past">("upcoming");
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
 
   // Identity epoch + load sequence (meetup #281 / vehicles #271
   // pattern): a silent refresh started before a cross-tab account
@@ -182,6 +186,8 @@ export default function MyTripsPage() {
     userIdRef.current = userId;
   }, [userId]);
 
+  const ptrRef = useRef<ReturnType<typeof usePullToRefresh> | null>(null);
+
   // Cross-tab sign-out / account switch: clear the previous account's
   // trips immediately, then reload under the live identity.
   useAuthIdentityInvalidation(() => {
@@ -194,10 +200,11 @@ export default function MyTripsPage() {
     setNeedsAuth(false);
     setLoadError(null);
     setLoading(true);
-    setReloadKey((key) => key + 1);
+    ptrRef.current?.resetFreshness();
+    void ptrRef.current?.refreshInitial();
   });
 
-  const loadTrips = useCallback(async (silent = false) => {
+  const loadTrips = useCallback(async (silent = false): Promise<boolean | null> => {
     const seq = ++loadSeqRef.current;
     const epoch = identityEpochRef.current;
     const stale = () => seq !== loadSeqRef.current;
@@ -206,7 +213,7 @@ export default function MyTripsPage() {
     // transient poll failure — the next tick retries.
     const silentBlocked = () =>
       silent && epoch !== identityEpochRef.current;
-    if (silent && loadingRef.current) return;
+    if (silent && loadingRef.current) return null;
     if (!silent) {
       setLoading(true);
       setLoadError(null);
@@ -217,39 +224,39 @@ export default function MyTripsPage() {
     // Round 17: session-strict id — expired sessions show the sign-in screen,
     // never a stale stored id; cleared localStorage still resolves via the session.
     const storedUserId = await getLiveSessionUserId();
-    if (stale() || silentBlocked()) return;
+    if (stale() || silentBlocked()) return null;
 
     if (!db) {
-      if (silent) return;
+      if (silent) return null;
       if (isBackendConfigured()) {
         setLoadError("حصلت مشكلة وإحنا بنحمّل رحلاتك. جرّب تاني.");
         setLoading(false);
-        return;
+        return false;
       }
       const previewUserId = storedUserId ?? "preview-user";
       setPreview(true);
       setUserId(previewUserId);
       setTrips(createPreviewTrips(previewUserId));
       setLoading(false);
-      return;
+      return null;
     }
 
     if (!storedUserId) {
       // A silent tick must not yank a loaded list into the sign-in
       // screen on a transient session read; identity invalidation
       // owns real sign-out.
-      if (silent) return;
+      if (silent) return null;
       setPreview(false);
       setNeedsAuth(true);
       setTrips([]);
       setLoading(false);
-      return;
+      return null;
     }
 
     if (silent) {
       // Session identity drifted without an invalidation event:
       // never commit another account's list silently.
-      if (userIdRef.current !== storedUserId) return;
+      if (userIdRef.current !== storedUserId) return null;
     } else {
       setPreview(false);
       setUserId(storedUserId);
@@ -458,20 +465,36 @@ export default function MyTripsPage() {
             setTimeFilter("past");
           }
         }
+        return true;
       }
+      return null;
     } catch {
       if (!stale() && !silent) {
         setLoadError("حصلت مشكلة وإحنا بنجيب رحلاتك. جرّب تاني.");
         setTrips([]);
       }
+      return stale() ? null : false;
     } finally {
       if (!stale() && !silent) setLoading(false);
     }
   }, []);
 
+  // Pull-to-refresh coordinator (#814): initial load, 15s silent
+  // poll, pull gesture, and refresh button share one single-flight
+  // gate; manual refresh uses the silent path so the list never
+  // flashes its skeleton over existing trips, and freshness stamps
+  // only when a fetch actually succeeds.
+  const ptr = usePullToRefresh({
+    enabled: !preview && !needsAuth && !loading,
+    onRefresh: (mode) => loadTrips(mode !== "initial"),
+  });
+  const { refreshInitial, refreshSilently } = ptr;
   useEffect(() => {
-    void loadTrips();
-  }, [loadTrips, reloadKey]);
+    ptrRef.current = ptr;
+  });
+  useEffect(() => {
+    void refreshInitial();
+  }, [refreshInitial]);
 
   // Trip status/seats change from other devices (driver starts,
   // trip completes/cancels, a trip is joined/created/left elsewhere,
@@ -488,26 +511,18 @@ export default function MyTripsPage() {
   const listEmpty = trips.length === 0;
   useEffect(() => {
     if (preview || needsAuth || loading) return;
-    let refreshInFlight = false;
-    const refreshSilently = () => {
-      if (
-        refreshInFlight ||
-        loadingRef.current ||
-        document.visibilityState !== "visible"
-      ) {
+    const refresh = () => {
+      if (loadingRef.current || document.visibilityState !== "visible") {
         return;
       }
-      refreshInFlight = true;
-      void loadTrips(true).finally(() => {
-        refreshInFlight = false;
-      });
+      void refreshSilently();
     };
     const intervalId =
       hasLiveTrip || listEmpty
-        ? window.setInterval(refreshSilently, 15_000)
+        ? window.setInterval(refresh, 15_000)
         : undefined;
     const refreshOnReturn = () => {
-      if (document.visibilityState === "visible") refreshSilently();
+      if (document.visibilityState === "visible") refresh();
     };
     window.addEventListener("focus", refreshOnReturn);
     document.addEventListener("visibilitychange", refreshOnReturn);
@@ -516,7 +531,7 @@ export default function MyTripsPage() {
       window.removeEventListener("focus", refreshOnReturn);
       document.removeEventListener("visibilitychange", refreshOnReturn);
     };
-  }, [preview, needsAuth, loading, hasLiveTrip, listEmpty, loadTrips]);
+  }, [preview, needsAuth, loading, hasLiveTrip, listEmpty, refreshSilently]);
 
   const visibleTrips = trips.filter((trip) => {
     // Round 19: a trip stuck in matching/locked whose departure window
@@ -547,6 +562,12 @@ export default function MyTripsPage() {
       className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto max-w-[430px] space-y-6 px-4 pb-28 pt-6">
+        <PullRefreshIndicator
+          pull={ptr.pull}
+          refreshing={ptr.refreshing}
+          manualFailed={ptr.manualFailed}
+          hasSuccess={ptr.lastSuccessAt !== null}
+        />
         <header>
           <Link
             href="/home"
@@ -563,6 +584,16 @@ export default function MyTripsPage() {
             <p className="mt-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
               دي رحلات تجريبية للمعاينة، مش رحلات حقيقية على حسابك.
             </p>
+          ) : null}
+          {!loading && !needsAuth && !loadError && !preview ? (
+            <div className="mt-3">
+              <RefreshBar
+                lastSuccessAt={ptr.lastSuccessAt}
+                refreshing={ptr.refreshing}
+                onRefresh={() => void ptr.refresh()}
+                refreshLabel="حدّث رحلاتك"
+              />
+            </div>
           ) : null}
         </header>
 
@@ -590,7 +621,7 @@ export default function MyTripsPage() {
             <p id="trips-mine-load-error" role="alert" className="mb-5 text-[14px] font-semibold text-[var(--fs-danger)]">{loadError}</p>
             <button
               type="button"
-              onClick={() => setReloadKey((current) => current + 1)}
+              onClick={() => void ptr.refreshInitial()}
               className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] transition active:scale-[0.985]"
             >
               جرّب تاني
