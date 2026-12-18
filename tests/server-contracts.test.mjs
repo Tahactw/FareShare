@@ -144,6 +144,32 @@ test("live driver location is unreadable once the trip ends (#950)", () => {
   );
 });
 
+test("abandoned boarding trips have a governed exit and stale sweep (#953)", () => {
+  assertGuard(
+    "20261218010000_boarding_cancel_and_stale_sweep.sql",
+    [
+      "cancel_boarding_trip",
+      "passenger_boarded",
+      "already_cancelled",
+      "trip_not_boarding",
+      "expire_stale_trips",
+      "INTERVAL '45 minutes'",
+      "INTERVAL '2 hours'",
+      "restore_intent_after_leave",
+      "stale_trip_expired",
+    ],
+    "boarding cancel + stale sweep",
+  );
+  const sql = migration("20261218010000_boarding_cancel_and_stale_sweep.sql");
+  // The internal canceller must never be directly callable by clients.
+  assert.ok(
+    sql.includes(
+      "REVOKE ALL ON FUNCTION public.cancel_trip_internal(UUID, TEXT, TEXT)",
+    ),
+    "cancel_trip_internal must stay server-only",
+  );
+});
+
 test("every migration is present in the generated bundle", () => {
   const files = readdirSync(path.join(root, "migrations"))
     .filter((name) => name.endsWith(".sql"))

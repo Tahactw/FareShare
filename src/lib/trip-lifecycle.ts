@@ -54,3 +54,40 @@ export function tripLifecycleStep(
       return null;
   }
 }
+
+// Issue #953: governed exit from an abandoned boarding trip, plus the
+// stale-trip sweep criteria. These pure helpers mirror the database
+// rules in migrations/20261218010000_boarding_cancel_and_stale_sweep.sql
+// exactly — the DB is the enforcement, this is only what the UI shows.
+// Cancellation is boarding-only and only while nobody has actually
+// boarded; a boarded passenger can never be cancelled away, and an
+// in_progress trip is finished through the forward chain, not cancelled.
+export const BOARDING_STALE_MS = 45 * 60 * 1000;
+export const IN_PROGRESS_UNBOARDED_STALE_MS = 2 * 60 * 60 * 1000;
+
+export function canCancelBoardingTrip(
+  status: string,
+  anyPassengerBoarded: boolean,
+): boolean {
+  return status === "boarding" && !anyPassengerBoarded;
+}
+
+// Would expire_stale_trips() close this trip right now? lastActivityMs
+// is the latest of trip update, boarding, chat message and live
+// position. A genuinely active trip (recent activity) is never swept,
+// and neither is a trip with a boarded passenger.
+export function isStaleTripSweepable(input: {
+  status: string;
+  anyPassengerBoarded: boolean;
+  lastActivityMs: number;
+  nowMs: number;
+}): boolean {
+  if (input.anyPassengerBoarded) return false;
+  if (!Number.isFinite(input.lastActivityMs)) return false;
+  const idleMs = input.nowMs - input.lastActivityMs;
+  if (input.status === "boarding") return idleMs >= BOARDING_STALE_MS;
+  if (input.status === "in_progress") {
+    return idleMs >= IN_PROGRESS_UNBOARDED_STALE_MS;
+  }
+  return false;
+}

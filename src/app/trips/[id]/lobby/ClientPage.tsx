@@ -21,7 +21,10 @@ import {
   meetupCoordinatesForName,
   meetupDirectionsUrl,
 } from '@/lib/meetup-points';
-import { tripLifecycleStep } from '@/lib/trip-lifecycle';
+import {
+  canCancelBoardingTrip,
+  tripLifecycleStep,
+} from '@/lib/trip-lifecycle';
 import { haptic } from '@/lib/haptics';
 import {
   confirmMessage,
@@ -303,6 +306,14 @@ export default function TripLobbyPage() {
   const [lifecyclePending, setLifecyclePending] = useState(false);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const lifecycleArmTimerRef = useRef<number | null>(null);
+
+  // Issue #953: creator's governed exit from an abandoned boarding
+  // trip (nobody boarded yet), two-tap armed like leave/lifecycle.
+  const [cancelBoardingArmed, setCancelBoardingArmed] = useState(false);
+  const [cancelBoardingPending, setCancelBoardingPending] = useState(false);
+  const [cancelBoardingError, setCancelBoardingError] =
+    useState<string | null>(null);
+  const staleSweepRanRef = useRef(false);
 
   const [currentUserId, setCurrentUserId] = useState('');
   const [joining, setJoining] = useState(false);
@@ -788,6 +799,27 @@ export default function TripLobbyPage() {
 
     void fetchLobby(true);
 
+    // Issue #953: opportunistic stale-trip sweep, once per lobby open.
+    // The DB enforces the criteria (boarding idle 45m / in_progress
+    // idle 2h, nobody boarded), so this can only close ghost trips;
+    // pg_cron does the same every 10 minutes when available. If this
+    // trip was swept, refetch so the cancelled state + next step show
+    // immediately instead of a dead lobby.
+    if (db && !staleSweepRanRef.current) {
+      staleSweepRanRef.current = true;
+      void (async () => {
+        try {
+          const { data, error: sweepError } =
+            await db.rpc('expire_stale_trips');
+          if (!sweepError && typeof data === 'number' && data > 0) {
+            void fetchLobby(false);
+          }
+        } catch {
+          // Sweep is best-effort here; pg_cron is the other path.
+        }
+      })();
+    }
+
     // Visible-tab only, mirroring every other poller in the app
     // (tracking #337, sonar #338): this 2s poll is the heaviest in
     // the app (trip + participants + latest 200 messages), and a
@@ -812,7 +844,7 @@ export default function TripLobbyPage() {
       window.clearInterval(pollTimer);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [backendUnavailable, fetchLobby, isPreview, routeId]);
+  }, [backendUnavailable, db, fetchLobby, isPreview, routeId]);
 
   // Cross-tab sign-out / account switch: clear the previous account's
   // identity, blocks and chat immediately, then re-resolve identity
@@ -1463,6 +1495,63 @@ setLeaveError(
     }
   }
 
+  // Issue #953: cancel an abandoned boarding trip (creator only,
+  // nobody boarded). The RPC re-checks everything server-side and
+  // releases participants + restores intents + notifies them; here we
+  // only map its errors to clear Egyptian Arabic and refresh state.
+  async function cancelBoardingTrip() {
+    if (!trip || cancelBoardingPending || !db) return;
+    if (!cancelBoardingArmed) {
+      setCancelBoardingArmed(true);
+      setCancelBoardingError(null);
+      return;
+    }
+    if (actionLockRef.current) return;
+    const token = Symbol();
+    actionLockRef.current = token;
+    const tripRow = asRecord(trip);
+    const currentTripId = asText(tripRow.id) || routeId;
+    const epoch = identityEpochRef.current;
+    const stale = () => epoch !== identityEpochRef.current;
+    setCancelBoardingPending(true);
+    setCancelBoardingError(null);
+    try {
+      const { error: rpcError } = await db.rpc('cancel_boarding_trip', {
+        p_trip_id: currentTripId,
+      });
+      if (rpcError) throw rpcError;
+      if (!stale()) {
+        setCancelBoardingArmed(false);
+        setTrip((current) =>
+          current ? { ...current, status: 'cancelled' } : current,
+        );
+        void fetchLobby(false);
+      }
+    } catch (e) {
+      if (stale()) return;
+      const message =
+        e instanceof Error
+          ? e.message
+          : typeof e === 'object' && e !== null && 'message' in e
+            ? String((e as { message?: unknown }).message ?? '')
+            : String(e ?? '');
+      setCancelBoardingError(
+        /passenger_boarded/i.test(message)
+          ? 'في طالب ركب فعلًا، فالمشوار ماينفعش يتلغي دلوقتي. كمّل الرحلة وانهيها عادي.'
+          : /trip_not_boarding/i.test(message)
+            ? 'حالة الرحلة اتغيّرت ومبقتش في مرحلة التجمع. حدّثنا الحالة قدامك.'
+            : /not_trip_creator/i.test(message)
+              ? 'اللي يقدر يلغي المشوار هو منظم الرحلة بس.'
+              : 'معرفناش نلغي المشوار دلوقتي. جرّب تاني.',
+      );
+      setCancelBoardingArmed(false);
+      void fetchLobby(false);
+    } finally {
+      if (actionLockRef.current === token) actionLockRef.current = null;
+      if (!stale()) setCancelBoardingPending(false);
+    }
+  }
+
   async function advanceTripLifecycle() {
     if (!trip || lifecyclePending) return;
     const tripRowNow = asRecord(trip);
@@ -1749,6 +1838,17 @@ setLeaveError(
     !isCreator &&
     ownActiveParticipant !== null &&
     (status === 'matching' || status === 'locked');
+  // Issue #953: a non-creator participant who actually boarded (PIN)
+  // blocks cancellation, in the UI and again in the RPC.
+  const anyPassengerBoarded = activeParticipants.some((participant) => {
+    const row = asRecord(participant);
+    return (
+      asText(row.user_id) !== creatorId &&
+      (asText(row.status) === 'boarded' || asText(row.boarded_at) !== '')
+    );
+  });
+  const showCancelBoarding =
+    !isPreview && isCreator && canCancelBoardingTrip(status, anyPassengerBoarded);
 
   const availableSeats = Math.max(
     0,
@@ -2260,6 +2360,65 @@ setLeaveError(
               {tripLifecycleStep(status, windowEnded)?.hint}
             </p>
           </div>
+        ) : null}
+
+        {/* Issue #953: governed exit from an abandoned boarding trip.
+            Only while nobody boarded; once someone boards, the hint
+            explains why cancellation is closed instead of a dead end. */}
+        {showCancelBoarding ? (
+          <div>
+            {cancelBoardingError ? (
+              <p
+                role="alert"
+                className="mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]"
+              >
+                {cancelBoardingError}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void cancelBoardingTrip()}
+              disabled={cancelBoardingPending}
+              className="tap flex h-[52px] w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-60"
+            >
+              {cancelBoardingPending
+                ? 'بنلغي المشوار…'
+                : cancelBoardingArmed
+                  ? 'متأكد؟ المشوار هيتلغي وكل المشاركين هيتحرروا'
+                  : 'إلغاء المشوار قبل التحرك'}
+            </button>
+            <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+              الإلغاء متاح طول ما محدش ركب فعلًا. المشاركين هيوصلهم إشعار
+              وطلباتهم هترجع للبحث لو لسه صالحة.
+            </p>
+          </div>
+        ) : !isPreview && isCreator && status === 'boarding' && anyPassengerBoarded ? (
+          <p className="rounded-xl bg-[var(--fs-surface-2)] px-3 py-2 text-center text-[13px] font-semibold text-[var(--fs-text-muted)]">
+            في طالب ركب فعلًا، فالمشوار ماينفعش يتلغي. ابدأ الرحلة وانهيها
+            عادي عشان حقوق الكل تتحفظ.
+          </p>
+        ) : null}
+
+        {/* Issue #953: a cancelled trip must lead somewhere, not a dead
+            lobby — passengers go straight to finding another ride, the
+            creator can publish again immediately. */}
+        {status === 'cancelled' && !isPreview ? (
+          <section
+            aria-label="المشوار اتلغى"
+            className="fs-card rounded-[20px] p-4 text-center"
+          >
+            <p className="text-[15px] font-bold">المشوار ده اتلغى</p>
+            <p className="mt-1 text-[13px] font-semibold text-[var(--fs-text-muted)]">
+              إنت دلوقتي حر، وطلبك رجع للبحث لو كان لسه صالح. الخطوة
+              الجاية: دوّر على مشوار تاني.
+            </p>
+            <Link
+              href="/home?browse=1"
+              className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+            >
+              دوّر على مشوار تاني
+            </Link>
+          </section>
         ) : null}
 
         {/* Live tracking (Taha 2026-12-15, Uber-style): DRIVER trips only
