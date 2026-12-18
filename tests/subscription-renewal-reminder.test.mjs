@@ -172,3 +172,30 @@ test("migration contracts: dedupe, suppression, schedule, copy", () => {
   assert.match(sql, /٢٠٠ جنيه/);
   assert.doesNotMatch(sql, /platform_fee/);
 });
+
+test("copy accuracy migration: exact days left, no false 'just opened'", () => {
+  const sql = readFileSync(
+    new URL(
+      "../migrations/20261218200000_renewal_reminder_copy_accuracy.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const bundle = readFileSync(
+    new URL("../supabase/01_schema_bundle.sql", import.meta.url),
+    "utf8",
+  );
+  assert.ok(bundle.includes(sql.trim()), "bundle carries the migration verbatim");
+  // First seen at 2 days left must not claim 3 days remain.
+  assert.match(sql, /days_remaining <= 2 THEN 'يومين' ELSE '٣ أيام'/);
+  assert.doesNotMatch(sql, /'فاضل ٣ أيام/);
+  // First seen inside the window must not claim it just opened.
+  assert.match(sql, /تجديد اشتراكك مفتوح/);
+  assert.doesNotMatch(sql, /فتح دلوقتي/);
+  // Behaviour unchanged: same thresholds, dedupe and suppression.
+  assert.match(sql, /BETWEEN 1 AND 10/);
+  assert.match(sql, /ON CONFLICT \(subscription_id, event\) DO NOTHING/);
+  assert.match(sql, /status = 'cancel_requested'/);
+  assert.match(sql, /٢٠٠ جنيه/);
+  assert.doesNotMatch(sql, /platform_fee/);
+});
