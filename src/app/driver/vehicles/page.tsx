@@ -27,6 +27,7 @@ import {
   resolvedUploadMimeType,
   uploadVerificationFile,
   verificationObjectKey,
+  type UploadStage,
 } from "@/lib/upload";
 import {
   coveringSubscription,
@@ -435,6 +436,7 @@ export default function DriverVehiclesPage() {
   const [subscriptionCancelRequested, setSubscriptionCancelRequested] =
     useState(false);
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
+  const [uploadStage, setUploadStage] = useState<UploadStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
   const toast = useToast();
@@ -1039,6 +1041,7 @@ export default function DriverVehiclesPage() {
     }
 
     setUploadingType(submissionType);
+    setUploadStage(null);
     setError(null);
 
     // Random suffix: two concurrent same-millisecond uploads must never
@@ -1101,7 +1104,8 @@ export default function DriverVehiclesPage() {
         // account's document from the new account's session.
         if (stale()) return;
 
-        await uploadVerificationFile(file, objectKey);
+        await uploadVerificationFile(file, objectKey, { onStage: setUploadStage });
+        setUploadStage(null);
         // Identity changed mid-upload: abort before the DB write so the
         // previous account's file is never registered under a live session
         // that is no longer theirs. The orphaned object stays under the
@@ -1808,7 +1812,11 @@ export default function DriverVehiclesPage() {
                         role="status"
                         className="font-bold text-[var(--fs-brand-text)]"
                       >
-                        بنسجّل المستند…
+                        {uploadStage === "compressing"
+                          ? "بنضغط الصورة…"
+                          : uploadStage === "uploading"
+                            ? "بنرفع المستند…"
+                            : "بنسجّل المستند…"}
                       </p>
                     ) : null}
 

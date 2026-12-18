@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, resolvedUploadMimeType, uploadAvatar, uploadVerificationFile, verificationObjectKey } from "@/lib/upload";
+import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, resolvedUploadMimeType, uploadAvatar, uploadVerificationFile, verificationObjectKey, type UploadStage } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -209,6 +209,7 @@ export default function ProfilePage() {
   );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [uploadStage, setUploadStage] = useState<UploadStage | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
@@ -360,11 +361,13 @@ export default function ProfilePage() {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setAvatarBusy(true);
+    setUploadStage(null);
     setAvatarError(null);
     let uploadedKey: string | null = null;
     let stage: "upload" | "save" = "upload";
     try {
-      const key = await uploadAvatar(file, userId);
+      const key = await uploadAvatar(file, userId, { onStage: setUploadStage });
+      setUploadStage(null);
       uploadedKey = key;
       // Upload succeeded: any failure from here is a save failure, even
       // if the DB client itself is unavailable.
@@ -796,6 +799,7 @@ export default function ProfilePage() {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setUploading(true);
+    setUploadStage(null);
     setUploadError(null);
     setUploadSuccess(null);
 
@@ -832,7 +836,8 @@ export default function ProfilePage() {
           return;
         }
 
-        await uploadVerificationFile(selectedFile, objectKey);
+        await uploadVerificationFile(selectedFile, objectKey, { onStage: setUploadStage });
+        setUploadStage(null);
         stage = "insert";
         const { error: submissionError } = await db
           .from("verification_submissions")
@@ -1421,7 +1426,7 @@ function classifyUnblockZeroRows(args: {
               onClick={() => avatarInputRef.current?.click()}
               disabled={anyBusy}
               aria-busy={avatarBusy}
-              aria-label={avatarBusy ? "بنرفع صورة البروفايل" : anyBusy ? "صورة البروفايل (استنّى العملية الحالية تخلص)" : avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
+              aria-label={avatarBusy ? (uploadStage === "compressing" ? "بنضغط صورة البروفايل" : "بنرفع صورة البروفايل") : anyBusy ? "صورة البروفايل (استنّى العملية الحالية تخلص)" : avatarUrl ? "غيّر صورة البروفايل" : "حط صورة بروفايل (اختياري)"}
               className="tap relative flex h-[68px] w-[68px] shrink-0 items-center justify-center overflow-visible rounded-2xl bg-[var(--fs-orange-soft)] text-[28px] font-bold text-[var(--fs-brand-text)] disabled:opacity-60"
             >
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl">
@@ -1938,7 +1943,7 @@ function classifyUnblockZeroRows(args: {
                 aria-busy={uploading}
                 className="tap fs-c-btn-primary mt-4"
               >
-                {uploading ? "بنرفع الصورة وبنبعت الطلب..." : anyBusy && selectedFile ? "استنّى العملية الحالية تخلص" : "ابعت طلب التوثيق"}
+                {uploading ? (uploadStage === "compressing" ? "بنضغط الصورة..." : uploadStage === "uploading" ? "بنرفع الصورة..." : "بنرفع الصورة وبنبعت الطلب...") : anyBusy && selectedFile ? "استنّى العملية الحالية تخلص" : "ابعت طلب التوثيق"}
               </button>
               {!selectedFile && !uploading && (
                 <p className="mt-2 text-[13px] text-[var(--fs-text-muted)]">
