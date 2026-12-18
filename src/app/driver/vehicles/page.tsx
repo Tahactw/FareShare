@@ -116,8 +116,12 @@ const numberFormatter = new Intl.NumberFormat("ar-EG", {
   maximumFractionDigits: 0,
   useGrouping: false,
 });
+// Issue #999: Tailwind UI form reference — grid-cols-2 gap-3 with h-11
+// inputs and explicit light/dark borders (via --fs-border-subtle).
+// w-full + min-w-0 keep each input inside its grid cell at 390px so
+// make/model/year/color never cramp or overflow their column.
 const inputClassName =
-  "fs-input !h-12 !min-h-12 !rounded-xl !border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-2)] !px-3 !text-sm tabular-nums placeholder:text-[var(--fs-text-subtle)]";
+  "fs-input !h-11 !min-h-11 w-full min-w-0 !rounded-xl !border-[var(--fs-border-subtle)] !bg-[var(--fs-surface-2)] !px-3 !text-sm tabular-nums placeholder:text-[var(--fs-text-subtle)]";
 const primaryButtonClassName =
   "tap flex h-[52px] items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50";
 const secondaryButtonClassName =
@@ -1458,7 +1462,7 @@ export default function DriverVehiclesPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="flex flex-col gap-1.5 text-sm font-bold">
+                    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-bold">
                       الماركة
                       <input
                         className={inputClassName}
@@ -1476,7 +1480,7 @@ export default function DriverVehiclesPage() {
                         autoComplete="off"
                       />
                     </label>
-                    <label className="flex flex-col gap-1.5 text-sm font-bold">
+                    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-bold">
                       الموديل
                       <input
                         className={inputClassName}
@@ -1497,7 +1501,7 @@ export default function DriverVehiclesPage() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="flex flex-col gap-1.5 text-sm font-bold">
+                    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-bold">
                       سنة الصنع
                       {/* Text + inputMode, not type="number": number inputs sanitize
                           Arabic-Indic digits (٢٠٢٢) to empty before onChange sees
@@ -1516,7 +1520,7 @@ export default function DriverVehiclesPage() {
                         }
                       />
                     </label>
-                    <label className="flex flex-col gap-1.5 text-sm font-bold">
+                    <label className="flex min-w-0 flex-col gap-1.5 text-sm font-bold">
                       اللون
                       <input
                         className={inputClassName}
@@ -1578,7 +1582,7 @@ export default function DriverVehiclesPage() {
                     </select>
                   </label>
 
-                  <label className="flex h-12 items-center justify-between gap-4 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-sm font-bold">
+                  <label className="flex h-11 items-center justify-between gap-4 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-sm font-bold">
                     <span>العربية فيها تكييف</span>
                     <input
                       type="checkbox"
