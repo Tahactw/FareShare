@@ -151,7 +151,7 @@ export default function LandingPage() {
             </span>
           </div>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-[var(--fs-surface-2)] px-3 py-1.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-3)] text-[15px] font-bold text-[var(--fs-text)]">ك</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[15px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]">ك</span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
                 كريم سامح
@@ -163,25 +163,24 @@ export default function LandingPage() {
               </span>
             </span>
           </div>
-          {/* Seats clustered as one 4-place group (Gemini strong round 5):
-              driver seat orange-ringed, free seat dashed green, remaining
-              count on the opposite side. */}
-          <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--fs-border-subtle)] pb-1 pt-2">
-            <div className="flex items-center gap-2" role="img" aria-label="مثال: سائق وراكبين ومكان واحد فاضي">
-              <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-hidden="true">
-                ك
-                <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--fs-brand)] px-1.5 py-px text-[9px] font-black leading-3 text-[var(--fs-on-brand)]">سائق</span>
+          {/* Seat map spread across the full card width (#1001, Uber ride
+              card reference): driver orange-ringed like the driver-row
+              avatar above, passengers neutral, free seat emerald dashed,
+              remaining count at the far end — no dead space in between. */}
+          <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-[var(--fs-border-subtle)] pb-1 pt-2" role="img" aria-label="مثال: سائق وراكبين ومكان واحد فاضي">
+            <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fs-orange-soft)] text-[13px] font-bold text-[var(--fs-brand-text)] ring-2 ring-[var(--fs-brand)]" aria-hidden="true">
+              ك
+              <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[var(--fs-brand)] px-1.5 py-px text-[9px] font-black leading-3 text-[var(--fs-on-brand)]">سائق</span>
+            </span>
+            {["م", "س"].map((initial) => (
+              <span key={initial} aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
+                {initial}
               </span>
-              {["م", "س"].map((initial) => (
-                <span key={initial} aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[13px] font-bold text-[var(--fs-text)] ring-1 ring-[var(--fs-border-strong)]">
-                  {initial}
-                </span>
-              ))}
-              <span aria-hidden="true" className="flex h-8 items-center justify-center rounded-full border border-dashed border-[rgba(52,211,153,0.6)] px-3 text-[12.5px] font-bold text-[var(--fs-success-text)]">
-                + مكانك
-              </span>
-            </div>
-            <span className="shrink-0 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+            ))}
+            <span aria-hidden="true" className="flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-dashed border-[rgba(52,211,153,0.6)] px-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+              + مكانك
+            </span>
+            <span aria-hidden="true" className="shrink-0 whitespace-nowrap text-[12.5px] font-bold text-[var(--fs-success-text)]">
               فاضل مكان واحد
             </span>
           </div>
