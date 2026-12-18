@@ -34,6 +34,7 @@ import {
 } from "@/lib/driver-subscription";
 import { subscriptionStepGate } from "@/lib/driver-eligibility";
 import { FsGuestGate } from "@/components/FsPolishC";
+import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import {
   Car,
@@ -435,6 +436,11 @@ export default function DriverVehiclesPage() {
   const [subscriptionCancelRequested, setSubscriptionCancelRequested] =
     useState(false);
   const [uploadingType, setUploadingType] = useState<DocumentType | null>(null);
+  // #943: approved-document replacement confirmation (in-brand sheet
+  // instead of the browser confirm dialog). Holds the document type awaiting the
+  // driver's decision; cancel clears it with zero change.
+  const [pendingReplaceType, setPendingReplaceType] =
+    useState<DocumentType | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [vehicleLoadFailed, setVehicleLoadFailed] = useState(false);
   const toast = useToast();
@@ -1751,14 +1757,12 @@ export default function DriverVehiclesPage() {
                       onClick={(event) => {
                         // Gemini Hydrogen round 1: an approved document
                         // must not be replaced by an accidental tap —
-                        // confirm before the file picker opens.
-                        if (
-                          latest?.status === "approved" &&
-                          !window.confirm(
-                            "المستند ده مقبول بالفعل. لو رفعت واحد جديد هيروح للمراجعة من الأول. متأكد إنك عايز تحدّثه؟",
-                          )
-                        ) {
+                        // confirm before the file picker opens (#943:
+                        // in-brand sheet; cancel = zero change, confirm
+                        // opens the same picker/upload path).
+                        if (latest?.status === "approved") {
                           event.preventDefault();
+                          setPendingReplaceType(document.type);
                         }
                       }}
                       className={`tap flex w-full ${
@@ -1869,6 +1873,35 @@ export default function DriverVehiclesPage() {
           </>
         )}
       </div>
+      <ConfirmSheet
+        open={pendingReplaceType !== null}
+        title="تحديث مستند مقبول؟"
+        description="المستند ده مقبول بالفعل. لو رفعت واحد جديد هيروح للمراجعة من الأول. متأكد إنك عايز تحدّثه؟"
+        confirmLabel="أيوه، حدّث المستند"
+        cancelLabel="لأ، خليه زي ما هو"
+        onCancel={() => setPendingReplaceType(null)}
+        onConfirm={() => {
+          const type = pendingReplaceType;
+          setPendingReplaceType(null);
+          if (!type) return;
+          // Re-check at confirm time: status may have changed while
+          // the sheet was open. Only an approved, idle document may
+          // proceed to the picker — the same upload path as before.
+          const latest = submissions.find(
+            (submission) => submission.submission_type === type,
+          );
+          if (
+            latest?.status !== "approved" ||
+            uploadingType !== null ||
+            savingVehicle
+          ) {
+            return;
+          }
+          // Synchronous click inside the confirm handler keeps the
+          // user activation file pickers require (Safari/iOS).
+          document.getElementById(`driver-doc-${type}`)?.click();
+        }}
+      />
     </main>
   );
 }

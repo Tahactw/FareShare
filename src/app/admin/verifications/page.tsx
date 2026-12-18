@@ -172,7 +172,7 @@ export default function AdminVerificationsPage() {
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   // Gemini GROUP C: inline rejection drawer (quick reason chips +
-  // free text) instead of window.prompt — reason still required and
+  // free text) instead of the browser prompt — reason still required and
   // still shown to the user, just faster and consistent for admins.
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
