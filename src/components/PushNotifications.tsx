@@ -82,26 +82,26 @@ export function PushManager() {
                 ? { duration: 0 }
                 : { type: "spring", stiffness: 360, damping: 34 }
             }
-            className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-[28px] border-t border-[#2F3F44] bg-[#1A2326] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3"
+            className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3"
           >
             <div
-              className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#2F3F44]"
+              className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--fs-border)]"
               aria-hidden="true"
             />
             <div className="flex items-start gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-bg)] text-[var(--fs-brand-text)]">
                 <BellOff className="h-7 w-7" strokeWidth={2.2} aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
                 <h2
                   id="push-sheet-heading"
-                  className="text-lg font-black leading-6 text-[#F2F6F7]"
+                  className="text-lg font-black leading-6 text-[var(--fs-text)]"
                 >
                   {sheet === "ios"
                     ? "الإشعارات على الآيفون والآيباد"
                     : "الإشعارات مقفولة من الإعدادات"}
                 </h2>
-                <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
+                <p className="mt-0.5 text-[13px] font-bold text-[var(--fs-text-muted)]">
                   {sheet === "ios"
                     ? "آبل بتسمح بالإشعارات بس من التطبيق المثبّت على iOS 16.4 أو أحدث؛ لو جهازك أقدم من كده هتلاقي إشعاراتك في جرس الإشعارات."
                     : "مقفولة من إعدادات المتصفح أو الجهاز. اعمل الخطوات دي، وبعدها فعّلها من القائمة أو جرس الإشعارات:"}
@@ -111,7 +111,7 @@ export function PushManager() {
                 type="button"
                 aria-label="اقفل"
                 onClick={() => setSheet(null)}
-                className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface)] text-[var(--fs-text)]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -121,15 +121,15 @@ export function PushManager() {
               {steps.map((step, i) => (
                 <li
                   key={step}
-                  className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5"
+                  className="flex items-center gap-3.5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-3.5"
                 >
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--fs-brand)] text-sm font-black text-[var(--fs-brand-text)]"
                   >
                     {["١", "٢", "٣"][i]}
                   </span>
-                  <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
+                  <p className="flex-1 text-[15px] font-bold leading-6 text-[var(--fs-text)]">
                     {step}
                   </p>
                 </li>
@@ -143,7 +143,7 @@ export function PushManager() {
                   setSheet(null);
                   void requestInstall();
                 }}
-                className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
+                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
               >
                 ثبّت التطبيق الأول
               </button>
@@ -151,7 +151,7 @@ export function PushManager() {
               <button
                 type="button"
                 onClick={() => setSheet(null)}
-                className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
+                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
               >
                 تمام، فهمت
               </button>
@@ -287,7 +287,7 @@ export function PushMenuItem() {
           : undefined
       }
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[var(--fs-brand-text)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
         {on ? (
           <BellRing className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         ) : (
@@ -326,14 +326,14 @@ export function PushMenuItem() {
           aria-hidden="true"
           className={`relative h-7 w-12 shrink-0 rounded-full border-2 transition-colors ${
             on
-              ? "border-[#FF9605] bg-[#FF9605]"
+              ? "border-[var(--fs-brand)] bg-[var(--fs-brand)]"
               : "border-[var(--fs-border)] bg-[var(--fs-surface-alt)]"
           }`}
         >
           <span
             className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full transition-all ${
               on
-                ? "left-[3px] bg-[#171717]"
+                ? "left-[3px] bg-[var(--fs-on-brand)]"
                 : "right-[3px] bg-[var(--fs-text-muted)]"
             }`}
           />
