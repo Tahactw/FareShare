@@ -9,7 +9,7 @@ INSERT INTO public.user_profiles (
 )
 SELECT
   u.id::text, c.id, 'Taha Mohamed', 'taha222869@hu.edu.eg',
-  '+201000000000', 'Engineering', 'unspecified',
+  '+201000000000', 'هندسة', 'unspecified',
   ARRAY['student','admin'], 'verified', 'verified'
 FROM auth.users u, public.campuses c
 WHERE lower(u.email) = 'taha222869@hu.edu.eg'
