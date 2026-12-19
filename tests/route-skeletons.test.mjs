@@ -90,3 +90,10 @@ test("skeleton shimmer stays reduced-motion gated", () => {
   const shimmer = css.slice(css.indexOf(".fs-skeleton::after") - 200);
   assert.match(shimmer, /prefers-reduced-motion: no-preference/);
 });
+
+test("home Suspense boundary falls back to the route skeleton, not null (#1128)", () => {
+  const src = read("src/app/home/page.tsx");
+  assert.match(src, /import HomeLoading from "\.\/loading"/);
+  assert.match(src, /<Suspense fallback=\{<HomeLoading \/>\}>/);
+  assert.doesNotMatch(src, /fallback=\{null\}/);
+});
