@@ -1367,28 +1367,28 @@ export default function MeetupPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[#f5f7f3] px-4 py-6 text-slate-900 sm:px-6"
+      className="min-h-screen bg-[var(--fs-bg)] px-4 py-6 text-[var(--fs-text)] sm:px-6"
     >
       <div className="mx-auto max-w-2xl">
         <div className="mb-5 flex items-center justify-between gap-3">
           <Link
             href={`/trips/${tripId}/lobby`}
             aria-label="رجوع للوبي"
-            className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-sm font-bold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
+            className="inline-flex min-h-11 items-center rounded-full bg-[var(--fs-surface-1)] px-4 py-2 text-sm font-bold text-[var(--fs-success-text)] shadow-sm ring-1 ring-[var(--fs-border-subtle)] transition hover:bg-[var(--fs-success-bg)]"
           >
             → رجوع للوبي
           </Link>
           <Link
             href={`/trips/${tripId}/lobby`}
             aria-label="شات الرحلة في اللوبي"
-            className="inline-flex min-h-11 items-center rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-[#185347] shadow-sm ring-1 ring-slate-200 transition hover:bg-emerald-50"
+            className="inline-flex min-h-11 items-center rounded-full bg-[var(--fs-surface-1)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-success-text)] shadow-sm ring-1 ring-[var(--fs-border-subtle)] transition hover:bg-[var(--fs-success-bg)]"
           >
             💬 الشات
           </Link>
         </div>
 
         {isPreview && (
-          <div role="status" className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
+          <div role="status" className="mb-5 rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-7 text-[var(--fs-amber-text)]">
             <strong className="block font-extrabold">
               إنت في وضع المعاينة
             </strong>
@@ -1398,16 +1398,16 @@ export default function MeetupPage() {
         )}
 
         <header className="mb-6">
-          <p className="mb-1 text-sm font-bold text-[#18725f]">
+          <p className="mb-1 text-sm font-bold text-[var(--fs-success-text)]">
             خطوة التجمع والركوب
           </p>
           <h1 className="text-3xl font-black tracking-tight">
             يلا نلحق الرحلة
           </h1>
           {trip && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-[var(--fs-text-muted)]">
               <span>رايحين: {trip.destination_label ?? "الوجهة لسه مش متحددة"}</span>
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${tripExpired ? "bg-[var(--fs-amber-bg)] text-[var(--fs-amber-text)]" : "bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]"}`}>
                 {tripExpired ? "وقت الرحلة خلص" : tripStatusLabel(trip.status)}
               </span>
             </div>
@@ -1418,35 +1418,35 @@ export default function MeetupPage() {
           <div
             role="status"
             aria-live="polite"
-            className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-3xl bg-white p-8 shadow-sm ring-1 ring-slate-200"
+            className="fs-card flex min-h-64 flex-col items-center justify-center gap-4 p-8"
           >
-            <span aria-hidden="true" className="h-9 w-9 animate-spin motion-reduce:animate-none rounded-full border-4 border-emerald-100 border-t-[#18725f]" />
-            <p className="text-sm font-semibold text-slate-600">
+            <span aria-hidden="true" className="h-9 w-9 animate-spin motion-reduce:animate-none rounded-full border-4 border-[var(--fs-success-bg)] border-t-[var(--fs-teal)]" />
+            <p className="text-sm font-semibold text-[var(--fs-text-muted)]">
               بنجهز تفاصيل نقطة المقابلة...
             </p>
           </div>
         ) : loadError ? (
-          <div role="alert" className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-red-100">
-            <MapPinOff aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-slate-300" strokeWidth={1.5} />
+          <div role="alert" className="fs-card p-6">
+            <MapPinOff aria-hidden="true" className="mx-auto mb-3 h-10 w-10 text-[var(--fs-border-strong)]" strokeWidth={1.5} />
             <h2 className="mb-2 text-xl font-extrabold">الصفحة مش راضية تفتح</h2>
-            <p className="mb-5 leading-7 text-slate-600">{loadError}</p>
+            <p className="mb-5 leading-7 text-[var(--fs-text-muted)]">{loadError}</p>
             <button
               type="button"
               aria-label="جرّب تحميل تفاصيل نقطة المقابلة تاني"
               onClick={() => setReloadKey((value) => value + 1)}
-              className="rounded-xl bg-[#185347] px-5 py-3 font-bold text-white transition hover:bg-[#103f35]"
+              className="rounded-xl bg-[var(--fs-brand)] px-5 py-3 font-bold text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)]"
             >
               جرّب تاني
             </button>
           </div>
         ) : trip ? (
           <div className="space-y-5">
-            <section aria-labelledby="meetup-point-heading" className="overflow-hidden rounded-3xl bg-[#173f38] text-white shadow-lg shadow-emerald-950/10">
+            <section aria-labelledby="meetup-point-heading" className="overflow-hidden rounded-3xl bg-[var(--fs-hero-dark)] text-[var(--fs-on-hero)] shadow-[var(--fs-shadow-elevated)]">
               <div className="p-6 sm:p-7">
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-2xl">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--fs-hero-dark-soft)] text-2xl text-[var(--fs-on-hero)]">
                   <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p className="mb-1 text-sm text-emerald-100">
+                <p className="mb-1 text-sm text-[var(--fs-on-hero-muted)]">
                   {meetupPoint
                     ? "مكان التجمع المتفق عليه"
                     : trip.meetup_point_id
@@ -1459,7 +1459,7 @@ export default function MeetupPage() {
                       ? "مش قادرين نعرض اسم نقطة التجمع دلوقتي"
                       : "لسه مش متحددة")}
                 </h2>
-                <p className="mt-4 leading-8 text-emerald-50">
+                <p className="mt-4 leading-8 text-[var(--fs-on-hero)]">
                   {meetupPoint?.landmark_hint ??
                     (!meetupPoint
                       ? trip.meetup_point_id
@@ -1477,7 +1477,7 @@ export default function MeetupPage() {
                       <p
                         role="status"
                         aria-live="polite"
-                        className="text-sm font-bold text-emerald-50"
+                        className="text-sm font-bold text-[var(--fs-on-hero)]"
                       >
                         {distanceLabel}
                       </p>
@@ -1488,7 +1488,7 @@ export default function MeetupPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`الاتجاهات لنقطة التجمع ${meetupPoint?.name ?? ""}`}
-                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#f2b84b] px-4 py-2.5 text-sm font-black text-[#243a32] transition hover:bg-[#e8aa35]"
+                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-black text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)]"
                       >
                         الاتجاهات
                       </a>
@@ -1498,20 +1498,20 @@ export default function MeetupPage() {
                           onClick={() => {
                             void handleShowDistance();
                           }}
-                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/20"
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--fs-hero-dark-soft)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-hero)] transition hover:bg-[var(--fs-hero-dark-soft-hover)]"
                         >
                           شوف المسافة من مكانك
                         </button>
                       ) : null}
                     </div>
-                    <p className="text-xs leading-6 text-emerald-100">
+                    <p className="text-xs leading-6 text-[var(--fs-on-hero-muted)]">
                       المسافة تقريبية وبتتحسب على جهازك بس، ومكانك مش
                       بيتبعت لحد.
                     </p>
                   </div>
                 ) : null}
               </div>
-              <div className="bg-white/5 px-6 py-4 text-xs leading-6 text-emerald-100 sm:px-7">
+              <div className="bg-[var(--fs-hero-dark-strip)] px-6 py-4 text-xs leading-6 text-[var(--fs-on-hero-muted)] sm:px-7">
                 {isCreator
                   ? "لو مش لاقيين بعض، كلمهم من شات الرحلة بدل ما تتحرك لمكان تاني."
                   : "لو مش لاقي الكابتن، كلمه من شات الرحلة بدل ما تتحرك لمكان تاني."}
@@ -1536,7 +1536,7 @@ export default function MeetupPage() {
             !tripClosed ? (
               <section
                 aria-labelledby="meetup-driver-heading"
-                className="rounded-[20px] bg-white p-5 shadow-sm sm:p-6"
+                className="fs-card p-5 sm:p-6"
               >
                 <h2
                   id="meetup-driver-heading"
@@ -1560,21 +1560,21 @@ export default function MeetupPage() {
             ) : null}
 
             {!actorId && !isPreview && (
-              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-900">
+              <div role="alert" className="rounded-2xl border border-[var(--fs-danger)] bg-[var(--fs-c-danger-bg)] p-4 text-sm leading-7 text-[var(--fs-danger)]">
                 مش قادرين نحدد حسابك على الجهاز ده. افتح الرحلة من حسابك الأول
                 علشان نقدر نسجل وصولك وركوبك.
               </div>
             )}
 
             {actorId && !ownParticipant && (
-              <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-950">
+              <div role="status" className="rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-7 text-[var(--fs-amber-text)]">
                 حسابك مش ظاهر ضمن المشاركين المؤكدين في الرحلة دي، فمفيش سجل
                 مشاركة نقدر نحدثه.
               </div>
             )}
 
             {meetupBlocked && (
-              <div role="status" className="rounded-2xl border border-slate-200 bg-slate-100 p-4 text-sm leading-7 text-slate-700">
+              <div role="status" className="rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4 text-sm leading-7 text-[var(--fs-text-muted)]">
                 {tripClosed
                   ? trip?.status === 'cancelled'
                     ? 'الرحلة دي اتلغت، فمفيش وصول أو ركوب يتسجل هنا.'
@@ -1591,8 +1591,8 @@ export default function MeetupPage() {
                 aria-live={actionError ? "assertive" : "polite"}
                 className={`rounded-2xl p-4 text-sm font-semibold leading-7 ${
                   actionError
-                    ? "border border-red-200 bg-red-50 text-red-900"
-                    : "border border-emerald-200 bg-emerald-50 text-emerald-950"
+                    ? "border border-[var(--fs-danger)] bg-[var(--fs-c-danger-bg)] text-[var(--fs-danger)]"
+                    : "border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]"
                 }`}
               >
                 {actionMessage && <p>{actionMessage}</p>}
@@ -1622,13 +1622,13 @@ export default function MeetupPage() {
               />
             ) : null}
 
-            <section aria-labelledby="meetup-arrival-heading" className={`rounded-[20px] bg-white p-6 shadow-sm sm:p-7 ${hasArrived || hasBoarded ? "ring-2 ring-[#34D399]" : "ring-2 ring-[#FF9605]"}`}>
+            <section aria-labelledby="meetup-arrival-heading" className={`fs-card p-6 sm:p-7 ${hasArrived || hasBoarded ? "ring-2 ring-[var(--fs-teal)]" : "ring-2 ring-[var(--fs-brand)]"}`}>
               <div className="mb-5">
                 <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasArrived || hasBoarded ? "bg-[#34D399] text-[#064e3b]" : "bg-[#FF9605] text-[#243a32]"}`}>{hasArrived || hasBoarded ? "✓" : "١"}</span>
+                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasArrived || hasBoarded ? "bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : "bg-[var(--fs-brand)] text-[var(--fs-on-brand)]"}`}>{hasArrived || hasBoarded ? "✓" : "١"}</span>
                   <h2 id="meetup-arrival-heading" className="text-xl font-black">وصلت للنقطة؟</h2>
                 </div>
-                <p className="mt-2 text-sm leading-7 text-slate-600">
+                <p className="mt-2 text-sm leading-7 text-[var(--fs-text-muted)]">
                   {meetupBlocked || !ownParticipant
                     ? "تسجيل الوصول مش متاح لحسابك في الرحلة دي دلوقتي."
                     : hasArrived
@@ -1646,7 +1646,7 @@ export default function MeetupPage() {
                 onClick={() => {
                   void handleArrival();
                 }}
-                className="flex min-h-16 w-full items-center justify-center rounded-2xl bg-[#f2b84b] px-5 py-4 text-lg font-black text-[#243a32] shadow-sm transition hover:bg-[#e8aa35] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                className="flex min-h-16 w-full items-center justify-center rounded-2xl bg-[var(--fs-brand)] px-5 py-4 text-lg font-black text-[var(--fs-on-brand)] shadow-sm transition hover:bg-[var(--fs-brand-hover)] disabled:cursor-not-allowed disabled:bg-[var(--fs-surface-2)] disabled:text-[var(--fs-text-muted)]"
               >
                 {busy && !hasArrived
                   ? "ثواني، بنسجل وصولك..."
@@ -1656,22 +1656,22 @@ export default function MeetupPage() {
               </button>
 
               {ownParticipant?.arrived_at && (
-                <p className="mt-3 text-center text-xs font-semibold text-slate-500">
+                <p className="mt-3 text-center text-xs font-semibold text-[var(--fs-text-muted)]">
                   اتسجل <time dateTime={ownParticipant.arrived_at}>{formatDateTime(ownParticipant.arrived_at)}</time>
                 </p>
               )}
             </section>
 
-            <section aria-labelledby="meetup-boarding-heading" className={`rounded-[20px] p-6 shadow-sm transition sm:p-7 ${hasBoarded ? "bg-white ring-2 ring-[#34D399]" : hasArrived ? "bg-white ring-2 ring-[#FF9605]" : "bg-slate-50 opacity-70 ring-1 ring-slate-200"}`}>
+            <section aria-labelledby="meetup-boarding-heading" className={`rounded-[20px] p-6 shadow-sm transition sm:p-7 ${hasBoarded ? "bg-[var(--fs-surface-1)] ring-2 ring-[var(--fs-teal)]" : hasArrived ? "bg-[var(--fs-surface-1)] ring-2 ring-[var(--fs-brand)]" : "bg-[var(--fs-surface-2)] opacity-70 ring-1 ring-[var(--fs-border-subtle)]"}`}>
               <div className="mb-5">
                 <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasBoarded ? "bg-[#34D399] text-[#064e3b]" : hasArrived ? "bg-[#FF9605] text-[#243a32]" : "bg-slate-200 text-slate-500"}`}>{hasBoarded ? "✓" : "٢"}</span>
+                  <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${hasBoarded ? "bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]" : hasArrived ? "bg-[var(--fs-brand)] text-[var(--fs-on-brand)]" : "bg-[var(--fs-surface-3)] text-[var(--fs-text-muted)]"}`}>{hasBoarded ? "✓" : "٢"}</span>
                   <h2 id="meetup-boarding-heading" className="text-xl font-black">رقم الركوب السري</h2>
                   {!hasArrived && !hasBoarded && (
-                    <span className="rounded-full bg-slate-200 px-2.5 py-1 text-[11px] font-black text-slate-600">بعد تسجيل الوصول</span>
+                    <span className="rounded-full bg-[var(--fs-surface-3)] px-2.5 py-1 text-[11px] font-black text-[var(--fs-text-muted)]">بعد تسجيل الوصول</span>
                   )}
                 </div>
-                <p className="mt-2 text-sm leading-7 text-slate-600">
+                <p className="mt-2 text-sm leading-7 text-[var(--fs-text-muted)]">
                   {meetupBlocked || !ownParticipant
                     ? "تأكيد الركوب بالرقم مش متاح لحسابك في الرحلة دي دلوقتي."
                     : hasBoarded
@@ -1702,19 +1702,19 @@ export default function MeetupPage() {
                     dir="ltr"
                     placeholder="••••"
                     disabled={!hasArrived || hasBoarded || !ownParticipant || busy || meetupBlocked}
-                    className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-slate-50 text-center text-3xl font-black tracking-[0.55em] text-slate-900 outline-none transition placeholder:tracking-[0.35em] placeholder:text-slate-300 focus:border-[#18725f] focus:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-16 w-full rounded-2xl border-2 border-[var(--fs-border-strong)] bg-[var(--fs-input-bg)] text-center text-3xl font-black tabular-nums tracking-[0.55em] text-[var(--fs-text)] outline-none transition placeholder:tracking-[0.35em] placeholder:text-[var(--fs-text-muted)] focus:border-[var(--fs-brand)] focus:bg-[var(--fs-surface-1)] disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </label>
 
                 {isPreview && (
-                  <p className="rounded-xl bg-slate-100 p-3 text-center text-xs font-bold text-slate-600">
+                  <p className="rounded-xl bg-[var(--fs-surface-2)] p-3 text-center text-xs font-bold tabular-nums text-[var(--fs-text-muted)]">
                     للتجربة في وضع المعاينة، الرقم هو 2468
                   </p>
                 )}
                 {creatorPin && !meetupBlocked && (
-                  <p className="rounded-xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-900">
+                  <p className="rounded-xl bg-[var(--fs-success-bg)] p-3 text-center text-sm font-bold text-[var(--fs-success-text)]">
                     إنت الكابتن — رقم الركوب اللي هتديه للركاب:{" "}
-                    <span dir="ltr" className="tracking-[0.3em]">{creatorPin}</span>
+                    <span dir="ltr" className="tabular-nums tracking-[0.3em]">{creatorPin}</span>
                   </p>
                 )}
 
@@ -1729,7 +1729,7 @@ export default function MeetupPage() {
                     meetupBlocked
                   }
                   aria-busy={busy && hasArrived && !hasBoarded}
-                  className="min-h-13 w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                  className="min-h-13 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 font-black text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] disabled:cursor-not-allowed disabled:bg-[var(--fs-surface-2)] disabled:text-[var(--fs-text-muted)]"
                 >
                   {hasBoarded
                     ? "ركوبك اتأكد ✓"
@@ -1747,7 +1747,7 @@ export default function MeetupPage() {
                 disabled={lifecycleBusy}
                 aria-busy={lifecycleBusy}
                 onClick={() => void advanceLifecycleFromMeetup()}
-                className="min-h-[52px] w-full rounded-2xl bg-[#185347] px-5 py-3.5 font-black text-white transition hover:bg-[#103f35] disabled:opacity-60"
+                className="min-h-[52px] w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 font-black text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
               >
                 {lifecycleBusy
                   ? "بنحدّث حالة الرحلة…"
@@ -1759,7 +1759,7 @@ export default function MeetupPage() {
 
             <Link
               href={`/trips/${tripId}/summary`}
-              className="flex items-center justify-between rounded-3xl border-2 border-[#185347] bg-white p-5 font-black text-[#185347] shadow-sm transition hover:bg-emerald-50"
+              className="fs-card flex items-center justify-between border-2 border-[var(--fs-success-border)] p-5 font-black text-[var(--fs-text)] transition hover:bg-[var(--fs-success-bg)]"
             >
               <span>
                 <span className="block text-lg">
@@ -1769,7 +1769,7 @@ export default function MeetupPage() {
                       ? "الرحلة اتلغت — مفيش حساب ولا تسوية"
                       : "ملخص الرحلة والحساب هيظهر بعد ما المشوار يخلص"}
                 </span>
-                <span className="mt-1 block text-xs font-semibold text-slate-500">
+                <span className="mt-1 block text-xs font-semibold text-[var(--fs-text-muted)]">
                   {trip.status === "completed"
                     ? "نصيبك، طريقة الدفع، وتأكيد التسوية"
                     : trip.status === "cancelled"
