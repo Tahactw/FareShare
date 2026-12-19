@@ -26,7 +26,6 @@ test("meetup screen has zero hardcoded palette or hex colour classes", () => {
 
 test("meetup page and cards use theme tokens", () => {
   assert.match(meetup, /min-h-screen bg-\[var\(--fs-bg\)\]/);
-  assert.match(meetup, /fs-card overflow-hidden/);
   assert.match(meetup, /bg-\[var\(--fs-surface-1\)\]/);
   assert.match(meetup, /bg-\[var\(--fs-surface-2\)\]/);
   assert.match(meetup, /text-\[var\(--fs-text-muted\)\]/);
@@ -69,4 +68,41 @@ test("PIN input is tokenized with tabular numbers", () => {
     meetup,
     /border-\[var\(--fs-border-strong\)\] bg-\[var\(--fs-input-bg\)\][^"]*tabular-nums[^"]*text-\[var\(--fs-text\)\][^"]*placeholder:text-\[var\(--fs-text-muted\)\][^"]*focus:border-\[var\(--fs-brand\)\]/,
   );
+});
+
+const globals = readFileSync(
+  new URL("../src/app/globals.css", import.meta.url),
+  "utf8",
+);
+
+test("meetup hero keeps dark-panel hierarchy via hero-dark tokens", () => {
+  // Hero is a deep-green panel in BOTH themes, not a plain fs-card:
+  // flattening it drops visual hierarchy on the PIN-boarding screen.
+  assert.match(
+    meetup,
+    /overflow-hidden rounded-3xl bg-\[var\(--fs-hero-dark\)\] text-\[var\(--fs-on-hero\)\]/,
+  );
+  assert.doesNotMatch(meetup, /fs-card overflow-hidden/);
+  // Every hero child uses on-hero tokens (fs-text/fs-text-muted would
+  // be dark-on-dark in light theme).
+  assert.match(meetup, /bg-\[var\(--fs-hero-dark-soft\)\][^"]*text-\[var\(--fs-on-hero\)\]/);
+  assert.match(meetup, /text-\[var\(--fs-on-hero-muted\)\]/);
+  assert.match(meetup, /bg-\[var\(--fs-hero-dark-strip\)\][^"]*text-\[var\(--fs-on-hero-muted\)\]/);
+  assert.match(meetup, /hover:bg-\[var\(--fs-hero-dark-soft-hover\)\]/);
+});
+
+test("hero-dark tokens are defined for both themes", () => {
+  for (const token of [
+    "--fs-hero-dark:",
+    "--fs-on-hero:",
+    "--fs-on-hero-muted:",
+    "--fs-hero-dark-soft:",
+    "--fs-hero-dark-soft-hover:",
+    "--fs-hero-dark-strip:",
+  ]) {
+    // Once in the dark :root block, once in the light block.
+    assert.equal(globals.split(token).length - 1, 2, token);
+  }
+  // Light keeps the original hardcoded deep green.
+  assert.match(globals, /--fs-hero-dark: #173F38/);
 });

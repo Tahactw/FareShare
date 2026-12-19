@@ -1538,6 +1538,13 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
   --fs-shadow-elevated: 0 16px 40px -12px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.4);
   --fs-shadow-btn: 0 8px 20px -6px rgba(255,150,5,0.45);
   --fs-brand-shadow: var(--fs-shadow-btn);
+  /* Dark-hero surface (#1252): a deep-green panel that stays dark in
+     BOTH themes so high-stress screens (meetup/PIN boarding) keep
+     their contrast hierarchy instead of flattening into a plain card.
+     --fs-hero-slate flips to cream in light, so it cannot serve this. */
+  --fs-hero-dark: #14453B; --fs-on-hero: #FFFFFF; --fs-on-hero-muted: #BFE3D8;
+  --fs-hero-dark-soft: rgba(255,255,255,0.10); --fs-hero-dark-soft-hover: rgba(255,255,255,0.18);
+  --fs-hero-dark-strip: rgba(255,255,255,0.06);
   --fs-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html[data-theme="light"] {
@@ -1555,6 +1562,11 @@ html[data-theme="light"] {
   --fs-shadow-elevated: 0 16px 40px -16px rgba(15,23,26,0.25), 0 2px 8px rgba(15,23,26,0.08);
   --fs-shadow-btn: 0 8px 20px -6px rgba(245,138,0,0.4);
   --fs-brand-shadow: var(--fs-shadow-btn);
+  /* Dark-hero surface (#1252): same deep green as the original
+     hardcoded meetup panel; white/on-hero text in both themes. */
+  --fs-hero-dark: #173F38; --fs-on-hero: #FFFFFF; --fs-on-hero-muted: #C9E7DC;
+  --fs-hero-dark-soft: rgba(255,255,255,0.10); --fs-hero-dark-soft-hover: rgba(255,255,255,0.18);
+  --fs-hero-dark-strip: rgba(255,255,255,0.06);
 }
 body { font-variant-numeric: tabular-nums; }
 .fs-card, .fs-a-card, .fs-panel {

@@ -1441,12 +1441,12 @@ export default function MeetupPage() {
           </div>
         ) : trip ? (
           <div className="space-y-5">
-            <section aria-labelledby="meetup-point-heading" className="fs-card overflow-hidden text-[var(--fs-text)]">
+            <section aria-labelledby="meetup-point-heading" className="overflow-hidden rounded-3xl bg-[var(--fs-hero-dark)] text-[var(--fs-on-hero)] shadow-[var(--fs-shadow-elevated)]">
               <div className="p-6 sm:p-7">
-                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--fs-success-bg)] text-2xl text-[var(--fs-success-text)]">
+                <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--fs-hero-dark-soft)] text-2xl text-[var(--fs-on-hero)]">
                   <MapPin className="h-6 w-6" aria-hidden="true" />
                 </div>
-                <p className="mb-1 text-sm text-[var(--fs-text-muted)]">
+                <p className="mb-1 text-sm text-[var(--fs-on-hero-muted)]">
                   {meetupPoint
                     ? "مكان التجمع المتفق عليه"
                     : trip.meetup_point_id
@@ -1459,7 +1459,7 @@ export default function MeetupPage() {
                       ? "مش قادرين نعرض اسم نقطة التجمع دلوقتي"
                       : "لسه مش متحددة")}
                 </h2>
-                <p className="mt-4 leading-8 text-[var(--fs-text)]">
+                <p className="mt-4 leading-8 text-[var(--fs-on-hero)]">
                   {meetupPoint?.landmark_hint ??
                     (!meetupPoint
                       ? trip.meetup_point_id
@@ -1477,7 +1477,7 @@ export default function MeetupPage() {
                       <p
                         role="status"
                         aria-live="polite"
-                        className="text-sm font-bold text-[var(--fs-text)]"
+                        className="text-sm font-bold text-[var(--fs-on-hero)]"
                       >
                         {distanceLabel}
                       </p>
@@ -1498,20 +1498,20 @@ export default function MeetupPage() {
                           onClick={() => {
                             void handleShowDistance();
                           }}
-                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--fs-surface-2)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] transition hover:bg-[var(--fs-surface-3)]"
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--fs-hero-dark-soft)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-hero)] transition hover:bg-[var(--fs-hero-dark-soft-hover)]"
                         >
                           شوف المسافة من مكانك
                         </button>
                       ) : null}
                     </div>
-                    <p className="text-xs leading-6 text-[var(--fs-text-muted)]">
+                    <p className="text-xs leading-6 text-[var(--fs-on-hero-muted)]">
                       المسافة تقريبية وبتتحسب على جهازك بس، ومكانك مش
                       بيتبعت لحد.
                     </p>
                   </div>
                 ) : null}
               </div>
-              <div className="bg-[var(--fs-surface-2)] px-6 py-4 text-xs leading-6 text-[var(--fs-text-muted)] sm:px-7">
+              <div className="bg-[var(--fs-hero-dark-strip)] px-6 py-4 text-xs leading-6 text-[var(--fs-on-hero-muted)] sm:px-7">
                 {isCreator
                   ? "لو مش لاقيين بعض، كلمهم من شات الرحلة بدل ما تتحرك لمكان تاني."
                   : "لو مش لاقي الكابتن، كلمه من شات الرحلة بدل ما تتحرك لمكان تاني."}
