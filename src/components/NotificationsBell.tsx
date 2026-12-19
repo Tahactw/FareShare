@@ -207,8 +207,8 @@ function PushTogglePill() {
       }
       className={`tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
         on
-          ? "border border-[#FF9605] bg-[rgba(255,150,5,0.14)] text-[#FFB03A]"
-          : "border border-dashed border-[#2F3F44] bg-[#232F33] text-[#F2F6F7]"
+          ? "border border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
+          : "border border-dashed border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)]"
       }`}
     >
       <Icon className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
@@ -573,13 +573,13 @@ export default function NotificationsBell() {
         aria-label={
           unread > 0 ? `الإشعارات، ${unreadLabel(unread)}` : "الإشعارات"
         }
-        className="tap relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#2F3F44] bg-[#1A2326] text-[#F2F6F7] transition hover:border-[#FF9605] hover:text-[#FFB03A]"
+        className="tap relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] text-[var(--fs-text)] transition hover:border-[var(--fs-brand)] hover:text-[var(--fs-brand-text)]"
       >
         <Bell className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
         {unread > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -top-1 start-[-4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[#161E21] bg-[#FF9605] px-1 text-[10px] font-black leading-none text-[#171717]"
+            className="absolute -top-1 start-[-4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-[var(--fs-surface)] bg-[var(--fs-brand)] px-1 text-[10px] font-black leading-none text-[var(--fs-on-brand)]"
           >
             {unread > 9 ? "٩+" : arNum(unread)}
           </span>
@@ -616,10 +616,10 @@ export default function NotificationsBell() {
                   ? { duration: 0 }
                   : { type: "spring", stiffness: 360, damping: 34 }
               }
-              className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[82svh] w-full max-w-[430px] flex-col rounded-t-[28px] border-t border-[#2F3F44] bg-[#1A2326] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-auto md:end-6 md:top-[76px] md:max-h-[70svh] md:rounded-[24px] md:border"
+              className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[82svh] w-full max-w-[430px] flex-col rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-auto md:end-6 md:top-[76px] md:max-h-[70svh] md:rounded-[24px] md:border"
             >
               <div
-                className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[#2F3F44] md:hidden"
+                className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[var(--fs-border)] md:hidden"
                 aria-hidden="true"
               />
               <div className="flex shrink-0 items-center gap-2">
@@ -640,7 +640,7 @@ export default function NotificationsBell() {
                   type="button"
                   aria-label="اقفل"
                   onClick={() => setOpen(false)}
-                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface)] text-[var(--fs-text)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -653,7 +653,7 @@ export default function NotificationsBell() {
                   aria-busy={markAllBusy || undefined}
                   aria-label="علّم كل إشعاراتك كمقروء، حتى اللي مش ظاهرة هنا"
                   onClick={() => void markAllRead()}
-                  className="tap mt-2 flex min-h-[44px] shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[#FF9605] disabled:opacity-60"
+                  className="tap mt-2 flex min-h-[44px] shrink-0 items-center gap-1.5 self-start text-[13px] font-bold text-[var(--fs-brand-text)] transition hover:text-[var(--fs-brand-text)] disabled:opacity-60"
                 >
                   <CheckCheck className="h-4 w-4" aria-hidden="true" />
                   {markAllBusy ? "بنعلّم الكل كمقروء…" : "علّم الكل كمقروء"}
@@ -671,7 +671,7 @@ export default function NotificationsBell() {
               {rows !== null && loadFailed ? (
                 <p
                   role="alert"
-                  className="mt-1 shrink-0 text-[13px] font-bold text-[#FFB03A]"
+                  className="mt-1 shrink-0 text-[13px] font-bold text-[var(--fs-brand-text)]"
                 >
                   مقدرناش نحدّث الإشعارات دلوقتي — اللي ظاهر ممكن يكون
                   قديم.{" "}
@@ -702,7 +702,7 @@ export default function NotificationsBell() {
                         setLoadFailed(false);
                         void load();
                       }}
-                      className="tap mt-4 flex min-h-[44px] items-center rounded-full bg-[#FF9605] px-4 py-2 text-[13px] font-bold text-[#171717] transition active:scale-[0.98]"
+                      className="tap mt-4 flex min-h-[44px] items-center rounded-full bg-[var(--fs-brand)] px-4 py-2 text-[13px] font-bold text-[var(--fs-on-brand)] transition active:scale-[0.98]"
                     >
                       إعادة المحاولة
                     </button>
@@ -711,7 +711,7 @@ export default function NotificationsBell() {
                   <p
                     role="status"
                     aria-live="polite"
-                    className="py-10 text-center text-sm font-bold text-[#9BAEB3]"
+                    className="py-10 text-center text-sm font-bold text-[var(--fs-text-muted)]"
                   >
                     بنحمّل إشعاراتك…
                   </p>
@@ -754,7 +754,7 @@ export default function NotificationsBell() {
                     }
                   />
                 ) : (
-                  <ul className="divide-y divide-[#2F3F44]">
+                  <ul className="divide-y divide-[var(--fs-border)]">
                     {rows.map((row) => {
                       const meta = TYPE_ICON[row.type] ?? {
                         Icon: Bell,
@@ -771,7 +771,7 @@ export default function NotificationsBell() {
                             }`}
                           >
                             <span
-                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A]"
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-bg)]"
                               style={{ color: meta.color }}
                             >
                               <meta.Icon
@@ -803,7 +803,7 @@ export default function NotificationsBell() {
                             {!row.is_read ? (
                               <span
                                 aria-hidden="true"
-                                className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#FF9605]"
+                                className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--fs-brand)]"
                               />
                             ) : null}
                           </button>

@@ -306,16 +306,16 @@ export function InstallManager() {
                 ? { duration: 0 }
                 : { type: "spring", stiffness: 380, damping: 30 }
             }
-            className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto flex w-[calc(100%-2rem)] max-w-[398px] items-center gap-3 rounded-3xl border border-[#2F3F44] bg-[#1A2326] p-4 shadow-2xl shadow-black/60"
+            className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto flex w-[calc(100%-2rem)] max-w-[398px] items-center gap-3 rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4 shadow-2xl shadow-black/60"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[rgba(255,150,5,0.16)] text-[#FFB03A]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
               <Check className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block text-[15px] font-black text-[#F2F6F7]">
+              <span className="block text-[15px] font-black text-[var(--fs-text)]">
                 تمام! التطبيق اتثبّت <span aria-hidden="true">🎉</span>
               </span>
-              <span className="block text-[13px] font-bold leading-5 text-[#9BAEB3]">
+              <span className="block text-[13px] font-bold leading-5 text-[var(--fs-text-muted)]">
                 {isDesktop
                   ? "هتلاقي أيقونة فير شير على سطح المكتب أو في شريط التطبيقات، افتحه منها على طول."
                   : "هتلاقي أيقونة فير شير على شاشتك الرئيسية، افتحه منها على طول."}
@@ -354,24 +354,24 @@ export function InstallManager() {
                   ? { duration: 0 }
                   : { type: "spring", stiffness: 360, damping: 34 }
               }
-              className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-[28px] border-t border-[#2F3F44] bg-[#1A2326] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3"
+              className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3"
             >
               <div
-                className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#2F3F44]"
+                className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--fs-border)]"
                 aria-hidden="true"
               />
               <div className="flex items-start gap-3">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#2F3F44] bg-[#12181A]">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-bg)]">
                   <Logo className="h-12 w-12" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2
                     id="fs-install-sheet-title"
-                    className="text-lg font-black leading-6 text-[#F2F6F7]"
+                    className="text-lg font-black leading-6 text-[var(--fs-text)]"
                   >
                     {sheetTitle}
                   </h2>
-                  <p className="mt-0.5 text-[13px] font-bold text-[#9BAEB3]">
+                  <p className="mt-0.5 text-[13px] font-bold text-[var(--fs-text-muted)]">
                     {sheetSub}
                   </p>
                 </div>
@@ -379,42 +379,42 @@ export function InstallManager() {
                   type="button"
                   aria-label="اقفل"
                   onClick={() => setState({ sheetOpen: false })}
-                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#232F33] text-[#F2F6F7]"
+                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface)] text-[var(--fs-text)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
 
               <div className="mt-5 space-y-3">
-                <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-3.5">
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--fs-brand)] text-sm font-black text-[var(--fs-brand-text)]"
                   >
                     ١
                   </span>
-                  <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
+                  <p className="flex-1 text-[15px] font-bold leading-6 text-[var(--fs-text)]">
                     {isIOS ? (
                       <>
                         دوس على زرار{" "}
-                        <span className="text-[#FFB03A]">المشاركة</span>{" "}
+                        <span className="text-[var(--fs-brand-text)]">المشاركة</span>{" "}
                         {isIPad ? "في شريط سفاري فوق" : "في شريط سفاري تحت"}
                       </>
                     ) : (
                       manualKind === "desktop" ? (
                         <>
-                          افتح <span className="text-[#FFB03A]">قائمة المتصفح</span>{" "}
+                          افتح <span className="text-[var(--fs-brand-text)]">قائمة المتصفح</span>{" "}
                           من شريط الأدوات فوق
                         </>
                       ) : (
                         <>
                           دوس على{" "}
-                          <span className="text-[#FFB03A]">قائمة المتصفح ⋮</span>
+                          <span className="text-[var(--fs-brand-text)]">قائمة المتصفح ⋮</span>
                         </>
                       )
                     )}
                   </p>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#FFB03A]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-bg)] text-[var(--fs-brand-text)]">
                     {isIOS ? (
                       <Share className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                     ) : (
@@ -422,38 +422,38 @@ export function InstallManager() {
                     )}
                   </span>
                 </div>
-                <div className="flex items-center gap-3.5 rounded-2xl border border-[#2F3F44] bg-[#232F33] p-3.5">
+                <div className="flex items-center gap-3.5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface)] p-3.5">
                   <span
                     aria-hidden="true"
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[#FF9605] text-sm font-black text-[#FFB03A]"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-[var(--fs-brand)] text-sm font-black text-[var(--fs-brand-text)]"
                   >
                     ٢
                   </span>
-                  <p className="flex-1 text-[15px] font-bold leading-6 text-[#F2F6F7]">
+                  <p className="flex-1 text-[15px] font-bold leading-6 text-[var(--fs-text)]">
                     {isIOS ? (
                       <>
                         انزل تحت واختار{" "}
-                        <span className="text-[#FFB03A]">
+                        <span className="text-[var(--fs-brand-text)]">
                           «إضافة إلى الشاشة الرئيسية»
                         </span>
                       </>
                     ) : manualKind === "desktop" ? (
                       <>
                         اختار{" "}
-                        <span className="text-[#FFB03A]">
+                        <span className="text-[var(--fs-brand-text)]">
                           «تثبيت التطبيق» أو «إضافة إلى سطح المكتب»
                         </span>
                       </>
                     ) : (
                       <>
                         اختار{" "}
-                        <span className="text-[#FFB03A]">
+                        <span className="text-[var(--fs-brand-text)]">
                           «تثبيت» أو «إضافة إلى الشاشة الرئيسية»
                         </span>
                       </>
                     )}
                   </p>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#2F3F44] bg-[#12181A] text-[#F2F6F7]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--fs-border)] bg-[var(--fs-bg)] text-[var(--fs-text)]">
                     <span className="flex h-6 w-6 items-center justify-center rounded-[7px] border-2 border-current">
                       <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
                     </span>
@@ -464,7 +464,7 @@ export function InstallManager() {
               <button
                 type="button"
                 onClick={() => setState({ sheetOpen: false })}
-                className="tap mt-5 w-full rounded-2xl bg-[#FF9605] px-5 py-3.5 text-base font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] active:scale-[0.99]"
+                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
               >
                 تمام، فهمت
               </button>
@@ -575,7 +575,7 @@ export function InstallMenuItem({ onNavigate }: { onNavigate?: () => void }) {
       }}
       className="tap flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition hover:bg-[var(--fs-surface-alt)]"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(255,150,5,0.16)] text-[var(--fs-brand-text)]">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
         <Download className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
