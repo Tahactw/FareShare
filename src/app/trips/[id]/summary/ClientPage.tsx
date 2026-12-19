@@ -95,7 +95,7 @@ type DbResult<T> = {
   error: { message: string; code?: string | null } | null;
 };
 
-const CARD = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6";
+const CARD = "fs-card p-5 sm:p-6";
 // Cash only (Taha, 2026-12-10, option 3): InstaPay/wallet details could
 // never reach the payer under RLS, so the misleading UI is removed.
 const PAYMENT_METHODS: { id: PaymentMethod; label: string }[] = [
@@ -380,7 +380,7 @@ function paymentMethodLabel(method: PaymentMethod | null): string {
 
 function PreviewNotice() {
   return (
-    <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+    <div className="rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] px-4 py-3 text-sm leading-6 text-[var(--fs-amber-text)]">
       <strong>وضع المعاينة شغّال:</strong> مفيش اتصال بقاعدة البيانات دلوقتي. بنعرض
       بيانات تجريبية، وأي دفع أو تأكيد هيتغيّر في الصفحة دي بس ومش هيتبعت للسيرفر.
     </div>
@@ -1686,7 +1686,7 @@ export default function TripSummaryPage() {
 
   if (loading && !trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
+      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
         <div className="mx-auto max-w-3xl space-y-4 py-8">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} text-center`}>
@@ -1699,7 +1699,7 @@ export default function TripSummaryPage() {
 
   if (!trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-slate-50 p-4 text-slate-950">
+      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
         <div className="mx-auto max-w-3xl space-y-4 py-8">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} space-y-4 text-center`}>
@@ -1707,7 +1707,7 @@ export default function TripSummaryPage() {
             <button
               type="button"
               onClick={() => void load()}
-              className="min-h-[44px] rounded-xl bg-slate-900 px-5 py-2.5 font-bold text-white"
+              className="min-h-[44px] rounded-xl bg-[var(--fs-brand)] px-5 py-2.5 font-bold text-[var(--fs-on-brand)]"
             >
               جرّب تاني
             </button>
@@ -1718,26 +1718,26 @@ export default function TripSummaryPage() {
   }
 
   return (
-    <main dir="rtl" className="min-h-screen bg-slate-50 text-slate-950">
+    <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]">
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
         {isPreview && <PreviewNotice />}
 
         <header>
           <Link
             href="/trips/mine"
-            className="inline-flex min-h-[44px] items-center text-sm font-bold text-emerald-700 hover:underline"
+            className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--fs-success-text)] hover:underline"
           >
             → رجوع لرحلاتي
           </Link>
           <h1 className="mt-3 text-2xl font-black sm:text-3xl">حساب المشوار</h1>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
+          <p className="mt-1 text-sm leading-6 text-[var(--fs-text-muted)]">
             {trip.destination_label || "وجهة المشوار غير محددة"} — كل واحد يعرف عليه كام،
             والدفع واستلامه متسجّلين في مكان واحد.
           </p>
         </header>
 
         {loadError && (
-          <div role="alert" className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <div role="alert" className="rounded-2xl bg-[var(--fs-c-danger-bg)] px-4 py-3 text-sm text-[var(--fs-danger)]">
             {loadError}
           </div>
         )}
@@ -1745,7 +1745,7 @@ export default function TripSummaryPage() {
         {feedback && (
           <div
             role="alert"
-            className="rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+            className="rounded-2xl bg-[var(--fs-c-danger-bg)] px-4 py-3 text-sm font-medium text-[var(--fs-danger)]"
           >
             {feedback.text}
           </div>
@@ -1754,7 +1754,7 @@ export default function TripSummaryPage() {
         <section className={CARD} aria-labelledby="summary-account-type">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm text-slate-500">نوع الحساب</p>
+              <p className="text-sm text-[var(--fs-text-muted)]">نوع الحساب</p>
               <h2 id="summary-account-type" className="mt-1 text-lg font-black">
                 {trip.trip_mode === "driver_carpool"
                   ? "مقاعد مع كابتن"
@@ -1762,12 +1762,12 @@ export default function TripSummaryPage() {
               </h2>
             </div>
             <div className="text-left">
-              <p className="text-xs text-slate-500">معاد الخروج</p>
+              <p className="text-xs text-[var(--fs-text-muted)]">معاد الخروج</p>
               <p className="mt-1 text-sm font-bold"><time dateTime={trip.departure_window_start ?? undefined}>{dateTime(trip.departure_window_start, true)}</time></p>
             </div>
           </div>
 
-          <div className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm leading-7 text-emerald-950">
+          <div className="mt-5 rounded-2xl bg-[var(--fs-success-bg)] p-4 text-sm leading-7 text-[var(--fs-success-text)]">
             {trip.trip_mode === "driver_carpool" ? (
               <>
                 حساب كل راكب = عدد المقاعد المحجوزة ×{" "}
@@ -1782,9 +1782,9 @@ export default function TripSummaryPage() {
             )}
           </div>
 
-          <div className="mt-5 divide-y divide-slate-100">
+          <div className="mt-5 divide-y divide-[var(--fs-border-subtle)]">
             {participantShares.length === 0 ? (
-              <p className="py-4 text-sm text-slate-500">مفيش ركّاب ظاهرين في الملخص ده.</p>
+              <p className="py-4 text-sm text-[var(--fs-text-muted)]">مفيش ركّاب ظاهرين في الملخص ده.</p>
             ) : (
               participantShares.map(({ participant, share }) => (
                 <div
@@ -1795,12 +1795,12 @@ export default function TripSummaryPage() {
                     <p className="font-bold">
                       {nameOf(participant.user_id)}
                       {participant.user_id === currentUserId && (
-                        <span className="mr-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">
+                        <span className="mr-2 rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-xs text-[var(--fs-success-text)]">
                           حسابك
                         </span>
                       )}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-[var(--fs-text-muted)]">
                       {seatsOf(participant) === 0
                         ? "من غير مقاعد محجوزة"
                         : seatsOf(participant) === 1
@@ -1814,7 +1814,7 @@ export default function TripSummaryPage() {
                     </p>
                   </div>
                   {trip.trip_mode === "driver_carpool" ? (
-                    <p className="whitespace-nowrap text-lg font-black">{money(share)}</p>
+                    <p className="whitespace-nowrap text-lg font-black tabular-nums">{money(share)}</p>
                   ) : null}
                 </div>
               ))
@@ -1823,7 +1823,7 @@ export default function TripSummaryPage() {
         </section>
 
         {!currentUserId && (
-          <section aria-label="ملخص للقراءة فقط" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">
+          <section aria-label="ملخص للقراءة فقط" className="rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] p-4 text-sm leading-6 text-[var(--fs-text-muted)]">
             بنعرض الملخص للقراءة بس لأننا مش قادرين نحدّد حسابك. سجّل دخول وافتح الصفحة
             تاني عشان تقدر تسجّل الدفع أو تؤكد الاستلام.
           </section>
@@ -1836,9 +1836,9 @@ export default function TripSummaryPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 id="summary-pay-share" className="text-xl font-black">ادفع نصيبك</h2>
-                <p className="mt-1 text-sm text-slate-500">المستلم: {nameOf(payeeId)}</p>
+                <p className="mt-1 text-sm text-[var(--fs-text-muted)]">المستلم: {nameOf(payeeId)}</p>
               </div>
-              <p className="text-2xl font-black text-emerald-700">{money(myShare)}</p>
+              <p className="text-2xl font-black tabular-nums text-[var(--fs-success-text)]">{money(myShare)}</p>
             </div>
 
             <fieldset className="mt-5">
@@ -1853,8 +1853,8 @@ export default function TripSummaryPage() {
                     onClick={() => setPaymentMethod(method.id)}
                     className={`rounded-2xl border px-3 py-3 text-sm font-bold transition disabled:opacity-50 ${
                       paymentMethod === method.id
-                        ? "border-emerald-600 bg-emerald-600 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        ? "border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]"
+                        : "border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)] hover:bg-[var(--fs-surface-2)]"
                     }`}
                   >
                     {method.label}
@@ -1865,7 +1865,7 @@ export default function TripSummaryPage() {
 
             <div className="mt-4 space-y-3">
               {paymentMethod === "cash" && (
-                <p className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+                <p className="rounded-2xl bg-[var(--fs-surface-2)] p-4 text-sm leading-6 text-[var(--fs-text-muted)]">
                   ادفع المبلغ كاش لمستلم الفلوس، وبعد ما تخلّص دوس «دفعت».
                 </p>
               )}
@@ -1874,19 +1874,19 @@ export default function TripSummaryPage() {
 
             <div className="mt-5">
               {ownSettlement?.status === "settled" ? (
-                <p className="rounded-2xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">
+                <p className="rounded-2xl bg-[var(--fs-success-bg)] p-4 text-center font-bold text-[var(--fs-success-text)]">
                   الفلوس اتأكد استلامها والحساب اتقفل ✓
                 </p>
               ) : ownSettlement?.status === "waived" ? (
-                <p className="rounded-2xl bg-emerald-50 p-4 text-center font-bold text-emerald-800">
+                <p className="rounded-2xl bg-[var(--fs-success-bg)] p-4 text-center font-bold text-[var(--fs-success-text)]">
                   المبلغ اتعفى منه والحساب اتقفل ✓
                 </p>
               ) : ownSettlement?.status === "disputed" ? (
-                <p role="status" className="rounded-2xl bg-amber-50 p-4 text-center text-sm font-bold text-amber-900">
+                <p role="status" className="rounded-2xl bg-[var(--fs-amber-bg)] p-4 text-center text-sm font-bold text-[var(--fs-amber-text)]">
                   فيه مشكلة في الدفع — شوف تفاصيلها وحلّها من قسم المدفوعات تحت.
                 </p>
               ) : ownSettlement?.status === "payer_sent" ? (
-                <p className="rounded-2xl bg-blue-50 p-4 text-center text-sm font-bold text-blue-800">
+                <p className="rounded-2xl bg-[var(--fs-surface-2)] p-4 text-center text-sm font-bold text-[var(--fs-info)]">
                   تسجيل الدفع تم — مستني تأكيد الاستلام.
                 </p>
               ) : !canInitiatePayment ? null : (
@@ -1896,7 +1896,7 @@ export default function TripSummaryPage() {
                   onClick={() => void handlePaid()}
                   disabled={actionPending !== null}
                   aria-busy={actionPending === "pay" || undefined}
-                  className="w-full rounded-2xl bg-emerald-600 px-5 py-3.5 font-black text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 font-black text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
                 >
                   {actionPending === "pay" ? "ثواني، بنسجّل…" : "دفعت"}
                 </button>
@@ -1904,8 +1904,8 @@ export default function TripSummaryPage() {
               {!ownSettlement && canInitiatePayment && (
                 <div className="mt-3">
                   {disputeOpenKey === "own-new" ? (
-                    <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                      <label htmlFor="dispute-reason-own-new" className="block text-sm font-bold text-amber-950">
+                    <div className="space-y-2 rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
+                      <label htmlFor="dispute-reason-own-new" className="block text-sm font-bold text-[var(--fs-amber-text)]">
                         إيه المشكلة؟ (اختياري)
                       </label>
                       <textarea
@@ -1914,7 +1914,7 @@ export default function TripSummaryPage() {
                         maxLength={DISPUTE_REASON_MAX}
                         onChange={(event) => setDisputeReason(event.target.value)}
                         rows={2}
-                        className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm"
+                        className="w-full rounded-xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-sm text-[var(--fs-text)] placeholder:text-[var(--fs-text-muted)]"
                         placeholder="مثال: المبلغ مش مظبوط"
                       />
                       <div className="flex flex-wrap gap-2">
@@ -1923,7 +1923,7 @@ export default function TripSummaryPage() {
                           onClick={() => void handleDisputeNew()}
                           disabled={actionPending !== null}
                           aria-busy={actionPending === "dispute-own-new" || undefined}
-                          className="min-h-[44px] rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                          className="min-h-[44px] rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
                         >
                           {actionPending === "dispute-own-new" ? "بنسجّل…" : "ابعت المشكلة"}
                         </button>
@@ -1931,7 +1931,7 @@ export default function TripSummaryPage() {
                           type="button"
                           onClick={() => { setDisputeOpenKey(null); setDisputeReason(""); }}
                           disabled={actionPending !== null}
-                          className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-60"
+                          className="min-h-[44px] rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] disabled:opacity-60"
                         >
                           إلغاء
                         </button>
@@ -1942,7 +1942,7 @@ export default function TripSummaryPage() {
                       type="button"
                       onClick={() => { setDisputeOpenKey("own-new"); setDisputeReason(""); }}
                       disabled={actionPending !== null}
-                      className="min-h-[44px] w-full rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60"
+                      className="min-h-[44px] w-full rounded-xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-amber-text)] hover:bg-[var(--fs-amber-bg)] disabled:opacity-60"
                     >
                       فيه مشكلة في الدفع
                     </button>
@@ -1954,7 +1954,7 @@ export default function TripSummaryPage() {
         )}
 
         {trip.trip_mode === "driver_carpool" && isPayee && (
-          <section className="rounded-3xl border border-blue-100 bg-blue-50 p-5 text-sm leading-6 text-blue-950" aria-labelledby="summary-payee">
+          <section className="rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-5 text-sm leading-6 text-[var(--fs-text)]" aria-labelledby="summary-payee">
             <h2 id="summary-payee" className="font-black">إنت مستلم فلوس المشوار</h2>
             <p className="mt-1">
               راجع كل عملية تحت، ودوس «استلمت» بس بعد ما تتأكد إن المبلغ وصلك فعلًا.
@@ -1967,7 +1967,7 @@ export default function TripSummaryPage() {
           <h2 id="summary-settlements" className="text-xl font-black">المدفوعات والتسويات</h2>
           <div className="mt-4 space-y-3">
             {settlements.length === 0 ? (
-              <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">
+              <p className="rounded-2xl bg-[var(--fs-surface-2)] p-4 text-sm text-[var(--fs-text-muted)]">
                 لسه مفيش مدفوعات اتسجّلت للمشوار ده.
               </p>
             ) : (
@@ -1988,26 +1988,26 @@ export default function TripSummaryPage() {
                 const receipt = settlementReceipt(settlement.calculation_breakdown);
 
                 return (
-                  <article key={key} className="rounded-2xl border border-slate-200 p-4">
+                  <article key={key} className="rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
                         <p className="font-bold">
                           {nameOf(settlement.payer_id)} يدفع إلى{" "}
                           {nameOf(settlement.payee_id)}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-[var(--fs-text-muted)]">
                           {paymentMethodLabel(settlement.payment_method)} •{" "}
                           {settlementStatusLabel(settlement.status)}
                         </p>
                       </div>
-                      <p className="text-lg font-black">{money(settlement.gross_amount_egp)}</p>
+                      <p className="text-lg font-black tabular-nums">{money(settlement.gross_amount_egp)}</p>
                     </div>
 
-                    <dl className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                    <dl className="mt-3 grid gap-2 text-xs text-[var(--fs-text-muted)] sm:grid-cols-2">
                       {receipt && (
                         <div>
                           <dt className="inline">الحساب: </dt>
-                          <dd className="inline font-bold text-slate-700">
+                          <dd className="inline font-bold text-[var(--fs-text)]">
                             {receipt.seats} مقعد × {money(receipt.pricePerSeatEgp)} ={" "}
                             {money(receipt.grossEgp)}
                           </dd>
@@ -2015,13 +2015,13 @@ export default function TripSummaryPage() {
                       )}
                       <div>
                         <dt className="inline">السائق بياخد المبلغ كامل: </dt>
-                        <dd className="inline font-bold text-slate-700">
+                        <dd className="inline font-bold text-[var(--fs-text)]">
                           {money(settlement.gross_amount_egp)} — من غير أي عمولة
                         </dd>
                       </div>
                       <div>
                         <dt className="inline">الحالة: </dt>
-                        <dd className="inline font-bold text-slate-700">
+                        <dd className="inline font-bold text-[var(--fs-text)]">
                           {settlementStatusLabel(settlement.status)}
                         </dd>
                       </div>
@@ -2036,7 +2036,7 @@ export default function TripSummaryPage() {
                     </dl>
 
                     {settlement.status === "disputed" && (
-                      <div role="status" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                      <div role="status" className="mt-3 rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm leading-6 text-[var(--fs-amber-text)]">
                         <p className="font-black">فيه مشكلة في الدفع</p>
                         <p className="mt-1">
                           {settlement.disputed_by
@@ -2067,7 +2067,7 @@ export default function TripSummaryPage() {
                               onClick={() => void handleReceived(settlement)}
                               disabled={actionPending !== null}
                               aria-busy={actionPending === pendingKey || undefined}
-                              className="min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60"
+                              className="min-h-[44px] rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
                             >
                               {actionPending === pendingKey ? "بنأكد…" : "استلمت"}
                             </button>
@@ -2078,7 +2078,7 @@ export default function TripSummaryPage() {
                               onClick={() => void handleWithdrawDispute(settlement)}
                               disabled={actionPending !== null}
                               aria-busy={actionPending === `withdraw-${disputeKey}` || undefined}
-                              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                              className="min-h-[44px] rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] hover:bg-[var(--fs-surface-2)] disabled:opacity-60"
                             >
                               {actionPending === `withdraw-${disputeKey}` ? "بنسحب…" : "اسحب المشكلة"}
                             </button>
@@ -2088,7 +2088,7 @@ export default function TripSummaryPage() {
                               type="button"
                               onClick={() => { setDisputeOpenKey(disputeKey); setDisputeReason(""); }}
                               disabled={actionPending !== null}
-                              className="min-h-[44px] rounded-xl border border-amber-300 bg-white px-4 py-2.5 text-sm font-bold text-amber-800 hover:bg-amber-50 disabled:opacity-60"
+                              className="min-h-[44px] rounded-xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-amber-text)] hover:bg-[var(--fs-amber-bg)] disabled:opacity-60"
                             >
                               فيه مشكلة في الدفع
                             </button>
@@ -2098,14 +2098,14 @@ export default function TripSummaryPage() {
                               type="button"
                               onClick={() => setWaiveConfirmKey(disputeKey)}
                               disabled={actionPending !== null}
-                              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                              className="min-h-[44px] rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] hover:bg-[var(--fs-surface-2)] disabled:opacity-60"
                             >
                               اعفي من المبلغ
                             </button>
                           )}
                         </div>
                         {canWaive && waiveConfirmKey === disputeKey && (
-                          <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm">
+                          <div className="space-y-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-4 text-sm">
                             <p className="font-bold">متأكد؟ الإعفاء بيقفل الحساب ومش قابل للتراجع.</p>
                             <div className="flex flex-wrap gap-2">
                               <button
@@ -2113,7 +2113,7 @@ export default function TripSummaryPage() {
                                 onClick={() => void handleWaive(settlement)}
                                 disabled={actionPending !== null}
                                 aria-busy={actionPending === `waive-${disputeKey}` || undefined}
-                                className="min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                                className="min-h-[44px] rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-brand)] disabled:opacity-60"
                               >
                                 {actionPending === `waive-${disputeKey}` ? "بنعفي…" : "أيوه، اعفي من المبلغ"}
                               </button>
@@ -2121,7 +2121,7 @@ export default function TripSummaryPage() {
                                 type="button"
                                 onClick={() => setWaiveConfirmKey(null)}
                                 disabled={actionPending !== null}
-                                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-60"
+                                className="min-h-[44px] rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] disabled:opacity-60"
                               >
                                 إلغاء
                               </button>
@@ -2129,8 +2129,8 @@ export default function TripSummaryPage() {
                           </div>
                         )}
                         {canDispute && disputeOpenKey === disputeKey && (
-                          <div className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                            <label htmlFor={`dispute-reason-${disputeKey}`} className="block text-sm font-bold text-amber-950">
+                          <div className="space-y-2 rounded-2xl border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4">
+                            <label htmlFor={`dispute-reason-${disputeKey}`} className="block text-sm font-bold text-[var(--fs-amber-text)]">
                               إيه المشكلة؟ (اختياري)
                             </label>
                             <textarea
@@ -2139,7 +2139,7 @@ export default function TripSummaryPage() {
                               maxLength={DISPUTE_REASON_MAX}
                               onChange={(event) => setDisputeReason(event.target.value)}
                               rows={2}
-                              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-sm"
+                              className="w-full rounded-xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-sm text-[var(--fs-text)] placeholder:text-[var(--fs-text-muted)]"
                               placeholder="مثال: دفعت كاش والمبلغ ما اتأكدش"
                             />
                             <div className="flex flex-wrap gap-2">
@@ -2148,7 +2148,7 @@ export default function TripSummaryPage() {
                                 onClick={() => void handleDispute(settlement)}
                                 disabled={actionPending !== null}
                                 aria-busy={actionPending === `dispute-${disputeKey}` || undefined}
-                                className="min-h-[44px] rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-700 disabled:opacity-60"
+                                className="min-h-[44px] rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
                               >
                                 {actionPending === `dispute-${disputeKey}` ? "بنسجّل…" : "ابعت المشكلة"}
                               </button>
@@ -2156,7 +2156,7 @@ export default function TripSummaryPage() {
                                 type="button"
                                 onClick={() => { setDisputeOpenKey(null); setDisputeReason(""); }}
                                 disabled={actionPending !== null}
-                                className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 disabled:opacity-60"
+                                className="min-h-[44px] rounded-xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-1)] px-4 py-2.5 text-sm font-bold text-[var(--fs-text)] disabled:opacity-60"
                               >
                                 إلغاء
                               </button>
@@ -2175,9 +2175,9 @@ export default function TripSummaryPage() {
 
         <section className={CARD} aria-labelledby="summary-rating">
           <h2 id="summary-rating" className="text-xl font-black">قيّم صاحب الرحلة</h2>
-          <p className="mt-1 text-sm text-slate-500">نجوم بس، من غير تعليق مكتوب — والتقييم لصاحب الرحلة مش للمشوار نفسه.</p>
+          <p className="mt-1 text-sm text-[var(--fs-text-muted)]">نجوم بس، من غير تعليق مكتوب — والتقييم لصاحب الرحلة مش للمشوار نفسه.</p>
           {isPayee ? (
-            <p className="mt-4 text-center text-sm font-bold text-slate-500">
+            <p className="mt-4 text-center text-sm font-bold text-[var(--fs-text-muted)]">
               دي رحلتك، فمش هتقيّم نفسك — الركّاب اللي أكّدوا ركوبهم يقدروا يقيّموك بالنجوم من نفس الشاشة دي، والتقييم بيأثر في متوسط تقييمك.
             </p>
           ) : canRate ? (
@@ -2195,7 +2195,7 @@ export default function TripSummaryPage() {
                   setRatingMessage(null);
                 }}
                 className={`p-1 text-4xl leading-none transition hover:scale-110 ${
-                  star <= rating ? "text-amber-400" : "text-slate-300"
+                  star <= rating ? "text-[var(--fs-brand)]" : "text-[var(--fs-border-strong)]"
                 }`}
               >
                 ★
@@ -2203,7 +2203,7 @@ export default function TripSummaryPage() {
             ))}
           </div>
           {existingRating === null && (
-            <p className="mt-2 text-center text-[12px] font-semibold text-slate-500">
+            <p className="mt-2 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
               التقييم مرة واحدة ومش قابل للتعديل بعد التسجيل، وبيأثر في متوسط تقييم صاحب الرحلة.
             </p>
           )}
@@ -2218,7 +2218,7 @@ export default function TripSummaryPage() {
               }
               void submitRating();
             }}
-            className="mx-auto mt-4 block min-h-[44px] rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="mx-auto mt-4 block min-h-[44px] rounded-xl border border-[var(--fs-border-strong)] px-5 py-2.5 text-sm font-bold text-[var(--fs-text)] hover:bg-[var(--fs-surface-2)] disabled:opacity-40"
           >
             {existingRating !== null
               ? "اتسجّل تقييمك — مش قابل للتعديل"
@@ -2227,13 +2227,13 @@ export default function TripSummaryPage() {
                 : "سجّل تقييمي"}
           </button>
           {ratingMessage && (
-            <p role="status" className={`mt-3 text-center text-sm font-bold ${/مقدرناش|انتهت جلستك|بيفتح بعد|متاح بس/.test(ratingMessage) ? "text-amber-700" : "text-emerald-700"}`}>
+            <p role="status" className={`mt-3 text-center text-sm font-bold ${/مقدرناش|انتهت جلستك|بيفتح بعد|متاح بس/.test(ratingMessage) ? "text-[var(--fs-amber-text)]" : "text-[var(--fs-success-text)]"}`}>
               {ratingMessage}
             </p>
           )}
             </>
           ) : (
-            <p className="mt-4 text-center text-sm font-bold text-slate-500">
+            <p className="mt-4 text-center text-sm font-bold text-[var(--fs-text-muted)]">
               {ratingOpensAfterBoarding
                 ? "التقييم بيفتح بعد ما تأكّد ركوبك برقم الركوب مع الكابتن."
                 : "التقييم متاح بس للركّاب اللي أكّدوا ركوبهم في المشوار ده."}
@@ -2243,7 +2243,7 @@ export default function TripSummaryPage() {
 
         <Link
           href={`/trips/${tripId}/lobby`}
-          className="flex min-h-[44px] items-center justify-center text-center text-sm font-semibold text-slate-500 underline-offset-4 transition hover:text-emerald-700 hover:underline"
+          className="flex min-h-[44px] items-center justify-center text-center text-sm font-semibold text-[var(--fs-text-muted)] underline-offset-4 transition hover:text-[var(--fs-success-text)] hover:underline"
         >
           عرض شات وتفاصيل الرحلة
         </Link>
