@@ -339,7 +339,10 @@ test("network pollers use the shared poller, not raw setInterval (#939)", async 
     "utf8",
   );
   assert.match(track, /usePolling\(load, \{ intervalMs: 15_000 \}\)/);
-  assert.doesNotMatch(track, /setInterval/);
+  // The only track interval is the 1s relative-freshness clock (#1253),
+  // which touches no network; fetching stays on the shared poller.
+  assert.match(track, /setInterval\(\(\) => setNowMs\(Date\.now\(\)\), 1_000\)/);
+  assert.doesNotMatch(track, /setInterval\([^)]*\bload\b/);
 
   const lobby = await readFile(
     new URL("../src/app/trips/[id]/lobby/ClientPage.tsx", import.meta.url),
