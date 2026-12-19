@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Car, MapPin, Navigation, ShieldCheck } from "lucide-react";
 import { getDb } from "@/lib/backend";
 import { usePolling } from "@/lib/usePolling";
+import { liveFreshness } from "@/lib/live-freshness";
 
 type SharedTrip = {
   status: string;
@@ -46,6 +47,7 @@ const LIVE_STATE_LABELS: Record<string, string> = {
 export default function SharedTripPage() {
   const [state, setState] = useState<LoadState>("loading");
   const [trip, setTrip] = useState<SharedTrip | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const tokenRef = useRef<string>("");
 
   const load = useCallback(async () => {
@@ -88,6 +90,17 @@ export default function SharedTripPage() {
     trigger();
   }, [trigger]);
 
+  // Relative freshness ticks locally between polls (#1253): the label
+  // ages every second with zero network requests, so a GPS feed that
+  // stopped while polling still succeeds visibly goes stale instead
+  // of looking live forever.
+  const hasLiveTimestamp = trip?.live_updated_at != null;
+  useEffect(() => {
+    if (!hasLiveTimestamp) return;
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [hasLiveTimestamp]);
+
   const departureLabel = trip
     ? new Intl.DateTimeFormat("ar-EG", {
         hour: "numeric",
@@ -95,7 +108,7 @@ export default function SharedTripPage() {
         timeZone: "Africa/Cairo",
       }).format(new Date(trip.departure_window_start))
     : null;
-  const liveAgeLabel =
+  const liveClockLabel =
     trip?.live_updated_at != null
       ? new Intl.DateTimeFormat("ar-EG", {
           hour: "numeric",
@@ -103,6 +116,8 @@ export default function SharedTripPage() {
           timeZone: "Africa/Cairo",
         }).format(new Date(trip.live_updated_at))
       : null;
+  const freshness = liveFreshness(trip?.live_updated_at, nowMs);
+  const isStale = freshness.state === "stale";
 
   return (
     <main
@@ -205,18 +220,46 @@ export default function SharedTripPage() {
               {trip.live_lat != null && trip.live_lng != null ? (
                 <>
                   <p className="mt-2 text-[14px] leading-6 text-[var(--fs-text-muted)]">
-                    {trip.live_state
-                      ? (LIVE_STATE_LABELS[trip.live_state] ?? "الموقع بيتحدّث")
-                      : "الموقع بيتحدّث"}
-                    {liveAgeLabel ? ` · آخر تحديث ${liveAgeLabel}` : ""}
+                    {isStale
+                      ? "الموقع ممكن يكون قديم — ده آخر مكان معروف للسواق، مش مكانه دلوقتي."
+                      : trip.live_state
+                        ? (LIVE_STATE_LABELS[trip.live_state] ??
+                          "الموقع بيتحدّث")
+                        : "الموقع بيتحدّث"}
                   </p>
+                  {freshness.label ? (
+                    <p
+                      className={`mt-1 flex items-center gap-2 text-[13px] font-bold leading-6 tabular-nums ${
+                        isStale
+                          ? "text-[var(--fs-amber-text)]"
+                          : "text-[var(--fs-accent-text)]"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 shrink-0 rounded-full ${
+                          isStale
+                            ? "bg-[var(--fs-amber-text)]"
+                            : "bg-[var(--fs-accent-text)]"
+                        }`}
+                      />
+                      {freshness.label}
+                      {liveClockLabel ? ` (${liveClockLabel})` : ""}
+                    </p>
+                  ) : null}
                   <a
                     href={`https://maps.google.com/?q=${trip.live_lat},${trip.live_lng}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+                    className={
+                      isStale
+                        ? "tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text-muted)] transition active:scale-[0.985]"
+                        : "tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
+                    }
                   >
-                    افتح الموقع على الخريطة
+                    {isStale
+                      ? "افتح آخر مكان معروف على الخريطة"
+                      : "افتح الموقع على الخريطة"}
                   </a>
                 </>
               ) : (
