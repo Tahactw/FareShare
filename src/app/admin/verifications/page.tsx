@@ -1200,7 +1200,7 @@ export default function AdminVerificationsPage() {
             {actionError && (
               <p
                 role="alert"
-                className="rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]"
+                className="rounded-[20px] border border-[var(--fs-danger-border)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]"
               >
                 {actionError}
               </p>
@@ -1449,7 +1449,7 @@ export default function AdminVerificationsPage() {
                           aria-busy={isBusy && busyDecision === "approved"}
                           aria-label={`موافقة على ${TYPE_LABELS[item.submission_type] ?? "مستند التوثيق"}${profile?.full_name ? ` — ${profile.full_name}` : ""}`}
                           onClick={() => void review(item, "approved")}
-                          className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
+                          className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl bg-[var(--fs-success)] px-3 text-[15px] font-bold text-[var(--fs-on-success)] shadow-[0_8px_20px_-8px_rgba(5,150,105,0.7)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                         >
                           <Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                           {isBusy && busyDecision === "approved"
@@ -1468,7 +1468,7 @@ export default function AdminVerificationsPage() {
                             );
                             setRejectReason("");
                           }}
-                          className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-[rgba(220,38,38,0.4)] bg-[var(--fs-c-danger-bg)] px-3 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
+                          className="tap flex h-[52px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-c-danger-bg)] px-3 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
                         >
                           <X aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                           {isBusy && busyDecision === "rejected"
@@ -1480,7 +1480,7 @@ export default function AdminVerificationsPage() {
                       {rejectingId === item.id ? (
                         <div
                           id={`reject-drawer-${item.id}`}
-                          className="rounded-[20px] border border-[rgba(220,38,38,0.3)] bg-[var(--fs-surface-2)] p-4"
+                          className="rounded-[20px] border border-[var(--fs-danger-border)] bg-[var(--fs-surface-2)] p-4"
                         >
                           <p className="text-[14px] font-bold text-[var(--fs-text)]">
                             {preview
@@ -1538,7 +1538,7 @@ export default function AdminVerificationsPage() {
                             onClick={() =>
                               void review(item, "rejected", rejectReason)
                             }
-                            className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[#DC2626] px-4 text-[15px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(220,38,38,0.7)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
+                            className="tap mt-3 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[var(--fs-danger)] px-4 text-[15px] font-bold text-[var(--fs-on-danger)] shadow-[0_8px_20px_-8px_rgba(220,38,38,0.7)] transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:scale-100"
                           >
                             {isBusy && busyDecision === "rejected"
                               ? "بنحفظ…"
