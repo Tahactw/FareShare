@@ -1415,7 +1415,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </Link>
       ) : null}
       {!browse && role === "driver_pending" ? (
-        <section aria-labelledby="home-driver-pending-heading" className="fs-pop-in rounded-[16px] border border-amber-200 bg-amber-50 p-5 text-amber-900">
+        <section aria-labelledby="home-driver-pending-heading" className="fs-pop-in rounded-[16px] border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] p-5 text-[var(--fs-warning-text)]">
           <p id="home-driver-pending-heading" className="font-extrabold">طلبك كسائق قيد المراجعة</p>
           <p className="mt-1 text-sm leading-6">
             أول ما يتوافق عليه كمّل توثيق عربيتك لو لسه مخلصش وفعّل اشتراكك
