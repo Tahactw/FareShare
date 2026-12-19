@@ -445,7 +445,7 @@ async function journeyC(track) {
   };
   const insertProfile = (user) => user.client.from("user_profiles").insert({
     user_id: user.id, full_name: `Burn Test ${user.label}`,
-    faculty: "Engineering", gender: user.gender,
+    faculty: "هندسة", gender: user.gender,
     university_email: user.email, campus_id: campusId,
   }).select("student_status").single();
   const submissionCount = async (user) => rows(await user.client

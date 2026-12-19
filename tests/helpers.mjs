@@ -150,7 +150,7 @@ export async function makeUser(label, opts = {}) {
       .insert({
         user_id: id,
         full_name: "Burn Test " + label,
-        faculty: "Engineering",
+        faculty: "هندسة",
         gender: user.gender,
         university_email: email,
         campus_id: campusId,
