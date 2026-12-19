@@ -1741,7 +1741,7 @@ function classifyMatchesLoadError(args: {
       ) : offerVehicleError || offerSubError ? (
         <div
           role="alert"
-          className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-7 text-red-800"
+          className="mt-4 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-bg)] p-4 text-sm leading-7 text-[var(--fs-danger-text)]"
         >
           <p>معرفناش نحمّل بيانات عربيتك واشتراكك دلوقتي.</p>
           <button
@@ -1757,7 +1757,7 @@ function classifyMatchesLoadError(args: {
         </div>
       ) : offerStudentStatus !== 'unknown' &&
         offerStudentStatus !== 'verified' ? (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
+        <div className="mt-4 rounded-2xl border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] p-4 text-sm leading-7 text-[var(--fs-warning-text)]">
           <p className="font-bold">لازم توثّق حسابك كطالب الأول</p>
           <p className="mt-1">
             تفعيل اشتراك السواق ونشر المشاوير متاحين لطلبة جامعة
@@ -1785,7 +1785,7 @@ function classifyMatchesLoadError(args: {
           </Link>
         </div>
       ) : !offerVehicle ? (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">
+        <div className="mt-4 rounded-2xl border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] p-4 text-sm leading-7 text-[var(--fs-warning-text)]">
           {offerCarStatus === null ? (
             <>
               <p className="font-bold">لسه مفيش عربية على حسابك</p>
@@ -1836,7 +1836,7 @@ function classifyMatchesLoadError(args: {
           {offerError && (
             <p
               role="alert"
-              className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+              className="rounded-xl bg-[var(--fs-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--fs-danger-text)]"
             >
               {offerError}
             </p>
@@ -1979,7 +1979,7 @@ function classifyMatchesLoadError(args: {
           {offerError && (
             <p
               role="alert"
-              className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+              className="rounded-xl bg-[var(--fs-danger-bg)] px-4 py-3 text-sm font-semibold text-[var(--fs-danger-text)]"
             >
               {offerError}
             </p>
@@ -2125,7 +2125,7 @@ function classifyMatchesLoadError(args: {
         {verificationBlock && !showNoRequestState && (
           <div
             role="alert"
-            className="mb-5 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-950"
+            className="mb-5 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-bg)] p-4 text-sm leading-6 text-[var(--fs-info-text)]"
           >
             <p className="font-extrabold">حسابك لسه مش موثّق أو موقوف مؤقتًا</p>
             <p className="mt-1">
@@ -2135,7 +2135,7 @@ function classifyMatchesLoadError(args: {
             </p>
             <Link
               href="/profile"
-              className="mt-2 inline-block font-bold text-sky-700 underline underline-offset-4"
+              className="mt-2 inline-block font-bold text-[var(--fs-info-text)] underline underline-offset-4"
             >
               افتح ملفك الشخصي
             </Link>
@@ -2145,7 +2145,7 @@ function classifyMatchesLoadError(args: {
         {error && !showNoRequestState && (
           <div
             role="alert"
-            className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-semibold leading-6 text-red-800"
+            className="mb-5 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-bg)] p-4 text-sm font-semibold leading-6 text-[var(--fs-danger-text)]"
           >
             {error}
             {switchButtons}
@@ -2665,7 +2665,7 @@ function classifyMatchesLoadError(args: {
                     </p>
 
                     {verificationBlock ? (
-                      <p role="alert" className="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold leading-6 text-sky-950">
+                      <p role="alert" className="mt-3 rounded-xl border border-[var(--fs-info-border)] bg-[var(--fs-info-bg)] px-4 py-3 text-sm font-semibold leading-6 text-[var(--fs-info-text)]">
                         حسابك لسه مش موثّق أو موقوف مؤقتًا — مش هتقدر تنضم
                         أو تبدأ رحلة غير بعد ما التوثيق يخلص أو فترة الإيقاف تخلص.
                         تابع الحالة من{' '}
@@ -2675,14 +2675,14 @@ function classifyMatchesLoadError(args: {
                         .
                       </p>
                     ) : error ? (
-                      <div role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-6 text-red-800">
+                      <div role="alert" className="mt-3 rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-bg)] px-4 py-3 text-sm font-semibold leading-6 text-[var(--fs-danger-text)]">
                         {error}
                         {switchButtons}
                       </div>
                     ) : null}
 
                     {previewMode ? (
-                      <p role="note" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-900">
+                      <p role="note" className="mt-3 rounded-xl border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] px-4 py-3 text-sm font-semibold leading-6 text-[var(--fs-warning-text)]">
                         دي معاينة تجريبية — الحجز هنا مش حجز حقيقي على حسابك.
                       </p>
                     ) : null}

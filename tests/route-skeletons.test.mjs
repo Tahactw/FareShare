@@ -1,7 +1,9 @@
-// Regression coverage for route-matched skeletons (#1128): /home,
-// /matches, and the trip lobby each ship a loading.tsx mirroring the
-// real screen geometry, announced once to screen readers, with the
-// decorative blocks hidden. Source-scan only: no DOM, no network.
+// Regression coverage for route-matched skeletons (#1128, #1254):
+// /home, /matches, the trip lobby, /trips/mine, /profile,
+// /driver/subscription, and /commute/new each ship a loading.tsx
+// mirroring the real screen geometry, announced once to screen
+// readers, with the decorative blocks hidden. Source-scan only:
+// no DOM, no network.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,6 +14,10 @@ const ROUTES = [
   ["src/app/home/loading.tsx", /بنجهّز الصفحة الرئيسية/],
   ["src/app/matches/loading.tsx", /بنجهّز سونار الرحلات/],
   ["src/app/trips/[id]/lobby/loading.tsx", /بنجهّز لوبي الرحلة/],
+  ["src/app/trips/mine/loading.tsx", /بنجهّز رحلاتك/],
+  ["src/app/profile/loading.tsx", /بنجهّز حسابك/],
+  ["src/app/driver/subscription/loading.tsx", /بنجهّز اشتراكك/],
+  ["src/app/commute/new/loading.tsx", /بنجهّز مشوارك الجديد/],
 ];
 
 for (const [path, label] of ROUTES) {
@@ -47,6 +53,36 @@ test("lobby skeleton mirrors header, roster, and chat input", () => {
   assert.match(src, /max-w-\[560px\]/);
   assert.match(src, /rounded-\[20px\]/);
   assert.match(src, /h-11 min-w-0 flex-1/);
+});
+
+test("trips/mine skeleton mirrors header, filter, and trip cards", () => {
+  const src = read("src/app/trips/mine/loading.tsx");
+  assert.match(src, /max-w-\[430px\] space-y-6 px-4 pb-28 pt-6/);
+  assert.match(src, /h-\[52px\]/);
+  assert.match(src, /h-48 w-full !rounded-\[20px\]/);
+});
+
+test("profile skeleton mirrors identity card and settings rows", () => {
+  const src = read("src/app/profile/loading.tsx");
+  assert.match(src, /max-w-\[430px\] px-5 pb-28 pt-6/);
+  assert.match(src, /h-\[68px\] w-\[68px\]/);
+  assert.match(src, /min-h-\[56px\]/);
+});
+
+test("subscription skeleton mirrors plan card, price, and CTA", () => {
+  const src = read("src/app/driver/subscription/loading.tsx");
+  assert.match(src, /max-w-\[430px\] flex-col gap-2\.5 px-4 pb-28 pt-2/);
+  assert.match(src, /h-8 w-24/);
+  assert.match(src, /h-\[52px\]/);
+});
+
+test("commute/new skeleton mirrors header, segmented control, and form", () => {
+  const src = read("src/app/commute/new/loading.tsx");
+  assert.match(src, /px-4 pb-28 pt-6/);
+  assert.match(src, /max-w-\[430px\]/);
+  assert.match(src, /grid-cols-2/);
+  assert.match(src, /space-y-6/);
+  assert.match(src, /h-\[52px\]/);
 });
 
 test("skeleton shimmer stays reduced-motion gated", () => {
