@@ -1538,6 +1538,12 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
   --fs-shadow-elevated: 0 16px 40px -12px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.4);
   --fs-shadow-btn: 0 8px 20px -6px rgba(255,150,5,0.45);
   --fs-brand-shadow: var(--fs-shadow-btn);
+  /* Alert/banner tints (#1264): danger/warning/info bg+border+text in
+     BOTH themes, following the --fs-success-bg/-border/-text pattern.
+     Dark = same-hue tint over the dark surface, light text on top. */
+  --fs-danger-bg: rgba(248, 113, 113, 0.14); --fs-danger-border: rgba(248, 113, 113, 0.35); --fs-danger-text: #FCA5A5;
+  --fs-warning-bg: rgba(251, 191, 36, 0.14); --fs-warning-border: rgba(251, 191, 36, 0.35); --fs-warning-text: #FCD34D;
+  --fs-info-bg: rgba(56, 189, 248, 0.14); --fs-info-border: rgba(56, 189, 248, 0.35); --fs-info-text: #7DD3FC;
   --fs-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html[data-theme="light"] {
@@ -1555,6 +1561,11 @@ html[data-theme="light"] {
   --fs-shadow-elevated: 0 16px 40px -16px rgba(15,23,26,0.25), 0 2px 8px rgba(15,23,26,0.08);
   --fs-shadow-btn: 0 8px 20px -6px rgba(245,138,0,0.4);
   --fs-brand-shadow: var(--fs-shadow-btn);
+  /* Alert/banner tints (#1264): light values preserve the original
+     red-50/200/800, amber-50/200/900, sky-50/200/950 palette exactly. */
+  --fs-danger-bg: #FEF2F2; --fs-danger-border: #FECACA; --fs-danger-text: #991B1B;
+  --fs-warning-bg: #FFFBEB; --fs-warning-border: #FDE68A; --fs-warning-text: #78350F;
+  --fs-info-bg: #F0F9FF; --fs-info-border: #BAE6FD; --fs-info-text: #082F49;
 }
 body { font-variant-numeric: tabular-nums; }
 .fs-card, .fs-a-card, .fs-panel {
