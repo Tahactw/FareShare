@@ -33,8 +33,12 @@ import {
 type AdminProfile = Pick<UserProfile, "role_flags">;
 type JoinedProfile = Pick<
   UserProfile,
-  "full_name" | "faculty" | "university_email"
->;
+  "full_name" | "faculty" | "university_email" | "gender"
+> & {
+  // Embedded via user_profiles.campus_id -> campuses(id); PostgREST
+  // may return object or single-element array depending on inference.
+  campuses: { name: string } | { name: string }[] | null;
+};
 type QueueVehicle = {
   driver_id: string;
   make: string;
@@ -79,6 +83,8 @@ const MOCK_ITEMS: QueueItem[] = [
       full_name: "مريم أحمد",
       faculty: "كلية الهندسة",
       university_email: "mariam@hu.edu.eg",
+      gender: "female",
+      campuses: { name: "جامعة هليوبوليس" },
     },
   } as QueueItem,
   {
@@ -93,6 +99,8 @@ const MOCK_ITEMS: QueueItem[] = [
       full_name: "عمر خالد",
       faculty: "كلية التجارة",
       university_email: "omar@hu.edu.eg",
+      gender: "male",
+      campuses: { name: "جامعة هليوبوليس" },
     },
   } as QueueItem,
   {
@@ -107,6 +115,8 @@ const MOCK_ITEMS: QueueItem[] = [
       full_name: "كريم محمد",
       faculty: "كلية الحاسبات والمعلومات",
       university_email: "karim@hu.edu.eg",
+      gender: "male",
+      campuses: { name: "جامعة هليوبوليس" },
     },
     vehicle: {
       driver_id: "preview-user-3",
@@ -124,6 +134,25 @@ const MOCK_ITEMS: QueueItem[] = [
 function getJoinedProfile(item: QueueItem): JoinedProfile | null {
   const joined = item.user_profiles;
   return Array.isArray(joined) ? joined[0] ?? null : joined;
+}
+
+// Gender gates female_only/male_only trips and campus is part of the
+// pinned identity under review, so the admin must see both before
+// approving (Gemini spec 2026-12-20: "[gender] • [campus]" line
+// under faculty, onboarding labels, graceful missing-value copy).
+function identityLine(profile: JoinedProfile): string {
+  const gender =
+    profile.gender === "female"
+      ? "أنثى"
+      : profile.gender === "male"
+        ? "ذكر"
+        : null;
+  const campusRow = Array.isArray(profile.campuses)
+    ? profile.campuses[0] ?? null
+    : profile.campuses;
+  const campus = campusRow?.name?.trim() ? campusRow.name : null;
+  if (!gender && !campus) return "البيانات الشخصية غير مكتملة";
+  return `${gender ?? "الجنس غير مسجل"} • ${campus ?? "الفرع غير مسجل"}`;
 }
 
 // Counts/years in Arabic-Indic numerals, matching the rest of the
@@ -324,7 +353,7 @@ export default function AdminVerificationsPage() {
         db
           .from("verification_submissions")
           .select(
-            "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
+            "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email, gender, campuses(name))",
           )
           .eq("status", "pending")
           .eq("submission_type", type)
@@ -529,7 +558,7 @@ export default function AdminVerificationsPage() {
           let query = db
             .from("verification_submissions")
             .select(
-              "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email)",
+              "id, user_id, submission_type, s3_object_key, status, created_at, user_profiles!verification_submissions_user_id_fkey(full_name, faculty, university_email, gender, campuses(name))",
             )
             .eq("status", "pending")
             .eq("submission_type", type)
@@ -1307,6 +1336,11 @@ export default function AdminVerificationsPage() {
                               ? profile.faculty || "الكلية غير مسجلة"
                               : "الاسم والكلية مش ظاهرين — راجع مصدر الطلب قبل أي قرار"}
                           </p>
+                          {profile && (
+                            <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+                              {identityLine(profile)}
+                            </p>
+                          )}
                           {profile && !profile.university_email && (
                             <p className="mt-0.5 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
                               الإيميل الجامعي غير مسجل مع الطلب ده
