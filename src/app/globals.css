@@ -82,7 +82,6 @@ a {
 
 :root {
   /* Legacy names (kept working) */
-  --fs-primary: #0B63E5;
   --fs-secondary: #14B8A6;
   --fs-success: #14B8A6; /* was #0D9488: 4.27:1 on surface, failed AA */
   --fs-warning: #F59E0B; /* was #D97706: 4.38:1 on orange-soft over surface-1 - under AA in dark (#1273) */
@@ -100,7 +99,6 @@ a {
   --fs-hero-slate: #3B5259;
   --fs-accent: #FFB03A;
   --fs-danger: #F87171;
-  --fs-slate: #4C6971;
   --fs-ink: #171717;
   --fs-orange: #FF9605;
   --fs-orange-soft: rgba(255, 150, 5, 0.16);
@@ -153,7 +151,6 @@ a {
    cards, orange stays a fill (ink text on it), text-safe orange/teal for
    labels. */
 html[data-theme="light"] {
-  --fs-primary: #0369A1;
   --fs-secondary: #0F766E;
   --fs-success: #047857;
   --fs-warning: #92400E; /* was #B45309: 4.49:1 on canvas, 4.07-4.48 on amber/orange-soft tints — under AA (#1009) */
@@ -168,7 +165,6 @@ html[data-theme="light"] {
   --fs-nav-border: #E3DFD7;
   --fs-hero-slate: #FFF4E5;
   --fs-accent: #A85500;
-  --fs-slate: #5F737A;
   --fs-orange: #FF9605;
   --fs-orange-soft: rgba(255, 150, 5, 0.14);
   --fs-surface-alt: #EFECE6;
