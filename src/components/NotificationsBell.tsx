@@ -35,6 +35,7 @@ import { useDialogA11y } from "@/lib/useDialogA11y";
 import EmptyState from "@/components/EmptyState";
 import { usePolling } from "@/lib/usePolling";
 import { safeInternalPath } from "@/lib/safe-redirect";
+import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
 
 type InboxRow = {
   id: string;
@@ -307,7 +308,14 @@ export default function NotificationsBell() {
         failInitialLoad();
         return false;
       }
-      const list = (data as unknown[]).filter(isInboxRow);
+      // Display-strip title/body at the load boundary: rows written
+      // before the notify_push sink strip (20261221030000) can embed
+      // bidi overrides from member free text; never render them raw.
+      const list = (data as unknown[]).filter(isInboxRow).map((row) => ({
+        ...row,
+        title: stripInvisibleControlsMultiline(row.title),
+        body: stripInvisibleControlsMultiline(row.body),
+      }));
       rowsRef.current = list;
       setRows(list);
       // A failed count falls back to the loaded slice — never fail
