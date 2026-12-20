@@ -177,7 +177,12 @@ export function receiptText(row: SubscriptionHistoryRow): string {
   return lines.join("\n");
 }
 
-/** Merge a fetched page into loaded rows: dedupe by id, newest first. */
+/**
+ * Merge a fetched page into loaded rows: dedupe by id, newest
+ * first. (created_at desc, id desc) matches the query order and
+ * the loadMore keyset cursor, so the last loaded row is a
+ * deterministic cursor even under equal timestamps.
+ */
 export function mergeHistoryRows(
   existing: SubscriptionHistoryRow[],
   page: SubscriptionHistoryRow[],
@@ -186,7 +191,8 @@ export function mergeHistoryRows(
   for (const row of [...page, ...existing]) {
     if (!byId.has(row.id)) byId.set(row.id, row);
   }
-  return [...byId.values()].sort((a, b) =>
-    b.created_at.localeCompare(a.created_at),
-  );
+  return [...byId.values()].sort((a, b) => {
+    const byTime = b.created_at.localeCompare(a.created_at);
+    return byTime !== 0 ? byTime : b.id.localeCompare(a.id);
+  });
 }
