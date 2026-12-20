@@ -151,7 +151,10 @@ export default function AuthClient({
         setError("حصلت مشكلة في الاتصال بالخادم. جرّب تاني.");
         return;
       }
-      storeHint("fareshare_preview", "1");
+      // Nothing reads fareshare_preview (preview is decided by
+      // isBackendConfigured()) — never store the dead flag; purge
+      // any stale value from an older build.
+      storeHint("fareshare_preview", null);
       router.push("/onboarding");
       return;
     }
