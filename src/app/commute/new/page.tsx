@@ -2215,7 +2215,7 @@ export default function NewCommutePage() {
             >
             {submitting
               ? role === 'driver_verified' && mode === 'driver_carpool'
-                ? 'بننشر رحلتك على السونار…'
+                ? 'بننشر رحلتك في البحث…'
                 : 'ثواني ونفتح الجروب…'
               : role === 'driver_verified' && mode === 'driver_carpool'
                 ? !previewMode && !driverGateLoading && !driverVehicle

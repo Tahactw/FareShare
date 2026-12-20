@@ -109,7 +109,7 @@ function sonarCaption(
   // Bubbles are golden-angle scatter, not a map: position encodes
   // neither distance nor direction (same honesty as matches #608).
   const action =
-    "مكان كل رحلة على السونار مش مقياس لبُعدها أو اتجاهها — دوس على أي واحدة شوف التفاصيل";
+    "مكان كل رحلة في البحث مش مقياس لبُعدها أو اتجاهها — دوس على أي واحدة شوف التفاصيل";
 
   // Batch cap hit before 20 joinable trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
@@ -122,7 +122,7 @@ function sonarCaption(
       : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ حسب بداية موعد التحرك. ${action}`;
   }
   if (visibleCount === 1) {
-    return "لقينا رحلة واحدة — مكانها على السونار مش مقياس لبُعدها، دوس عليها شوف التفاصيل";
+    return "لقينا رحلة واحدة — مكانها في البحث مش مقياس لبُعدها، دوس عليها شوف التفاصيل";
   }
   if (visibleCount === 2) {
     return `لقينا رحلتين — ${action}`;
@@ -1432,7 +1432,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse ? <InstallCard variant="home" /> : null}
       {browse ? (
         <section
-          aria-label="سونار الرحلات المتاحة"
+          aria-label="بحث الرحلات المتاحة"
           className="flex flex-col items-center pt-2"
         >
           {/* Taha (2026-12-10): «زي الابلكيشنز شير ات لما يدور على أجهزة…
@@ -1542,7 +1542,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <>
                 <p role="alert" className="text-sm font-bold text-[var(--fs-danger)]">{error}</p>
                 <p className="mt-1 text-[13px] font-bold text-[var(--fs-text-muted)]">
-                  السونار هيحاول تاني لوحده كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
+                  البحث هيحاول تاني لوحده كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
                 </p>
                 <button
                   type="button"
@@ -1558,7 +1558,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[var(--fs-text-muted)]">
-                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك، وبيحدّث على طول أول ما ترجع لها
+                  البحث بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك، وبيحدّث على طول أول ما ترجع لها
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
@@ -1576,14 +1576,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[var(--fs-text-muted)]">
                   {previewMode
-                    ? "دي نسخة معاينة من غير بيانات حقيقية، فالسونار مش هيعرض رحلات فعلية ولا هتقدر تبدأ جروب منها دلوقتي."
+                    ? "دي نسخة معاينة من غير بيانات حقيقية، فالبحث مش هيعرض رحلات فعلية ولا هتقدر تبدأ جروب منها دلوقتي."
                     : tripsHasMore
-                      ? "فحصنا أول رحلات حسب بداية موعد التحرك ولسه في رحلات بمواعيد أبعد ما اتفحصتش — السونار بيحدّث كل ٢٠ ثانية وممكن تظهرلك رحلة لو اللي قبلها اكتملت أو موعدها عدّى، أو ابدأ إنت رحلة على خطك."
+                      ? "فحصنا أول رحلات حسب بداية موعد التحرك ولسه في رحلات بمواعيد أبعد ما اتفحصتش — البحث بيحدّث كل ٢٠ ثانية وممكن تظهرلك رحلة لو اللي قبلها اكتملت أو موعدها عدّى، أو ابدأ إنت رحلة على خطك."
                       : profile?.user_id
                         ? role === "driver_verified"
-                          ? "انشر إنت رحلة على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
-                          : "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
-                        : "سجّل دخول بحساب طالب موثّق عشان تنضم لرحلة أو تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
+                          ? "انشر إنت رحلة على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا في البحث."
+                          : "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا في البحث."
+                        : "سجّل دخول بحساب طالب موثّق عشان تنضم لرحلة أو تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا في البحث."}
                 </p>
               </>
             ) : (
