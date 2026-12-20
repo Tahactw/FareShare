@@ -1069,6 +1069,15 @@ export default function ProfilePage() {
       // Best-effort hint cleanup: blocked storage must not stop the
       // hard navigation below after the session is already terminated.
     }
+    try {
+      // #1333: the commute draft (home destination) lives in
+      // sessionStorage; purge it so the next account on this tab
+      // never sees it pre-filled. Separate try: one storage failing
+      // must not skip the other.
+      window.sessionStorage.removeItem("fareshare_commute_draft");
+    } catch {
+      // Best-effort draft cleanup, same discipline as above.
+    }
     window.location.assign(
       pushReleaseConfirmed ? "/auth" : "/auth?error=push_release_failed",
     );
