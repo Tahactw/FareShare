@@ -79,9 +79,14 @@ export default function PwaUpdateNotice() {
   }, []);
 
   if (!waiting || dismissed) return null;
-  // Never interrupt a trip: lobby/meetup/summary see the notice only
-  // after leaving the trip routes.
-  if (/^\/trips\/[^/]+\/(lobby|meetup|summary)/.test(pathname)) return null;
+  // Never interrupt a trip: every trip route sees the notice only
+  // after leaving it — lobby/meetup/summary, the bare /trips/<id>
+  // redirect, and /trips/track (family live tracking, where the
+  // banner would overlay the live position and a tap would reload
+  // it). /trips/mine is the trip list, not mid-trip, so it stays
+  // eligible. There is no /trips index route and no sub-route under
+  // mine; pathname never carries a query or hash.
+  if (/^\/trips\/(?!mine\/?$)/.test(pathname)) return null;
 
   return (
     <div
