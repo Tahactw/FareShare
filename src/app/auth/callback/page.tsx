@@ -7,6 +7,7 @@ import {
   releasePushSubscription,
 } from "@/lib/push";
 import { safeInternalPath } from "@/lib/safe-redirect";
+import { clearPageCache } from "@/lib/page-cache";
 import {
   getDb,
   getLiveSessionUserId,
@@ -176,7 +177,9 @@ export default function AuthCallbackPage() {
       // with the rest of the purge. Fire-and-forget, never blocks.
       // (The non-university rejection above reaches the same close
       // via releasePushSubscription.)
+      // #1430: same for the SW page cache (visited-route history).
       closeDeliveredNotifications();
+      clearPageCache();
       // #1366: purge the previous account's keys before writing the
       // new hint — the same set the sign-out sites clear (minus
       // fareshare_auth_redirect, which stays consume-after-success

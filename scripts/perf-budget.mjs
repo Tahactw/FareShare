@@ -16,9 +16,12 @@ import { join } from "node:path";
 // Lobby 338 -> 339 (2026-12-20, PR #1372): shared grapheme-safe
 // display-name helper (src/lib/display-name.ts) replaced charAt(0)
 // initials at 8 sites; lobby measured 338.4KB gzip with it.
+// Home 325 -> 326 (2026-12-20, PR #1433 leader fix): page-cache
+// clear helper (src/lib/page-cache.ts) rides push.ts into /home;
+// measured 325.1KB gzip with it.
 const BUDGETS_KB = {
   "/": 245,
-  "/home": 325,
+  "/home": 326,
   "/trips/_/lobby": 339,
   "/admin/verifications": 330,
 };
