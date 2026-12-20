@@ -23,6 +23,7 @@
 
 import { useEffect, useRef } from "react";
 import { loadBackend } from "@/lib/backend-lazy";
+import { errorCode } from "@/lib/safe-error-log";
 
 type Backend = Awaited<ReturnType<typeof loadBackend>>;
 type Subscriber = () => void;
@@ -118,7 +119,7 @@ function commitIdentity(nextUserId: string | null) {
     } catch (error) {
       // One broken page must not prevent other mounted subscribers
       // from clearing their private state.
-      console.error("[auth-identity-invalidation] subscriber failed", error);
+      console.error("auth_identity_subscriber_failed", errorCode(error));
     }
   }
 }

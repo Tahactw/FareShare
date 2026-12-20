@@ -1148,9 +1148,7 @@ export default function NewCommutePage() {
             .eq('id', createdTrip.id)
             .select('id');
           if (error || !data || data.length === 0) {
-            console.warn(
-              `Orphan trip cleanup did not delete trip ${createdTrip.id}`,
-            );
+            console.warn("orphan_trip_cleanup_failed");
           }
           throw participantError;
           }
@@ -1355,9 +1353,7 @@ export default function NewCommutePage() {
           .eq('id', createdTrip.id)
           .select('id');
         if (error || !data || data.length === 0) {
-          console.warn(
-            `Orphan trip cleanup did not delete trip ${createdTrip.id}`,
-          );
+          console.warn("orphan_trip_cleanup_failed");
         }
         throw driverParticipantError;
           }

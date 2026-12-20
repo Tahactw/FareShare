@@ -24,6 +24,7 @@ import {
   usePullToRefresh,
 } from '@/components/PullToRefresh';
 import { isOffline, offlineActionMessage } from '@/lib/offline';
+import { errorCode } from '@/lib/safe-error-log';
 import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
 import {
   normalizeDigits,
@@ -895,16 +896,10 @@ function MatchesContent() {
         .select('id');
 
       if (consumeError) {
-        console.warn(
-          `Could not consume commute intent ${intentToConsume.id} after trip creation`,
-          consumeError,
-        );
+        console.warn("commute_intent_consume_failed", errorCode(consumeError));
       }
     } catch (consumeError) {
-      console.warn(
-        `Could not consume commute intent ${intentToConsume.id} after trip creation`,
-        consumeError,
-      );
+      console.warn("commute_intent_consume_failed", errorCode(consumeError));
     }
   }
 
@@ -1192,7 +1187,7 @@ function MatchesContent() {
           .eq('id', createdTrip.id)
           .select('id');
         if (error || !data || data.length === 0) {
-          console.warn(`Orphan trip cleanup did not delete trip ${createdTrip.id}`);
+          console.warn("orphan_trip_cleanup_failed");
         }
         throw participantError;
           }
@@ -1572,7 +1567,7 @@ function classifyMatchesLoadError(args: {
           .eq('id', createdTrip.id)
           .select('id');
         if (error || !data || data.length === 0) {
-          console.warn(`Orphan trip cleanup did not delete trip ${createdTrip.id}`);
+          console.warn("orphan_trip_cleanup_failed");
         }
         throw driverParticipantError;
           }

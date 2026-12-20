@@ -37,6 +37,7 @@ import { subscriptionStepGate } from "@/lib/driver-eligibility";
 import { FsGuestGate } from "@/components/FsPolishC";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { normalizeDigits } from "@/lib/normalize-digits";
+import { errorCode } from "@/lib/safe-error-log";
 import {
   Car,
   Check,
@@ -655,7 +656,7 @@ export default function DriverVehiclesPage() {
       );
     } catch (caughtError) {
       if (stale() || silent) return stale();
-      console.error(caughtError);
+      console.error("vehicle_load_failed", errorCode(caughtError));
       setVehicleLoadFailed(true);
       setError("مقدرناش نحمّل بيانات العربية. جرّب تاني بعد شوية.");
       return false;
@@ -944,7 +945,7 @@ export default function DriverVehiclesPage() {
               : "اتحفظت بيانات عربيتك.",
       );
     } catch (caughtError) {
-      console.error(caughtError);
+      console.error("vehicle_save_failed", errorCode(caughtError));
       if (stale()) return;
       const rawMessage =
         caughtError instanceof Error
@@ -1228,7 +1229,7 @@ export default function DriverVehiclesPage() {
           : "اترفع المستند واتسجّل للمراجعة. هنبلغك أول ما الإدارة تراجعه.",
       );
     } catch (caughtError) {
-      console.error(caughtError);
+      console.error("vehicle_document_upload_failed", errorCode(caughtError));
       if (stale()) return;
       const err = caughtError as { code?: unknown; message?: unknown } | null;
       const details =
