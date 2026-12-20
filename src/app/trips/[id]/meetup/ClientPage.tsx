@@ -101,9 +101,12 @@ type MeetupPoint = {
 const PREVIEW_RIDER_ID = "preview-rider";
 const PREVIEW_DRIVER_ID = "preview-driver";
 
+// Campus trip times are Cairo times; pin the zone so a device set to
+// another timezone never shows a shifted meetup/departure time.
 const dateTimeFormatter = new Intl.DateTimeFormat("ar-EG", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "Africa/Cairo",
 });
 
 // Meetup errors used to surface the raw PostgREST/Supabase message

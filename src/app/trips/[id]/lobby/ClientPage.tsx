@@ -78,9 +78,19 @@ const numberFormatter = new Intl.NumberFormat('ar-EG', {
   maximumFractionDigits: 1,
 });
 
+// Chat timestamps are Cairo campus times (same pin as the departure
+// header below); a device in another timezone must not shift them.
 const timeFormatter = new Intl.DateTimeFormat('ar-EG', {
   hour: 'numeric',
   minute: '2-digit',
+  timeZone: 'Africa/Cairo',
+});
+
+const cairoDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'Africa/Cairo',
 });
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -129,15 +139,17 @@ function formatTime(value: unknown): string {
   if (!date) return '—';
   // Time alone reads as today; chat history from an earlier day must
   // name its date or an old message looks like it just arrived.
+  // Same-day is a Cairo-day question, matching the pinned formatter:
+  // device-local getters would call a message "today" on the wrong day
+  // for anyone whose phone timezone is not Cairo.
   const sameDay =
-    date.getFullYear() === new Date().getFullYear() &&
-    date.getMonth() === new Date().getMonth() &&
-    date.getDate() === new Date().getDate();
+    cairoDayFormatter.format(date) === cairoDayFormatter.format(new Date());
   if (sameDay) return timeFormatter.format(date);
   const day = new Intl.DateTimeFormat('ar-EG', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
+    timeZone: 'Africa/Cairo',
   }).format(date);
   return `${day}، ${timeFormatter.format(date)}`;
 }
