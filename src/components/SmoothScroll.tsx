@@ -3,6 +3,10 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import type Lenis from "lenis";
+import {
+  sanitizeStoredPositions,
+  scrollRouteKey,
+} from "@/lib/scroll-positions";
 
 /**
  * Buttery smooth scrolling (Lenis — the scroll-experience skill's pick for
@@ -38,13 +42,28 @@ function loadPositions(): Map<string, number> {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return new Map();
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return new Map();
-    return new Map(
-      Object.entries(parsed as Record<string, unknown>).filter(
-        (entry): entry is [string, number] =>
-          typeof entry[1] === "number" && Number.isFinite(entry[1]),
-      ),
-    );
+    // Legacy keys were pathname + full query, so a family-share
+    // token (/trips/track/?t=…) or intent/trip ID could be sitting
+    // in storage right now. Sanitize on load and rewrite
+    // immediately — waiting for the next scroll persist would leave
+    // the secret key in place for a reader who never scrolls.
+    const { positions, changed } = sanitizeStoredPositions(parsed);
+    if (changed) {
+      try {
+        if (positions.size > 0) {
+          window.sessionStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(Object.fromEntries(positions)),
+          );
+        } else {
+          window.sessionStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        // Storage blocked: the in-memory map is already sanitized
+        // and the next persist overwrites the legacy value.
+      }
+    }
+    return positions;
   } catch {
     return new Map();
   }
@@ -53,9 +72,10 @@ function loadPositions(): Map<string, number> {
 export default function SmoothScroll() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const routeKey = searchParams.toString()
-    ? `${pathname}?${searchParams.toString()}`
-    : pathname;
+  // Pathname + allowlisted UI pairs only: the full query can carry
+  // secrets (family-share ?t= token, intent/trip IDs) and this key
+  // is persisted to sessionStorage. See lib/scroll-positions.
+  const routeKey = scrollRouteKey(pathname, searchParams);
 
   const lenisRef = useRef<Lenis | null>(null);
   const positionsRef = useRef<Map<string, number> | null>(null);
@@ -193,7 +213,13 @@ export default function SmoothScroll() {
         saveRaf = 0;
       }
       saveCurrent();
-      popUrlRef.current = window.location.pathname + window.location.search;
+      // Same sanitized key shape as routeKey, or a pop landing on a
+      // query-bearing URL (e.g. back to /trips/track/?t=…) would
+      // never match and lose its saved offset.
+      popUrlRef.current = scrollRouteKey(
+        window.location.pathname,
+        window.location.search,
+      );
     };
     // #1343: sign-out / account-switch purge. Route keys carry trip
     // IDs, so the previous account's keys must not survive on a
