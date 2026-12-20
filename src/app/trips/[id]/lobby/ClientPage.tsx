@@ -2164,82 +2164,133 @@ setLeaveError(
               places pill; row 2 = full-width destination + trip/meetup
               line, each on ONE line (the old 3-column row squeezed the
               title into ~150px and wrapped it over 5 lines). */}
-          <div className="px-4 pb-2 pt-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <Link
-                href="/home?browse=1"
-                className="tap inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
-                aria-label="رجوع للبحث"
-              >
-                <span aria-hidden="true">→</span>
-                <span>البحث</span>
-              </Link>
-              <span className="flex shrink-0 items-center gap-1.5">
-              {showLeave ? (
-                <button
-                  type="button"
-                  disabled={leavePending}
-                  onClick={onLeaveTap}
-                  className="tap inline-flex h-11 shrink-0 items-center rounded-full border border-[var(--fs-danger-border)] bg-[var(--fs-danger-bg)] px-2.5 text-[11.5px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
+          <div className="px-4 pb-3 pt-3">
+            {/* Gemini redesign #1451 (Taha: «مكركبة على الفاضي»): ghost
+                actions on the right, status badge alone on the left —
+                no pill pile-up; seats row below carries availability. */}
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex shrink-0 items-center gap-1">
+                <Link
+                  href="/home?browse=1"
+                  className="tap inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-[12px] font-bold text-[var(--fs-text-muted)] transition hover:bg-[var(--fs-surface-2)] active:scale-[0.98]"
+                  aria-label="رجوع للبحث"
                 >
-                  {leavePending
-                    ? 'بنخرجك…'
-                    : leaveArmed
-                      ? isCreator &&
-                        asText(tripRow.trip_mode) === 'driver_carpool'
-                        ? 'متأكد؟ الرحلة هتتلغي كلها'
-                        : isCreator && activeParticipants.length <= 1
-                          ? 'متأكد؟ الجروب هيتلغي'
-                          : isCreator
-                            ? 'متأكد؟ الأدمن هيتنقل لغيرك'
-                            : 'متأكد؟ مكانك هيفضى'
-                      : 'مغادرة الجروب'}
-                </button>
-              ) : null}
-              <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] px-2.5 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
+                  <span aria-hidden="true">→</span>
+                  <span>البحث</span>
+                </Link>
+                {showLeave ? (
+                  <button
+                    type="button"
+                    disabled={leavePending}
+                    onClick={onLeaveTap}
+                    className={`tap inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[12px] font-bold text-[var(--fs-danger)] transition hover:bg-[var(--fs-danger-bg)] active:scale-[0.98] disabled:opacity-60 ${
+                      leaveArmed ? 'bg-[var(--fs-danger-bg)]' : ''
+                    }`}
+                  >
+                    {leavePending
+                      ? 'بنخرجك…'
+                      : leaveArmed
+                        ? isCreator &&
+                          asText(tripRow.trip_mode) === 'driver_carpool'
+                          ? 'متأكد؟ الرحلة هتتلغي كلها'
+                          : isCreator && activeParticipants.length <= 1
+                            ? 'متأكد؟ الجروب هيتلغي'
+                            : isCreator
+                              ? 'متأكد؟ الأدمن هيتنقل لغيرك'
+                              : 'متأكد؟ مكانك هيفضى'
+                        : 'مغادرة الجروب'}
+                  </button>
+                ) : null}
+              </span>
+              <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
                 {statusLabel}
-              </span>
-              {status !== 'cancelled' && status !== 'completed' && !tripExpired ? (
-              <span
-                className={`inline-flex h-8 shrink-0 items-center rounded-full border px-2.5 text-[11.5px] font-bold tabular-nums ${
-                  emptySlots > 0
-                    ? 'border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]'
-                    : 'border-transparent bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
-                }`}
-              >
-                {emptySlots > 0
-                  ? status === 'matching' && !windowEnded
-                    ? `أماكن فاضية: ${formatNumber(emptySlots)}`
-                    : 'الانضمام قفل'
-                  : 'اكتمل'}
-              </span>
-              ) : null}
+                {status !== 'cancelled' &&
+                status !== 'completed' &&
+                !tripExpired &&
+                emptySlots === 0
+                  ? ' • اكتمل'
+                  : ''}
               </span>
             </div>
-            <h1 id="lobby-heading" className="mt-1.5 truncate text-[19px] font-bold leading-[1.3]">
+            <h1 id="lobby-heading" className="truncate text-[19px] font-bold leading-[1.3]">
               {destination}
             </h1>
-            <p className="mt-0.5 truncate text-[13px] font-semibold text-[var(--fs-text-muted)]">
+            <p className="mt-0.5 truncate text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
               {asText(tripRow.trip_mode) === 'driver_carpool'
                 ? 'رحلة سائق'
                 : 'جروب طلبة'}
               {departureTimeLabel ? (
                 <>
-                  {' • التحرك من '}
+                  {' • التحرك '}
                   <time dateTime={new Date(departureStartMs).toISOString()}>{departureTimeLabel}</time>
                 </>
               ) : (
                 ''
               )}
-              {' • '}
-              {meetup?.name
-                ? `التجمع عند ${arabicDigits(meetup.name)}`
-                : asText(tripRow.meetup_point_id)
-                  ? 'نقطة التجمع مش ظاهرة دلوقتي'
-                  : status === 'cancelled' || status === 'completed' || tripExpired
-                    ? 'نقطة التجمع مش متحددة'
-                    : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
+            {/* Meetup point box (Gemini #1451): point + inline «غيّر»
+                for the creator; picker opens right under the box. */}
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[var(--fs-surface-2)] px-3 py-1">
+              <span className="flex min-w-0 items-center gap-1.5 py-2 text-[12.5px] font-semibold text-[var(--fs-text)]">
+                <span aria-hidden="true">📍</span>
+                <span className="truncate">
+                  {meetup?.name
+                    ? `التجمع عند ${arabicDigits(meetup.name)}`
+                    : asText(tripRow.meetup_point_id)
+                      ? 'نقطة التجمع مش ظاهرة دلوقتي'
+                      : status === 'cancelled' || status === 'completed' || tripExpired
+                        ? 'نقطة التجمع مش متحددة'
+                        : 'نقطة التجمع هتظهر هنا لما تتحدد'}
+                </span>
+              </span>
+              {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    meetupPickerOpen
+                      ? setMeetupPickerOpen(false)
+                      : void openMeetupPicker()
+                  }
+                  aria-expanded={meetupPickerOpen}
+                  className="tap inline-flex min-h-[44px] shrink-0 items-center px-1 text-[12.5px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
+                >
+                  {meetup?.name ? 'غيّر' : 'حدّدها'}
+                </button>
+              ) : null}
+            </div>
+            {isCreator && !isPreview && (status === 'matching' || status === 'locked') && meetupPickerOpen ? (
+              <div className="mx-auto mt-2 max-w-[320px] space-y-2">
+                {meetupOptions.length === 0 ? (
+                  <p className="text-center text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
+                    مفيش نقاط تجمع متاحة للجامعة دي دلوقتي.
+                  </p>
+                ) : null}
+                {meetupOptions.map((point) => (
+                  <button
+                    key={point.id}
+                    type="button"
+                    disabled={meetupSaving}
+                    aria-pressed={meetup?.id === point.id}
+                    onClick={() => void saveMeetupPoint(point.id)}
+                    className="tap block min-h-[52px] w-full rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 py-2.5 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
+                  >
+                    {arabicDigits(point.name)}
+                    {point.landmark_hint ? (
+                      <span className="block text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                        {point.landmark_hint}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setMeetupPickerOpen(false)}
+                  className="tap mx-auto flex min-h-[44px] items-center px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)] underline underline-offset-4"
+                >
+                  إلغاء
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {/* Circles = members + seats_available (driver capacity may
@@ -2436,51 +2487,6 @@ setLeaveError(
             </p>
           )}
 
-          {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
-            <div className="px-4 pb-4 text-center">
-              {meetupPickerOpen ? (
-                <div className="mx-auto max-w-[320px] space-y-3">
-                  {meetupOptions.length === 0 ? (
-                    <p className="text-center text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
-                      مفيش نقاط تجمع متاحة للجامعة دي دلوقتي.
-                    </p>
-                  ) : null}
-                  {meetupOptions.map((point) => (
-                    <button
-                      key={point.id}
-                      type="button"
-                      disabled={meetupSaving}
-                      aria-pressed={meetup?.id === point.id}
-                      onClick={() => void saveMeetupPoint(point.id)}
-                      className="tap block min-h-[52px] w-full rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 py-2.5 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.985] disabled:opacity-60"
-                    >
-                      {arabicDigits(point.name)}
-                      {point.landmark_hint ? (
-                        <span className="block text-[12px] font-semibold text-[var(--fs-text-muted)]">
-                          {point.landmark_hint}
-                        </span>
-                      ) : null}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setMeetupPickerOpen(false)}
-                    className="tap inline-flex min-h-[44px] items-center px-3 py-1 text-[12px] font-bold text-[var(--fs-text-muted)] underline underline-offset-4"
-                  >
-                    إلغاء
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void openMeetupPicker()}
-                  className="tap inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
-                >
-                  📍 {meetup?.name ? 'غيّر نقطة التجمع' : 'حدّد نقطة التجمع'}
-                </button>
-              )}
-            </div>
-          ) : null}
           {/* Outside the matching/locked picker gate: PR #75's status
               message must stay visible after fetchLobby closes the picker. */}
           {meetupMsg ? (
