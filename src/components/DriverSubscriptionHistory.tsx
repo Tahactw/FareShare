@@ -5,6 +5,7 @@ import { Check, ChevronDown, Copy, ReceiptText, Share2 } from "lucide-react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useToast } from "@/components/Toast";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { cursorFilter } from "@/lib/admin-queue";
 import {
   SUBSCRIPTION_HISTORY_COLUMNS,
   historyCoverageLabel,
@@ -126,22 +127,15 @@ export default function DriverSubscriptionHistory({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const loadSeqRef = useRef(0);
+  // loadMore token + synchronous in-flight guard: offset paging by
+  // rows.length skipped a cycle whenever a new one was inserted
+  // between pages (focus refresh merges it, offsets shift), a stale
+  // exact count overwrote the fresher refresh total, and a rejected
+  // fetch left loadingMore true forever. Keyset cursor below plus
+  // these guards close all three.
+  const loadMoreSeqRef = useRef(0);
+  const loadingMoreRef = useRef(false);
   const copyTimerRef = useRef<number | null>(null);
-
-  const fetchPage = useCallback(
-    async (from: number) => {
-      const db = getDb();
-      if (!db) return null;
-      return db
-        .from("driver_subscriptions")
-        .select(SUBSCRIPTION_HISTORY_COLUMNS, { count: "exact" })
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-    },
-    [userId],
-  );
 
   const loadFirst = useCallback(
     (silent = false) => {
@@ -207,18 +201,56 @@ export default function DriverSubscriptionHistory({
   }, [loadFirst]);
 
   async function loadMore() {
-    if (loadingMore) return;
+    if (loadingMoreRef.current) return;
+    const cursor = rows[rows.length - 1];
+    const db = getDb();
+    if (!cursor || !db) {
+      setMoreFailed(true);
+      return;
+    }
+    loadingMoreRef.current = true;
+    const seq = ++loadMoreSeqRef.current;
+    const seqAtClick = loadSeqRef.current;
     setLoadingMore(true);
     setMoreFailed(false);
-    const result = await fetchPage(rows.length);
-    if (!result || result.error) {
+    try {
+      // Exact count rides its own query: count on the cursor query
+      // would count only rows after the cursor, not the history.
+      const [result, countResult] = await Promise.all([
+        db
+          .from("driver_subscriptions")
+          .select(SUBSCRIPTION_HISTORY_COLUMNS)
+          .eq("user_id", userId)
+          .or(cursorFilter(cursor, "desc"))
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(0, PAGE_SIZE - 1),
+        db
+          .from("driver_subscriptions")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId),
+      ]);
+      if (result.error) {
+        setMoreFailed(true);
+      } else {
+        const page = (result.data ??
+          []) as unknown as SubscriptionHistoryRow[];
+        // Keyset page merges safely even if a refresh landed since
+        // the click (dedup by id); its exact count may predate that
+        // refresh, so only a still-current count replaces total.
+        setRows((existing) => mergeHistoryRows(existing, page));
+        if (seqAtClick === loadSeqRef.current) {
+          setTotal(countResult.error ? total : (countResult.count ?? total));
+        }
+      }
+    } catch {
       setMoreFailed(true);
-    } else {
-      const page = (result.data ?? []) as unknown as SubscriptionHistoryRow[];
-      setRows((existing) => mergeHistoryRows(existing, page));
-      setTotal(result.count ?? total);
+    } finally {
+      if (seq === loadMoreSeqRef.current) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
-    setLoadingMore(false);
   }
 
   async function copyReceipt(row: SubscriptionHistoryRow) {
