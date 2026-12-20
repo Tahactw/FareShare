@@ -181,14 +181,34 @@ export async function uploadVerificationFile(
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error(`upload_url_failed:${nullClientStatus()}`);
   const mimeType = resolvedUploadMimeType(file) || "image/jpeg";
+  // Fail closed on anything outside the bucket allowlist instead of
+  // uploading original bytes until storage rejects them (issue #1409
+  // same-class audit): every caller validates first, so this only
+  // fires on a bypass/bug, and PDF stays the one documented
+  // original-bytes path. Same 422 shape as re-encode failure, so
+  // callers show their existing generic upload copy.
+  if (
+    !["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"].includes(
+      mimeType,
+    )
+  ) {
+    throw new Error("upload_url_failed:422");
+  }
   // Compress photos before they hit campus mobile data (issue #823) and
   // always re-encode compressible types so EXIF/GPS never uploads
   // (issue #1403; re-encode failure throws upload_url_failed:422).
-  // PDF/HEIC upload exactly as before, under the same key/contentType.
+  // HEIC/HEIF decode + re-encode to JPEG where the browser supports
+  // HEIC decode and fail closed where it does not (issue #1409), so
+  // their EXIF/GPS never uploads either; the actual-key machinery
+  // below stores the JPEG under a truthful .jpg key/contentType.
+  // PDF still uploads as-is: the documented residual in issue #1409
+  // (no maintained client-side metadata stripper in the tree).
   let toUpload = file;
   let actualMimeType = mimeType;
   let actualKey = key;
-  if (["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+  if (
+    ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(mimeType)
+  ) {
     options?.onStage?.("compressing");
     // Lazy-load the compressor: upload.ts is imported for avatar URLs
     // by /home, /matches and the lobby, which never upload — a static

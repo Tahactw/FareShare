@@ -3,8 +3,15 @@
 // Uploads used to send the raw file (up to 10MB) straight to storage: on
 // campus mobile data an 8MB ID photo was a long silent spinner. Large
 // JPEG/PNG/WebP images are now downscaled/re-encoded via canvas first.
-// PDFs and HEIC/HEIF are never touched (canvas cannot decode HEIC
-// reliably).
+// PDFs are never touched (see the PDF residual note in issue #1409).
+//
+// Issue #1409: HEIC/HEIF originals carry the same EXIF/GPS as JPEG, so
+// they are decoded and re-encoded to JPEG through the same canvas path
+// wherever the browser can decode them (Safari/WebKit on the iPhone/
+// iPad that produced the HEIC). A browser that cannot decode HEIC
+// fails closed with the existing upload error instead of uploading
+// the original bytes. The JPEG result also renders in the admin
+// viewer everywhere, where stored HEIC was broken outside Safari.
 //
 // Issue #1403: the canvas re-encode is also what strips EXIF/GPS, capture
 // time and device model, so EVERY compressible image is re-encoded
@@ -30,6 +37,18 @@ export const COMPRESS_QUALITY = 0.82;
 
 const COMPRESSIBLE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+// HEIC/HEIF (including burst sequence variants, if a caller ever passes
+// one un-normalized) decode where the platform supports it and
+// re-encode to JPEG: canvas cannot encode HEIC, and JPEG is the
+// document-photo format every viewer renders.
+const HEIC_TYPES = new Set([
+  "image/heic",
+  "image/heic-sequence",
+  "image/heif",
+  "image/heif-sequence",
+]);
+export const HEIC_REENCODE_TYPE = "image/jpeg";
+
 // Universally encodable fallback when the requested type cannot be
 // encoded: PNG preserves transparency (a JPEG fallback would flatten
 // alpha) and every canvas encoder supports it.
@@ -51,6 +70,23 @@ export function keyWithImageExtension(key: string, mimeType: string): string {
 
 export function isCompressibleImageType(mimeType: string): boolean {
   return COMPRESSIBLE_TYPES.has(mimeType.toLowerCase());
+}
+
+export function isHeicImageType(mimeType: string): boolean {
+  return HEIC_TYPES.has(mimeType.toLowerCase());
+}
+
+// The type an upload must be canvas re-encoded to before it may leave
+// the device, or null when re-encoding does not apply (PDF — the
+// documented residual in issue #1409). Compressible types keep their
+// type; HEIC/HEIF become JPEG. Every non-null result means the
+// original bytes (and their EXIF/GPS) never upload: re-encode or
+// fail closed.
+export function imageReencodeTargetType(mimeType: string): string | null {
+  const type = mimeType.toLowerCase();
+  if (COMPRESSIBLE_TYPES.has(type)) return type;
+  if (HEIC_TYPES.has(type)) return HEIC_REENCODE_TYPE;
+  return null;
 }
 
 // Aspect-preserving downscale to a long-edge cap; never upscales.
@@ -111,12 +147,13 @@ async function decodeImage(
   }
 }
 
-// Returns the canvas re-encoded File for every compressible type (EXIF
-// stripped, issue #1403), or the original file untouched only when the
-// type is not compressible (PDF/HEIC/HEIF). The returned File's type is
-// the type actually encoded: the requested type, or PNG when the
-// browser cannot encode the requested type (older Safari/WebKit WebP).
-// A compressible image that cannot be re-encoded at all throws the
+// Returns the canvas re-encoded File for every re-encodable type
+// (EXIF stripped, issues #1403/#1409), or the original file untouched
+// only when re-encoding does not apply (PDF). The returned File's type
+// is the type actually encoded: the target type (HEIC/HEIF target
+// JPEG), or PNG when the browser cannot encode the target type (older
+// Safari/WebKit WebP). An image that cannot be decoded/re-encoded at
+// all — including HEIC on a browser without HEIC decode — throws the
 // existing `upload_url_failed:<status>` shape (422, not 401/403/413)
 // so callers show their existing generic upload copy and the original
 // bytes never reach storage.
@@ -125,7 +162,8 @@ export async function compressImageFile(
   mimeType: string,
   kind: UploadKind,
 ): Promise<File> {
-  if (!isCompressibleImageType(mimeType)) return file;
+  const targetType = imageReencodeTargetType(mimeType);
+  if (!targetType) return file;
   const maxEdge = kind === "avatar" ? AVATAR_MAX_EDGE : DOCUMENT_MAX_EDGE;
   let decoded: Awaited<ReturnType<typeof decodeImage>> | null = null;
   try {
@@ -137,14 +175,21 @@ export async function compressImageFile(
     canvas.height = target.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("no_2d_context");
+    if (isHeicImageType(mimeType)) {
+      // JPEG has no alpha: composite a transparent HEIF on white
+      // (document background) instead of the black some encoders
+      // produce for transparent pixels.
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, target.width, target.height);
+    }
     ctx.drawImage(decoded.source, 0, 0, target.width, target.height);
     const encode = (type: string) =>
       new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, type, COMPRESS_QUALITY),
       );
-    let blob = await encode(mimeType);
-    let actualType = mimeType;
-    if (!blob || blob.type !== mimeType) {
+    let blob = await encode(targetType);
+    let actualType = targetType;
+    if (!blob || blob.type !== targetType) {
       // The browser cannot encode the requested type (older
       // Safari/WebKit decodes WebP but canvas.toBlob silently falls
       // back to PNG, or returns null). Accept that PNG re-encode — it
@@ -153,9 +198,9 @@ export async function compressImageFile(
       // caller keys/contentTypes the upload by the returned type.
       // Size never gates acceptance: a larger re-encode still wins
       // over original bytes carrying EXIF/GPS.
-      if (blob && blob.type === FALLBACK_ENCODE_TYPE && mimeType !== FALLBACK_ENCODE_TYPE) {
+      if (blob && blob.type === FALLBACK_ENCODE_TYPE && targetType !== FALLBACK_ENCODE_TYPE) {
         actualType = FALLBACK_ENCODE_TYPE;
-      } else if (mimeType !== FALLBACK_ENCODE_TYPE) {
+      } else if (targetType !== FALLBACK_ENCODE_TYPE) {
         blob = await encode(FALLBACK_ENCODE_TYPE);
         actualType = FALLBACK_ENCODE_TYPE;
       }
