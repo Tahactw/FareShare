@@ -72,11 +72,25 @@ function isValidLivePosition(row: LivePosition): boolean {
   );
 }
 
+// Map marker/route colors come from the --fs-map-* tokens in
+// globals.css (#1332), whose values are the former hardcoded hexes in
+// BOTH themes, so the map is pixel-identical dark/light (unlike
+// --fs-brand, which flips to a deeper orange in light). divIcon HTML
+// renders in the DOM, so var() resolves there directly.
 function carIconHtml(heading: number | null): string {
   const rotation = heading !== null && Number.isFinite(heading) ? heading : 0;
-  return `<div style="width:38px;height:38px;border-radius:9999px;background:#FF9605;border:2px solid #F2F6F7;box-shadow:0 0 0 8px rgba(255,150,5,.22),0 4px 14px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;transform:rotate(${rotation}deg)">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 19 20l-7-4.2L5 20 12 2.5Z" fill="#171717"/></svg>
+  return `<div style="width:38px;height:38px;border-radius:9999px;background:var(--fs-map-marker);border:2px solid var(--fs-map-marker-ring);box-shadow:0 0 0 8px var(--fs-map-marker-halo),0 4px 14px var(--fs-map-marker-shadow);display:flex;align-items:center;justify-content:center;transform:rotate(${rotation}deg)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5 19 20l-7-4.2L5 20 12 2.5Z" fill="var(--fs-map-marker-ink)"/></svg>
   </div>`;
+}
+
+// Leaflet's SVG renderer writes the polyline color as a presentation
+// attribute, where var() does not resolve, so resolve the token to its
+// computed value at draw time instead of passing var(--fs-map-marker).
+function mapRouteColor(): string {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue('--fs-map-marker')
+    .trim();
 }
 
 export default function TripLiveTracking({
@@ -676,7 +690,7 @@ export default function TripLiveTracking({
           destMarkerRef.current = L.marker([markerTarget.lat, markerTarget.lng], {
             icon: L.divIcon({
               className: '',
-              html: '<div style="width:16px;height:16px;border-radius:4px;background:#F2F6F7;border:3px solid #FF9605;box-shadow:0 2px 8px rgba(0,0,0,.5)"></div>',
+              html: '<div style="width:16px;height:16px;border-radius:4px;background:var(--fs-map-marker-ring);border:3px solid var(--fs-map-marker);box-shadow:0 2px 8px var(--fs-map-dest-shadow)"></div>',
               iconSize: [16, 16],
               iconAnchor: [8, 8],
             }),
@@ -759,11 +773,12 @@ export default function TripLiveTracking({
     if (routeLineRef.current) {
       routeLineRef.current.setLatLngs(latLngs);
       routeLineRef.current.setStyle({
+        color: mapRouteColor(),
         dashArray: route.approximate ? '6 8' : undefined,
       });
     } else {
       routeLineRef.current = L.polyline(latLngs, {
-        color: '#FF9605',
+        color: mapRouteColor(),
         weight: 4,
         opacity: 0.9,
         dashArray: route.approximate ? '6 8' : undefined,
