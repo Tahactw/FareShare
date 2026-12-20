@@ -1564,6 +1564,11 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
   --fs-violet-bg: rgba(167, 139, 250, 0.18); --fs-violet-text: #C4B5FD;
   --fs-avatar-amber: #FFB03A; --fs-avatar-slate: #4C6971; --fs-on-avatar-slate: #F2F6F7;
   --fs-scrim: rgba(0, 0, 0, 0.60); --fs-shadow-bar: 0 -6px 16px -6px rgba(0, 0, 0, 0.12);
+  /* BrandMark header logo (#1329): exact former hardcoded hexes in
+     BOTH themes, so the mark is pixel-identical dark/light. Not
+     --fs-brand (light flips to #F58A00) nor --fs-logo-ink (flips). */
+  --fs-brandmark-grad-start: #FF9605; --fs-brandmark-grad-end: #E87D00;
+  --fs-brandmark-ink: #171717; --fs-brandmark-dot: #FFFFFF;
   --fs-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* TripLiveTracking map markers/route (#1332): exact former
      hardcoded values in BOTH themes, pixel-identical dark/light.
@@ -1605,6 +1610,9 @@ html[data-theme="light"] {
   --fs-violet-bg: rgba(109, 40, 217, 0.10); --fs-violet-text: #6D28D9;
   --fs-avatar-amber: #FFB03A; --fs-avatar-slate: #D8E2E0; --fs-on-avatar-slate: #0F171A;
   --fs-scrim: rgba(0, 0, 0, 0.60); --fs-shadow-bar: 0 -6px 16px -6px rgba(0, 0, 0, 0.12);
+  /* BrandMark header logo (#1329): identical to dark, see above. */
+  --fs-brandmark-grad-start: #FF9605; --fs-brandmark-grad-end: #E87D00;
+  --fs-brandmark-ink: #171717; --fs-brandmark-dot: #FFFFFF;
   /* TripLiveTracking map markers/route (#1332): identical to dark. */
   --fs-map-marker: #FF9605; --fs-map-marker-ring: #F2F6F7;
   --fs-map-marker-ink: #171717; --fs-map-marker-halo: rgba(255,150,5,.22);
