@@ -134,8 +134,13 @@ export default function AuthCallbackPage() {
           // #1333: purge the sessionStorage commute draft (home
           // destination) so the next account on this tab never sees
           // it pre-filled. Separate try: one storage failing must
-          // not skip the other.
+          // not skip the other. #1343: same for fs-scroll-positions,
+          // whose route keys carry trip IDs; the event also clears
+          // SmoothScroll's in-memory map so it cannot re-persist them
+          // after this soft navigation.
+          window.dispatchEvent(new Event("fareshare:purge-scroll-positions"));
           window.sessionStorage.removeItem("fareshare_commute_draft");
+          window.sessionStorage.removeItem("fs-scroll-positions");
         } catch {
           // Best-effort draft cleanup.
         }

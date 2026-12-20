@@ -195,6 +195,20 @@ export default function SmoothScroll() {
       saveCurrent();
       popUrlRef.current = window.location.pathname + window.location.search;
     };
+    // #1343: sign-out / account-switch purge. Route keys carry trip
+    // IDs, so the previous account's keys must not survive on a
+    // shared tab. Clearing storage at the purge site is not enough
+    // on soft navigations: this component stays mounted and the
+    // in-memory map would re-persist the old keys on the next
+    // scroll/click, so the purge sites dispatch this event too.
+    const onPurgeScrollPositions = () => {
+      positions.clear();
+      try {
+        window.sessionStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Best-effort: the in-memory map is already cleared.
+      }
+    };
     const onUserScrollIntent = () => {
       // The user grabbed the scroller: stop fighting them with a
       // pending restore target.
@@ -217,6 +231,10 @@ export default function SmoothScroll() {
     // the new (possibly shorter) page can clamp scrollTop.
     document.addEventListener("click", saveCurrent, true);
     window.addEventListener("popstate", onPopState);
+    window.addEventListener(
+      "fareshare:purge-scroll-positions",
+      onPurgeScrollPositions,
+    );
     return () => {
       cancelAnimationFrame(saveRaf);
       wrapper.removeEventListener("scroll", onScroll);
@@ -226,6 +244,10 @@ export default function SmoothScroll() {
       window.removeEventListener("keydown", onUserScrollIntent);
       document.removeEventListener("click", saveCurrent, true);
       window.removeEventListener("popstate", onPopState);
+      window.removeEventListener(
+        "fareshare:purge-scroll-positions",
+        onPurgeScrollPositions,
+      );
     };
   }, []);
 
