@@ -240,42 +240,28 @@ export default function TripSafetyActions({
 
   if (!ACTIVE_STATUSES.includes(status)) return null;
 
+  // SOS is a quiet floating button (Taha 2026-12-20, Gemini spec
+  // #1464): present and findable in an emergency, but tucked at the
+  // side above the bottom nav instead of a full-width red bar in the
+  // middle of the page. Confirmation panel unchanged.
   return (
-    <section
-      aria-label="أدوات الأمان في الرحلة"
-      className="fs-card rounded-[20px] p-4"
-    >
-      <div className={canShare ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
-        <button
-          type="button"
-          aria-expanded={panel === "sos"}
-          onClick={() => {
-            haptic("tap");
-            setPanel(panel === "sos" ? "none" : "sos");
-          }}
-          className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--fs-danger)] px-4 text-[15px] font-extrabold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
-        >
-          <Siren className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
-          طوارئ SOS
-        </button>
-        {canShare ? (
-        <button
-          type="button"
-          aria-expanded={panel === "share"}
-          onClick={() => {
-            haptic("tap");
-            setPanel(panel === "share" ? "none" : "share");
-          }}
-          className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-extrabold text-[var(--fs-text)] transition active:scale-[0.98]"
-        >
-          <Share2 className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
-          شارك رحلتك
-        </button>
-        ) : null}
-      </div>
+    <>
+      <button
+        type="button"
+        aria-label="طوارئ SOS"
+        aria-expanded={panel === "sos"}
+        onClick={() => {
+          haptic("tap");
+          setPanel(panel === "sos" ? "none" : "sos");
+        }}
+        className="tap fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,calc(50%-215px+1rem))] z-40 flex h-12 w-12 flex-col items-center justify-center gap-0 rounded-full border border-[color-mix(in_srgb,var(--fs-danger)_40%,transparent)] bg-[var(--fs-surface)] text-[var(--fs-danger)] shadow-[var(--fs-shadow-elevated)] transition active:scale-[0.96] md:bottom-6"
+      >
+        <Siren className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+        <span className="text-[8px] font-extrabold leading-none">SOS</span>
+      </button>
 
       {panel === "sos" && (
-        <div className="mt-4 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface-2)] p-4">
+        <div className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+4.25rem)] z-40 mx-auto max-w-[398px] rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-elevated)] md:bottom-20">
           {sosState === "sent" ? (
             <>
               <p role="status" className="flex items-start gap-2 text-[14px] font-bold leading-6 text-[var(--fs-text)]">
@@ -339,7 +325,24 @@ export default function TripSafetyActions({
         </div>
       )}
 
-      {canShare && panel === "share" && (
+      {canShare && (
+        <section
+          aria-label="مشاركة الرحلة"
+          className="fs-card rounded-[20px] p-4"
+        >
+          <button
+            type="button"
+            aria-expanded={panel === "share"}
+            onClick={() => {
+              haptic("tap");
+              setPanel(panel === "share" ? "none" : "share");
+            }}
+            className="tap flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-extrabold text-[var(--fs-text)] transition active:scale-[0.98]"
+          >
+            <Share2 className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+            شارك رحلتك
+          </button>
+          {panel === "share" && (
         <div className="mt-4 rounded-2xl bg-[var(--fs-surface-2)] p-4">
           <p className="text-[14px] font-bold leading-6 text-[var(--fs-text)]">
             ابعت لينك مؤقت لحد تثق فيه يتابع رحلتك لحد ما توصل.
@@ -421,7 +424,9 @@ export default function TripSafetyActions({
             </>
           )}
         </div>
+          )}
+        </section>
       )}
-    </section>
+    </>
   );
 }

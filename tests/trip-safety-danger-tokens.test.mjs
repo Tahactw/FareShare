@@ -34,11 +34,11 @@ test("TripSafetyActions has zero hardcoded hex/rgba/palette classes", () => {
 });
 
 test("TripSafetyActions danger colours go through --fs-* tokens", () => {
-  assert.equal(count("bg-[var(--fs-danger)]"), 2, "danger fills");
-  assert.equal(count("text-[var(--fs-danger)]"), 5, "danger text");
+  assert.equal(count("bg-[var(--fs-danger)]"), 1, "danger fills"); // quiet SOS #1464: only confirm fills
+  assert.equal(count("text-[var(--fs-danger)]"), 6, "danger text");
   assert.equal(
     count("text-[var(--fs-on-danger)]"),
-    2,
+    1,
     "text on danger fills",
   );
   assert.equal(
