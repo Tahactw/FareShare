@@ -49,8 +49,14 @@ export default function SharedTripPage() {
   const [trip, setTrip] = useState<SharedTrip | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const tokenRef = useRef<string>("");
+  // Latest-started load wins: a delayed response that read the trip
+  // before the owner revoked the link must never land after a newer
+  // load already saw the revocation and resurrect driver/live-location
+  // data on this public page until the next poll.
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     const token = tokenRef.current;
     if (!/^[0-9a-f]{48}$/.test(token)) {
       setState("expired");
@@ -64,6 +70,7 @@ export default function SharedTripPage() {
     const { data, error } = await db.rpc("get_shared_trip", {
       p_token: token,
     });
+    if (seq !== loadSeqRef.current) return true;
     if (error) {
       // A network blip must not blank a live trip already on screen.
       setState((prev) => (prev === "ready" ? "ready" : "error"));
@@ -175,7 +182,7 @@ export default function SharedTripPage() {
             </p>
             <button
               type="button"
-              onClick={() => void load()}
+              onClick={() => trigger()}
               className="tap mt-5 flex h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985]"
             >
               حاول تاني
