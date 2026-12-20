@@ -222,13 +222,6 @@ function formatSeatCount(count: number) {
   return `${formatArabicNumber(count)} أماكن`;
 }
 
-function randomShareToken() {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-  return `share-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
 function MatchesContent() {
   const router = useRouter();
   const toast = useToast();
@@ -1140,8 +1133,8 @@ function MatchesContent() {
           estimated_total_fare_egp: null,
           actual_total_fare_egp: null,
           status: 'matching',
+          // share_token omitted: server-generated (guard_trip_write + column DEFAULT).
           boarding_pin: boardingPin,
-          share_token: randomShareToken(),
         })
         .select('id')
         .single();
@@ -1526,8 +1519,8 @@ function classifyMatchesLoadError(args: {
           estimated_total_fare_egp: null,
           actual_total_fare_egp: null,
           status: 'matching',
+          // share_token omitted: server-generated (guard_trip_write + column DEFAULT).
           boarding_pin: boardingPin,
-          share_token: randomShareToken(),
         })
         .select('id')
         .single();
