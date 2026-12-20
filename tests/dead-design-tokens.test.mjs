@@ -8,9 +8,14 @@
 // Census on main cc308cb (2026-12-20): 82 tokens defined, exactly 4
 // with zero exact var() uses — --fs-secondary (legacy alias of
 // --fs-success, removed in #1280) plus --fs-canvas, --fs-orange
-// and --fs-surface-elevated (reserved, allowlisted below; note
-// var(--fs-orange-soft) is a different token, 52 uses). Dash's
-// other #1280 examples are in fact used: --fs-navy (5),
+// and --fs-surface-elevated, reserved-allowlisted then and purged
+// later the same day (Gemini consume-or-purge decision: PURGE —
+// each was value-identical to a used token: --fs-bg, --fs-brand,
+// --fs-surface-alt; note var(--fs-orange-soft) is a different,
+// used token). The reserved allowlist below is now empty: every
+// defined token must be used.
+//
+// Dash's other #1280 examples are in fact used: --fs-navy (5),
 // --fs-nav-border (1), --fs-hero-slate (1), radius tokens (1-2
 // each) and --fs-ease (6), inside globals.css component classes
 // and/or pages.
@@ -30,21 +35,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const css = readFileSync(path.join(root, "src/app/globals.css"), "utf8");
 
 // Reserved design-system names kept despite zero var() uses.
-// Removing one means deleting it here and in globals.css together.
-const RESERVED = new Map([
-  [
-    "--fs-canvas",
-    "base of the DS v2 canvas/surface-1..3 scale; pages use its alias --fs-bg",
-  ],
-  [
-    "--fs-orange",
-    "orange family base name (#1280: keep reserved family); pages use --fs-brand / --fs-orange-soft",
-  ],
-  [
-    "--fs-surface-elevated",
-    "DS v2 alias of --fs-surface-alt, kept as a scale name",
-  ],
-]);
+// Empty since the 2026-12-20 purge (see header): adding an entry
+// needs a reason, and removing the token means deleting it here
+// and in globals.css together.
+const RESERVED = new Map([]);
 
 function definedTokens() {
   const names = new Set();

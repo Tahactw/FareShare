@@ -6,8 +6,8 @@
 // admin/verifications (0.45 border), commute/new (6x 0.08 pressed
 // chip bg), AdminSafetyReports (0.55 border) and TripLiveTracking
 // (0.4 border); all now use the same color-mix form, so no .tsx
-// hardcodes 255,150,5. (--fs-brand and --fs-orange carry identical
-// values in both themes; --fs-brand matches the live sonar.)
+// hardcodes 255,150,5. (--fs-brand matches the live sonar; its
+// identical alias --fs-orange was purged 2026-12-20.)
 // Issue #1346 then removed the last five raw rgba in .tsx (danger/
 // success shadows, borders and bg in admin/verifications,
 // AdminSafetyReports and DriverSubscriptionHistory) with the same
