@@ -25,10 +25,13 @@ export default function MainButton({ className = "" }: { className?: string }) {
       style={{ overflow: "visible", display: "block" }}
     >
       <defs>
+        {/* Stops are the effective --fs-brand-grad token values from
+            globals.css (#FFA31A -> #E87D00 in the redesign override
+            block, #1324): SVG stopColor cannot take the gradient token
+            itself, so keep these hexes in sync with that token. */}
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#FFB703" />
-          <stop offset="50%" stopColor="#FF8800" />
-          <stop offset="100%" stopColor="#E8451E" />
+          <stop offset="0%" stopColor="#FFA31A" />
+          <stop offset="100%" stopColor="#E87D00" />
         </linearGradient>
       </defs>
 
