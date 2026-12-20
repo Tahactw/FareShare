@@ -69,7 +69,7 @@ export function ThemeToggleButton() {
         theme === "dark" ? "شغّل الوضع النهاري" : "شغّل الوضع الليلي"
       }
       title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
-      className="tap relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-accent)] transition hover:border-[#FF9605]"
+      className="tap relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-accent)] transition hover:border-[var(--fs-brand)]"
     >
       <span
         aria-hidden="true"
@@ -135,7 +135,7 @@ export function ThemeSegmentedControl() {
             aria-pressed={active}
             className={`tap flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-black transition ${
               active
-                ? "bg-[#FF9605] text-[#171717] shadow-[var(--fs-shadow-btn)]"
+                ? "bg-[var(--fs-brand)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
                 : "text-[var(--fs-text-muted)] hover:text-[var(--fs-text)]"
             }`}
           >
