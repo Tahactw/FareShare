@@ -25,8 +25,20 @@ test("scrub removes only the t param and keeps the same path", () => {
   assert.match(page, /searchParams\.delete\("t"\)/);
   assert.match(
     page,
-    /window\.history\.replaceState\(null, "", `\$\{url\.pathname\}\$\{url\.search\}\$\{url\.hash\}`\)/,
+    /window\.history\.replaceState\(\s*window\.history\.state,\s*"",\s*`\$\{url\.pathname\}\$\{url\.search\}\$\{url\.hash\}`,?\s*\)/,
   );
+});
+
+test("scrub preserves App Router history state, never nulls it", () => {
+  assert.doesNotMatch(page, /replaceState\(\s*null/);
+});
+
+test("effect re-run on the scrubbed URL cannot wipe the captured token", () => {
+  // Capture is conditional on the URL actually carrying a token; the
+  // unconditional `?? ""` overwrite would erase the in-memory token
+  // when the effect re-runs after the scrub (StrictMode remount).
+  assert.match(page, /if \(urlToken\) tokenRef\.current = urlToken;/);
+  assert.doesNotMatch(page, /get\("t"\) \?\? ""/);
 });
 
 test("token is never parked in web storage", () => {

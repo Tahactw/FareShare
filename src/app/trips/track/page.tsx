@@ -92,19 +92,29 @@ export default function SharedTripPage() {
   const { trigger } = usePolling(load, { intervalMs: 15_000 });
 
   useEffect(() => {
-    tokenRef.current =
-      new URLSearchParams(window.location.search).get("t") ?? "";
+    // Only overwrite the captured token when the URL actually carries
+    // one: after the scrub below, an effect re-run (StrictMode remount
+    // or a trigger identity change) re-reads a token-free URL and must
+    // not wipe the in-memory token it already holds.
+    const urlToken = new URLSearchParams(window.location.search).get("t");
+    if (urlToken) tokenRef.current = urlToken;
     // Scrub the share token from the address bar / history entry as
     // soon as it is captured in memory (#1416): the token must not
     // sit in synced history or autocomplete on a shared device. It
     // stays in-memory only — never parked in web storage — so a
     // manual reload lands on the clean expired state and the
-    // original link in the sender's chat still works.
+    // original link in the sender's chat still works. Preserve
+    // window.history.state so the App Router's own history entry
+    // (scroll/router state) survives the rewrite.
     try {
       const url = new URL(window.location.href);
       if (url.searchParams.has("t")) {
         url.searchParams.delete("t");
-        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        window.history.replaceState(
+          window.history.state,
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        );
       }
     } catch {
       // Best-effort: a sandboxed frame may refuse replaceState;
