@@ -13,10 +13,13 @@ import { join } from "node:path";
 // Budgets in gzip KB, set from the 2026-12-18 baseline after the
 // #947 lightening, with ~5% headroom. Raising a budget needs a
 // documented reason in the PR that does it.
+// Lobby 338 -> 339 (2026-12-20, PR #1372): shared grapheme-safe
+// display-name helper (src/lib/display-name.ts) replaced charAt(0)
+// initials at 8 sites; lobby measured 338.4KB gzip with it.
 const BUDGETS_KB = {
   "/": 245,
   "/home": 325,
-  "/trips/_/lobby": 338,
+  "/trips/_/lobby": 339,
   "/admin/verifications": 330,
 };
 const DEFAULT_BUDGET_KB = 330;

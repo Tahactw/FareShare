@@ -1,20 +1,15 @@
 // Display-name initials / first names for avatar circles and greetings.
-//
-// charAt(0) reads a UTF-16 code unit, so a name starting with an
-// emoji or any astral character rendered a lone surrogate (the �
-// replacement glyph) in every avatar circle, and a name starting
-// with a combining sequence (e.g. a vocalized Arabic letter) lost
-// its marks. split(" ")[0] without trim returned "" for a stored
-// name with a leading space/tab, blanking the home greeting.
-// Leading zero-width / bidi marks (paste artifacts from chat apps)
-// are invisible, so they must not become the initial either.
+// charAt(0) reads a UTF-16 code unit, so an emoji/astral-first name
+// rendered a lone surrogate (�) in every avatar circle and a vocalized
+// Arabic first letter lost its combining marks; split(" ")[0] without
+// trim blanked the greeting for a leading-space stored name. Leading
+// zero-width / bidi marks (chat-app paste artifacts) are invisible and
+// must not become the initial either.
+const LEADING_INVISIBLE = /^[\s\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]+/;
+const cleaned = (name: string | null | undefined) =>
+  (name ?? "").replace(LEADING_INVISIBLE, "");
 
-const LEADING_INVISIBLE = /^[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]+/;
-
-function cleaned(name: string | null | undefined): string {
-  if (!name) return "";
-  return name.replace(LEADING_INVISIBLE, "").trim().replace(LEADING_INVISIBLE, "");
-}
+let segmenter: Intl.Segmenter | undefined;
 
 /** First grapheme cluster of the name, or the fallback when blank. */
 export function nameInitial(
@@ -23,10 +18,8 @@ export function nameInitial(
 ): string {
   const value = cleaned(name);
   if (!value) return fallback;
-  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, {
-      granularity: "grapheme",
-    });
+  if ("Segmenter" in Intl) {
+    segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
     const first = segmenter.segment(value)[Symbol.iterator]().next().value;
     if (first?.segment) return first.segment;
   }
@@ -40,7 +33,5 @@ export function firstNameOf(
   name: string | null | undefined,
   fallback: string,
 ): string {
-  const value = cleaned(name);
-  if (!value) return fallback;
-  return value.split(/\s+/)[0] || fallback;
+  return cleaned(name).split(/\s+/)[0] || fallback;
 }
