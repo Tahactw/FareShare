@@ -1685,12 +1685,53 @@ export default function TripSummaryPage() {
   }
 
   if (loading && !trip) {
+    // Same geometry as the route skeleton (#1391) and the loaded
+    // screen (max-w-4xl space-y-5 px-4 py-6 sm:py-10) so route
+    // skeleton -> internal loading -> content holds one shape.
     return (
-      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
-        <div className="mx-auto max-w-3xl space-y-4 py-8">
+      <main
+        dir="rtl"
+        role="status"
+        aria-live="polite"
+        aria-label="بنجهّز ملخص المشوار…"
+        className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]"
+      >
+        <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
           {isPreview && <PreviewNotice />}
-          <div className={`${CARD} text-center`}>
-            <p role="status" aria-live="polite" className="font-bold">بنجهّز ملخص المشوار والحساب…</p>
+          <div aria-hidden="true" className="space-y-5">
+            <div>
+              <div className="fs-skeleton h-11 w-28 !rounded-full" />
+              <div className="fs-skeleton mt-3 h-9 w-44" />
+              <div className="fs-skeleton mt-1 h-5 w-full max-w-xl" />
+              <div className="fs-skeleton mt-1 h-5 w-2/3 max-w-xl" />
+            </div>
+            <div className={CARD}>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <div className="fs-skeleton h-5 w-24" />
+                  <div className="fs-skeleton mt-1 h-7 w-36" />
+                </div>
+                <div>
+                  <div className="fs-skeleton h-4 w-20" />
+                  <div className="fs-skeleton mt-1 h-5 w-32" />
+                </div>
+              </div>
+              <div className="fs-skeleton mt-5 h-14 w-full !rounded-2xl" />
+              <div className="mt-5 divide-y divide-[var(--fs-border-subtle)]">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex items-center justify-between gap-3 py-4">
+                    <div className="fs-skeleton h-5 w-32" />
+                    <div className="fs-skeleton h-5 w-20" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className={CARD}>
+              <div className="fs-skeleton h-7 w-40" />
+              <div className="fs-skeleton mt-4 h-5 w-full" />
+              <div className="fs-skeleton mt-1 h-5 w-3/4" />
+              <div className="fs-skeleton mt-4 h-[52px] w-full !rounded-2xl" />
+            </div>
           </div>
         </div>
       </main>
@@ -1699,8 +1740,8 @@ export default function TripSummaryPage() {
 
   if (!trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
-        <div className="mx-auto max-w-3xl space-y-4 py-8">
+      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]">
+        <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} space-y-4 text-center`}>
             <p role="alert">{loadError ?? "ملخص المشوار ده مش متاح."}</p>

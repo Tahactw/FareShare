@@ -1311,13 +1311,17 @@ export default function DriverVehiclesPage() {
         {loading ? (
           <div
             role="status"
+            aria-live="polite"
             aria-busy="true"
-            aria-label="بنحمّل بياناتك"
-            className="space-y-3"
+            aria-label="بنجهّز بيانات عربيتك…"
           >
-            <div className="fs-skel h-36 rounded-[20px]" />
-            <div className="fs-skel h-44 rounded-[20px]" />
-            <div className="fs-skel h-28 rounded-[20px]" />
+            {/* Same stack as the route skeleton (#1391), fs-skeleton
+                shimmer instead of the older pulse blocks. */}
+            <div aria-hidden="true" className="space-y-3">
+              <div className="fs-skeleton h-36 w-full !rounded-[20px]" />
+              <div className="fs-skeleton h-44 w-full !rounded-[20px]" />
+              <div className="fs-skeleton h-28 w-full !rounded-[20px]" />
+            </div>
           </div>
         ) : !userId ? (
           <FsGuestGate
