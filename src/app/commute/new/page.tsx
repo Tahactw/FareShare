@@ -102,6 +102,10 @@ const DRIVER_ONLY_NOTICE =
 // shown as-is on sonar/lobby/lists; no schema change needed.
 const OTHER_DESTINATION = 'أخرى';
 const CUSTOM_DESTINATION_MAX = 50;
+// Written destinations have no fixed point; destination_point is
+// NOT NULL and pinned by DB CHECK/guard to this campus-area
+// fallback for non-corridor labels (migration 20261220140000).
+const CUSTOM_DESTINATION_POINT = 'POINT(31.34 30.0511)';
 
 const CORRIDORS: Corridor[] = [
   { label: 'مدينة نصر', lat: 30.0566, lng: 31.326 },
@@ -365,7 +369,7 @@ export default function NewCommutePage() {
         if (draft.selectedCorridor === OTHER_DESTINATION) {
           draftCorridorLabel = OTHER_DESTINATION;
           setSelectedCorridor(OTHER_DESTINATION);
-          setDestinationPoint(null);
+          setDestinationPoint(CUSTOM_DESTINATION_POINT);
         } else if (restoredCorridor) {
           draftCorridorLabel = restoredCorridor.label;
           setSelectedCorridor(restoredCorridor.label);
@@ -526,7 +530,7 @@ export default function NewCommutePage() {
     setSelectedCorridor(OTHER_DESTINATION);
     // No fixed point for a written destination — matching/display use
     // the written label; students judge by the name itself.
-    setDestinationPoint(null);
+    setDestinationPoint(CUSTOM_DESTINATION_POINT);
   }
 
   const customDestination = destination.trim().slice(0, CUSTOM_DESTINATION_MAX);
