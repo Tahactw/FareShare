@@ -94,6 +94,22 @@ export default function SharedTripPage() {
   useEffect(() => {
     tokenRef.current =
       new URLSearchParams(window.location.search).get("t") ?? "";
+    // Scrub the share token from the address bar / history entry as
+    // soon as it is captured in memory (#1416): the token must not
+    // sit in synced history or autocomplete on a shared device. It
+    // stays in-memory only — never parked in web storage — so a
+    // manual reload lands on the clean expired state and the
+    // original link in the sender's chat still works.
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("t")) {
+        url.searchParams.delete("t");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Best-effort: a sandboxed frame may refuse replaceState;
+      // polling with the captured token must still proceed.
+    }
     trigger();
   }, [trigger]);
 
