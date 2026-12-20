@@ -1554,6 +1554,16 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
   --fs-hero-dark: #14453B; --fs-on-hero: #FFFFFF; --fs-on-hero-muted: #BFE3D8;
   --fs-hero-dark-soft: rgba(255,255,255,0.10); --fs-hero-dark-soft-hover: rgba(255,255,255,0.18);
   --fs-hero-dark-strip: rgba(255,255,255,0.06);
+  /* Home chip/avatar/scrim tokens (#1284): violet gender chip and the
+     rotating member-avatar fills had no token equivalent. Dark values
+     are the exact former hardcoded hexes (zero dark visual change);
+     light violet text #6D28D9 / avatar-slate #D8E2E0 preserve the
+     former light-remap values, AA-checked (violet 7.43 dark / 6.04
+     light on tint-over-surface; avatar-slate 5.41 dark / 13.71
+     light; avatar-amber fill keeps ink on-brand text, 9.91+). */
+  --fs-violet-bg: rgba(167, 139, 250, 0.18); --fs-violet-text: #C4B5FD;
+  --fs-avatar-amber: #FFB03A; --fs-avatar-slate: #4C6971; --fs-on-avatar-slate: #F2F6F7;
+  --fs-scrim: rgba(0, 0, 0, 0.60); --fs-shadow-bar: 0 -6px 16px -6px rgba(0, 0, 0, 0.12);
   --fs-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 html[data-theme="light"] {
@@ -1584,6 +1594,10 @@ html[data-theme="light"] {
   --fs-hero-dark: #173F38; --fs-on-hero: #FFFFFF; --fs-on-hero-muted: #C9E7DC;
   --fs-hero-dark-soft: rgba(255,255,255,0.10); --fs-hero-dark-soft-hover: rgba(255,255,255,0.18);
   --fs-hero-dark-strip: rgba(255,255,255,0.06);
+  /* Home chip/avatar/scrim tokens (#1284), light values: see dark. */
+  --fs-violet-bg: rgba(109, 40, 217, 0.10); --fs-violet-text: #6D28D9;
+  --fs-avatar-amber: #FFB03A; --fs-avatar-slate: #D8E2E0; --fs-on-avatar-slate: #0F171A;
+  --fs-scrim: rgba(0, 0, 0, 0.60); --fs-shadow-bar: 0 -6px 16px -6px rgba(0, 0, 0, 0.12);
 }
 body { font-variant-numeric: tabular-nums; }
 .fs-card, .fs-a-card, .fs-panel {
