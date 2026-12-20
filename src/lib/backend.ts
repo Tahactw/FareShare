@@ -270,14 +270,59 @@ export function googleProfileFromUser(user: unknown): GoogleProfileInfo {
   };
 }
 
+// Implicit-flow landings (Google callback, password recovery) carry
+// access_token + refresh_token in the URL hash. The SDK captures the
+// params synchronously inside createClient (constructor _initialize
+// parses the URL before its first await), but on success it clears the
+// hash via `window.location.hash = ''` — which PUSHES a new history
+// entry, so Back restores the token-bearing URL (refresh_token is
+// long-lived), and on error landings it never clears the hash at all.
+// Scrub the secret params with replaceState right after createClient
+// returns (params already captured, session establishment unaffected),
+// preserving non-secret params the pages still read (type=recovery,
+// error/error_description) and the App Router history state.
+const AUTH_HASH_SECRET_PARAMS = [
+  "access_token",
+  "refresh_token",
+  "provider_token",
+  "provider_refresh_token",
+  "expires_in",
+  "expires_at",
+  "token_type",
+];
+
+function scrubAuthHashSecrets(): void {
+  try {
+    if (typeof window === "undefined" || !window.location.hash) return;
+    const params = new URLSearchParams(
+      window.location.hash.replace(/^#/, ""),
+    );
+    if (!AUTH_HASH_SECRET_PARAMS.some((key) => params.has(key))) return;
+    for (const key of AUTH_HASH_SECRET_PARAMS) params.delete(key);
+    const rest = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${window.location.pathname}${window.location.search}${
+        rest ? `#${rest}` : ""
+      }`,
+    );
+  } catch {
+    // Best-effort: a sandboxed frame may refuse replaceState; the
+    // session flow must proceed either way.
+  }
+}
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY || initializationFailed) return null;
   if (supabaseClient) return supabaseClient;
   try {
     supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    scrubAuthHashSecrets();
     return supabaseClient;
   } catch {
     initializationFailed = true;
+    scrubAuthHashSecrets();
     return null;
   }
 }
