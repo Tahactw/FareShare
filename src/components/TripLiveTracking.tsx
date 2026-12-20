@@ -1473,7 +1473,7 @@ export default function TripLiveTracking({
                 </button>
               ) : null}
               {!sharing && !otherTabSharing && consentShown ? (
-                <div className="rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-4">
+                <div className="rounded-[20px] border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] p-4">
                   <p className="text-[14px] font-semibold leading-6">
                     موقعك المباشر هيظهر للأعضاء المؤكدين في الرحلة دي بس طول ما المشاركة
                     شغالة، عشان الأمان، وتقدر تقفلها في أي وقت. مفيش لينك

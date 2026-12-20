@@ -673,7 +673,7 @@ export default function AdminSafetyReports() {
                 key={row.id}
                 className={`rounded-[20px] border p-4 ${
                   isData || urgent
-                    ? "border-[rgba(255,150,5,0.55)] bg-[var(--fs-orange-soft)]"
+                    ? "border-[color-mix(in_srgb,var(--fs-brand)_55%,transparent)] bg-[var(--fs-orange-soft)]"
                     : "border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)]"
                 }`}
               >

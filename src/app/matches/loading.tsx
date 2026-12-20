@@ -21,9 +21,9 @@ export default function MatchesLoading() {
         </div>
         {/* Sonar panel: exact radar box, rings, and centre disc */}
         <div className="relative min-h-[450px] flex-1 overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)]">
-          <span className="absolute left-1/2 top-1/2 aspect-square w-[min(340px,94%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
-          <span className="absolute left-1/2 top-1/2 aspect-square w-[min(248px,70%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
-          <span className="absolute left-1/2 top-1/2 aspect-square w-[min(156px,44%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.22)]" />
+          <span className="absolute left-1/2 top-1/2 aspect-square w-[min(340px,94%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_11%,transparent)]" />
+          <span className="absolute left-1/2 top-1/2 aspect-square w-[min(248px,70%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_16%,transparent)]" />
+          <span className="absolute left-1/2 top-1/2 aspect-square w-[min(156px,44%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_22%,transparent)]" />
           <span className="fs-skeleton absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 !rounded-full" />
         </div>
         {/* Floating dock silhouette (sticky 54px create bar) */}
