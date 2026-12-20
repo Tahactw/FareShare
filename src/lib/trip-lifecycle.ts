@@ -62,3 +62,55 @@ export function tripLifecycleStep(
       return null;
   }
 }
+
+// #1460: a student group must never trap its members. Student groups
+// have no start/finish chain after gathering, so leaving stays open in
+// every non-terminal state (including legacy boarding/in_progress rows);
+// leave_trip transfers admin or closes an empty group. Driver trips keep
+// the pre-boarding exit gate because riders/driver have a finish step.
+export function canLeaveTrip({
+  status,
+  tripMode,
+  isCreator,
+  hasActiveParticipant,
+  isPreview = false,
+}: {
+  status: string;
+  tripMode?: string | null;
+  isCreator: boolean;
+  hasActiveParticipant: boolean;
+  isPreview?: boolean;
+}): boolean {
+  if (isPreview) {
+    return isCreator && (status === "matching" || status === "locked");
+  }
+  if (!isCreator && !hasActiveParticipant) return false;
+  if (status === "matching" || status === "locked") return true;
+  return (
+    tripMode === "rider_split" &&
+    (status === "boarding" || status === "in_progress")
+  );
+}
+
+// #1460 follow-up: the student-group admin can change the campus meetup
+// point beside «التجمع عند …» in every non-terminal state, including
+// «التجمع بدأ»; members pick the new point up on the lobby poll. Driver
+// trips keep the matching/locked gate.
+export function canChangeMeetupPoint({
+  status,
+  tripMode,
+  isCreator,
+  isPreview = false,
+}: {
+  status: string;
+  tripMode?: string | null;
+  isCreator: boolean;
+  isPreview?: boolean;
+}): boolean {
+  if (!isCreator || isPreview) return false;
+  if (status === "matching" || status === "locked") return true;
+  return (
+    tripMode === "rider_split" &&
+    (status === "boarding" || status === "in_progress")
+  );
+}
