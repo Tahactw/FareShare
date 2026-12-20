@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Car,
   Compass,
   Home,
   FileText,
+  LayoutGrid,
 
   Lock,
   Plus,
@@ -20,7 +21,6 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useUserRole } from "@/lib/useUserRole";
-import MainButton from "@/components/MainButton";
 import { InstallMenuItem } from "@/components/InstallApp";
 import { PushMenuItem } from "@/components/PushNotifications";
 import { useDialogA11y } from "@/lib/useDialogA11y";
@@ -30,6 +30,7 @@ export default function BottomNav() {
   const { role, profile, sessionHint } = useUserRole();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const menuDialogRef = useDialogA11y<HTMLDivElement>(menuOpen, () =>
     setMenuOpen(false),
   );
@@ -87,10 +88,11 @@ export default function BottomNav() {
     return null;
   }
 
-  // Design System v2 (Gemini strong redesign 2026-12-16): tabs
-  // الرئيسية | رحلاتي | حسابي with Taha's brand medallion flat 40x40
-  // INSIDE the bar height (no overflow); the medallion opens «القائمة»
-  // so اشتراك/عربيتي/أمان/أدمن stay reachable.
+  // Bottom nav redesign (Gemini ruling + Taha mockup approval
+  // 2026-12-20, issue #1441): five RTL items — الرئيسية | رحلاتي |
+  // raised orange «إنشاء رحلة» (+) centre | القائمة (grid icon, opens
+  // the menu sheet) | حسابي. The old FareShare-logo medallion tab is
+  // gone; اشتراك/عربيتي/أمان/أدمن stay reachable via «القائمة».
   // BAR NEVER JUMPS (Taha, 2026-12-10: «البار الي تحت بيتنطط», labels
   // clipped under the system nav): the bar is NOT position:fixed any
   // more. The app shell is a 100svh flex column and <main> scrolls
@@ -153,12 +155,21 @@ export default function BottomNav() {
         {active ? (
           <motion.span
             layoutId="bottomNavPill"
-            transition={{ type: "spring", stiffness: 420, damping: 34 }}
-            className="absolute inset-0 rounded-xl bg-[color-mix(in_srgb,var(--fs-brand)_16%,transparent)]"
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 420, damping: 34 }
+            }
+            className="absolute inset-x-0.5 inset-y-0 rounded-2xl bg-[color-mix(in_srgb,var(--fs-brand)_16%,transparent)]"
           />
         ) : null}
-        <Icon className="relative h-5 w-5" strokeWidth={2} aria-hidden="true" />
-        <span className="relative">{label}</span>
+        <Icon
+          className="relative h-6 w-6"
+          strokeWidth={2}
+          fill={active ? "currentColor" : "none"}
+          aria-hidden="true"
+        />
+        <span className="relative whitespace-nowrap leading-none">{label}</span>
       </Link>
     );
   };
@@ -166,12 +177,31 @@ export default function BottomNav() {
   return (
     <>
       <nav
-        className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[var(--fs-nav)] md:hidden"
+        className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[color-mix(in_srgb,var(--fs-nav)_88%,transparent)] backdrop-blur-xl md:hidden"
         aria-label="التنقل الرئيسي السفلي"
       >
-        <div className="relative grid h-16 grid-cols-4 px-1">
+        <div className="relative grid h-16 grid-cols-5 px-1">
           {renderSideItem({ href: "/home", label: "الرئيسية", Icon: Home })}
           {renderSideItem({ href: "/trips/mine", label: "رحلاتي", Icon: Compass })}
+          <Link
+            href={isDriver ? "/commute/new?mode=drive" : "/commute/new"}
+            aria-label="إنشاء رحلة"
+            className="tap relative flex flex-col items-center justify-start text-[11px] font-black text-[var(--fs-brand-text)]"
+          >
+            <motion.span
+              whileTap={reduceMotion ? undefined : { scale: 0.92 }}
+              className="flex h-[52px] w-[52px] -translate-y-3.5 items-center justify-center rounded-full border-4 border-[var(--fs-nav)] bg-[image:var(--fs-brand-grad)] shadow-[var(--fs-brand-shadow)]"
+            >
+              <Plus
+                className="h-7 w-7 text-[var(--fs-ink)]"
+                strokeWidth={3}
+                aria-hidden="true"
+              />
+            </motion.span>
+            <span className="-mt-2.5 whitespace-nowrap leading-none">
+              إنشاء رحلة
+            </span>
+          </Link>
           <button
             type="button"
             onClick={() => setMenuOpen(true)}
@@ -179,12 +209,14 @@ export default function BottomNav() {
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? "bottom-menu-sheet" : undefined}
             aria-label="افتح القائمة الرئيسية"
-            className="tap relative flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-bold text-[var(--fs-text-subtle)]"
+            className="tap relative flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-bold text-[var(--fs-text-subtle)]"
           >
-            <span className="block h-10 w-10 shrink-0">
-              <MainButton className="h-full w-full" />
-            </span>
-            <span className="relative leading-none">القائمة</span>
+            <LayoutGrid
+              className="relative h-6 w-6"
+              strokeWidth={2}
+              aria-hidden="true"
+            />
+            <span className="relative whitespace-nowrap leading-none">القائمة</span>
           </button>
           {renderSideItem(profileItem)}
         </div>
