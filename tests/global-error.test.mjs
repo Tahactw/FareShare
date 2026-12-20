@@ -1,0 +1,50 @@
+// Regression coverage for the branded global-error screen (#1129):
+// a root-layout failure must show the Arabic FareShare recovery screen,
+// never Next.js's default English page. Source-scan only: no DOM, no
+// network (the forced-throw render is verified manually, not shipped).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const src = readFileSync(
+  new URL("../src/app/global-error.tsx", import.meta.url),
+  "utf8",
+);
+
+test("global-error is a self-contained client boundary with own html/body", () => {
+  assert.match(src, /^"use client";/);
+  assert.match(src, /<html lang="ar" dir="rtl"/);
+  assert.match(src, /<body>/);
+  // No app imports: providers/components/globals could be what threw.
+  const imports = [...src.matchAll(/^import .* from "([^"]+)";/gm)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(imports, ["react"]);
+});
+
+test("global-error copy is honest Egyptian Arabic with reload + home actions", () => {
+  assert.match(src, /حصلت مشكلة/);
+  assert.match(src, /التطبيق وقف فجأة ومقدرناش نكمّل الصفحة دي/);
+  // Cash-only honesty: the app never holds the student's money (the
+  // driver collects the fare in cash on drop-off), so the copy must
+  // never reassure about a balance or money being safe with us.
+  assert.doesNotMatch(src, /فلوسك|رحلتك وفلوسك/);
+  assert.match(src, /window\.location\.reload\(\)/);
+  assert.match(src, /<a\s+href="\/"[^>]*className="fs-ge-secondary"/s);
+  // No framework English, no error internals/digest shown to students.
+  assert.doesNotMatch(src, /Something went wrong|error\.message|error\.digest\}/);
+});
+
+test("global-error has alert semantics, heading focus, and safe theme read", () => {
+  assert.match(src, /role="alert"/);
+  assert.match(src, /tabIndex=\{-1\}/);
+  assert.match(src, /headingRef\.current\?\.focus\(\)/);
+  // Stored theme read is guarded; corrupt/absent storage cannot throw.
+  assert.match(src, /localStorage\.getItem\("fareshare-theme"\)/);
+  assert.match(src, /catch\(e\)\{document\.documentElement\.dataset\.theme="dark"/);
+  // Token values match globals.css / lib/theme.ts.
+  assert.match(src, /#12181A/);
+  assert.match(src, /#1A2326/);
+  assert.match(src, /#FF9605/);
+  assert.match(src, /border-radius:20px/);
+});
