@@ -11,7 +11,9 @@ import {
   AVATAR_MAX_EDGE,
   DOCUMENT_MAX_EDGE,
   compressImageFile,
+  imageReencodeTargetType,
   isCompressibleImageType,
+  isHeicImageType,
   keyWithImageExtension,
   scaledDimensions,
 } from "../src/lib/image-compress.ts";
@@ -19,7 +21,7 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 
-test("only JPEG/PNG/WebP are compressible; PDF/HEIC untouched", () => {
+test("only JPEG/PNG/WebP are compressible; HEIC re-encodes to JPEG, PDF untouched", () => {
   assert.equal(isCompressibleImageType("image/jpeg"), true);
   assert.equal(isCompressibleImageType("image/png"), true);
   assert.equal(isCompressibleImageType("image/webp"), true);
@@ -27,6 +29,23 @@ test("only JPEG/PNG/WebP are compressible; PDF/HEIC untouched", () => {
   assert.equal(isCompressibleImageType("image/heic"), false);
   assert.equal(isCompressibleImageType("image/heif"), false);
   assert.equal(isCompressibleImageType(""), false);
+  // Issue #1409: HEIC/HEIF are not "compressible" in place, but they
+  // must decode + re-encode to JPEG (or fail closed) so their
+  // EXIF/GPS never uploads. PDF is the documented residual: no
+  // re-encode target.
+  assert.equal(isHeicImageType("image/heic"), true);
+  assert.equal(isHeicImageType("image/heif"), true);
+  assert.equal(isHeicImageType("image/heic-sequence"), true);
+  assert.equal(isHeicImageType("image/jpeg"), false);
+  assert.equal(imageReencodeTargetType("image/jpeg"), "image/jpeg");
+  assert.equal(imageReencodeTargetType("image/png"), "image/png");
+  assert.equal(imageReencodeTargetType("image/webp"), "image/webp");
+  assert.equal(imageReencodeTargetType("image/heic"), "image/jpeg");
+  assert.equal(imageReencodeTargetType("image/heif"), "image/jpeg");
+  assert.equal(imageReencodeTargetType("image/heic-sequence"), "image/jpeg");
+  assert.equal(imageReencodeTargetType("application/pdf"), null);
+  assert.equal(imageReencodeTargetType("image/gif"), null);
+  assert.equal(imageReencodeTargetType(""), null);
 });
 
 test("documents cap the long edge at 1600, avatars at 512", () => {
@@ -60,11 +79,9 @@ test("in-bounds images are never upscaled or resized", () => {
   });
 });
 
-test("PDF/HEIC files pass through compressImageFile unchanged", async () => {
+test("PDF passes through compressImageFile unchanged (documented #1409 residual)", async () => {
   const pdf = new File(["%PDF"], "id.pdf", { type: "application/pdf" });
   assert.equal(await compressImageFile(pdf, "application/pdf", "document"), pdf);
-  const heic = new File(["heic"], "id.heic", { type: "image/heic" });
-  assert.equal(await compressImageFile(heic, "image/heic", "document"), heic);
 });
 
 // Issue #1403: canvas re-encode is what strips EXIF/GPS, so no
@@ -81,7 +98,7 @@ async function withCanvasStub({ width = 100, height = 100, blob, ctx = true, dec
     createElement: () => ({
       width: 0,
       height: 0,
-      getContext: () => (ctx ? { drawImage() {} } : null),
+      getContext: () => (ctx ? { drawImage() {}, fillRect() {} } : null),
       // blob may be a function of the requested type, to model a
       // browser that cannot encode WebP (silent PNG fallback / null).
       toBlob: (cb, type) => cb(typeof blob === "function" ? blob(type) : blob),
@@ -166,6 +183,55 @@ test("WebP on a browser that cannot encode WebP falls back to PNG re-encode", as
   assert.equal(explicit.name, "id.png");
 });
 
+// Issue #1409: HEIC/HEIF decode where supported (Safari/WebKit) and
+// re-encode to JPEG; where decode is unsupported they fail closed.
+// Either way the original bytes with EXIF/GPS never upload.
+test("HEIC re-encodes to JPEG, never returned as original bytes", async () => {
+  const original = new File(["heic-with-exif"], "id.heic", { type: "image/heic" });
+  const out = await withCanvasStub(
+    { blob: (type) => new Blob([`re-encoded-${type}`], { type }) },
+    () => compressImageFile(original, "image/heic", "document"),
+  );
+  assert.notEqual(out, original);
+  assert.equal(out.type, "image/jpeg");
+  assert.equal(out.name, "id.jpg");
+  assert.equal(await out.text(), "re-encoded-image/jpeg");
+  const heif = new File(["heif-with-exif"], "licence.heif", { type: "image/heif" });
+  const outHeif = await withCanvasStub(
+    { blob: (type) => new Blob(["re-encoded"], { type }) },
+    () => compressImageFile(heif, "image/heif", "document"),
+  );
+  assert.equal(outHeif.type, "image/jpeg");
+  assert.equal(outHeif.name, "licence.jpg");
+});
+
+test("HEIC on a browser that cannot decode it fails closed", async () => {
+  const original = new File(["heic-with-exif"], "id.heic", { type: "image/heic" });
+  await withCanvasStub({ decodeFails: true, blob: null }, async () => {
+    await assert.rejects(compressImageFile(original, "image/heic", "document"), /upload_url_failed:422/);
+  });
+  // Encode failure after a successful decode also fails closed.
+  await withCanvasStub({ blob: null }, async () => {
+    await assert.rejects(compressImageFile(original, "image/heic", "document"), /upload_url_failed:422/);
+  });
+});
+
+test("upload routes HEIC/HEIF through the re-encode path", () => {
+  const upload = read("src/lib/upload.ts");
+  assert.match(upload, /"image\/heic", "image\/heif"/);
+  // Avatar stays JPEG/PNG/WebP-only; documents/ID keep accepting
+  // HEIC/HEIF (now re-encoded) and PDF (documented residual).
+  assert.match(upload, /AVATAR_ACCEPT = "image\/jpeg,image\/png,image\/webp"/);
+  assert.match(upload, /DOCUMENT_ACCEPT =\s*"image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif,\.heic,\.heif,application\/pdf,\.pdf"/);
+  // Same-class guard: a non-allowlisted type reaching
+  // uploadVerificationFile directly fails closed instead of
+  // uploading original bytes; PDF is the only original-bytes path.
+  assert.match(
+    upload,
+    /\["image\/jpeg", "image\/png", "image\/webp", "image\/heic", "image\/heif", "application\/pdf"\]\.includes\(/,
+  );
+});
+
 test("storage key extension follows the actual encoded type", () => {
   assert.equal(
     keyWithImageExtension("verifications/u1/student_id-1-abc.webp", "image/png"),
@@ -176,6 +242,11 @@ test("storage key extension follows the actual encoded type", () => {
     "avatars/u1/avatar-1-abc.png",
   );
   assert.equal(keyWithImageExtension("verifications/u1/x.jpg", "image/jpeg"), "verifications/u1/x.jpg");
+  // HEIC re-encoded to JPEG must not land under the provisional .heic key.
+  assert.equal(
+    keyWithImageExtension("verifications/u1/student_id-1-abc.heic", "image/jpeg"),
+    "verifications/u1/student_id-1-abc.jpg",
+  );
 });
 
 // upload.ts cannot be imported here (the @/ alias + Supabase client),
