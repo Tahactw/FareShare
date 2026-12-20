@@ -91,24 +91,39 @@ export function tripShareUnavailableReason(
   }
 }
 
-// The destination label is creator-entered text. A student could type
-// a phone number, a maps link or raw coordinates into it, and none of
-// that may ride along in a public invite. Strip URLs, email/InstaPay
-// handles, coordinate-like decimals (3+ fractional digits is ~111 m
-// precision), and any digit run long enough to be a phone number,
-// while keeping short numbers that belong in an area name
-// («الحي ٧», «بوابة 3»). The digit class spans Latin, Arabic-Indic,
-// Extended Arabic-Indic and fullwidth digits, and the separator class
-// every grouping punctuation a typed phone uses (space/dash/dot/
-// slash/underscore/parens/plus/comma and the Arabic comma and
-// decimal/thousands separators): allowing only spaces/dashes let
-// 0100.123.4567, 0100/123/4567 and +20_100_123_4567 walk straight
-// into the invite. Zero-width/bidi marks are removed first so they
-// cannot split a run invisibly.
+// Destination label sanitizer. The label used to be one of 8 fixed
+// corridors; since Taha's «أخرى» free-text destination (2026-12-20)
+// it is creator-entered text shown on the public home browse (the
+// privacy page promises unauthenticated visitors see the destination),
+// matches, lobby and the family track page, and copied into share
+// invites. A student could type a phone number, a maps link or raw
+// coordinates as the "area" and none of that may be stored or shown:
+// phone numbers are private-optional and never shown to students.
+// Strip URLs, email/InstaPay handles, coordinate-like decimals (3+
+// fractional digits is ~111 m precision), and any digit run long
+// enough to be a phone number, while keeping short numbers that
+// belong in an area name («الحي ٧», «بوابة 3», «6 أكتوبر»). The digit
+// class spans Latin, Arabic-Indic, Extended Arabic-Indic and
+// fullwidth digits, and the separator class every grouping
+// punctuation a typed phone uses (space/dash/dot/slash/underscore/
+// parens/plus/comma and the Arabic comma and decimal/thousands
+// separators): allowing only spaces/dashes let 0100.123.4567,
+// 0100/123/4567 and +20_100_123_4567 walk straight through.
+// Zero-width/bidi/control marks are removed first so they cannot
+// split a run invisibly or spoof the rendered label. The DB CHECKs
+// in migration 20261220150000 forbid the same shapes at rest, so a
+// direct PostgREST insert cannot store what the client strips.
 const LABEL_DIGIT = "[0-9٠-٩۰-۹０-９]";
-function sanitizeDestinationLabel(value: string): string {
+
+export function sanitizeDestinationLabel(
+  value: string,
+  maxLength = 80,
+): string {
   const cleaned = value
-    .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, "")
+    .replace(
+      /[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,
+      "",
+    )
     .replace(/https?:\/\/\S+/gi, " ")
     .replace(/www\.\S+/gi, " ")
     .replace(/[^\s@]+@[^\s@]+/g, " ")
@@ -126,7 +141,7 @@ function sanitizeDestinationLabel(value: string): string {
     .replace(/\s+/g, " ")
     .replace(/^[\s—–\-،,+()/._]+|[\s—–\-،,+()/._]+$/g, "")
     .trim();
-  return cleaned.slice(0, 80).trim();
+  return cleaned.slice(0, maxLength).trim();
 }
 
 function cairoDayKey(date: Date): string {

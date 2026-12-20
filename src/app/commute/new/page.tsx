@@ -9,6 +9,7 @@ import { usePolling } from '@/lib/usePolling';
 import { useUserRole } from '@/lib/useUserRole';
 import { haptic } from '@/lib/haptics';
 import { generateBoardingPin } from '@/lib/boarding-pin';
+import { sanitizeDestinationLabel } from '@/lib/trip-share';
 import { useToast } from '@/components/Toast';
 import { isIntentExpired } from '@/lib/intent-expiry';
 import { isOffline, offlineActionMessage } from '@/lib/offline';
@@ -533,7 +534,14 @@ export default function NewCommutePage() {
     setDestinationPoint(CUSTOM_DESTINATION_POINT);
   }
 
-  const customDestination = destination.trim().slice(0, CUSTOM_DESTINATION_MAX);
+  // Written «أخرى» label is public text (home browse shows it to
+  // guests): strip phone/email/URL/coordinate shapes before it is
+  // stored, same sanitizer as the share invite. A phone-only entry
+  // sanitizes to empty and hits the write-an-area validation below.
+  const customDestination = sanitizeDestinationLabel(
+    destination,
+    CUSTOM_DESTINATION_MAX,
+  );
   const effectiveDestinationLabel =
     selectedCorridor === OTHER_DESTINATION
       ? customDestination
