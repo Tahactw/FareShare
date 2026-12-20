@@ -26,6 +26,7 @@ import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
 import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
 import { formatVehicleHeader, type VehicleHeader } from '@/lib/vehicle-header';
 import { haptic } from '@/lib/haptics';
+import { nameInitial } from '@/lib/display-name';
 import {
   confirmMessage,
   markOptimistic,
@@ -2347,7 +2348,7 @@ setLeaveError(
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={avatarUrls[slot.userId]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
-                      slot.name.trim().charAt(0) || '؟'
+                      nameInitial(slot.name, '؟')
                     )}
                   </div>
                 </div>
@@ -2975,7 +2976,7 @@ setLeaveError(
                     className="flex items-start gap-2.5"
                   >
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] text-[11px] font-bold text-[var(--fs-text)]">
-                      {senderName.trim().charAt(0) || '؟'}
+                      {nameInitial(senderName, '؟')}
                     </div>
                     <div className="flex min-w-0 max-w-[82%] flex-col items-start text-right">
                       <div className="mb-0.5 flex w-full flex-wrap items-baseline justify-start gap-x-2 text-right">

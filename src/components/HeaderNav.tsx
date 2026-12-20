@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUserRole } from "@/lib/useUserRole";
+import { nameInitial } from "@/lib/display-name";
 
 const riderItems = [
   { href: "/home", label: "الرئيسية" },
@@ -116,7 +117,7 @@ export function HeaderAvatar() {
   const pathname = usePathname();
   const { role, profile, sessionHint } = useUserRole();
   if (role === "loading" || role === "guest" || sessionHint && !profile) return null;
-  const initial = profile?.full_name?.trim().charAt(0) || "؟";
+  const initial = nameInitial(profile?.full_name, "؟");
   return (
     <Link
       href="/profile"
