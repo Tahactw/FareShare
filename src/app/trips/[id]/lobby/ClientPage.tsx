@@ -7,7 +7,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import {
   getDb,
@@ -19,7 +18,6 @@ import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { resolveTripId } from '@/lib/trip-id';
 import {
   meetupCoordinatesForName,
-  meetupDirectionsUrl,
 } from '@/lib/meetup-points';
 import { tripLifecycleStep } from '@/lib/trip-lifecycle';
 import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
@@ -403,19 +401,9 @@ export default function TripLobbyPage() {
   // Meetup coordinates (#822) come from src/lib/meetup-points.ts keyed
   // by point name — NOT the DB `location` column, whose seeded value
   // is a placeholder ~10 km from the real campus. Unknown/legacy
-  // points get null: name-only header, no directions link, and the
+  // points get null: name-only header, and the
   // driver tracking card falls back to the destination target.
   const meetupCoordinates = meetupCoordinatesForName(meetup?.name);
-  // Client-only value without a setState-in-effect: server snapshot is
-  // '' (Google Maps href), client snapshot swaps in Apple Maps on iOS.
-  const directionsUserAgent = useSyncExternalStore(
-    () => () => {},
-    () => navigator.userAgent,
-    () => '',
-  );
-  const meetupDirections = meetupCoordinates
-    ? meetupDirectionsUrl(meetupCoordinates, directionsUserAgent)
-    : null;
   const [blockedIds, setBlockedIds] = useState<ReadonlySet<string>>(new Set());
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
   // Avatar signed URLs expire after 300s (upload.ts) and the lobby is
@@ -2252,20 +2240,6 @@ setLeaveError(
                     ? 'نقطة التجمع مش متحددة'
                     : 'نقطة التجمع هتظهر هنا لما تتحدد'}
             </p>
-            {meetupDirections &&
-            status !== 'cancelled' &&
-            status !== 'completed' &&
-            !tripExpired ? (
-              <a
-                href={meetupDirections}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`الاتجاهات لنقطة التجمع ${meetup?.name ?? ''}`}
-                className="tap mt-1 inline-flex min-h-[44px] items-center rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.98]"
-              >
-                📍 الاتجاهات لنقطة التجمع
-              </a>
-            ) : null}
           </div>
 
           {/* Circles = members + seats_available (driver capacity may

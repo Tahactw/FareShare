@@ -10,7 +10,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type FormEvent,
 } from "react";
 import {
@@ -21,7 +20,6 @@ import {
 } from "@/lib/backend";
 import {
   meetupCoordinatesForName,
-  meetupDirectionsUrl,
   walkingDistanceLabel,
   type MeetupCoordinates,
 } from "@/lib/meetup-points";
@@ -308,13 +306,6 @@ export default function MeetupPage() {
   );
   const [locationDenied, setLocationDenied] = useState(false);
   const [watchOwnPosition, setWatchOwnPosition] = useState(false);
-  // Client-only value without a setState-in-effect: server snapshot is
-  // "" (Google Maps href), client snapshot swaps in Apple Maps on iOS.
-  const directionsUserAgent = useSyncExternalStore(
-    () => () => {},
-    () => navigator.userAgent,
-    () => "",
-  );
   // Identity epoch (profile/subcard pattern): bumped on cross-tab
   // invalidation; arrival/boarding handlers capture it and abort
   // before writes / drop post-await state if the account changed.
@@ -672,9 +663,6 @@ export default function MeetupPage() {
   const meetupLat = meetupCoordinates?.lat;
   const meetupLng = meetupCoordinates?.lng;
   const distanceLabel = walkingDistanceLabel(ownPosition, meetupCoordinates);
-  const directionsUrl = meetupCoordinates
-    ? meetupDirectionsUrl(meetupCoordinates, directionsUserAgent)
-    : null;
 
   // Location: never prompt on load. If permission was already granted
   // we may watch on-device; if denied we quietly show no distance
@@ -1520,7 +1508,7 @@ export default function MeetupPage() {
                         ? "استنى باقي المشاركين في مكان آمن وبعيد عن حركة العربيات."
                         : "اسأل الكابتن عن أقرب علامة واضحة، واستنى في مكان آمن وبعيد عن حركة العربيات.")}
                 </p>
-                {directionsUrl ? (
+                {meetupCoordinates ? (
                   <div className="mt-5 space-y-3">
                     {distanceLabel ? (
                       <p
@@ -1532,15 +1520,6 @@ export default function MeetupPage() {
                       </p>
                     ) : null}
                     <div className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={directionsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`الاتجاهات لنقطة التجمع ${meetupPoint?.name ?? ""}`}
-                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-black text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)]"
-                      >
-                        الاتجاهات
-                      </a>
                       {!distanceLabel && !locationDenied ? (
                         <button
                           type="button"
