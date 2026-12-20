@@ -544,37 +544,47 @@ export default function NotificationsBell() {
       const db = getDb();
       if (!row.is_read) {
         loadSeqRef.current += 1;
+        const prevRows = rowsRef.current;
+        const prevUnread = unread;
         const nextRows =
-          rowsRef.current?.map((r) =>
+          prevRows?.map((r) =>
             r.id === row.id ? { ...r, is_read: true } : r,
-          ) ?? rowsRef.current;
+          ) ?? prevRows;
         rowsRef.current = nextRows;
         setRows(nextRows);
         setUnread((n) => Math.max(0, n - 1));
+        // A failed mark-read must not leave the badge cleared while
+        // the server row is still unread. Roll the optimistic write
+        // back, then resync: load() alone cannot fix the no-backend
+        // branch (it returns without touching rows/unread) and its
+        // own failure would leave the badge cleared until the poll.
+        // The rowsRef identity guard keeps the rollback from
+        // double-counting when a newer load/mark-all has already
+        // superseded this optimistic state with server truth.
+        const rollbackAndResync = () => {
+          if (
+            epoch !== identityEpochRef.current ||
+            uid !== userIdRef.current ||
+            rowsRef.current !== nextRows
+          )
+            return;
+          rowsRef.current = prevRows;
+          setRows(prevRows);
+          setUnread(prevUnread);
+          void load();
+        };
         if (db) {
           void db
             .from("notifications")
             .update({ is_read: true })
             .eq("id", row.id)
             .then(({ error }) => {
-              // A failed mark-read must not leave the badge cleared
-              // while the server row is still unread: resync from the
-              // server (same identity only) instead of waiting for
-              // the next poll to silently resurrect the count.
-              if (
-                error &&
-                epoch === identityEpochRef.current &&
-                uid === userIdRef.current
-              )
-                void load();
-            });
-        } else if (
-          epoch === identityEpochRef.current &&
-          uid === userIdRef.current
-        ) {
-          // No backend handle: the optimistic decrement was never
-          // persisted, so resync rather than show a cleared badge.
-          void load();
+              if (error) rollbackAndResync();
+            }, rollbackAndResync);
+        } else {
+          // No backend handle (or loadBackend failed): the optimistic
+          // decrement was never persisted, so roll it back.
+          rollbackAndResync();
         }
       }
       setOpen(false);
