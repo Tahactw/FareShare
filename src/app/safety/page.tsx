@@ -470,9 +470,9 @@ export default function SafetyPage() {
           </div>
         )}
 
-        <section aria-labelledby="safety-emergency-heading" className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-1)] p-5 shadow-[var(--fs-shadow-card)]">
+        <section aria-labelledby="safety-emergency-heading" className="fs-rise fs-rise-1 rounded-[20px] border border-[var(--fs-danger-border)] bg-[var(--fs-surface-1)] p-5 shadow-[var(--fs-shadow-card)]">
           <div className="mb-4 flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[rgba(220,38,38,0.12)] text-[var(--fs-danger)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-danger-bg)] text-[var(--fs-danger)]">
               <Siren className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
             </span>
             <div>
@@ -507,19 +507,19 @@ export default function SafetyPage() {
           </h2>
           <ul className="space-y-3 text-[14px] leading-relaxed text-[var(--fs-text-muted)]">
             <li className="flex gap-2">
-              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-brand)]" />
               <span><strong className="text-[var(--fs-text)]">طلبة جامعة هليوبوليس بس:</strong> التصفح ممكن من غير حساب، لكن الانضمام أو بدء رحلة محتاج حساب طالب موثّق. التفعيل يا إما بدخول جوجل بإيميل <span dir="ltr" className="inline-block">@hu.edu.eg</span> مع تأكيد الاسم والكلية والنوع، يا إما بإثبات طالب بيتراجع يدويًا من الإدارة.</span>
             </li>
             <li className="flex gap-2">
-              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-brand)]" />
               <span><strong className="text-[var(--fs-text)]">سائقين موثّقين يدويًا:</strong> بنراجع رخصة القيادة ورخصة العربية يدويًا، والنشر محتاج كمان طالب موثّق واعتماد سواق وعربية معتمدة واشتراك مفعّل عن الشهر الحالي — مش أي شرط لوحده بيكفي.</span>
             </li>
             <li className="flex gap-2">
-              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-brand)]" />
               <span><strong className="text-[var(--fs-text)]">فلوس الرحلة كاش وبس:</strong> الأجرة بتتدفع كاش عند الوصول للسائق أو لمنظّم الجروب، والمنصة ما بتاخدش أي نسبة منها ولا بتطلب من الراكب أي تحويل. التحويل الوحيد في فير شير هو اشتراك السائق: ٢٠٠ جنيه عن الشهر الميلادي بإنستاباي من صفحة الاشتراك بس، من غير خصم أو تجديد تلقائي — أي حد يطلب منك تحويل بره كده ما تحوّلش وبلّغ من النموذج تحت.</span>
             </li>
             <li className="flex gap-2">
-              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-brand)]" />
               <span><strong className="text-[var(--fs-text)]">خصوصية بياناتك:</strong> رقم موبايلك الخاص مش بيظهر لأي طالب، ومستنداتك بتتراجع من الإدارة بس ومش بتظهر لأي طالب. والتتبع المباشر للسواق بس: بيبدأ لما السواق يفعّله بنفسه، وساعتها بيظهر لأعضاء الرحلة بس، والموقع المقرّب (لأقرب حوالي ١١١ متر، مش الموقع الدقيق) بيتبعت لخدمة خرايط خارجية لحساب وقت الوصول.</span>
             </li>
           </ul>
@@ -661,7 +661,7 @@ export default function SafetyPage() {
           )}
 
           {formError && (
-            <p role="alert" className="mt-5 rounded-[20px] border border-[rgba(220,38,38,0.35)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-medium leading-relaxed text-[var(--fs-danger)]">
+            <p role="alert" className="mt-5 rounded-[20px] border border-[var(--fs-danger-border)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-medium leading-relaxed text-[var(--fs-danger)]">
               {formError}
             </p>
           )}

@@ -2140,7 +2140,7 @@ setLeaveError(
         {isPreview ? (
           <p
             role="note"
-            className="rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] px-4 py-3 text-center text-[13px] font-bold leading-6 text-[var(--fs-brand-text)]"
+            className="rounded-[20px] border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] px-4 py-3 text-center text-[13px] font-bold leading-6 text-[var(--fs-brand-text)]"
           >
             وضع المعاينة: دي بيانات تجريبية، والرسايل والتغييرات هنا مش
             هتتبعت ولا هتتحفظ.
@@ -2172,7 +2172,7 @@ setLeaveError(
                   type="button"
                   disabled={leavePending}
                   onClick={onLeaveTap}
-                  className="tap inline-flex h-11 shrink-0 items-center rounded-full border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-2.5 text-[11.5px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
+                  className="tap inline-flex h-11 shrink-0 items-center rounded-full border border-[var(--fs-danger-border)] bg-[var(--fs-danger-bg)] px-2.5 text-[11.5px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98] disabled:opacity-60"
                 >
                   {leavePending
                     ? 'بنخرجك…'
@@ -2188,7 +2188,7 @@ setLeaveError(
                       : 'مغادرة الجروب'}
                 </button>
               ) : null}
-              <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] px-2.5 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
+              <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] px-2.5 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
                 {statusLabel}
               </span>
               {status !== 'cancelled' && status !== 'completed' && !tripExpired ? (
@@ -2321,7 +2321,7 @@ setLeaveError(
                   <div
                     className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[14px] font-bold ${
                       slot.isHost && !slot.extra
-                        ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[rgba(255,150,5,0.35)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
+                        ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
                         : avatarColors[index % avatarColors.length]
                     }`}
                     aria-hidden="true"
@@ -2590,7 +2590,7 @@ setLeaveError(
         (isPreview || isCreator || ownActiveParticipant !== null) ? (
           <section
             aria-label={status === 'completed' ? 'حساب المشوار' : 'التجمع والركوب'}
-            className={`fs-card rounded-[20px] border border-[rgba(255,150,5,0.4)] ${
+            className={`fs-card rounded-[20px] border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] ${
               status === 'in_progress' ? 'p-3.5' : 'p-4'
             }`}
           >
@@ -2645,7 +2645,7 @@ setLeaveError(
             {lifecycleError ? (
               <p
                 role="alert"
-                className="mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]"
+                className="mb-3 rounded-xl bg-[var(--fs-danger-bg)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]"
               >
                 {lifecycleError}
               </p>
@@ -2803,7 +2803,7 @@ setLeaveError(
         ) : null}
 
         {error && (
-          <div className="flex items-start justify-between gap-3 rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.08)] px-4 py-3 text-[14px] font-semibold leading-6 text-[var(--fs-danger)]">
+          <div className="flex items-start justify-between gap-3 rounded-[20px] border border-[var(--fs-danger-border)] bg-[var(--fs-danger-bg)] px-4 py-3 text-[14px] font-semibold leading-6 text-[var(--fs-danger)]">
             <span>{error}</span>
             {!isPreview && (
               <button
@@ -2837,7 +2837,7 @@ setLeaveError(
         {canJoin ? (
           <div>
             {joinError ? (
-              <p className="mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+              <p className="mb-3 rounded-xl bg-[var(--fs-danger-bg)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {joinError}
               </p>
             ) : null}
@@ -2978,7 +2978,7 @@ setLeaveError(
                           optimisticStatus === 'pending' ? 'opacity-70' : ''
                         } ${
                           isMine
-                            ? 'rounded-te-sm bg-[#047857] text-white'
+                            ? 'rounded-te-sm bg-[var(--fs-success)] text-[var(--fs-on-success)]'
                             : isQuickStatus
                               ? 'rounded-ts-sm border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] font-semibold text-[var(--fs-success-text)]'
                               : 'rounded-ts-sm border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)]'
@@ -3047,7 +3047,7 @@ setLeaveError(
           )}
 
           {chatError && (
-            <p role="alert" className="mt-2 rounded-xl border border-[rgba(248,113,113,0.35)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
+            <p role="alert" className="mt-2 rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
               {chatError}
             </p>
           )}
@@ -3088,7 +3088,7 @@ setLeaveError(
                   enterKeyHint="send"
                   placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
                   aria-label="رسالتك للجروب"
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[rgba(255,150,5,0.25)] disabled:opacity-60"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
@@ -3105,7 +3105,7 @@ setLeaveError(
         {creatorLeaveEligible ? (
           <div>
             {leaveError && (
-              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+              <p role="alert" className="mt-3 rounded-xl bg-[var(--fs-danger-bg)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {leaveError}
               </p>
             )}
@@ -3115,7 +3115,7 @@ setLeaveError(
         {canLeave && (
           <div>
             {leaveError && (
-              <p role="alert" className="mt-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+              <p role="alert" className="mt-3 rounded-xl bg-[var(--fs-danger-bg)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
                 {leaveError}
               </p>
             )}

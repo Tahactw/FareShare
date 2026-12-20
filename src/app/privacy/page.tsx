@@ -59,12 +59,12 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      <section aria-labelledby="legal-tldr-title" className="fs-rise fs-rise-1 rounded-[20px] border border-[rgba(255,150,5,0.4)] bg-[var(--fs-orange-soft)] p-5 shadow-[var(--fs-shadow-card)]">
+      <section aria-labelledby="legal-tldr-title" className="fs-rise fs-rise-1 rounded-[20px] border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] p-5 shadow-[var(--fs-shadow-card)]">
         <h2 id="legal-tldr-title" className="text-[16px] font-bold leading-snug">الملخص السريع ليك</h2>
         <ul className="mt-3 space-y-2.5">
           {tldr.map((line) => (
             <li key={line} className="flex gap-2.5 text-[14px] font-semibold leading-relaxed">
-              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF9605]" />
+              <span aria-hidden="true" className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-brand)]" />
               <span>{line}</span>
             </li>
           ))}
