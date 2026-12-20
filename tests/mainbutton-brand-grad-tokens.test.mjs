@@ -83,3 +83,18 @@ test("theme.ts THEME_COLORS match --fs-bg definitions", () => {
   assert.ok(bgDefs.includes(colors.dark), `dark ${colors.dark} in --fs-bg`);
   assert.ok(bgDefs.includes(colors.light), `light ${colors.light} in --fs-bg`);
 });
+
+test("static logo.svg has no external reference (#1424)", () => {
+  // The favicon SVG is loaded as an image, so browsers block external
+  // resource loads inside it: a Google Fonts @import there was dead
+  // weight and the only third-party URL in a static asset. The xmlns
+  // namespace identifier is not a fetched reference, so strip it
+  // before scanning. The 'Chewy', cursive fallback stack stays.
+  const withoutXmlns = logo.replace(/xmlns="[^"]*"/g, "");
+  assert.deepEqual(withoutXmlns.match(/https?:\/\/[^\s"'<>]+/g) ?? [], []);
+  assert.ok(!logo.includes("@import"), "no @import in logo.svg");
+  assert.ok(
+    logo.includes("font-family: 'Chewy', cursive;"),
+    "Chewy fallback stack unchanged",
+  );
+});
