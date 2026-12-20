@@ -184,8 +184,7 @@ export async function uploadVerificationFile(
   // Fail closed on anything outside the bucket allowlist instead of
   // uploading original bytes until storage rejects them (issue #1409
   // same-class audit): every caller validates first, so this only
-  // fires on a bypass/bug, and PDF stays the one documented
-  // original-bytes path. Same 422 shape as re-encode failure, so
+  // fires on a bypass/bug. Same 422 shape as re-encode failure, so
   // callers show their existing generic upload copy.
   if (
     !["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"].includes(
@@ -201,12 +200,25 @@ export async function uploadVerificationFile(
   // HEIC decode and fail closed where it does not (issue #1409), so
   // their EXIF/GPS never uploads either; the actual-key machinery
   // below stores the JPEG under a truthful .jpg key/contentType.
-  // PDF still uploads as-is: the documented residual in issue #1409
-  // (no maintained client-side metadata stripper in the tree).
+  // PDF is rewritten metadata-free before upload (Info dict, XMP,
+  // embedded files/JavaScript, actions — src/lib/pdf-sanitize.ts),
+  // closing the last original-bytes path from issue #1409; an
+  // unparseable or encrypted PDF fails closed with the same 422.
   let toUpload = file;
   let actualMimeType = mimeType;
   let actualKey = key;
-  if (
+  if (mimeType === "application/pdf") {
+    options?.onStage?.("compressing");
+    // Lazy-load like the image compressor: pdf-lib is heavy and only
+    // an actual PDF upload should pay for the chunk.
+    let sanitize: typeof import("@/lib/pdf-sanitize");
+    try {
+      sanitize = await import("@/lib/pdf-sanitize");
+    } catch {
+      throw new Error("upload_url_failed:503");
+    }
+    toUpload = await sanitize.sanitizePdfFile(file);
+  } else if (
     ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"].includes(mimeType)
   ) {
     options?.onStage?.("compressing");
