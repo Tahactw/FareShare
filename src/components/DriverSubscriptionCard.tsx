@@ -660,7 +660,7 @@ export default function DriverSubscriptionCard({
     return (
       <section className="fs-card flex flex-col gap-2 rounded-[20px] p-4" aria-labelledby={headingId}>
         <h2 id={headingId} className="text-[20px] font-bold leading-[1.4] text-[var(--fs-text)]">اشتراك السائق</h2>
-        <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+        <p role="alert" className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
           مقدرناش نحمّل حالة اشتراكك دلوقتي، فمش هنعرض لك خطوة دفع على
           حالة مش متأكدين منها. اتأكد من النت أو سجّل دخول تاني وجرّب تاني.
         </p>
@@ -1019,7 +1019,7 @@ export default function DriverSubscriptionCard({
     <>
       {mode !== "alreadyPaid" && disclosure ? disclosureBox(disclosure) : null}
       {mode === "rejected" ? (
-        <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+        <p className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-danger)]">
           لو بعتّ الفلوس فعلاً قبل كده والرفض كان بسبب وضوح الإثبات أو
           البيانات، ما تحوّلش تاني — ارفع إثبات أوضح لنفس التحويل. حوّل بس
           لو الفلوس موصلتش.
@@ -1150,7 +1150,7 @@ export default function DriverSubscriptionCard({
                 type="button"
                 disabled={cancelling || uploading}
                 onClick={() => void handleCancel(cancelTarget, cancelConfirm)}
-                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >
                 {cancelling ? "بنسجّل الإلغاء..." : "أيوه، ده صح — أكّد الإلغاء"}
               </button>
@@ -1191,7 +1191,7 @@ export default function DriverSubscriptionCard({
                 type="button"
                 disabled={cancelling || uploading}
                 onClick={() => requestCancelConfirm(cancelTarget)}
-                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+                className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >
                 راجع رقم الاسترداد وأكّد
               </button>
@@ -1315,7 +1315,7 @@ export default function DriverSubscriptionCard({
           {blockedCopy.body}
         </p>
         {rejected ? (
-          <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+          <p className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-3.5 text-sm font-bold leading-6 text-[var(--fs-danger)]">
             إثبات دفع سابق ما اتقبلش
             {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
             بعد ما تكمّل التوثيق هتقدر ترفع إثبات أوضح من هنا — وما
@@ -1477,7 +1477,7 @@ export default function DriverSubscriptionCard({
             )
           ) : rejected && isFutureCoverage(rejected) ? (
             <>
-              <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+              <p className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                 تجديد شهر {coverageMonthLabel(rejected)} ما اتقبلش
                 {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
                 لو التحويل وصل فعلاً ارفع إثبات أوضح لنفس التحويل وهنراجعه تاني، وما تحوّلش تاني غير لو الفلوس موصلتش.
@@ -1673,7 +1673,7 @@ export default function DriverSubscriptionCard({
             )
           ) : retryableRejected ? (
             <>
-              <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+              <p className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                 {isCurrentCoverage(retryableRejected)
                   ? "إثبات دفع الشهر الحالي ما اتقبلش"
                   : "إثبات دفع سابق ما اتقبلش"}
@@ -1722,11 +1722,11 @@ export default function DriverSubscriptionCard({
             </p>
           ) : null}
           {retryableRejected && retryableRejected.rejection_reason ? (
-            <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
+            <p className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold text-[var(--fs-danger)]">
               سبب الرفض: {retryableRejected.rejection_reason}
             </p>
           ) : rejected && isFutureCoverage(rejected) ? (
-            <p className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+            <p className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
               تجديد شهر {coverageMonthLabel(rejected)} اترفض
               {rejected.rejection_reason ? `: ${rejected.rejection_reason}` : "."}{" "}
               ادفع اشتراك الشهر ده الأول، وبعد ما يتفعّل هتقدر ترجع تجدّد
@@ -1767,7 +1767,7 @@ export default function DriverSubscriptionCard({
       )}
 
       {error ? (
-        <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
+        <p role="alert" className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}

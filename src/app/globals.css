@@ -1577,6 +1577,15 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
   --fs-map-marker: #FF9605; --fs-map-marker-ring: #F2F6F7;
   --fs-map-marker-ink: #171717; --fs-map-marker-halo: rgba(255,150,5,.22);
   --fs-map-marker-shadow: rgba(0,0,0,.45); --fs-map-dest-shadow: rgba(0,0,0,.5);
+  /* Danger-alert rgba surfaces (#1336): exact former hardcoded
+     rgba(248,113,113,*) values in BOTH themes, pixel-identical
+     dark/light. Not --fs-danger-bg/-border: those flip in light
+     (#FEF2F2/#FECACA) and dark bg alpha is 0.14, not 0.10. */
+  --fs-danger-alert-bg: rgba(248,113,113,0.10);
+  --fs-danger-alert-bg-strong: rgba(248,113,113,0.12);
+  --fs-danger-alert-bg-faint: rgba(248,113,113,0.08);
+  --fs-danger-alert-border: rgba(248,113,113,0.35);
+  --fs-danger-alert-border-strong: rgba(248,113,113,0.4);
 }
 html[data-theme="light"] {
   --fs-canvas: #F4F2ED; --fs-surface-1: #FFFFFF; --fs-surface-2: #ECE9E2; --fs-surface-3: #E2DED5;
@@ -1617,6 +1626,12 @@ html[data-theme="light"] {
   --fs-map-marker: #FF9605; --fs-map-marker-ring: #F2F6F7;
   --fs-map-marker-ink: #171717; --fs-map-marker-halo: rgba(255,150,5,.22);
   --fs-map-marker-shadow: rgba(0,0,0,.45); --fs-map-dest-shadow: rgba(0,0,0,.5);
+  /* Danger-alert rgba surfaces (#1336): identical to dark, see above. */
+  --fs-danger-alert-bg: rgba(248,113,113,0.10);
+  --fs-danger-alert-bg-strong: rgba(248,113,113,0.12);
+  --fs-danger-alert-bg-faint: rgba(248,113,113,0.08);
+  --fs-danger-alert-border: rgba(248,113,113,0.35);
+  --fs-danger-alert-border-strong: rgba(248,113,113,0.4);
 }
 body { font-variant-numeric: tabular-nums; }
 .fs-card, .fs-a-card, .fs-panel {

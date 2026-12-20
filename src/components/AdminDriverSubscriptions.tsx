@@ -855,7 +855,7 @@ export default function AdminDriverSubscriptions() {
       />
 
       {error ? (
-        <p role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]">
+        <p role="alert" className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}
@@ -929,7 +929,7 @@ export default function AdminDriverSubscriptions() {
       {disputed.map((row) => (
         <article
           key={row.id}
-          className="flex flex-col gap-3 rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4"
+          className="flex flex-col gap-3 rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4"
         >
           <div>
             <h3 className="text-[16px] font-bold text-[var(--fs-danger)]">
@@ -1062,7 +1062,7 @@ export default function AdminDriverSubscriptions() {
                 aria-busy={busyId === row.id}
                 aria-label={`ارفض إثبات دفع ${row.driverName}`}
                 onClick={() => openReject(row)}
-                className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+                className="tap flex h-[52px] flex-1 items-center justify-center gap-1.5 rounded-2xl border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] px-4 font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
               >
                 <X aria-hidden="true" className="h-5 w-5" strokeWidth={2.6} />
                 ارفض

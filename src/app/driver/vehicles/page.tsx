@@ -1300,7 +1300,7 @@ export default function DriverVehiclesPage() {
         {error ? (
           <div
             role="alert"
-            className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold text-[var(--fs-danger)]"
+            className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold text-[var(--fs-danger)]"
           >
             {error}
           </div>
@@ -1845,7 +1845,7 @@ export default function DriverVehiclesPage() {
                     ) : null}
 
                     {latest?.status === "rejected" ? (
-                      <div className="rounded-2xl bg-[rgba(248,113,113,0.10)] p-3 text-sm leading-6 text-[var(--fs-danger)]">
+                      <div className="rounded-2xl bg-[var(--fs-danger-alert-bg)] p-3 text-sm leading-6 text-[var(--fs-danger)]">
                         <p className="font-bold">
                           {latest.rejection_reason
                             ? `سبب الرفض: ${latest.rejection_reason}`
