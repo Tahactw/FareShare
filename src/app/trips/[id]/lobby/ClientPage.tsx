@@ -29,6 +29,7 @@ import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
 import { formatVehicleHeader, type VehicleHeader } from '@/lib/vehicle-header';
 import { haptic } from '@/lib/haptics';
 import { nameInitial } from '@/lib/display-name';
+import { stripInvisibleControls } from '@/lib/invisible-controls';
 import {
   confirmMessage,
   markOptimistic,
@@ -1515,7 +1516,10 @@ function classifySendMessageWriteConflict(args: {
     messageType: 'text' | 'quick_status',
     retryEntry?: OptimisticMessage,
   ) {
-    const cleanBody = body.trim();
+    // Bidi/control marks in a chat body visually reorder what other
+    // members read (price/meetup spoofing); strip at write, DB
+    // CHECK behind it (migration 20261221010000).
+    const cleanBody = stripInvisibleControls(body).trim();
     if (!cleanBody || !trip) return;
     if (retryEntry && retryEntry.status === 'pending') return;
     // Same-tick double-tap on retry: the render closure still shows

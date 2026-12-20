@@ -53,6 +53,7 @@ import {
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { stripInvisibleControls } from "@/lib/invisible-controls";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
@@ -744,7 +745,7 @@ export default function OnboardingPage() {
     setError(null);
     setDuplicateProfile(false);
 
-    const cleanName = fullName.trim();
+    const cleanName = stripInvisibleControls(fullName).trim();
 
     if (cleanName.length < 3) {
       setStep(0);
