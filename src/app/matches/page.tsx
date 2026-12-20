@@ -188,7 +188,16 @@ function createPreviewMatches(intent: IntentRecord): MatchRow[] {
 }
 
 function savePreviewTrip(trip: Record<string, unknown>) {
-  window.localStorage.setItem('fareshare_preview_trip', JSON.stringify(trip));
+  // Never persist a boarding PIN or share token (#1283): no reader of
+  // this key exists, and a secret must not outlive the session on a
+  // shared device. Strip centrally so future call sites stay safe.
+  const persisted = { ...trip };
+  delete persisted.boarding_pin;
+  delete persisted.share_token;
+  window.localStorage.setItem(
+    'fareshare_preview_trip',
+    JSON.stringify(persisted),
+  );
 }
 
 function formatDeparture(value: string) {

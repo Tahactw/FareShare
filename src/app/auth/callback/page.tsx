@@ -123,6 +123,7 @@ export default function AuthCallbackPage() {
           window.localStorage.removeItem("fareshare_user_id");
           window.localStorage.removeItem("fareshare_user_email");
           window.localStorage.removeItem("fareshare_auth_redirect");
+          window.localStorage.removeItem("fareshare_preview_trip");
         } catch {
           // Storage cleanup is best-effort; the session is already gone.
         }

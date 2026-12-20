@@ -1070,8 +1070,6 @@ export default function NewCommutePage() {
               estimated_total_fare_egp: null,
               actual_total_fare_egp: null,
               status: 'matching',
-              boarding_pin: boardingPin,
-              share_token: 'preview-share-token',
             }),
           );
           router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
@@ -1292,8 +1290,6 @@ export default function NewCommutePage() {
             estimated_total_fare_egp: null,
             actual_total_fare_egp: null,
             status: 'matching',
-            boarding_pin: boardingPin,
-            share_token: 'preview-share-token',
           }),
         );
         router.push(`/trips/${encodeURIComponent(previewTripId)}/lobby`);
