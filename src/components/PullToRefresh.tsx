@@ -313,7 +313,7 @@ export function PullRefreshIndicator({
           className="flex items-center gap-2 text-[13px] font-bold text-[var(--fs-text-muted)]"
         >
           <RefreshCw
-            className={`h-4 w-4 text-[#FF9605] ${
+            className={`h-4 w-4 text-[var(--fs-brand-text)] ${
               refreshing ? "animate-spin motion-reduce:animate-none" : ""
             }`}
             style={
