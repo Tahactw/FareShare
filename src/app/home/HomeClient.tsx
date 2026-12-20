@@ -244,6 +244,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         // lives at most 24h after completion so cash/rating are not
         // forgotten at drop-off, then رحلاتي owns it.
         if (trip.status !== "completed") return false;
+        // Taha 2026-12-20: student groups settle with Uber themselves —
+        // no finished-trip «احسب نصيبك وقيّم» card. Driver trips keep
+        // their summary/ratings card.
+        if (trip.trip_mode !== "driver_carpool") return true;
         const updated = trip.updated_at
           ? new Date(trip.updated_at).getTime()
           : Number.NaN;
@@ -1415,29 +1419,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           disabled={browse && loading}
           refreshLabel={browse ? "حدّث الرحلات" : "حدّث الصفحة"}
         />
-      ) : null}
-      {!browse && (role === "rider" || role === "guest") ? (
-        <Link
-          href="/driver/vehicles"
-          className="tap fs-pop-in fs-card block rounded-[20px] p-3.5"
-        >
-          <span className="flex items-center gap-3">
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11.5px] font-bold leading-4 text-[var(--fs-brand-text)]">للسائقين • ٠٪ عمولة</span>
-              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[var(--fs-text)]">
-                عندك عربية؟ غطّي بنزينك
-              </span>
-              <span className="mt-1 block text-[12.5px] leading-5 text-[var(--fs-text-muted)]">
-                {role === "guest"
-                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد تسجيل حسابك وتوثيقه كطالب وتوثيق عربيتك."
-                : "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد توثيق عربيتك."}
-              </span>
-            </span>
-            <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[var(--fs-brand)] px-3.5 text-[13px] font-bold text-[var(--fs-on-brand)]">
-              {role === "guest" ? "ابدأ من هنا" : "سجّل كسائق"}
-            </span>
-          </span>
-        </Link>
       ) : null}
       {!browse && role === "driver_pending" ? (
         <section aria-labelledby="home-driver-pending-heading" className="fs-pop-in rounded-[16px] border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] p-5 text-[var(--fs-warning-text)]">

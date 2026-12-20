@@ -1758,6 +1758,30 @@ export default function TripSummaryPage() {
     );
   }
 
+  // Taha 2026-12-20: student ride-split groups settle with Uber
+  // themselves — no fare calculator, no rating prompt. The summary
+  // (cash per seat + driver ratings) is driver-carpool only.
+  if (trip.trip_mode !== "driver_carpool" && !isPreview) {
+    return (
+      <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] text-[var(--fs-text)]">
+        <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
+          <div className={`${CARD} space-y-4 text-center`}>
+            <p className="text-lg font-black">المشوار خلص، الحمد لله على السلامة</p>
+            <p className="text-sm leading-6 text-[var(--fs-text-muted)]">
+              حساب الأجرة بينكم وبين بعض على طول — التطبيق جمعكم بس.
+            </p>
+            <Link
+              href="/home"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-[var(--fs-brand)] px-6 font-bold text-[var(--fs-on-brand)]"
+            >
+              ارجع للرئيسية
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] text-[var(--fs-text)]">
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">

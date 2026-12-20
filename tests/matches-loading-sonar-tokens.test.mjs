@@ -60,7 +60,7 @@ test("no .tsx hardcodes the brand rgba, audit usages match census", () => {
   }
   const all = sources.map(([, source]) => source).join("\n");
   const usages = {
-    "aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)]": 6,
+    "aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)]": 8, // +2 أخرى chips 2026-12-20,
     "border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)]": 7, // TripLiveTracking + 6 pre-existing
     "border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)]": 2, // admin/verifications + HomeClient
     "border-[color-mix(in_srgb,var(--fs-brand)_55%,transparent)]": 1, // AdminSafetyReports
