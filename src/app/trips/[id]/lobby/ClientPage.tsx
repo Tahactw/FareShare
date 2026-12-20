@@ -1824,16 +1824,20 @@ setLeaveError(
     } catch (caught) {
       if (!stale()) {
         // Becoming live while active on another live trip is blocked
-        // server-side (20261220100000); name it instead of the
-        // generic retry text, reusing the creation surfaces' copy.
+        // server-side (20261220100000 creator, 20261220110000 any
+        // member); name it instead of the generic retry text. The
+        // member copy does not say who (no cross-trip history leak);
+        // the creator can remove that member or wait, then retry.
         const message =
           caught instanceof Error
             ? caught.message
             : asText((caught as { message?: unknown } | null)?.message);
         setLifecycleError(
-          /already have an active trip/i.test(message)
-            ? 'عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تشغّل الرحلة دي.'
-            : 'معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.',
+          /member already has an active trip/i.test(message)
+            ? 'في عضو في الجروب عنده رحلة شغالة دلوقتي، فمش هنقدر نشغّل الرحلة دي — شيل العضو ده من الجروب أو استنى لما رحلته التانية تخلص.'
+            : /already have an active trip/i.test(message)
+              ? 'عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تشغّل الرحلة دي.'
+              : 'معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.',
         );
       }
     } finally {
