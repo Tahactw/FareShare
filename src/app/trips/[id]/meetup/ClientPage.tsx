@@ -249,7 +249,18 @@ function requestLocation(): Promise<MeetupCoordinates | null> {
   });
 }
 
+// Keyed by trip id: client-side navigation from trip A's meetup
+// page to trip B's reuses this component instance, so without the
+// key the PIN entry, armed lifecycle confirm, own position and A's
+// trip/roster would carry into B while the handlers target B. The
+// key forces a full remount per trip (lobby pattern).
 export default function MeetupPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = resolveTripId(params.id);
+  return <MeetupPageInner key={tripId} />;
+}
+
+function MeetupPageInner() {
   const params = useParams<{ id: string }>();
   const tripId = resolveTripId(params.id);
   const [db] = useState(() => getDb());

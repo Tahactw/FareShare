@@ -288,7 +288,21 @@ function createMockLobby(id: string): MockLobby {
   };
 }
 
+// Keyed by trip id: client-side navigation from trip A's lobby to
+// trip B's (notification click, back/forward) reuses this component
+// instance, so without the key every useState below carries over —
+// chat draft, optimistic messages, leave/lifecycle two-tap armed
+// state — and A's trip/participants/messages render under B's URL
+// until B loads (forever if B's load fails) while the handlers
+// already target B. An in-flight A fetch could also commit after
+// the navigation. The key forces a full remount per trip.
 export default function TripLobbyPage() {
+  const params = useParams<{ id?: string | string[] }>();
+  const tripId = resolveTripId(params.id);
+  return <TripLobbyPageInner key={tripId} />;
+}
+
+function TripLobbyPageInner() {
   const params = useParams<{ id?: string | string[] }>();
   const router = useRouter();
   const routeId = resolveTripId(params.id);
