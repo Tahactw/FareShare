@@ -155,7 +155,7 @@ export default function LandingPage() {
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-[14px] font-bold text-[var(--fs-text)]">
                 كريم سامح
-                <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" strokeWidth={2.2} aria-hidden="true" />
+                <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--fs-accent-text)]" strokeWidth={2.2} aria-hidden="true" />
                 <span className="rounded-full bg-[var(--fs-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--fs-success-text)]">سائق موثّق</span>
               </span>
               <span className="mt-0.5 block truncate text-[12.5px] text-[var(--fs-text-muted)]">
@@ -177,7 +177,7 @@ export default function LandingPage() {
                 {initial}
               </span>
             ))}
-            <span aria-hidden="true" className="flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-dashed border-[rgba(52,211,153,0.6)] px-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+            <span aria-hidden="true" className="flex h-8 shrink-0 items-center justify-center whitespace-nowrap rounded-full border-2 border-dashed border-[color-mix(in_srgb,var(--fs-accent-text)_60%,transparent)] px-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
               + مكانك
             </span>
             <span aria-hidden="true" className="shrink-0 whitespace-nowrap text-[12.5px] font-bold text-[var(--fs-success-text)]">
@@ -259,7 +259,7 @@ export default function LandingPage() {
                 <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
                   <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                 </span>
-                <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-semibold text-[#9BAEB3]">
+                <span className="rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3 py-1 text-xs font-semibold text-[var(--fs-text-muted)]">
                   خطوة {new Intl.NumberFormat("ar-EG").format(i + 1)}
                 </span>
               </div>
@@ -274,8 +274,8 @@ export default function LandingPage() {
 
       <Reveal>
       <section className="fs-a-card mt-10 p-5 text-center sm:p-6" aria-labelledby="landing-safety-heading">
-        <p className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[#9BAEB3]">
-          <ShieldCheck className="h-[18px] w-[18px] text-[#34D399]" strokeWidth={2} aria-hidden="true" />
+        <p className="flex items-center justify-center gap-1.5 text-[13px] font-semibold text-[var(--fs-text-muted)]">
+          <ShieldCheck className="h-[18px] w-[18px] text-[var(--fs-accent-text)]" strokeWidth={2} aria-hidden="true" />
           أمانك أولويتنا
         </p>
         <h2 id="landing-safety-heading" className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</h2>
@@ -287,13 +287,13 @@ export default function LandingPage() {
             <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
               <AtSign className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
-            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">Google بإيميل الجامعة مع تأكيد الاسم والكلية والنوع، أو بطاقة جامعة بتتراجع يدويًا — والانضمام للرحلات مقتصر على طلبة الجامعة الموثّقين (التصفح من غير حساب متاح)</p></div>
+            <div><p className="text-[15px] font-semibold text-[var(--fs-text)]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[var(--fs-text-muted)]">Google بإيميل الجامعة مع تأكيد الاسم والكلية والنوع، أو بطاقة جامعة بتتراجع يدويًا — والانضمام للرحلات مقتصر على طلبة الجامعة الموثّقين (التصفح من غير حساب متاح)</p></div>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile fs-icon-tile-teal !h-11 !w-11 !rounded-[14px]">
               <BadgeCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
-            <div><p className="text-[15px] font-semibold text-[#F2F6F7]">سائقين موثّقين يدويًا</p><p className="mt-0.5 text-[13px] leading-6 text-[#9BAEB3]">رخصة السائق ورخصة العربية بيتراجعوا من الإدارة قبل أول رحلة</p></div>
+            <div><p className="text-[15px] font-semibold text-[var(--fs-text)]">سائقين موثّقين يدويًا</p><p className="mt-0.5 text-[13px] leading-6 text-[var(--fs-text-muted)]">رخصة السائق ورخصة العربية بيتراجعوا من الإدارة قبل أول رحلة</p></div>
           </div>
         </div>
       </section>
