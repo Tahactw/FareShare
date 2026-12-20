@@ -164,7 +164,9 @@ export default function AuthClient({
       if (error) throw new Error(error.message ?? "auth failed");
       const userId = (data as { user?: { id?: string } } | null)?.user?.id;
       if (userId) storeHint("fareshare_user_id", userId);
-      storeHint("fareshare_user_email", cleanEmail);
+      // #1304: nothing reads fareshare_user_email — never store the
+      // email at rest; purge any stale value from an older build.
+      storeHint("fareshare_user_email", null);
       // Mirror /auth/callback: a saved redirect must not skip
       // onboarding. Signup with ?redirect=/driver/... landed on
       // driver pages with no profile (dead end), and sign-in by an
