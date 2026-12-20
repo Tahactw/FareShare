@@ -1388,7 +1388,7 @@ export default function MeetupPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[var(--fs-bg)] px-4 py-6 text-[var(--fs-text)] sm:px-6"
+      className="min-h-full bg-[var(--fs-bg)] px-4 py-6 text-[var(--fs-text)] sm:px-6"
     >
       <div className="mx-auto max-w-2xl">
         <div className="mb-5 flex items-center justify-between gap-3">

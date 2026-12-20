@@ -1082,7 +1082,7 @@ export default function AdminVerificationsPage() {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
+        className="min-h-full bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
       >
         <div
           role="status"
@@ -1101,7 +1101,7 @@ export default function AdminVerificationsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
+      className="min-h-full bg-[var(--fs-bg)] px-4 pb-28 pt-6 text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto w-full max-w-[430px] space-y-6">
         <header className="fs-rise">

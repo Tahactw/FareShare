@@ -1156,7 +1156,7 @@ export default function OnboardingPage() {
     const rejected = !instant && !previewMode && doneDecision === "rejected";
     const arrived = instant || approved;
     return (
-      <main className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-[var(--fs-bg)]">
+      <main className="mx-auto flex min-h-full w-full max-w-[430px] flex-col bg-[var(--fs-bg)]">
         <section aria-labelledby="onboarding-done-heading" className="flex flex-1 flex-col px-5 pb-8 pt-14">
           <div className="relative mx-auto w-fit">
             <div
@@ -1344,7 +1344,7 @@ export default function OnboardingPage() {
   if (authChecking) {
     return (
       <main
-        className="mx-auto flex min-h-[100dvh] w-full max-w-[430px] flex-col bg-[var(--fs-bg)]"
+        className="mx-auto flex min-h-full w-full max-w-[430px] flex-col bg-[var(--fs-bg)]"
         aria-label="بنتحقق من حسابك"
       >
         <div className="flex-1 px-5 pt-14">
@@ -1376,7 +1376,7 @@ export default function OnboardingPage() {
   ];
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[430px] flex-col bg-[var(--fs-bg)]">
+    <main className="mx-auto flex min-h-full w-full max-w-[430px] flex-col bg-[var(--fs-bg)]">
       <section aria-labelledby="onboarding-step-heading" className="flex flex-1 flex-col px-5 pb-5 pt-5">
         <div className="mb-5 flex items-center justify-between">
           {step > 0 ? (

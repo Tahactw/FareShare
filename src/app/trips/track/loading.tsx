@@ -10,7 +10,7 @@ export default function TrackLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز متابعة الرحلة…"
-      className="min-h-screen bg-[var(--fs-bg)]"
+      className="min-h-full bg-[var(--fs-bg)]"
     >
       <div aria-hidden="true" className="mx-auto w-full max-w-[430px] space-y-4 px-4 pb-28 pt-6">
         {/* Header: eyebrow + 26px heading */}

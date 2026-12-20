@@ -12,7 +12,7 @@ export default function TripsMineLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز رحلاتك…"
-      className="min-h-screen bg-[var(--fs-bg)]"
+      className="min-h-full bg-[var(--fs-bg)]"
     >
       <div
         aria-hidden="true"

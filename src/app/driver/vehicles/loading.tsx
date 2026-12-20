@@ -10,7 +10,7 @@ export default function DriverVehiclesLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز بيانات عربيتك…"
-      className="min-h-screen bg-[var(--fs-bg)]"
+      className="min-h-full bg-[var(--fs-bg)]"
     >
       <div
         aria-hidden="true"

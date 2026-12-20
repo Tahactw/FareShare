@@ -1268,7 +1268,7 @@ export default function DriverVehiclesPage() {
     <main
       dir="rtl"
       lang="ar"
-      className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
+      className="min-h-full bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
       data-campus-id={identity.campusId ?? ""}
       aria-labelledby="driver-vehicles-heading"
     >

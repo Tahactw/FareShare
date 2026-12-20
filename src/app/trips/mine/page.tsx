@@ -549,7 +549,7 @@ export default function MyTripsPage() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
+      className="min-h-full bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto max-w-[430px] space-y-6 px-4 pb-28 pt-6">
         <PullRefreshIndicator

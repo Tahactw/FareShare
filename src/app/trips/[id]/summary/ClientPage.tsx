@@ -1694,7 +1694,7 @@ export default function TripSummaryPage() {
         role="status"
         aria-live="polite"
         aria-label="بنجهّز ملخص المشوار…"
-        className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]"
+        className="min-h-full bg-[var(--fs-bg)] text-[var(--fs-text)]"
       >
         <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
           {isPreview && <PreviewNotice />}
@@ -1740,7 +1740,7 @@ export default function TripSummaryPage() {
 
   if (!trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]">
+      <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] text-[var(--fs-text)]">
         <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} space-y-4 text-center`}>
@@ -1759,7 +1759,7 @@ export default function TripSummaryPage() {
   }
 
   return (
-    <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]">
+    <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] text-[var(--fs-text)]">
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
         {isPreview && <PreviewNotice />}
 

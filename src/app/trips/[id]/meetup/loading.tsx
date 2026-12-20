@@ -10,7 +10,7 @@ export default function MeetupLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز نقطة التجمع…"
-      className="min-h-screen bg-[var(--fs-bg)] px-4 py-6 sm:px-6"
+      className="min-h-full bg-[var(--fs-bg)] px-4 py-6 sm:px-6"
     >
       <div aria-hidden="true" className="mx-auto max-w-2xl">
         {/* Top row: back-to-lobby + chat pills (min-h-11) */}

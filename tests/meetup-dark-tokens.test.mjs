@@ -25,7 +25,7 @@ test("meetup screen has zero hardcoded palette or hex colour classes", () => {
 });
 
 test("meetup page and cards use theme tokens", () => {
-  assert.match(meetup, /min-h-screen bg-\[var\(--fs-bg\)\]/);
+  assert.match(meetup, /min-h-full bg-\[var\(--fs-bg\)\]/);
   assert.match(meetup, /bg-\[var\(--fs-surface-1\)\]/);
   assert.match(meetup, /bg-\[var\(--fs-surface-2\)\]/);
   assert.match(meetup, /text-\[var\(--fs-text-muted\)\]/);

@@ -13,7 +13,7 @@ export default function DriverSubscriptionLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز اشتراكك…"
-      className="min-h-screen bg-[var(--fs-bg)]"
+      className="min-h-full bg-[var(--fs-bg)]"
     >
       <div
         aria-hidden="true"

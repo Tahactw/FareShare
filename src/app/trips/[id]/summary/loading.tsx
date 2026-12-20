@@ -10,7 +10,7 @@ export default function SummaryLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز ملخص المشوار…"
-      className="min-h-screen bg-[var(--fs-bg)]"
+      className="min-h-full bg-[var(--fs-bg)]"
     >
       <div aria-hidden="true" className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
         {/* Header: back link (min-h-[44px]), title, sub-line */}
