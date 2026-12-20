@@ -1823,7 +1823,7 @@ function classifyUnblockZeroRows(args: {
               disabled={anyBusy}
               className={`${rowCls} text-[var(--fs-danger)]`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[rgba(248,113,113,0.12)] text-[var(--fs-danger)]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-danger-alert-bg-strong)] text-[var(--fs-danger)]">
                 <LogOut className="h-5 w-5 -scale-x-100" strokeWidth={2.1} aria-hidden="true" />
               </span>
               <span className="flex-1">{loggingOut ? "بنخرجك…" : anyBusy ? "تسجيل الخروج (استنّى العملية الحالية تخلص)" : "تسجيل الخروج"}</span>
@@ -1837,7 +1837,7 @@ function classifyUnblockZeroRows(args: {
 
           {profile.student_status === "suspended" ||
           profile.driver_status === "suspended" ? (
-            <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
+            <div className="rounded-2xl bg-[var(--fs-danger-alert-bg-strong)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
               {profile.student_status === "suspended"
                 ? "حسابك موقوف حاليًا، فمش هتقدر تحجز أو تنشر رحلات. رفع الكارنيه تاني مش هيفك الإيقاف — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."
                 : "حسابك كسوّاق موقوف حاليًا، فمش هتقدر تنشر رحلات كسوّاق (بس تقدر تشارك في رحلات تقسيم الطلبة عادي). رفع الكارنيه تاني مش هيفك إيقاف السوّاق — لو شايف إن ده غلط، ابعتلنا من صفحة الأمان."}
@@ -1853,12 +1853,12 @@ function classifyUnblockZeroRows(args: {
               متبعتش طلب تاني لحد ما تظهر النتيجة.
             </div>
           ) : profile.student_status === "rejected" ? (
-            <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
+            <div className="rounded-2xl bg-[var(--fs-danger-alert-bg-strong)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
               طلب التوثيق اترفض. راجع سبب الرفض تحت، وارفع صورة أو ملف PDF جديد
               لبطاقة الجامعة حسب السبب عشان تبعت طلب جديد.
             </div>
           ) : profile.student_status === "expired" ? (
-            <div className="rounded-2xl bg-[rgba(248,113,113,0.12)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
+            <div className="rounded-2xl bg-[var(--fs-danger-alert-bg-strong)] p-4 text-[14px] font-medium text-[var(--fs-danger)]">
               توثيقك كطالب انتهى. ارفع صورة أو ملف PDF حديث لبطاقة الجامعة تحت، وبعد
               مراجعة الإدارة والموافقة هيتجدد التوثيق، ويرجع الحجز والمطابقة لو مفيش إيقاف أو تقييد تاني.
             </div>

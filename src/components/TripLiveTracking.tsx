@@ -1275,7 +1275,7 @@ export default function TripLiveTracking({
       ) : null}
 
       {deleteFailed ? (
-        <div className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2.5">
+        <div className="mx-4 mb-3 rounded-xl bg-[var(--fs-danger-alert-bg-faint)] px-3 py-2.5">
           <p role="alert" className="text-center text-[14px] font-semibold text-[var(--fs-danger)]">
             {error}
           </p>
@@ -1284,13 +1284,13 @@ export default function TripLiveTracking({
             disabled={retryingDelete}
             aria-busy={retryingDelete || undefined}
             onClick={() => void retryDelete()}
-            className="tap mx-auto mt-2 flex h-11 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-5 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+            className="tap mx-auto mt-2 flex h-11 items-center justify-center rounded-2xl border border-[var(--fs-danger-alert-border-strong)] bg-[var(--fs-danger-alert-bg-faint)] px-5 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
           >
             حاول مسح الموقع تاني
           </button>
         </div>
       ) : !expanded && error ? (
-        <p role="alert" className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+        <p role="alert" className="mx-4 mb-3 rounded-xl bg-[var(--fs-danger-alert-bg-faint)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
           {error}
         </p>
       ) : null}
@@ -1310,7 +1310,7 @@ export default function TripLiveTracking({
           <button
             type="button"
             onClick={requestStopFromOtherTab}
-            className="tap flex h-11 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
+            className="tap flex h-11 w-full items-center justify-center rounded-2xl border border-[var(--fs-danger-alert-border-strong)] bg-[var(--fs-danger-alert-bg-faint)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
           >
             إيقاف مشاركة الموقع
           </button>
@@ -1447,7 +1447,7 @@ export default function TripLiveTracking({
           </div>
 
           {error && !deleteFailed ? (
-            <p role="alert" className="mx-4 mb-3 rounded-xl bg-[rgba(248,113,113,0.08)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
+            <p role="alert" className="mx-4 mb-3 rounded-xl bg-[var(--fs-danger-alert-bg-faint)] px-3 py-2 text-center text-[14px] font-semibold text-[var(--fs-danger)]">
               {error}
             </p>
           ) : null}
@@ -1458,7 +1458,7 @@ export default function TripLiveTracking({
                 <button
                   type="button"
                   onClick={requestStopFromOtherTab}
-                  className="tap flex h-11 w-full items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
+                  className="tap flex h-11 w-full items-center justify-center rounded-2xl border border-[var(--fs-danger-alert-border-strong)] bg-[var(--fs-danger-alert-bg-faint)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
                 >
                   إيقاف مشاركة الموقع
                 </button>
@@ -1517,7 +1517,7 @@ export default function TripLiveTracking({
                     <button
                       type="button"
                       onClick={() => void stopSharing(true)}
-                      className="tap flex h-11 flex-1 items-center justify-center rounded-2xl border border-[rgba(248,113,113,0.4)] bg-[rgba(248,113,113,0.08)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
+                      className="tap flex h-11 flex-1 items-center justify-center rounded-2xl border border-[var(--fs-danger-alert-border-strong)] bg-[var(--fs-danger-alert-bg-faint)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985]"
                     >
                       إيقاف مشاركة الموقع
                     </button>

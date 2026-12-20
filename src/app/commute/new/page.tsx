@@ -1703,7 +1703,7 @@ export default function NewCommutePage() {
                   <div className="fs-skeleton h-[52px] w-full rounded-[20px]" />
                 </div>
               ) : driverGateError ? (
-                <div role="alert" className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
+                <div role="alert" className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]">
                   معرفناش نحمّل عربيتك واشتراكك دلوقتي. حدّث الصفحة وجرّب تاني.
                 </div>
               ) : (
@@ -2135,7 +2135,7 @@ export default function NewCommutePage() {
           {error && (
             <div
               role="alert"
-              className="rounded-[20px] border border-[rgba(248,113,113,0.35)] bg-[rgba(248,113,113,0.10)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]"
+              className="rounded-[20px] border border-[var(--fs-danger-alert-border)] bg-[var(--fs-danger-alert-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-danger)]"
             >
               {error}
             </div>

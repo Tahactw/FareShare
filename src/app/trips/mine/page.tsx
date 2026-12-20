@@ -80,7 +80,7 @@ function tripStatusMeta(status?: string | null): StatusMeta {
     case "cancelled":
       return {
         label: "اتلغت",
-        className: `${chipBase} bg-[rgba(248,113,113,0.1)] text-[var(--fs-danger)]`,
+        className: `${chipBase} bg-[var(--fs-danger-alert-bg)] text-[var(--fs-danger)]`,
       };
     default:
       return {
