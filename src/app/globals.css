@@ -98,7 +98,6 @@ a {
   --fs-accent: #FFB03A;
   --fs-danger: #F87171;
   --fs-ink: #171717;
-  --fs-orange: #FF9605;
   --fs-orange-soft: rgba(255, 150, 5, 0.16);
   --fs-surface-alt: #232F33;
   --fs-teal: #34D399;
@@ -132,7 +131,6 @@ a {
   /* Dark counterparts for tokens introduced light-only in #307: without
      these, var(--fs-success-bg) etc. are undefined in dark theme and the
      first component to use them would silently lose its background. */
-  --fs-surface-elevated: #232F33;
   --fs-brand-hover: #F08C00;
   --fs-on-brand: #121719;
   --fs-success-bg: rgba(52, 211, 153, 0.14);
@@ -162,10 +160,8 @@ html[data-theme="light"] {
   --fs-nav-border: #E3DFD7;
   --fs-hero-slate: #FFF4E5;
   --fs-accent: #A85500;
-  --fs-orange: #FF9605;
   --fs-orange-soft: rgba(255, 150, 5, 0.14);
   --fs-surface-alt: #EFECE6;
-  --fs-surface-elevated: #EFECE6;
   --fs-teal: #0F766E;
   --fs-teal-soft: rgba(13, 148, 136, 0.12);
   --fs-text-muted: #5A666B;
@@ -1514,21 +1510,19 @@ html[data-theme="light"] .fs-a-chip-teal { background: var(--fs-a-chip-teal-bg);
 /* ===== Design System v2 — Gemini Hydrogen strong redesign (2026-12-16).
    Overrides earlier tokens globally; legacy var names remapped so every
    page inherits the new surfaces/text/borders.
-   Reserved-but-unused (#1280 census): --fs-canvas (base of the
-   canvas/surface-1..3 scale; pages use its alias --fs-bg),
-   --fs-orange (orange family base; pages use --fs-brand) and
-   --fs-surface-elevated (alias of --fs-surface-alt) are kept as
-   design-system scale names, allowlisted in
-   tests/dead-design-tokens.test.mjs. Flagged for Remy: drop them
-   there and here together if the scale names are not wanted. ===== */
+   The three reserved-but-unused aliases from the #1280 census
+   (--fs-canvas = --fs-bg, --fs-orange = --fs-brand,
+   --fs-surface-elevated = --fs-surface-alt, zero var() uses) were
+   purged 2026-12-20 (Gemini consume-or-purge: PURGE); the guard in
+   tests/dead-design-tokens.test.mjs now allows no dead tokens. ===== */
 :root {
-  --fs-canvas: #090C0E; --fs-surface-1: #111619; --fs-surface-2: #182024; --fs-surface-3: #202B30;
+  --fs-surface-1: #111619; --fs-surface-2: #182024; --fs-surface-3: #202B30;
   --fs-border-subtle: rgba(255,255,255,0.08); --fs-border-strong: rgba(255,255,255,0.16);
-  --fs-bg: #090C0E; --fs-surface: #111619; --fs-surface-alt: #182024; --fs-surface-elevated: #182024;
+  --fs-bg: #090C0E; --fs-surface: #111619; --fs-surface-alt: #182024;
   --fs-input-bg: #182024; --fs-nav: #0D1114; --fs-nav-border: rgba(255,255,255,0.08);
   --fs-text: #F5F7F8; --fs-navy: #F5F7F8; --fs-text-muted: #9BA8AE; --fs-muted: #9BA8AE; --fs-text-subtle: #8499A1; /* was #647278: 3.94 canvas / 3.66 surface-1 / 3.32 surface-2 - under AA (#1273) */
   --fs-border: rgba(255,255,255,0.08);
-  --fs-brand: #FF9605; --fs-orange: #FF9605; --fs-brand-grad-start: #FFA31A; --fs-brand-grad-end: #E87D00; --fs-brand-grad: linear-gradient(135deg, var(--fs-brand-grad-start) 0%, var(--fs-brand-grad-end) 100%);
+  --fs-brand: #FF9605; --fs-brand-grad-start: #FFA31A; --fs-brand-grad-end: #E87D00; --fs-brand-grad: linear-gradient(135deg, var(--fs-brand-grad-start) 0%, var(--fs-brand-grad-end) 100%);
   --fs-on-brand: #0B0F11; --fs-ink: #0B0F11; --fs-brand-text: #FFB03A; --fs-accent: #FFB03A;
   --fs-teal: #34D399; --fs-success: #34D399; --fs-success-text: #6EE7B7; --fs-accent-text: #34D399;
   --fs-danger: #F87171;
@@ -1622,13 +1616,13 @@ html[data-theme="light"] .fs-a-chip-teal { background: var(--fs-a-chip-teal-bg);
   --fs-a-chip-teal-bg: rgba(52,211,153,0.12); --fs-a-chip-teal-text: #34D399;
 }
 html[data-theme="light"] {
-  --fs-canvas: #F4F2ED; --fs-surface-1: #FFFFFF; --fs-surface-2: #ECE9E2; --fs-surface-3: #E2DED5;
+  --fs-surface-1: #FFFFFF; --fs-surface-2: #ECE9E2; --fs-surface-3: #E2DED5;
   --fs-border-subtle: #D8D3C8; --fs-border-strong: #C4BCA9;
-  --fs-bg: #F4F2ED; --fs-surface: #FFFFFF; --fs-surface-alt: #ECE9E2; --fs-surface-elevated: #ECE9E2;
+  --fs-bg: #F4F2ED; --fs-surface: #FFFFFF; --fs-surface-alt: #ECE9E2;
   --fs-input-bg: #ECE9E2; --fs-nav: #FFFFFF; --fs-nav-border: #D8D3C8;
   --fs-text: #0F171A; --fs-navy: #0F171A; --fs-text-muted: #4E5B61; --fs-muted: #4E5B61; --fs-text-subtle: #526066;
   --fs-border: #D8D3C8;
-  --fs-brand: #F58A00; --fs-orange: #F58A00; --fs-brand-grad-start: #FFA31A; --fs-brand-grad-end: #E87D00; --fs-brand-text: #9A5200; --fs-accent: #9A5200;
+  --fs-brand: #F58A00; --fs-brand-grad-start: #FFA31A; --fs-brand-grad-end: #E87D00; --fs-brand-text: #9A5200; --fs-accent: #9A5200;
   --fs-teal: #047857; --fs-success: #047857; --fs-success-text: #047857; --fs-accent-text: #047857;
   --fs-danger: #B91C1C;
   --fs-shadow-card: 0 1px 2px rgba(15,23,26,0.05), 0 8px 24px -16px rgba(15,23,26,0.18);
