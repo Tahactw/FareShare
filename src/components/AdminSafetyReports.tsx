@@ -356,15 +356,18 @@ export default function AdminSafetyReports() {
         ? refreshQueueRows(
             current,
             [
-              {
-                fresh: enriched.filter((r) => fifoIds.has(r.id)),
-                direction: closedView ? "desc" : "asc",
-                inStream: (r) => statuses.includes(r.status),
-              },
-              // Urgent stream prunes only urgent rows and never by the
-              // bounded FIFO comparison (its order key differs); an
-              // exhaustive urgent page still drops resolved ghosts.
-              ...(closedView
+              // Urgent stream FIRST: refreshQueueRows decides a row
+              // by the first stream whose inStream matches, and every
+              // urgent row also matches the FIFO stream. With FIFO
+              // first, its bounded comparison kept a beyond-the-page
+              // SOS forever after another admin resolved it (ghost
+              // pinned on top). Urgent first prunes only urgent rows
+              // and never by the bounded comparison (its order key
+              // differs); an exhaustive urgent page drops resolved
+              // ghosts. Omitted when the urgent query errored, so an
+              // error-empty page cannot prune loaded urgent rows —
+              // the FIFO stream then keeps them past its bound.
+              ...(closedView || urgentResult.error
                 ? []
                 : [
                     {
@@ -375,6 +378,11 @@ export default function AdminSafetyReports() {
                       pruneBounded: false,
                     },
                   ]),
+              {
+                fresh: enriched.filter((r) => fifoIds.has(r.id)),
+                direction: closedView ? "desc" : "asc",
+                inStream: (r) => statuses.includes(r.status),
+              },
             ],
             closedView ? "desc" : "asc",
           )
