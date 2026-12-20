@@ -2704,3 +2704,7 @@ Migration 20261218310000 applied live; PR #1065 merged bdcff6b; deployed f77146a
 
 ## DONE 2026-12-18 18:29 EET — push subscription quota lock (Remy, remy-work)
 Migration 20261218370000 applied live; PR #1076 merged 0053d9f; deployed 4f7f8dbd.fareshare-7i8.pages.dev; tests 285/285. 10-endpoint quota count-then-insert in claim_push_subscription + guard_push_subscription_write now serialized per user (same key), endpoint rebind check serialized per endpoint. Gemini web2api upstream 401 known/reported; no copy/design change; Issues untouched. NEXT QUEUE: SOS FIFO ordering >100 actionable reports (Gemini/Taha decision), storage-quota parallel-upload race, real subscribed-driver GPS trip still unproven.
+
+## DONE 2026-12-20 ~21:17 EET — bottom nav redesign #1441 (Remy, Taha «انت قلت هتضبط دول؟»)
+- Fleet claim on #1441 stalled (execution-risk block, relabeled); Remy implemented Gemini ruling + approved mockup: 5 RTL items الرئيسية/رحلاتي/raised orange «إنشاء رحلة» (+)/القائمة grid icon/حسابي; logo medallion tab removed; active orange pill + filled icon; translucent blur bar, safe-area height, reduced-motion respected; centre links create flow (driver mode for verified drivers); menu sheet unchanged.
+- PR #1465 merged 41de7310, deployed 67b4d52e.fareshare-7i8.pages.dev, live fare-share.me/home 200 with grid-cols-5/backdrop-blur chunk verified. Tests 870/870, tsc/lint/build exit 0.
