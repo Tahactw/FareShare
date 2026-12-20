@@ -70,13 +70,37 @@ async function matchCache(cacheName, request) {
 // never vary by query (the track page reads the token client-side),
 // so navigations are now keyed by pathname only; purge the legacy
 // query-bearing keys wherever they already landed.
+//
+// The pathname alone still leaks on the only dynamic routes,
+// /trips/<id>/{lobby,meetup,summary}: the tripId sat in the key name
+// itself, surviving sign-out/account switch on a shared device
+// (issue #1371). Normalize those to the placeholder shells that are
+// already precached below — the shell is identical for every trip —
+// at write and match time, and purge legacy ID-bearing keys with
+// the query-bearing ones. The bare /trips/<id>[/] form leaks the
+// same way: _redirects 302s it to /trips/<id>/lobby/, fetch()
+// follows the redirect and succeeds, so the lobby shell would be
+// cached under the ID-bearing bare pathname — normalize it to the
+// lobby shell too, excluding the static mine/track segments.
+function pageCacheKey(pathname) {
+  const trip = pathname.match(/^\/trips\/[^/]+\/(lobby|meetup|summary)\/?$/);
+  if (trip) return `/trips/_/${trip[1]}/`;
+  if (/^\/trips\/(?!mine\/?$|track\/?$)[^/]+\/?$/.test(pathname)) {
+    return "/trips/_/lobby/";
+  }
+  return pathname;
+}
+
 async function purgeQueryBearingPageKeys() {
   try {
     const cache = await caches.open(PAGE_CACHE);
     const keys = await cache.keys();
     await Promise.all(
       keys
-        .filter((key) => new URL(key.url).search)
+        .filter((key) => {
+          const { pathname, search } = new URL(key.url);
+          return search || pathname !== pageCacheKey(pathname);
+        })
         .map((key) => cache.delete(key)),
     );
   } catch (error) {
@@ -98,7 +122,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       // Install runs as soon as the update is seen, before the user
-      // accepts it — purge legacy token-bearing keys right away.
+      // accepts it — purge legacy token/ID-bearing keys right away.
       await purgeQueryBearingPageKeys();
       const shells = [
         "/",
@@ -150,7 +174,7 @@ self.addEventListener("activate", (event) => {
         // Cleanup failure must not skip claiming open clients.
         console.warn("sw cache cleanup failed", error);
       }
-      // The old worker may have re-cached a query-bearing navigation
+      // The old worker may have re-cached a query/ID-bearing navigation
       // between install and activation; purge again now that this
       // worker controls fetches.
       await purgeQueryBearingPageKeys();
@@ -197,34 +221,28 @@ self.addEventListener("fetch", (event) => {
           const response = await fetch(request);
           // Auth callbacks carry PKCE codes; keep them out of the page
           // cache entirely. Every other navigation is keyed by
-          // pathname only: query strings carry secrets (family-share
-          // ?t= token, ?intent= id) that must never become cache keys,
-          // and the static shell is identical for every query.
+          // normalized pathname only: query strings carry secrets
+          // (family-share ?t= token, ?intent= id) and trip pathnames
+          // carry the tripId, none of which must become cache keys;
+          // the static shell is identical for every query and trip.
           if (response.ok && !url.pathname.startsWith("/auth/")) {
             await putAndTrim(
               PAGE_CACHE,
-              url.pathname,
+              pageCacheKey(url.pathname),
               response.clone(),
               PAGE_LIMIT,
             );
           }
           return response;
         } catch {
-          const cached = await matchCache(PAGE_CACHE, url.pathname);
-          if (cached) return cached;
-          // Offline deep link (e.g. a push tap): serve the matching
-          // trip placeholder shell, not the home shell under the
-          // wrong URL (hydration mismatch).
-          const tripShell = url.pathname.match(
-            /^\/trips\/[^/]+\/(lobby|meetup|summary)\/?$/,
+          // Normalized match: an offline trip deep link (e.g. a push
+          // tap) serves the placeholder shell for its section, not
+          // the home shell under the wrong URL (hydration mismatch).
+          const cached = await matchCache(
+            PAGE_CACHE,
+            pageCacheKey(url.pathname),
           );
-          if (tripShell) {
-            const shell = await matchCache(
-              PAGE_CACHE,
-              `/trips/_/${tripShell[1]}/`,
-            );
-            if (shell) return shell;
-          }
+          if (cached) return cached;
           // trailingSlash caches the shells as /home/ and /, not /home.
           const home =
             (await matchCache(PAGE_CACHE, "/home/")) ||
