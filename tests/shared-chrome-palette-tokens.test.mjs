@@ -39,15 +39,11 @@ test("shared chrome has zero hardcoded hex/rgba/palette classes", () => {
 });
 
 test("shared chrome colours go through --fs-* tokens", () => {
+  // #1472: 3-tab bar — brand tint pill became the capsule indicator
+  // on --fs-brand; the menu-sheet scrim left with the drawer.
   assert.ok(
-    sources.bottomNav.includes(
-      "bg-[color-mix(in_srgb,var(--fs-brand)_16%,transparent)]",
-    ),
-    "bottomNav brand tint",
-  );
-  assert.ok(
-    sources.bottomNav.includes("bg-[var(--fs-scrim)]"),
-    "bottomNav scrim",
+    sources.bottomNav.includes("bg-[var(--fs-brand)]"),
+    "bottomNav brand indicator",
   );
   assert.equal(
     sources.emptyState.split(

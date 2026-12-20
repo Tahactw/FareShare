@@ -17,6 +17,8 @@ import { createPoller } from "@/lib/polling";
 import { normalizeDigits } from "@/lib/normalize-digits";
 import { nameInitial } from "@/lib/display-name";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
+import { PushMenuItem } from "@/components/PushNotifications";
+import { InstallMenuItem } from "@/components/InstallApp";
 import { useToast } from "@/components/Toast";
 import {
   driverGateSubscription,
@@ -1847,6 +1849,11 @@ function classifyUnblockZeroRows(args: {
               <span className="flex-1">سياسة الخصوصية</span>
               <ChevronLeft className="h-4 w-4 text-[var(--fs-text-subtle)]" strokeWidth={2.4} aria-hidden="true" />
             </Link>
+            {/* Push + install lived in the old bottom-nav menu sheet;
+                Gemini ruling 2026-12-20 (#1472): they move here, right
+                before logout, so nothing is lost with the 3-tab bar. */}
+            <PushMenuItem />
+            <InstallMenuItem />
             <button
               type="button"
               onClick={logout}
