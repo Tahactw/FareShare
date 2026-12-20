@@ -31,9 +31,9 @@ type EmptyStateProps = {
 };
 
 const primaryClass =
-  "tap flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[rgba(255,150,5,0.35)]";
+  "tap flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)]";
 const secondaryClass =
-  "tap flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[rgba(255,150,5,0.35)]";
+  "tap flex min-h-[44px] w-full items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] font-bold text-[var(--fs-text)] transition active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)]";
 
 function ActionButton({
   action,

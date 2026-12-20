@@ -154,7 +154,7 @@ export default function BottomNav() {
           <motion.span
             layoutId="bottomNavPill"
             transition={{ type: "spring", stiffness: 420, damping: 34 }}
-            className="absolute inset-0 rounded-xl bg-[rgba(255,150,5,0.16)]"
+            className="absolute inset-0 rounded-xl bg-[color-mix(in_srgb,var(--fs-brand)_16%,transparent)]"
           />
         ) : null}
         <Icon className="relative h-5 w-5" strokeWidth={2} aria-hidden="true" />
@@ -205,7 +205,7 @@ export default function BottomNav() {
               type="button"
               tabIndex={-1}
               aria-label="اقفل القائمة"
-              className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+              className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
