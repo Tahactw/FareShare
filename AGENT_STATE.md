@@ -2716,3 +2716,4 @@ Migration 20261218370000 applied live; PR #1076 merged 0053d9f; deployed 4f7f8db
 ## DONE 2026-12-20 ~21:37 EET — bottom nav v3 three tabs #1472 (Remy)
 - Taha: «حاسس ان القائمة مكانها مش هنا، وبرضو انشاء رحلة ملهوش لازمة خلي بس الثلاثة وخلي عليهم اندكيتور انك مختارهم». Bar = الرئيسية/رحلاتي/حسابي only; selected indicator = brand capsule line above tab + brand colour + filled icon (Gemini Flash Lite ruling). Menu sheet removed; its links already lived in حسابي (driver/admin/safety/terms/privacy/theme), push + install moved into حسابي before logout per Gemini. Create/search stay as home cards.
 - Tests 871/871, tsc/lint/build exit 0.
+- Clarification same night (Taha 21:45): «خلي القائمة هنا مثلا او في كل الاحوال فيه زرارين بيودوا للحساب فشيل واحد منهم» — menu sheet moved to the top avatar button; حسابي tab stays in the 3-tab bar; avatar no longer duplicates account. Tests 872/872.
