@@ -19,7 +19,11 @@ import { resolveTripId } from '@/lib/trip-id';
 import {
   meetupCoordinatesForName,
 } from '@/lib/meetup-points';
-import { tripLifecycleStep } from '@/lib/trip-lifecycle';
+import {
+  canChangeMeetupPoint,
+  canLeaveTrip,
+  tripLifecycleStep,
+} from '@/lib/trip-lifecycle';
 import { parseAlreadyActiveTripId } from '@/lib/one-active-trip';
 import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
 import { formatVehicleHeader, type VehicleHeader } from '@/lib/vehicle-header';
@@ -1299,6 +1303,7 @@ function classifyMeetupPointZeroRows(args: {
   oracleReadFailed: boolean;
   oracleRowExists: boolean;
   oracleStatus: string | null;
+  tripMode: string;
   liveSessionUserId: string | null;
   mountUserId: string;
 }): MeetupPointZeroRowOutcome {
@@ -1306,8 +1311,11 @@ function classifyMeetupPointZeroRows(args: {
   if (
     args.oracleRowExists &&
     args.oracleStatus !== null &&
-    args.oracleStatus !== 'matching' &&
-    args.oracleStatus !== 'locked'
+    !canChangeMeetupPoint({
+      status: args.oracleStatus,
+      tripMode: args.tripMode,
+      isCreator: true,
+    })
   )
     return 'status';
   if (
@@ -1409,11 +1417,16 @@ function classifySendMessageWriteConflict(args: {
     setMeetupMsg(null);
     try {
       // Verify a row actually changed — a bare update hides 0-row failures.
+      const tripMode = asText(asRecord(trip).trip_mode);
+      const editableStatuses =
+        tripMode === 'rider_split'
+          ? ['matching', 'locked', 'boarding', 'in_progress']
+          : ['matching', 'locked'];
       const { data, error } = await db
         .from('trips')
         .update({ meetup_point_id: pointId })
         .eq('id', routeId)
-        .in('status', ['matching', 'locked'])
+        .in('status', editableStatuses)
         .select('id');
       if (error) throw error;
       if (stale()) return;
@@ -1442,6 +1455,7 @@ function classifySendMessageWriteConflict(args: {
             !oracle.error && oracle.data
               ? asText((oracle.data as { status?: unknown }).status)
               : null,
+          tripMode,
           liveSessionUserId: liveUser?.id ?? null,
           mountUserId: currentUserId,
         });
@@ -2022,8 +2036,8 @@ setLeaveError(
       ['confirmed', 'arrived_meetup', 'boarded'].includes(
         asText(asRecord(ownParticipant).status),
       ));
-  // Round 20: leave is for riders only, while the trip can still change
-  // (matching/locked). The creator leaves instead (admin transfers).
+  // #1460: student-group members/admin can always leave a non-terminal
+  // group; driver-trip exit remains matching/locked (see canLeaveTrip).
   const ownBoarded =
     ownParticipant !== null &&
     asText(asRecord(ownParticipant).status) === 'boarded';
@@ -2035,11 +2049,13 @@ setLeaveError(
     activeRiders.every(
       (participant) => asText(asRecord(participant).status) === 'boarded',
     );
-  const canLeave =
-    !isPreview &&
-    !isCreator &&
-    ownActiveParticipant !== null &&
-    (status === 'matching' || status === 'locked');
+  const canLeave = canLeaveTrip({
+    status,
+    tripMode: asText(tripRow.trip_mode),
+    isCreator: false,
+    hasActiveParticipant: ownActiveParticipant !== null,
+    isPreview,
+  });
 
   const availableSeats = Math.max(
     0,
@@ -2122,9 +2138,20 @@ setLeaveError(
   // scrolling — same two-tap leave in the header pill and at the chat
   // bottom. Preview seeds the driver (creator) state, so the exit
   // shows there too; leaveTrip no-ops without a backend.
-  const creatorLeaveEligible =
-    isCreator && (status === 'matching' || status === 'locked');
+  const creatorLeaveEligible = canLeaveTrip({
+    status,
+    tripMode: asText(tripRow.trip_mode),
+    isCreator,
+    hasActiveParticipant: ownActiveParticipant !== null,
+    isPreview,
+  });
   const showLeave = creatorLeaveEligible || canLeave;
+  const showMeetupChange = canChangeMeetupPoint({
+    status,
+    tripMode: asText(tripRow.trip_mode),
+    isCreator,
+    isPreview,
+  });
   const onLeaveTap = () => {
     if (leaveArmed) {
       void leaveTrip();
@@ -2244,7 +2271,7 @@ setLeaveError(
                         : 'نقطة التجمع هتظهر هنا لما تتحدد'}
                 </span>
               </span>
-              {isCreator && !isPreview && (status === 'matching' || status === 'locked') ? (
+              {showMeetupChange ? (
                 <button
                   type="button"
                   onClick={() =>
@@ -2259,7 +2286,7 @@ setLeaveError(
                 </button>
               ) : null}
             </div>
-            {isCreator && !isPreview && (status === 'matching' || status === 'locked') && meetupPickerOpen ? (
+            {showMeetupChange && meetupPickerOpen ? (
               <div className="mx-auto mt-2 max-w-[320px] space-y-2">
                 {meetupOptions.length === 0 ? (
                   <p className="text-center text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
@@ -2488,7 +2515,7 @@ setLeaveError(
             </p>
           )}
 
-          {/* Outside the matching/locked picker gate: PR #75's status
+          {/* Outside the meetup picker gate: PR #75's status
               message must stay visible after fetchLobby closes the picker. */}
           {meetupMsg ? (
             <p
