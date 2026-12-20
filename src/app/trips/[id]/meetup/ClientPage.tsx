@@ -1305,9 +1305,17 @@ export default function MeetupPage() {
     }
   }
 
+  // #1452: student groups have no meetup/code step — the lobby
+  // (chat + gathering) is the whole flow.
+  useEffect(() => {
+    if (trip && trip.trip_mode !== "driver_carpool" && !isPreview) {
+      router.replace(`/trips/${tripId}/lobby`);
+    }
+  }, [trip, isPreview, router, tripId]);
+
   async function advanceLifecycleFromMeetup() {
     if (!trip || lifecycleBusy) return;
-    const step = tripLifecycleStep(trip.status, false);
+    const step = tripLifecycleStep(trip.status, false, trip.trip_mode);
     if (!step || (trip.status !== "boarding" && trip.status !== "in_progress"))
       return;
     if (lifecycleArmedFor !== trip.status) {
@@ -1782,8 +1790,8 @@ export default function MeetupPage() {
                 {lifecycleBusy
                   ? "بنحدّث حالة الرحلة…"
                   : lifecycleArmed
-                    ? tripLifecycleStep(trip.status, false)?.confirmLabel
-                    : tripLifecycleStep(trip.status, false)?.label}
+                    ? tripLifecycleStep(trip.status, false, trip.trip_mode)?.confirmLabel
+                    : tripLifecycleStep(trip.status, false, trip.trip_mode)?.label}
               </button>
             ) : null}
 

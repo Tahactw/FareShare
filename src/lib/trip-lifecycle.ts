@@ -18,7 +18,13 @@ export type TripLifecycleStep = {
 export function tripLifecycleStep(
   status: string,
   windowEnded: boolean,
+  tripMode?: string | null,
 ): TripLifecycleStep | null {
+  // Taha 2026-12-20 (#1452): student groups are ONE step — gather,
+  // close booking, done. No boarding PIN / start / finish steps:
+  // they order their own car. Driver trips keep the full chain
+  // (rider confirmation matters there).
+  const isStudentGroup = tripMode === "rider_split";
   switch (status) {
     case "matching":
       if (windowEnded) return null;
@@ -29,7 +35,7 @@ export function tripLifecycleStep(
         hint: "لما تقفل الحجز، محدش جديد هيقدر ينضم للرحلة.",
       };
     case "locked":
-      if (windowEnded) return null;
+      if (isStudentGroup || windowEnded) return null;
       return {
         next: "boarding",
         label: "ابدأ الركوب",
@@ -37,6 +43,7 @@ export function tripLifecycleStep(
         hint: "ابدأ الركوب لما توصلوا نقطة التجمع، عشان الطلبة تسجّل وصولها وركوبها بالكود.",
       };
     case "boarding":
+      if (isStudentGroup) return null;
       return {
         next: "in_progress",
         label: "ابدأ الرحلة",
@@ -44,6 +51,7 @@ export function tripLifecycleStep(
         hint: "ابدأ الرحلة بعد ما تتأكد مين ركب فعلًا — اللي ما أكّدش الكود مش هيتحسب راكب.",
       };
     case "in_progress":
+      if (isStudentGroup) return null;
       return {
         next: "completed",
         label: "انهي الرحلة",

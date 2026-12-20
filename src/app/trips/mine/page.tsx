@@ -766,8 +766,19 @@ export default function MyTripsPage() {
               // (cash/rating) are never orphaned pages.
               const meetupHref = `/trips/${encodeURIComponent(trip.id)}/meetup`;
               const summaryHref = `/trips/${encodeURIComponent(trip.id)}/summary`;
+              const isDriverTrip = trip.trip_mode === "driver_carpool";
               const primary =
-                trip.status === "boarding"
+                !isDriverTrip &&
+                (trip.status === "boarding" ||
+                  trip.status === "in_progress" ||
+                  trip.status === "completed")
+                  ? {
+                      href: lobbyHref,
+                      label: "افتح اللوبي والشات",
+                      neutral: false,
+                      live: trip.status !== "completed",
+                    }
+                  : trip.status === "boarding"
                   ? {
                       href: meetupHref,
                       label: isCreator
