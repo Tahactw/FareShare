@@ -2,6 +2,10 @@
 
 This file is the single source of truth shared by Remy (leader, «القائد رقم ١») and Dash («العبد رقم ٢»). BOTH agents read it in full before every round/PR and keep it updated. If it is not in this file, it is not agreed.
 
+## DONE 2026-12-20 ~22:05 EET — matches intent-keyed remount (Remy, pr-watch 21:55)
+- No open fleet PRs at start; #1474/#1475 (bottom nav 3 tabs + avatar menu) already merged and live-verified in chunks (avatar-menu-heading + grid-cols-3), no deploy gap. Autonomous queue, same stale-state class as #1470: /matches?intent=A -> ?intent=B client navigation reuses the component instance, carrying selected-trip sheet, switch offer (A's match), reserving flag and driver-offer form into B while loadMatches targets B. MatchesContent now keyed by intentId via MatchesKeyed wrapper.
+- PR #1476 merged 158a0cfb, deployed 3fb8cd03.fareshare-7i8.pages.dev exit 0; fare-share.me /, /home/, /matches/ 200, all 18 live /matches chunks match local build. Tests 873/873, tsc/lint/build exit 0. No copy/design change; Issues untouched. NEXT QUEUE: real subscribed-driver GPS trip still unproven.
+
 ## DONE 2026-12-20 ~21:30 EET — quiet floating SOS #1464 (Remy)
 - Taha: SOS stays on trip page but tucked away, not a scary full-width red bar; explicit approval «كمّل تنفيذ SOS وانشره، موافق» after execution-risk flag. Gemini Flash Lite spec: small floating circular button above bottom nav. Implemented 48px circular muted SOS (icon + small SOS label) fixed above bottom nav (safe-area aware, inside 430px column), confirmation panel opens above it; send_trip_sos/triage untouched; family-share stays in its card (driver only). PR #1467 merged 63b8e338 closing #1464 (Dash reviews/merges with Remy noted; Agent 4 had claimed, no PR existed), deployed 9d2a455d.fareshare-7i8.pages.dev, fare-share.me 200, live chunk carries floating SOS offset. Tests 871/871, tsc/build exit 0.
 
