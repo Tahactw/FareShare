@@ -2716,6 +2716,21 @@ function classifyMatchesLoadError(args: {
   );
 }
 
+// Keyed by intent id: client-side navigation from one search's
+// /matches?intent=A to another's ?intent=B (back/forward between two
+// searches, a fresh search link) reuses this component instance, so
+// without the key the selected-trip sheet, switch offer, reserving
+// flag and driver-offer form (seats/price/error) from intent A carry
+// into B while loadMatches already targets B — the sheet can reopen
+// on a same-id trip under the wrong intent and the switch offer
+// reserves A's match. The key forces a full remount per intent
+// (trip-pages pattern, #1470).
+function MatchesKeyed() {
+  const searchParams = useSearchParams();
+  const intentId = searchParams.get('intent') ?? '';
+  return <MatchesContent key={intentId} />;
+}
+
 export default function MatchesPage() {
   return (
     <Suspense
@@ -2740,7 +2755,7 @@ export default function MatchesPage() {
         </main>
       }
     >
-      <MatchesContent />
+      <MatchesKeyed />
     </Suspense>
   );
 }
