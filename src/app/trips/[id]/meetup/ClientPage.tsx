@@ -1660,6 +1660,7 @@ export default function MeetupPage() {
             !tripExpired &&
             !tripClosed ? (
               <TripSafetyActions
+                key={trip.id}
                 tripId={trip.id}
                 status={trip.status}
                 isPreview={isPreview}

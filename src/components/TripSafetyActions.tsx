@@ -15,7 +15,7 @@
 // whoever opens it sees only status + driver first name/car + live
 // location while the trip is live, and the link dies when the trip
 // ends. Creating a new link revokes the previous one.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -74,11 +74,37 @@ export default function TripSafetyActions({
   const [shareUrl, setShareUrl] = useState("");
   const [shareExpiresAt, setShareExpiresAt] = useState("");
   const [copied, setCopied] = useState(false);
-  const busyRef = useRef(false);
+  // Busy lock is owned by a trip id, not a bare boolean: an action
+  // still in flight for trip A must neither block trip B's actions
+  // nor release B's lock when it finally settles.
+  const busyRef = useRef<string | null>(null);
+  // State is scoped to ONE trip: client-side navigation from trip A's
+  // lobby/meetup to trip B's reuses this instance (same tree position,
+  // trip prop flips without unmount), so A's open panel, SOS-sent
+  // state and family share-token URL must never carry into B — the
+  // revoke button in B would revoke B's link while showing A's URL.
+  // Reset during render on trip change (React's adjust-state pattern);
+  // call sites also key by tripId. tripIdRef lets an async handler
+  // that started on A drop its result instead of painting it onto B.
+  const tripIdRef = useRef(tripId);
+  useEffect(() => {
+    tripIdRef.current = tripId;
+  }, [tripId]);
+  const [stateTripId, setStateTripId] = useState(tripId);
+  if (stateTripId !== tripId) {
+    setStateTripId(tripId);
+    setPanel("none");
+    setSosState("idle");
+    setShareState("idle");
+    setShareUrl("");
+    setShareExpiresAt("");
+    setCopied(false);
+  }
 
   const sendSos = useCallback(async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+    if (busyRef.current === tripId) return;
+    busyRef.current = tripId;
+    const forTripId = tripId;
     setSosState("sending");
     try {
       const db = getDb();
@@ -88,6 +114,9 @@ export default function TripSafetyActions({
         return;
       }
       const fix = await currentPosition();
+      // Trip changed mid-fix: the SOS was confirmed for the old trip,
+      // so do not file it against (or paint its state onto) the new one.
+      if (tripIdRef.current !== forTripId) return;
       const { error } = await db.rpc("send_trip_sos", {
         p_trip_id: tripId,
         p_lat: fix?.lat ?? null,
@@ -95,17 +124,18 @@ export default function TripSafetyActions({
       });
       if (error) throw error;
       haptic("board");
-      setSosState("sent");
+      if (tripIdRef.current === forTripId) setSosState("sent");
     } catch {
-      setSosState("error");
+      if (tripIdRef.current === forTripId) setSosState("error");
     } finally {
-      busyRef.current = false;
+      if (busyRef.current === forTripId) busyRef.current = null;
     }
   }, [isPreview, tripId]);
 
   const createShareLink = useCallback(async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+    if (busyRef.current === tripId) return;
+    busyRef.current = tripId;
+    const forTripId = tripId;
     setShareState("creating");
     setCopied(false);
     try {
@@ -128,19 +158,24 @@ export default function TripSafetyActions({
         row && typeof row === "object" && "expires_at" in row
           ? String((row as { expires_at: unknown }).expires_at ?? "")
           : "";
+      // A token minted for the old trip must never render in the new
+      // trip's panel (it stays live server-side until expiry/revoke
+      // from its own trip, but is never shown against the wrong trip).
+      if (tripIdRef.current !== forTripId) return;
       setShareUrl(`${window.location.origin}/trips/track/?t=${token}`);
       setShareExpiresAt(expiresAt);
       setShareState("ready");
     } catch {
-      setShareState("error");
+      if (tripIdRef.current === forTripId) setShareState("error");
     } finally {
-      busyRef.current = false;
+      if (busyRef.current === forTripId) busyRef.current = null;
     }
   }, [isPreview, tripId]);
 
   const revokeShareLink = useCallback(async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+    if (busyRef.current === tripId) return;
+    busyRef.current = tripId;
+    const forTripId = tripId;
     setShareState("revoking");
     try {
       const db = getDb();
@@ -152,18 +187,20 @@ export default function TripSafetyActions({
         p_trip_id: tripId,
       });
       if (error) throw error;
+      if (tripIdRef.current !== forTripId) return;
       setShareUrl("");
       setShareExpiresAt("");
       setShareState("revoked");
     } catch {
-      setShareState("error");
+      if (tripIdRef.current === forTripId) setShareState("error");
     } finally {
-      busyRef.current = false;
+      if (busyRef.current === forTripId) busyRef.current = null;
     }
   }, [isPreview, tripId]);
 
   const shareOrCopy = useCallback(async () => {
     if (!shareUrl) return;
+    const forTripId = tripId;
     const text = "تابع رحلتي على فير شير لحد ما أوصل بالسلامة:";
     try {
       if (navigator.share) {
@@ -176,11 +213,14 @@ export default function TripSafetyActions({
       // Shared chain: bare clipboard.writeText silently did nothing
       // in in-app webviews without the Clipboard API. On total
       // failure the link stays visible below for manual copy.
-      if (await copyTextToClipboard(`${text} ${shareUrl}`)) {
+      if (
+        (await copyTextToClipboard(`${text} ${shareUrl}`)) &&
+        tripIdRef.current === forTripId
+      ) {
         setCopied(true);
       }
     }
-  }, [shareUrl]);
+  }, [shareUrl, tripId]);
 
   const shareExpiryLabel =
     shareExpiresAt && Number.isFinite(Date.parse(shareExpiresAt))
