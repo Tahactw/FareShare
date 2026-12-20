@@ -156,3 +156,37 @@ export function matchesQueueSearch(
   if (!q) return true;
   return fields.some((f) => f?.toLowerCase().includes(q));
 }
+
+/**
+ * Safety triage priority (SOS FIFO burial fix): an SOS from a live
+ * trip, or a high/critical severity report, must surface on the
+ * first screen even when 100+ older low reports fill the FIFO page.
+ * The queue still fetches/merges/cursors in FIFO order internally;
+ * only the actionable display order puts urgent rows first (oldest
+ * within each group), so nothing starves and pagination is intact.
+ */
+export interface SafetyTriageRow extends QueueRow {
+  category: string;
+  severity: string;
+}
+
+export function isUrgentSafetyReport(row: {
+  category: string;
+  severity: string;
+}): boolean {
+  return (
+    row.category === "sos" ||
+    row.severity === "high" ||
+    row.severity === "critical"
+  );
+}
+
+export function sortSafetyTriageRows<T extends SafetyTriageRow>(
+  rows: T[],
+): T[] {
+  return [...rows].sort((a, b) => {
+    const urgentDelta =
+      Number(isUrgentSafetyReport(b)) - Number(isUrgentSafetyReport(a));
+    return urgentDelta !== 0 ? urgentDelta : compareQueueRows(a, b);
+  });
+}
