@@ -82,10 +82,8 @@ a {
 
 :root {
   /* Legacy names (kept working) */
-  --fs-secondary: #14B8A6;
   --fs-success: #14B8A6; /* was #0D9488: 4.27:1 on surface, failed AA */
   --fs-warning: #F59E0B; /* was #D97706: 4.38:1 on orange-soft over surface-1 - under AA in dark (#1273) */
-  --fs-danger: #DC2626;
   --fs-text: #F2F6F7;
   --fs-muted: #9BAEB3;
   --fs-bg: #12181A;
@@ -151,7 +149,6 @@ a {
    cards, orange stays a fill (ink text on it), text-safe orange/teal for
    labels. */
 html[data-theme="light"] {
-  --fs-secondary: #0F766E;
   --fs-success: #047857;
   --fs-warning: #92400E; /* was #B45309: 4.49:1 on canvas, 4.07-4.48 on amber/orange-soft tints — under AA (#1009) */
   --fs-danger: #DC2626;
@@ -1516,7 +1513,14 @@ html[data-theme="light"] .fs-a-chip-teal { background: rgba(13, 148, 136, 0.10);
 
 /* ===== Design System v2 — Gemini Hydrogen strong redesign (2026-12-16).
    Overrides earlier tokens globally; legacy var names remapped so every
-   page inherits the new surfaces/text/borders. ===== */
+   page inherits the new surfaces/text/borders.
+   Reserved-but-unused (#1280 census): --fs-canvas (base of the
+   canvas/surface-1..3 scale; pages use its alias --fs-bg),
+   --fs-orange (orange family base; pages use --fs-brand) and
+   --fs-surface-elevated (alias of --fs-surface-alt) are kept as
+   design-system scale names, allowlisted in
+   tests/dead-design-tokens.test.mjs. Flagged for Remy: drop them
+   there and here together if the scale names are not wanted. ===== */
 :root {
   --fs-canvas: #090C0E; --fs-surface-1: #111619; --fs-surface-2: #182024; --fs-surface-3: #202B30;
   --fs-border-subtle: rgba(255,255,255,0.08); --fs-border-strong: rgba(255,255,255,0.16);
