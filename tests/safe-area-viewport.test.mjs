@@ -20,6 +20,11 @@ test("top and side edges compensate for cover", () => {
   // Shell pads landscape left/right insets.
   assert.match(layout, /pl-\[env\(safe-area-inset-left\)\]/);
   assert.match(layout, /pr-\[env\(safe-area-inset-right\)\]/);
+  // Decorative scroll bar sits below the status-bar inset, not behind it.
+  assert.match(
+    read("src/components/ScrollProgress.tsx"),
+    /top-\[env\(safe-area-inset-top\)\]/,
+  );
   // Fixed pill below the header shifts with the header's top inset.
   assert.match(
     read("src/components/ConnectionStatusBar.tsx"),
