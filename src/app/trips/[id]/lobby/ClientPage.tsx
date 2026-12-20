@@ -2181,10 +2181,10 @@ setLeaveError(
               <Link
                 href="/home?browse=1"
                 className="tap inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
-                aria-label="رجوع للسونار"
+                aria-label="رجوع للبحث"
               >
                 <span aria-hidden="true">→</span>
-                <span>السونار</span>
+                <span>البحث</span>
               </Link>
               <span className="flex shrink-0 items-center gap-1.5">
               {showLeave ? (
