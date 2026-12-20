@@ -221,10 +221,12 @@ export default function SmoothScroll() {
         window.location.search,
       );
     };
-    // #1343: sign-out / account-switch purge. Route keys carry trip
-    // IDs, so the previous account's keys must not survive on a
-    // shared tab. Clearing storage at the purge site is not enough
-    // on soft navigations: this component stays mounted and the
+    // #1343: sign-out / account-switch purge. Route keys no longer
+    // carry trip IDs (scroll-positions normalizes them), but the
+    // previous account's visited-route offsets still must not
+    // survive on a shared tab. Clearing storage at the purge site
+    // is not enough on soft navigations: this component stays
+    // mounted and the
     // in-memory map would re-persist the old keys on the next
     // scroll/click, so the purge sites dispatch this event too.
     const onPurgeScrollPositions = () => {

@@ -14,6 +14,18 @@
 // /home?browse=1 (browse list) are genuinely different surfaces and
 // keep distinct offsets; every other query state shares its
 // pathname's offset.
+//
+// The pathname itself can carry an ID too: the only dynamic route,
+// /trips/<id>/{lobby,meetup,summary} (plus bare /trips/<id>, which
+// redirects to the lobby), persisted the tripId as a sessionStorage
+// key for the whole tab session. The sign-out purge sites clear it
+// in-tab, but a cross-tab account switch never touches this tab's
+// sessionStorage or SmoothScroll's in-memory map, so the previous
+// account's tripIds survived on a shared device — the same leak the
+// service worker's pageCacheKey normalization fixed for Cache
+// Storage (#1371). Mirror it here: trip routes key by section
+// placeholder, so every trip shares one pop-restore offset per
+// section (forward navigation already resets to the top).
 
 const SAFE_QUERY_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["browse", "1"],
@@ -24,15 +36,31 @@ const SAFE_QUERY_PAIRS: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /**
- * Canonical scroll-position key for a route: the pathname plus any
- * allowlisted exact query pairs, in allowlist order. `search` may be
- * a query string (with or without "?") or URLSearchParams.
+ * Normalize a pathname for use as a storage key: dynamic trip routes
+ * collapse to their section placeholder so no tripId persists. Same
+ * shape as pageCacheKey in public/sw.js — keep the two in sync.
+ */
+function normalizedPathname(pathname: string): string {
+  const trip = pathname.match(/^\/trips\/[^/]+\/(lobby|meetup|summary)\/?$/);
+  if (trip) return `/trips/_/${trip[1]}/`;
+  if (/^\/trips\/(?!mine\/?$|track\/?$)[^/]+\/?$/.test(pathname)) {
+    return "/trips/_/lobby/";
+  }
+  return pathname;
+}
+
+/**
+ * Canonical scroll-position key for a route: the normalized pathname
+ * plus any allowlisted exact query pairs, in allowlist order.
+ * `search` may be a query string (with or without "?") or
+ * URLSearchParams.
  */
 export function scrollRouteKey(
   pathname: string,
   search?: string | URLSearchParams | null,
 ): string {
-  if (!search) return pathname;
+  const normalized = normalizedPathname(pathname);
+  if (!search) return normalized;
   const params =
     typeof search === "string"
       ? new URLSearchParams(search.replace(/^\?/, ""))
@@ -40,15 +68,17 @@ export function scrollRouteKey(
   const kept = SAFE_QUERY_PAIRS.filter(
     ([name, value]) => params.get(name) === value,
   ).map(([name, value]) => `${name}=${value}`);
-  return kept.length > 0 ? `${pathname}?${kept.join("&")}` : pathname;
+  return kept.length > 0 ? `${normalized}?${kept.join("&")}` : normalized;
 }
 
 /**
  * Sanitize a parsed fs-scroll-positions value: keep finite numeric
  * offsets, re-derive every key through scrollRouteKey so legacy
  * query-bearing keys (family token, intent/trip IDs) lose their
- * query on first load, and report whether anything was dropped or
- * rewritten so the caller can proactively rewrite storage instead
+ * query and legacy tripId-bearing pathname keys collapse to their
+ * section placeholder on first load, and report whether anything
+ * was dropped or rewritten so the caller can proactively rewrite
+ * storage instead
  * of leaving a legacy token key sitting there until the next
  * scroll. Collisions after sanitizing keep the later entry — the
  * stored order is save order (saveCurrent delete+sets), so later is
@@ -73,7 +103,7 @@ export function sanitizeStoredPositions(parsed: unknown): {
     const queryStart = key.indexOf("?");
     const sanitized =
       queryStart === -1
-        ? key
+        ? scrollRouteKey(key)
         : scrollRouteKey(key.slice(0, queryStart), key.slice(queryStart + 1));
     if (sanitized !== key) changed = true;
     positions.delete(sanitized);

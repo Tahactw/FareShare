@@ -113,3 +113,36 @@ test("SmoothScroll keys and pop detection both go through the sanitizer", () => 
     "legacy stored keys must be sanitized on load",
   );
 });
+
+test("tripId in the pathname never reaches the storage key", () => {
+  const id = "9f2c1e00-1234-4abc-8def-0123456789ab";
+  assert.equal(scrollRouteKey(`/trips/${id}/lobby`, ""), "/trips/_/lobby/");
+  assert.equal(scrollRouteKey(`/trips/${id}/meetup/`, null), "/trips/_/meetup/");
+  assert.equal(
+    scrollRouteKey(`/trips/${id}/summary`, "?browse=1"),
+    "/trips/_/summary/?browse=1",
+  );
+  // Bare /trips/<id> redirects to the lobby shell.
+  assert.equal(scrollRouteKey(`/trips/${id}`, ""), "/trips/_/lobby/");
+  assert.equal(scrollRouteKey(`/trips/${id}/`, ""), "/trips/_/lobby/");
+  // Static segments are not trip IDs.
+  assert.equal(scrollRouteKey("/trips/mine/", ""), "/trips/mine/");
+  assert.equal(scrollRouteKey("/trips/track/", "?t=secret"), "/trips/track/");
+  assert.equal(scrollRouteKey("/trips/mine", ""), "/trips/mine");
+});
+
+test("legacy stored tripId keys are sanitized on load", () => {
+  const id = "9f2c1e00-1234-4abc-8def-0123456789ab";
+  const { positions, changed } = sanitizeStoredPositions({
+    [`/trips/${id}/lobby`]: 300,
+    "/trips/_/lobby/": 120,
+    [`/trips/${id}/meetup`]: 45,
+  });
+  assert.equal(changed, true);
+  // Later entry (more recent save) wins the collision.
+  assert.equal(positions.get("/trips/_/lobby/"), 120);
+  assert.equal(positions.get("/trips/_/meetup/"), 45);
+  for (const key of positions.keys()) {
+    assert.doesNotMatch(key, /9f2c1e00/);
+  }
+});
