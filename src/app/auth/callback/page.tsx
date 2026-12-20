@@ -127,6 +127,25 @@ export default function AuthCallbackPage() {
           window.localStorage.removeItem("fareshare_preview_trip");
           window.localStorage.removeItem("fareshare_preview_intent");
           window.localStorage.removeItem("fareshare_preview");
+          // #1352: TripLiveTracking's cross-tab keys embed the
+          // tripId in the key name (fs-tracking-owner-<tripId> /
+          // fs-tracking-stop-<tripId>); sweep both prefixes so
+          // they do not outlive sign-out on a shared device.
+          // Collect first: removing while iterating by index
+          // skips keys.
+          const trackingKeys: string[] = [];
+          for (let i = 0; i < window.localStorage.length; i += 1) {
+            const key = window.localStorage.key(i);
+            if (
+              key?.startsWith("fs-tracking-owner-") ||
+              key?.startsWith("fs-tracking-stop-")
+            ) {
+              trackingKeys.push(key);
+            }
+          }
+          for (const key of trackingKeys) {
+            window.localStorage.removeItem(key);
+          }
         } catch {
           // Storage cleanup is best-effort; the session is already gone.
         }
