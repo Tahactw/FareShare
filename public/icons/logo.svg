@@ -6,7 +6,6 @@
       <stop offset="100%" stop-color="#E87D00" />
     </linearGradient>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Chewy&amp;display=swap');
       .fs-ink { fill: #FFFFFF; }
       .fs-word {
         font-family: 'Chewy', cursive;
