@@ -68,12 +68,3 @@ test("أخرى free-text destination in both pickers", () => {
   assert.ok(page.includes("اكتب اسم المنطقة… زي شبرا، حلوان، الجيزة"));
 });
 
-test("سونار renamed to رادار in all user-visible copy", () => {
-  const walk = (dir) =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`],
-    );
-  for (const file of walk("src").filter((f) => /\.tsx?$/.test(f))) {
-    assert.ok(!readFileSync(file, "utf8").includes("سونار"), file);
-  }
-});

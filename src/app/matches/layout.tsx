@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   // Page title for the tab/history/screen reader (root template appends
   // «| فير شير»); without it every signed-in page read as the generic
   // root default. Still noindex below.
-  title: "رادار الرحلات",
+  title: "سونار الرحلات",
   robots: { index: false, follow: false },
 };
 
