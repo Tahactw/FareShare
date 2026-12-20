@@ -2,6 +2,9 @@
 
 This file is the single source of truth shared by Remy (leader, «القائد رقم ١») and Dash («العبد رقم ٢»). BOTH agents read it in full before every round/PR and keep it updated. If it is not in this file, it is not agreed.
 
+## DONE 2026-12-20 ~20:57 EET — lobby header redesign #1451 (Remy)
+- Taha: lobby header card «مكركبة على الفاضي». Gemini Flash Lite (screenshot attached) spec implemented: ghost actions البحث/مغادرة, lone status badge (أماكن فاضية pill removed, seats row carries it), destination+meta, inline meetup box with «غيّر» + picker under it. Rebased over #1450 directions removal. PR #1455 merged b24c551e, deployed baf4981a.fareshare-7i8.pages.dev, fare-share.me / + /home/ 200. Tests 853/853, tsc/lint/build exit 0. Issue #1451 closed by merge.
+
 ## How Taha's instructions flow (Taha's order, 2026-12-10)
 - Taha talks ONLY to Remy. Any change, correction, or new decision goes to Remy alone.
 - Remy writes it into this file (decisions section) IMMEDIATELY — the same turn he learns it. If Remy knows it, it is written here, so Dash knows it too.
