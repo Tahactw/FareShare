@@ -63,10 +63,15 @@ export default function TripSafetyActions({
   tripId,
   status,
   isPreview,
+  canShare,
 }: {
   tripId: string;
   status: string;
   isPreview: boolean;
+  // Family-share link is driver-carpool only (Taha 2026-12-20: student
+  // ride-split groups are just students gathering — no tracking/share
+  // clutter; SOS stays on every trip).
+  canShare: boolean;
 }) {
   const [panel, setPanel] = useState<Panel>("none");
   const [sosState, setSosState] = useState<SosState>("idle");
@@ -240,7 +245,7 @@ export default function TripSafetyActions({
       aria-label="أدوات الأمان في الرحلة"
       className="fs-card rounded-[20px] p-4"
     >
-      <div className="grid grid-cols-2 gap-3">
+      <div className={canShare ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
         <button
           type="button"
           aria-expanded={panel === "sos"}
@@ -253,6 +258,7 @@ export default function TripSafetyActions({
           <Siren className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
           طوارئ SOS
         </button>
+        {canShare ? (
         <button
           type="button"
           aria-expanded={panel === "share"}
@@ -265,6 +271,7 @@ export default function TripSafetyActions({
           <Share2 className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
           شارك رحلتك
         </button>
+        ) : null}
       </div>
 
       {panel === "sos" && (
@@ -332,7 +339,7 @@ export default function TripSafetyActions({
         </div>
       )}
 
-      {panel === "share" && (
+      {canShare && panel === "share" && (
         <div className="mt-4 rounded-2xl bg-[var(--fs-surface-2)] p-4">
           <p className="text-[14px] font-bold leading-6 text-[var(--fs-text)]">
             ابعت لينك مؤقت لحد تثق فيه يتابع رحلتك لحد ما توصل.

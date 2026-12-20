@@ -1345,7 +1345,8 @@ export default function MeetupPage() {
       setTrip((current) =>
         current ? { ...current, status: step.next } : current,
       );
-      if (step.next === "completed") router.push(`/trips/${tripId}/summary`);
+      if (step.next === "completed")
+        router.push(trip.trip_mode === "driver_carpool" ? `/trips/${tripId}/summary` : "/home");
       return;
     }
     if (actionLockRef.current) return;
@@ -1372,7 +1373,11 @@ export default function MeetupPage() {
         current ? { ...current, status: step.next } : current,
       );
       if (step.next === "completed") {
-        router.push(`/trips/${tripId}/summary`);
+        router.push(
+          trip.trip_mode === "driver_carpool"
+            ? `/trips/${tripId}/summary`
+            : "/home",
+        );
       }
     } catch {
       if (epoch === identityEpochRef.current) {
@@ -1664,6 +1669,7 @@ export default function MeetupPage() {
                 tripId={trip.id}
                 status={trip.status}
                 isPreview={isPreview}
+                canShare={trip.trip_mode === "driver_carpool"}
               />
             ) : null}
 
@@ -1802,6 +1808,7 @@ export default function MeetupPage() {
               </button>
             ) : null}
 
+            {trip.trip_mode === "driver_carpool" ? (
             <Link
               href={`/trips/${tripId}/summary`}
               className="fs-card flex items-center justify-between border-2 border-[var(--fs-success-border)] p-5 font-black text-[var(--fs-text)] transition hover:bg-[var(--fs-success-bg)]"
@@ -1826,6 +1833,7 @@ export default function MeetupPage() {
                 ←
               </span>
             </Link>
+            ) : null}
           </div>
         ) : null}
       </div>

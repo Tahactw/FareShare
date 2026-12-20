@@ -96,6 +96,13 @@ const DRIVER_PENDING_NOTICE =
 const DRIVER_ONLY_NOTICE =
   'وضع السائق للسائقين الموثّقين بس. لو عندك عربية، سجّل كسائق من صفحة عربيتي.';
 
+// Taha 2026-12-20: «ضيف أخرى ومكان يكتبوا فيه لو فيه مكان ثاني» —
+// free-text destination when none of the fixed zones fit. The written
+// name is stored as destination_label (free text, DB cap 200) and
+// shown as-is on sonar/lobby/lists; no schema change needed.
+const OTHER_DESTINATION = 'أخرى';
+const CUSTOM_DESTINATION_MAX = 50;
+
 const CORRIDORS: Corridor[] = [
   { label: 'مدينة نصر', lat: 30.0566, lng: 31.326 },
   { label: 'الكوربة ومصر الجديدة', lat: 30.0919, lng: 31.3256 },
@@ -355,7 +362,11 @@ export default function NewCommutePage() {
           (corridor) => corridor.label === draft.selectedCorridor,
         );
 
-        if (restoredCorridor) {
+        if (draft.selectedCorridor === OTHER_DESTINATION) {
+          draftCorridorLabel = OTHER_DESTINATION;
+          setSelectedCorridor(OTHER_DESTINATION);
+          setDestinationPoint(null);
+        } else if (restoredCorridor) {
           draftCorridorLabel = restoredCorridor.label;
           setSelectedCorridor(restoredCorridor.label);
           setDestinationPoint(
@@ -510,6 +521,19 @@ export default function NewCommutePage() {
     // PostgREST sends the PostGIS point as WKT: POINT(longitude latitude).
     setDestinationPoint(`POINT(${corridor.lng} ${corridor.lat})`);
   }
+
+  function chooseOtherDestination() {
+    setSelectedCorridor(OTHER_DESTINATION);
+    // No fixed point for a written destination — matching/display use
+    // the written label; students judge by the name itself.
+    setDestinationPoint(null);
+  }
+
+  const customDestination = destination.trim().slice(0, CUSTOM_DESTINATION_MAX);
+  const effectiveDestinationLabel =
+    selectedCorridor === OTHER_DESTINATION
+      ? customDestination
+      : selectedCorridor;
 
   function saveFormDraft() {
     const draft: CommuteDraft = {
@@ -884,6 +908,10 @@ export default function NewCommutePage() {
         fail('اختار المنطقة الأول عشان نحدد خط مشوارك.');
         return;
       }
+      if (selectedCorridor === OTHER_DESTINATION && !customDestination) {
+        fail('اكتب اسم المنطقة اللي رايحها الأول.');
+        return;
+      }
 
       // Issue #812: publishing while offline is a connection problem,
       // not a form/account failure. Checked after local validation and
@@ -896,7 +924,7 @@ export default function NewCommutePage() {
       }
 
       // Taha (2026-12-10): «شيل هتنزل فين بالضبط» — zone only.
-      const cleanDestination = selectedCorridor ?? '';
+      const cleanDestination = effectiveDestinationLabel ?? '';
 
       // Departure is always now (Taha, 2026-12-10): the "when do you
       // leave" picker was removed, so there is no custom/offset departure
@@ -1037,7 +1065,7 @@ export default function NewCommutePage() {
           return;
         }
 
-        const tripLabel = selectedCorridor ?? cleanDestination;
+        const tripLabel = effectiveDestinationLabel ?? cleanDestination;
         const hostSeats = Math.min(Math.max(seatsNeeded, 1), 3);
         const boardingPin = generateBoardingPin();
 
@@ -1270,7 +1298,7 @@ export default function NewCommutePage() {
             trip_mode: 'driver_carpool',
             vehicle_id: driverVehicle?.id ?? 'preview-vehicle',
             meetup_point_id: 'preview-meetup',
-            destination_label: selectedCorridor,
+            destination_label: effectiveDestinationLabel,
             destination_point: destinationPoint,
             departure_window_start: start.toISOString(),
             departure_window_end: end.toISOString(),
@@ -1303,7 +1331,7 @@ export default function NewCommutePage() {
           trip_mode: 'driver_carpool',
           vehicle_id: driverVehicle?.id,
           meetup_point_id: meetupPointId,
-          destination_label: selectedCorridor,
+          destination_label: effectiveDestinationLabel,
           destination_point: destinationPoint,
           departure_window_start: start.toISOString(),
           departure_window_end: end.toISOString(),
@@ -1332,7 +1360,7 @@ export default function NewCommutePage() {
           role: 'driver',
           status: 'confirmed',
           seats_reserved: 1,
-          dropoff_label: selectedCorridor,
+          dropoff_label: effectiveDestinationLabel,
         });
       if (driverParticipantError) {
           // trips_host_on_insert trigger (20261217101500) already created
@@ -1835,7 +1863,30 @@ export default function NewCommutePage() {
                       <span className="min-w-0 leading-[1.25] line-clamp-2">{corridor.label}</span>
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    aria-pressed={selectedCorridor === OTHER_DESTINATION}
+                    onClick={chooseOtherDestination}
+                    className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start col-span-2 aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                  >
+                    <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    <span className="min-w-0 leading-[1.25]">أخرى — مكان تاني</span>
+                  </button>
                 </div>
+                {selectedCorridor === OTHER_DESTINATION ? (
+                  <input
+                    type="text"
+                    value={destination}
+                    onChange={(event) =>
+                      setDestination(event.target.value.slice(0, CUSTOM_DESTINATION_MAX))
+                    }
+                    maxLength={CUSTOM_DESTINATION_MAX}
+                    required
+                    aria-label="اكتب اسم المنطقة اللي رايحها"
+                    placeholder="اكتب اسم المنطقة… زي شبرا، حلوان، الجيزة"
+                    className="fs-input tap mt-2.5"
+                  />
+                ) : null}
                 <p id="driver-zone-hint" className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
               </div>
 
@@ -2015,7 +2066,30 @@ export default function NewCommutePage() {
                       <span className="min-w-0 leading-[1.25] line-clamp-2">{corridor.label}</span>
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    aria-pressed={selectedCorridor === OTHER_DESTINATION}
+                    onClick={chooseOtherDestination}
+                    className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start col-span-2 aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                  >
+                    <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    <span className="min-w-0 leading-[1.25]">أخرى — مكان تاني</span>
+                  </button>
                 </div>
+                {selectedCorridor === OTHER_DESTINATION ? (
+                  <input
+                    type="text"
+                    value={destination}
+                    onChange={(event) =>
+                      setDestination(event.target.value.slice(0, CUSTOM_DESTINATION_MAX))
+                    }
+                    maxLength={CUSTOM_DESTINATION_MAX}
+                    required
+                    aria-label="اكتب اسم المنطقة اللي رايحها"
+                    placeholder="اكتب اسم المنطقة… زي شبرا، حلوان، الجيزة"
+                    className="fs-input tap mt-2.5"
+                  />
+                ) : null}
                 <p id="zone-hint" className="fs-field-hint mt-2">الاختيار بالمنطقة بس: نقطة المنطقة تقريبية عشان المطابقة، ومكان النزول بالضبط بتتفقوا عليه في شات الجروب.</p>
               </div>
             ) : null}
