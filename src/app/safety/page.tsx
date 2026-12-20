@@ -3,7 +3,8 @@
 import { ArrowRight, PhoneCall, ShieldCheck, Siren } from "lucide-react";
 
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
@@ -57,7 +58,7 @@ function validTripIdParam(value: string | null): string | null {
     : null;
 }
 
-export default function SafetyPage() {
+function SafetyPageInner() {
   const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(false);
   const [reporterId, setReporterId] = useState<string | null>(null);
@@ -708,5 +709,47 @@ export default function SafetyPage() {
         <FsLegalCrossNav current="safety" />
       </div>
     </main>
+  );
+}
+
+// Keyed by the URL identity (trip_id + type): same-route client
+// navigation between /safety variants (header/footer plain /safety
+// from ?trip_id=<id> or ?type=data_request, back/forward between
+// two variants) reuses the component instance, and the inner page
+// reads those params only on mount — so the form kept trip A's
+// linked tripId/category/description under a clean or trip-B URL,
+// and a report could be filed against the wrong trip. Explicit
+// navigation to a different trip/type remounts fresh; interactions
+// on the same URL are unaffected. Same stale-state class as the
+// trip-pages (#1470), matches (#1476) and auth (#1478) remounts.
+function SafetyKeyed() {
+  const searchParams = useSearchParams();
+  const tripKey = validTripIdParam(searchParams.get("trip_id")) ?? "";
+  const typeKey = searchParams.get("type") ?? "";
+  return <SafetyPageInner key={`${tripKey}|${typeKey}`} />;
+}
+
+export default function SafetyPage() {
+  return (
+    <Suspense
+      fallback={
+        <main
+          dir="rtl"
+          className="min-h-full bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
+          role="status"
+          aria-label="بنجهّز صفحة الأمان والمساعدة"
+        >
+          <div className="mx-auto w-full max-w-[430px] space-y-6 px-4 pb-28 pt-6" aria-hidden="true">
+            <div className="fs-skeleton h-6 w-36" />
+            <div className="fs-skeleton h-9 w-3/4" />
+            <div className="fs-skeleton h-14 w-full" />
+            <div className="fs-skeleton h-14 w-full" />
+            <div className="fs-skeleton h-14 w-full" />
+          </div>
+        </main>
+      }
+    >
+      <SafetyKeyed />
+    </Suspense>
   );
 }
