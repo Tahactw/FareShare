@@ -19,10 +19,13 @@ import { join } from "node:path";
 // Home 325 -> 326 (2026-12-20, PR #1433 leader fix): page-cache
 // clear helper (src/lib/page-cache.ts) rides push.ts into /home;
 // measured 325.1KB gzip with it.
+// Lobby 339 -> 340 (2026-12-20, remy-work 21:29): trip-scoped
+// remount wrapper (key={tripId}) on lobby/meetup/summary so page
+// state cannot bleed across trips; lobby measured 339.4KB gzip.
 const BUDGETS_KB = {
   "/": 245,
   "/home": 326,
-  "/trips/_/lobby": 339,
+  "/trips/_/lobby": 340,
   "/admin/verifications": 330,
 };
 const DEFAULT_BUDGET_KB = 330;

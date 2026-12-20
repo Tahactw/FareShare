@@ -249,7 +249,20 @@ function requestLocation(): Promise<MeetupCoordinates | null> {
   });
 }
 
+// Trip-scoped remount: client-side navigation from trip A's meetup
+// page to trip B's (notification tap, back/forward) reuses this
+// component instance with new params, so without the key every
+// useState below (roster, typed boarding PIN, creatorPin, lifecycle
+// arming) survived into the other trip. Keying by the resolved trip
+// id remounts the page per trip; the inner keeps its empty-id and
+// preview handling.
 export default function MeetupPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = resolveTripId(params.id);
+  return <MeetupPageInner key={tripId} />;
+}
+
+function MeetupPageInner() {
   const params = useParams<{ id: string }>();
   const tripId = resolveTripId(params.id);
   const [db] = useState(() => getDb());

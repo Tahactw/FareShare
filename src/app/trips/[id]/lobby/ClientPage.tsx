@@ -288,7 +288,19 @@ function createMockLobby(id: string): MockLobby {
   };
 }
 
+// Trip-scoped remount: client-side navigation from trip A's lobby to
+// trip B's (notification tap, back/forward) reuses this component
+// instance with new params, so without the key every useState below
+// (roster, chat draft, leave/lifecycle arming, waitlist) survived
+// into the other trip. Keying by the resolved trip id remounts the
+// page per trip; the inner keeps its empty-id and preview handling.
 export default function TripLobbyPage() {
+  const params = useParams<{ id?: string | string[] }>();
+  const tripId = resolveTripId(params.id);
+  return <TripLobbyPageInner key={tripId} />;
+}
+
+function TripLobbyPageInner() {
   const params = useParams<{ id?: string | string[] }>();
   const router = useRouter();
   const routeId = resolveTripId(params.id);

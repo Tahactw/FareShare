@@ -387,7 +387,19 @@ function PreviewNotice() {
   );
 }
 
+// Trip-scoped remount: client-side navigation from trip A's summary
+// to trip B's (notification tap, back/forward) reuses this component
+// instance with new params, so without the key every useState below
+// (settlements, rating, dispute reason, waive confirm) survived into
+// the other trip. Keying by the resolved trip id remounts the page
+// per trip; the inner keeps its empty-id and preview handling.
 export default function TripSummaryPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = resolveTripId(params.id);
+  return <TripSummaryPageInner key={tripId} />;
+}
+
+function TripSummaryPageInner() {
   const params = useParams<{ id: string }>();
   const tripId = resolveTripId(params.id);
   const db = useMemo(() => getDb(), []);
