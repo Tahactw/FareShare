@@ -63,6 +63,27 @@ async function matchCache(cacheName, request) {
   }
 }
 
+// Navigations used to be cached under the full request URL, so a
+// family share link (/trips/track/?t=<token>) or /matches/?intent=<id>
+// persisted its query — including the revocable token — as a Cache
+// Storage key past expiry/revocation. Shells are static export and
+// never vary by query (the track page reads the token client-side),
+// so navigations are now keyed by pathname only; purge the legacy
+// query-bearing keys wherever they already landed.
+async function purgeQueryBearingPageKeys() {
+  try {
+    const cache = await caches.open(PAGE_CACHE);
+    const keys = await cache.keys();
+    await Promise.all(
+      keys
+        .filter((key) => new URL(key.url).search)
+        .map((key) => cache.delete(key)),
+    );
+  } catch (error) {
+    console.warn("sw page-key purge failed", error);
+  }
+}
+
 self.addEventListener("install", (event) => {
   // No skipWaiting (issue #947): an updated worker waits until the
   // user taps "حدّث دلوقتي" in the update notice, which posts
@@ -76,6 +97,9 @@ self.addEventListener("install", (event) => {
   // placeholders let offline deep links serve the right shell.
   event.waitUntil(
     (async () => {
+      // Install runs as soon as the update is seen, before the user
+      // accepts it — purge legacy token-bearing keys right away.
+      await purgeQueryBearingPageKeys();
       const shells = [
         "/",
         "/home/",
@@ -126,6 +150,10 @@ self.addEventListener("activate", (event) => {
         // Cleanup failure must not skip claiming open clients.
         console.warn("sw cache cleanup failed", error);
       }
+      // The old worker may have re-cached a query-bearing navigation
+      // between install and activation; purge again now that this
+      // worker controls fetches.
+      await purgeQueryBearingPageKeys();
       await self.clients.claim();
     })(),
   );
@@ -167,18 +195,22 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const response = await fetch(request);
-          // Auth callbacks carry PKCE codes; keep them out of cache keys.
+          // Auth callbacks carry PKCE codes; keep them out of the page
+          // cache entirely. Every other navigation is keyed by
+          // pathname only: query strings carry secrets (family-share
+          // ?t= token, ?intent= id) that must never become cache keys,
+          // and the static shell is identical for every query.
           if (response.ok && !url.pathname.startsWith("/auth/")) {
             await putAndTrim(
               PAGE_CACHE,
-              request,
+              url.pathname,
               response.clone(),
               PAGE_LIMIT,
             );
           }
           return response;
         } catch {
-          const cached = await matchCache(PAGE_CACHE, request);
+          const cached = await matchCache(PAGE_CACHE, url.pathname);
           if (cached) return cached;
           // Offline deep link (e.g. a push tap): serve the matching
           // trip placeholder shell, not the home shell under the
