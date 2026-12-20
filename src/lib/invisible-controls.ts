@@ -17,3 +17,15 @@ export function stripInvisibleControls(value: string): string {
     "",
   );
 }
+
+// Same set for textarea free text shown to another person (safety
+// description/resolution note, dispute + rejection reasons), except
+// tab/newline/CR stay: those fields are legitimately multiline and
+// stripping them would collapse paragraphs into joined words. DB
+// CHECKs in migration 20261221020000 forbid the same set at rest.
+export function stripInvisibleControlsMultiline(value: string): string {
+  return value.replace(
+    /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g,
+    "",
+  );
+}

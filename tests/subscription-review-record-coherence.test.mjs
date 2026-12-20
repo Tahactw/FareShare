@@ -52,7 +52,7 @@ test("writers store exactly those shapes", () => {
   assert.ok(bundle.includes("NEW.reviewed_at := now();"));
   // Admin rejection always sends a normalized non-blank reason.
   const reason = read("src/lib/rejection-reason.ts");
-  assert.ok(reason.includes("raw.trim()"));
+  assert.ok(reason.includes("stripInvisibleControlsMultiline(raw).trim()"));
   assert.ok(reason.includes("DEFAULT_REJECTION_REASON"));
   assert.ok(
     bundle.includes("20261219580000_subscription_review_record_coherence"),

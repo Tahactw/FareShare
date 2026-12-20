@@ -19,6 +19,7 @@ import {
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { errorCode } from "@/lib/safe-error-log";
+import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
   BadgeCheck,
@@ -663,7 +664,7 @@ export default function AdminVerificationsPage() {
     let rejectionReason: string | null = null;
 
     if (decision === "rejected") {
-      rejectionReason = (reasonOverride ?? "").trim();
+      rejectionReason = stripInvisibleControlsMultiline(reasonOverride ?? "").trim();
       if (!rejectionReason) {
         setActionError("لازم تكتب سبب واضح للرفض — هيظهر للمستخدم.");
         setNotice("");

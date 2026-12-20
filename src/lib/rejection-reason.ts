@@ -5,11 +5,14 @@
  * surrogate pair), and fall back to the default reason when the
  * admin leaves it empty.
  */
+import { stripInvisibleControlsMultiline } from "./invisible-controls.ts";
+
 export const DEFAULT_REJECTION_REASON =
   "إثبات الدفع مش واضح. ارفع صورة أوضح.";
 
 export function normalizeRejectionReason(raw: string): string {
   return (
-    [...raw.trim()].slice(0, 500).join("") || DEFAULT_REJECTION_REASON
+    [...stripInvisibleControlsMultiline(raw).trim()].slice(0, 500).join("") ||
+    DEFAULT_REJECTION_REASON
   );
 }
