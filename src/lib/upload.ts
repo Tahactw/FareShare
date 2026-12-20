@@ -117,13 +117,32 @@ export function isAllowedUploadFile(
   return type ? allowed.includes(type) : true;
 }
 
+// Object keys name private documents (student ID, driver licence,
+// subscription/refund payment proofs) in the private bucket, so the
+// unguessable part must come from WebCrypto, not Math.random (predictable
+// PRNG, and only ~41 bits at 8 base36 chars) — same rule as boarding
+// PINs (src/lib/boarding-pin.ts). 16 random bytes hex-encoded = 128 bits;
+// DB CHECKs pin only the owner prefix and avatar_key <= 512 chars, so the
+// longer suffix stays well inside every cap.
+function randomObjectSuffix(): string {
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === "function") {
+    const buf = new Uint8Array(16);
+    cryptoObj.getRandomValues(buf);
+    return Array.from(buf, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  // WebCrypto unavailable (very old browser): keep uploads working rather
+  // than blocking them; bucket policies still gate reads by owner/admin.
+  return Math.random().toString(36).slice(2, 10);
+}
+
 export function verificationObjectKey(
   userId: string,
   kind: string,
   file: File,
 ): string {
   const ext = EXTENSION_BY_TYPE[resolvedUploadMimeType(file)] ?? "jpg";
-  return `verifications/${userId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  return `verifications/${userId}/${kind}-${Date.now()}-${randomObjectSuffix()}.${ext}`;
 }
 
 // A null client is not always a dead session: getSupabaseClient() also
@@ -204,7 +223,7 @@ export async function uploadAvatar(
   options?: { onStage?: (stage: UploadStage) => void },
 ): Promise<string> {
   const ext = EXTENSION_BY_TYPE[resolvedUploadMimeType(file)] ?? "jpg";
-  const key = `avatars/${userId}/avatar-${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  const key = `avatars/${userId}/avatar-${Date.now()}-${randomObjectSuffix()}.${ext}`;
   await uploadVerificationFile(file, key, { kind: "avatar", onStage: options?.onStage });
   return key;
 }
