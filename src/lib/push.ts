@@ -191,14 +191,41 @@ function hasAuthToken(): boolean {
   return false;
 }
 
-function writePushReleaseTombstone(
+// The tombstone is only a 10-second anti-auto-reclaim marker, so it
+// stores a SHA-256 hash of endpoint+userId, never the raw values:
+// if nobody ever reads it again (next person on a shared device
+// never enables push, or has no subscription to claim), nothing
+// identifying the previous account is left in localStorage.
+async function pushReleaseTombstoneHash(
   endpoint: string,
   userId: string | null,
-): void {
+): Promise<string | null> {
   try {
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`${endpoint}\0${userId ?? ""}`),
+    );
+    return Array.from(new Uint8Array(digest), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+  } catch {
+    return null;
+  }
+}
+
+async function writePushReleaseTombstone(
+  endpoint: string,
+  userId: string | null,
+  at: number = Date.now(),
+): Promise<void> {
+  try {
+    const hash = await pushReleaseTombstoneHash(endpoint, userId);
+    // No hash (no WebCrypto) means no tombstone: never fall back to
+    // storing the raw endpoint/userId.
+    if (!hash) return;
     window.localStorage.setItem(
       PUSH_RELEASE_TOMBSTONE_KEY,
-      JSON.stringify({ endpoint, userId, at: Date.now() }),
+      JSON.stringify({ hash, at }),
     );
   } catch {
     // The tombstone is best-effort; storage failure must not block release.
@@ -213,36 +240,108 @@ function clearPushReleaseTombstone(): void {
   }
 }
 
-function pushReleaseTombstoneBlocksClaim(
+type PushReleaseTombstone = {
+  hash?: unknown;
+  // Legacy shape written before hashing: raw endpoint + userId.
+  endpoint?: unknown;
+  userId?: unknown;
+  at?: unknown;
+};
+
+function readPushReleaseTombstone(): PushReleaseTombstone | null {
+  const raw = window.localStorage.getItem(PUSH_RELEASE_TOMBSTONE_KEY);
+  if (!raw) return null;
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null) {
+    clearPushReleaseTombstone();
+    return null;
+  }
+  return parsed as PushReleaseTombstone;
+}
+
+// Expired (or implausibly future-dated) markers can never block a
+// claim again, so they are deleted instead of lingering. A small
+// negative age is clock jitter: keep it, it simply does not block
+// until its window starts.
+function tombstoneAgeState(at: unknown): "fresh" | "dead" | "malformed" {
+  if (typeof at !== "number" || !Number.isFinite(at)) return "malformed";
+  const age = Date.now() - at;
+  if (
+    age >= PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS ||
+    age < -PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS
+  ) {
+    return "dead";
+  }
+  return "fresh";
+}
+
+// Delete an expired/malformed tombstone even when no claim read
+// will happen (no browser subscription, guest, unsupported push).
+function prunePushReleaseTombstone(): void {
+  try {
+    const tombstone = readPushReleaseTombstone();
+    if (!tombstone) return;
+    if (tombstoneAgeState(tombstone.at) !== "fresh") {
+      clearPushReleaseTombstone();
+    }
+  } catch {
+    // Malformed JSON (or unreadable storage): drop the key rather
+    // than leaving a raw legacy value behind; clear is best-effort.
+    clearPushReleaseTombstone();
+  }
+}
+
+async function pushReleaseTombstoneBlocksClaim(
   endpoint: string,
   userId: string,
-): boolean {
+): Promise<boolean> {
   try {
-    const raw = window.localStorage.getItem(PUSH_RELEASE_TOMBSTONE_KEY);
-    if (!raw) return false;
+    const tombstone = readPushReleaseTombstone();
+    if (!tombstone) return false;
 
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return false;
-
-    const tombstone = parsed as {
-      endpoint?: unknown;
-      userId?: unknown;
-      at?: unknown;
-    };
-    const at = tombstone.at;
-    if (
-      tombstone.endpoint !== endpoint ||
-      tombstone.userId !== userId ||
-      typeof at !== "number" ||
-      !Number.isFinite(at)
-    ) {
+    const ageState = tombstoneAgeState(tombstone.at);
+    if (ageState !== "fresh") {
+      // Expired or malformed: delete it so the previous account's
+      // marker does not stay readable indefinitely.
+      clearPushReleaseTombstone();
       return false;
     }
-
+    const at = tombstone.at as number;
     const age = Date.now() - at;
-    return age >= 0 && age < PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS;
+
+    if (typeof tombstone.hash === "string") {
+      const hash = await pushReleaseTombstoneHash(endpoint, userId);
+      if (!hash || hash !== tombstone.hash) {
+        // Foreign marker: it holds only a hash, and deleting it
+        // would drop the original account's remaining block window.
+        // It is pruned once expired (above / prune on state read).
+        return false;
+      }
+      return age >= 0 && age < PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS;
+    }
+
+    if (
+      typeof tombstone.endpoint === "string" &&
+      (typeof tombstone.userId === "string" || tombstone.userId === null)
+    ) {
+      // Legacy raw value: evaluate it for this read, then rewrite
+      // it hashed (same timestamp) so the raw endpoint/userId are
+      // purged on first read without shortening the block window.
+      const matches =
+        tombstone.endpoint === endpoint && tombstone.userId === userId;
+      await writePushReleaseTombstone(
+        tombstone.endpoint,
+        tombstone.userId,
+        at,
+      );
+      return matches && age >= 0 && age < PUSH_RELEASE_TOMBSTONE_MAX_AGE_MS;
+    }
+
+    clearPushReleaseTombstone();
+    return false;
   } catch {
     // Missing, malformed, or unreadable tombstones never block a claim.
+    clearPushReleaseTombstone();
     return false;
   }
 }
@@ -278,7 +377,7 @@ async function saveSubscription(
 
     if (explicit) {
       clearPushReleaseTombstone();
-    } else if (pushReleaseTombstoneBlocksClaim(endpoint, user.id)) {
+    } else if (await pushReleaseTombstoneBlocksClaim(endpoint, user.id)) {
       return false;
     }
 
@@ -422,7 +521,7 @@ export async function releasePushSubscription(): Promise<boolean> {
         } catch {
           // A missing tombstone user id must not block the release itself.
         }
-        writePushReleaseTombstone(endpoint, userId);
+        await writePushReleaseTombstone(endpoint, userId);
         return confirmReleaseWithRetry(endpoint);
       }),
     ),
@@ -451,6 +550,9 @@ export async function releasePushSubscription(): Promise<boolean> {
 export async function currentPushState(): Promise<PushState> {
   const generation = pushGeneration;
   if (typeof window === "undefined") return "loading";
+  // An expired release tombstone must not linger just because this
+  // device has no subscription left to claim (issue #1361).
+  prunePushReleaseTombstone();
   if (!pushSupported()) return publishPushState(unsupportedPushState());
   if (Notification.permission === "denied") {
     return publishPushState("denied");
