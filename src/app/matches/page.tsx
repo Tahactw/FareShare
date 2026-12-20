@@ -14,6 +14,7 @@ import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
+import { generateBoardingPin } from '@/lib/boarding-pin';
 import DriverTrustCard from '@/components/DriverTrustCard';
 import { getAvatarUrl } from '@/lib/upload';
 import { useToast } from '@/components/Toast';
@@ -1064,7 +1065,7 @@ function MatchesContent() {
 
     try {
       const db = getDb();
-      const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+      const boardingPin = generateBoardingPin();
       // The host's own seats come from the intent (DB CHECK 1..3), same
       // clamp as the commute/new creation path — hardcoding 1 reserved /
       // 3 available over-advertised free seats for a host needing 2-3.
@@ -1451,7 +1452,7 @@ function classifyMatchesLoadError(args: {
 
     try {
       const db = getDb();
-      const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+      const boardingPin = generateBoardingPin();
 
       if (!db) {
         const previewTripId = `preview-offer-${Date.now()}`;
