@@ -34,6 +34,7 @@ import { usePushState } from "@/components/PushNotifications";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import EmptyState from "@/components/EmptyState";
 import { usePolling } from "@/lib/usePolling";
+import { safeInternalPath } from "@/lib/safe-redirect";
 
 type InboxRow = {
   id: string;
@@ -66,7 +67,11 @@ const TYPE_ICON: Record<string, { Icon: typeof Bell; color: string }> = {
  * unparseable created_at ("Invalid Date" label), and router.push() as
  * an unchecked url. Malformed rows are ignored, never clearing the
  * valid rows around them; url must be empty (openRow falls back to
- * /home/) or an internal path, never absolute/protocol-relative.
+ * /home/) or pass safeInternalPath — the same guard as the auth
+ * redirect, because a bare startsWith("/") check admits "/\evil.com"
+ * (WHATWG parsing treats the backslash as a slash and resolves
+ * off-origin) and "/..//evil.com" (dot-segment normalization yields
+ * a protocol-relative pathname).
  */
 function isInboxRow(row: unknown): row is InboxRow {
   if (!row || typeof row !== "object") return false;
@@ -78,7 +83,7 @@ function isInboxRow(row: unknown): row is InboxRow {
     typeof r.title === "string" &&
     typeof r.body === "string" &&
     typeof r.url === "string" &&
-    (r.url === "" || (r.url.startsWith("/") && !r.url.startsWith("//"))) &&
+    (r.url === "" || safeInternalPath(r.url) !== null) &&
     typeof r.is_read === "boolean" &&
     typeof r.created_at === "string" &&
     Number.isFinite(Date.parse(r.created_at))
