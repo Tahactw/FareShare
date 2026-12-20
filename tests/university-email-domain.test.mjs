@@ -92,3 +92,35 @@ test("database predicate is the same exact match, in migration and bundle", () =
     );
   }
 });
+
+// AuthClient's submit + forgot-password checks used a bare
+// endsWith("@hu.edu.eg"), accepting "@hu.edu.eg", "a b@hu.edu.eg" and
+// "a@b@hu.edu.eg" that isUniversityEmail/DB reject (#948 parity gap).
+// The forgot path then turned the server rejection into a generic
+// check-net/contact-admin notice. Every client check must go through
+// the exact predicate; no endsWith domain check may remain in src.
+import { readdirSync } from "node:fs";
+
+function sourceFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sourceFiles(full);
+    return /\.(ts|tsx)$/.test(entry.name) ? [full] : [];
+  });
+}
+
+test("no bare endsWith university-domain check remains in src", () => {
+  const offenders = [];
+  for (const file of sourceFiles(path.join(root, "src"))) {
+    const codeOnly = readFileSync(file, "utf8")
+      .split("\n")
+      .filter((line) => !line.trimStart().startsWith("//"))
+      .join("\n");
+    if (/\.endsWith\(\s*["']@hu\.edu\.eg["']\s*\)/.test(codeOnly)) {
+      offenders.push(path.relative(root, file));
+    }
+  }
+  assert.deepEqual(offenders, []);
+  const authClient = read("src/app/auth/AuthClient.tsx");
+  assert.match(authClient, /isUniversityEmail\(cleanEmail\)/);
+});
