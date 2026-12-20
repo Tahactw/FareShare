@@ -67,7 +67,7 @@ export function PushManager() {
             type="button"
             tabIndex={-1}
             aria-label="اقفل"
-            className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+            className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -143,7 +143,7 @@ export function PushManager() {
                   setSheet(null);
                   void requestInstall();
                 }}
-                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
+                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[color:color-mix(in_srgb,var(--fs-brand)_25%,transparent)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
               >
                 ثبّت التطبيق الأول
               </button>
@@ -151,7 +151,7 @@ export function PushManager() {
               <button
                 type="button"
                 onClick={() => setSheet(null)}
-                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
+                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[color:color-mix(in_srgb,var(--fs-brand)_25%,transparent)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
               >
                 تمام، فهمت
               </button>

@@ -306,7 +306,7 @@ export function InstallManager() {
                 ? { duration: 0 }
                 : { type: "spring", stiffness: 380, damping: 30 }
             }
-            className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto flex w-[calc(100%-2rem)] max-w-[398px] items-center gap-3 rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4 shadow-2xl shadow-black/60"
+            className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[80] mx-auto flex w-[calc(100%-2rem)] max-w-[398px] items-center gap-3 rounded-3xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-4 shadow-2xl shadow-[color:var(--fs-scrim)]"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
               <Check className="h-6 w-6" strokeWidth={2.6} aria-hidden="true" />
@@ -339,7 +339,7 @@ export function InstallManager() {
               type="button"
               tabIndex={-1}
               aria-label="اقفل"
-              className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+              className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -464,7 +464,7 @@ export function InstallManager() {
               <button
                 type="button"
                 onClick={() => setState({ sheetOpen: false })}
-                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
+                className="tap mt-5 w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-3.5 text-base font-black text-[var(--fs-on-brand)] shadow-lg shadow-[color:color-mix(in_srgb,var(--fs-brand)_25%,transparent)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99]"
               >
                 تمام، فهمت
               </button>

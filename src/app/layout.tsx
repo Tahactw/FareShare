@@ -138,7 +138,7 @@ export default function RootLayout({
             (the window itself never scrolls in this shell). */}
         <a
           href="#app-scroll"
-          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[90] focus:rounded-xl focus:bg-[#FF9605] focus:px-4 focus:py-2.5 focus:font-black focus:text-[#171717]"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[90] focus:rounded-xl focus:bg-[var(--fs-brand)] focus:px-4 focus:py-2.5 focus:font-black focus:text-[var(--fs-on-brand)]"
         >
           تخطَّ إلى المحتوى
         </a>

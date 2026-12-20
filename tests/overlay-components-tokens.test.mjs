@@ -7,7 +7,7 @@
 // remy-work 2026-12-20: sheet/banner containers take
 // --fs-surface-alt for overlay elevation, insets --fs-surface /
 // --fs-bg, badge ring --fs-surface as a cutout; the brand shadow
-// shadow-[#FF9605]/25 stays, brand-constant in both themes).
+// brand shadow tokenized in #1312 as color-mix on --fs-brand, 25%).
 // Static source scan only: no DOM, no network.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -65,8 +65,8 @@ test("containers use surface-alt elevation, insets surface/bg", () => {
 
 test("badge ring is a surface cutout, brand shadow stays", () => {
   assert.match(src.bell, /border-2 border-\[var\(--fs-surface\)\]/);
-  assert.match(src.push, /shadow-\[#FF9605\]\/25/);
-  assert.match(src.install, /shadow-\[#FF9605\]\/25/);
+  assert.match(src.push, /shadow-\[color:color-mix\(in_srgb,var\(--fs-brand\)_25%,transparent\)\]/);
+  assert.match(src.install, /shadow-\[color:color-mix\(in_srgb,var\(--fs-brand\)_25%,transparent\)\]/);
 });
 
 test("tokens used exist in both themes", () => {
