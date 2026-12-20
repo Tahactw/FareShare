@@ -22,7 +22,10 @@ export function toastDurationMs(message: string): number {
 
 // Enqueue behind the visible toast. Identical consecutive messages are
 // deduped (double-tap / retry must not queue the same confirmation
-// twice), and the queue is capped — the oldest waiting item drops.
+// twice), and the queue is capped — the oldest WAITING item drops.
+// queue[0] is on screen (Toast.tsx) with its auto-dismiss timer and
+// optional action button, so a burst must never evict it mid-read:
+// slicing the tail of a full queue did exactly that.
 export function enqueueToast(
   queue: ToastItem[],
   item: ToastItem,
@@ -30,10 +33,8 @@ export function enqueueToast(
   if (queue.some((t) => t.kind === item.kind && t.message === item.message)) {
     return queue;
   }
-  const next = [...queue, item];
-  return next.length > TOAST_QUEUE_MAX
-    ? next.slice(next.length - TOAST_QUEUE_MAX)
-    : next;
+  if (queue.length < TOAST_QUEUE_MAX) return [...queue, item];
+  return [queue[0], ...queue.slice(2), item];
 }
 
 // Dismiss the visible toast (queue[0]); the next one becomes visible.
