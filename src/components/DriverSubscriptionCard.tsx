@@ -407,7 +407,9 @@ export default function DriverSubscriptionCard({
     setUploadStage(null);
     setError(null);
     setFeedback(null);
-    const objectKey = verificationObjectKey(userId, "subscription_proof", file);
+    // Provisional key: a PNG encode-fallback upload lands under a
+    // truthful .png key instead — record/clean up the actual key.
+    let objectKey = verificationObjectKey(userId, "subscription_proof", file);
     try {
       const db = getDb();
       if (!db) throw new Error("Database unavailable");
@@ -415,7 +417,11 @@ export default function DriverSubscriptionCard({
       // it and the DB unique index rejects a screenshot already spent
       // on another live cycle, so a duplicate never reaches admin.
       const proofSha256 = await proofFileSha256(file);
-      await uploadVerificationFile(file, objectKey, { onStage: setUploadStage });
+      const uploaded = await uploadVerificationFile(file, objectKey, {
+        onStage: setUploadStage,
+        onActualKey: (key) => { objectKey = key; },
+      });
+      objectKey = uploaded.key;
       setUploadStage(null);
       // Identity switched mid-upload: writing now would attach this
       // account's proof file to the new account's cycle (the insert

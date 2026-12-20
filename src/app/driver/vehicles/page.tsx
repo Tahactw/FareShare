@@ -1058,7 +1058,9 @@ export default function DriverVehiclesPage() {
 
     // Random suffix: two concurrent same-millisecond uploads must never
     // share a key, or an orphan cleanup could delete the other's live file.
-    const objectKey = verificationObjectKey(userId, submissionType, file);
+    // Provisional key: a PNG encode-fallback upload lands under a
+    // truthful .png key instead — record/clean up the actual key.
+    let objectKey = verificationObjectKey(userId, submissionType, file);
 
     let stage: "upload" | "insert" | "profile" = "upload";
 
@@ -1116,7 +1118,16 @@ export default function DriverVehiclesPage() {
         // account's document from the new account's session.
         if (stale()) return;
 
-        await uploadVerificationFile(file, objectKey, { onStage: setUploadStage });
+        const uploaded = await uploadVerificationFile(file, objectKey, {
+          onStage: setUploadStage,
+          onActualKey: (key) => { objectKey = key; },
+        });
+        objectKey = uploaded.key;
+        // Payload was built before the upload; point it at the object
+        // that actually landed (key + truthful mime/size).
+        payload.s3_object_key = uploaded.key;
+        payload.extracted_metadata.mime_type = uploaded.mimeType;
+        payload.extracted_metadata.size_bytes = uploaded.sizeBytes;
         setUploadStage(null);
         // Identity changed mid-upload: abort before the DB write so the
         // previous account's file is never registered under a live session

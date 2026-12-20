@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, resolvedUploadMimeType, uploadAvatar, uploadVerificationFile, verificationObjectKey, type UploadStage } from "@/lib/upload";
+import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey, type UploadStage } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -811,7 +811,9 @@ export default function ProfilePage() {
 
     // Random suffix: two concurrent same-millisecond uploads must never
     // share a key, or an orphan cleanup could delete the other's live file.
-    const objectKey = verificationObjectKey(userId, "student_id", selectedFile);
+    // Provisional key: a PNG encode-fallback upload lands under a
+    // truthful .png key instead — record/clean up the actual key.
+    let objectKey = verificationObjectKey(userId, "student_id", selectedFile);
 
     // يتتبع مرحلة الفشل حتى لا تكذب رسالة الخطأ: «الصورة نفسها مش اترفعت»
     // صحيحة فقط لو فشل الرفع نفسه، لا بعد نجاحه.
@@ -842,7 +844,11 @@ export default function ProfilePage() {
           return;
         }
 
-        await uploadVerificationFile(selectedFile, objectKey, { onStage: setUploadStage });
+        const uploaded = await uploadVerificationFile(selectedFile, objectKey, {
+          onStage: setUploadStage,
+          onActualKey: (key) => { objectKey = key; },
+        });
+        objectKey = uploaded.key;
         setUploadStage(null);
         stage = "insert";
         const { error: submissionError } = await db
@@ -853,8 +859,8 @@ export default function ProfilePage() {
             s3_object_key: objectKey,
             extracted_metadata: {
               original_file_name: selectedFile.name,
-              mime_type: resolvedUploadMimeType(selectedFile) || "image/jpeg",
-              size_bytes: selectedFile.size,
+              mime_type: uploaded.mimeType,
+              size_bytes: uploaded.sizeBytes,
             },
             status: "pending",
           });
