@@ -3,10 +3,10 @@
 // brand gradient token (redder end stop than any brand token). The
 // glow now uses --fs-brand at the same 20% alpha via color-mix, the
 // white/10 hero overlays use --fs-hero-dark-soft (exact
-// rgba(255,255,255,0.10) in both themes), and the logo stops are the
-// effective --fs-brand-grad values (#FFA31A -> #E87D00 in the redesign
-// override block of globals.css) with a comment tying them to the
-// token. Audit extra, same class: public/icons/logo.svg is the same
+// rgba(255,255,255,0.10) in both themes), and the logo stops read the
+// --fs-brand-grad-start/-end tokens composing --fs-brand-grad (#1355;
+// drift guard in tests/mainbutton-brand-grad-tokens.test.mjs). Audit
+// extra, same class: public/icons/logo.svg is the same
 // logo as a static asset and carried the identical drifted stops, so
 // it mirrors the same token values. No allowlist. Static source scan
 // only: no DOM, no network.
@@ -62,10 +62,8 @@ test("HeroDecor has zero hardcoded hex/rgba/palette classes", () => {
 
 test("logo gradient stops are the effective --fs-brand-grad values", () => {
   assert.deepEqual(
-    [...mainButton.matchAll(/stopColor="(#[0-9A-Fa-f]{6})"/g)].map(
-      (m) => m[1],
-    ),
-    ["#FFA31A", "#E87D00"],
+    [...mainButton.matchAll(/stopColor="([^"]+)"/g)].map((m) => m[1]),
+    ["var(--fs-brand-grad-start)", "var(--fs-brand-grad-end)"],
     "MainButton stops",
   );
   assert.deepEqual(
