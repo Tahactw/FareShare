@@ -191,6 +191,12 @@ export default function DriverSubscriptionCard({
   // cancel from the previous account cannot graft its result (sub row,
   // error/feedback banners, busy flags) onto the new account's card.
   const identityEpochRef = useRef(0);
+  // Epoch of the refund-proof tab currently fetching its signed URL,
+  // so a double-click cannot spawn twin tabs (the blank tab opens
+  // synchronously, before the fetch resolves) and a stale fetch never
+  // clears a newer identity's guard.
+  const viewingProofEpochRef = useRef<number | null>(null);
+
   // Proof upload and cancel are mutually exclusive money actions and
   // render together (active month + renewal proof). State-only
   // disabling lets a slow proof upload race a cancel-confirm: the
@@ -815,15 +821,29 @@ export default function DriverSubscriptionCard({
 
   async function viewRefundProof(row: DriverSubscription) {
     if (!row.refund_proof_s3_key) return;
+    const epoch = identityEpochRef.current;
+    if (viewingProofEpochRef.current === epoch) return;
+    viewingProofEpochRef.current = epoch;
+    const stale = () => epoch !== identityEpochRef.current;
     const win = window.open("", "_blank");
     if (win) win.opener = null;
     try {
       const url = await getVerificationDownloadUrl(row.refund_proof_s3_key);
+      // Identity changed while fetching: never open the previous
+      // driver's refund proof under the new account.
+      if (stale()) {
+        win?.close();
+        return;
+      }
       if (win) win.location.assign(url);
       else setError("المتصفح منع فتح نافذة جديدة. اسمح بالنوافذ المنبثقة وجرّب تاني.");
     } catch {
       if (win) win.close();
-      setError("مقدرناش نفتح إثبات تحويل الاسترداد.");
+      if (!stale()) setError("مقدرناش نفتح إثبات تحويل الاسترداد.");
+    } finally {
+      if (viewingProofEpochRef.current === epoch) {
+        viewingProofEpochRef.current = null;
+      }
     }
   }
 
