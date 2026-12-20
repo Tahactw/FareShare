@@ -22,7 +22,17 @@ function AuthPageInner() {
             ? "خرجت من حسابك، بس مش قدرنا نتأكد إن إشعارات الجهاز ده اتفصلت. لو لسه بتوصلك إشعارات من الحساب القديم، اقفل إشعارات الموقع من إعدادات المتصفح."
             : null;
   return (
+    // Keyed by URL mode + error: client-side navigation between
+    // ?mode=signin and ?mode=signup (desktop header guest links,
+    // visible on /auth itself) reuses this instance, and
+    // AuthClient seeds mode/error from props only on mount — the
+    // URL flipped while the form stayed in the old mode with its
+    // stale error banner and typed password. The in-form toggle
+    // does not touch the URL, so it still preserves the email;
+    // redirectTo is re-derived above on every render, so it is
+    // deliberately not part of the key.
     <AuthClient
+      key={`${mode === "signup" ? "signup" : "signin"}:${errorCode ?? ""}`}
       initialMode={mode === "signup" ? "signup" : "signin"}
       redirectTo={redirectTo}
       initialError={initialError}
