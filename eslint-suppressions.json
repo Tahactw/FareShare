@@ -98,11 +98,6 @@
       "count": 2
     }
   },
-  "src/components/BottomNav.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 3
-    }
-  },
   "src/components/DriverSubscriptionCard.tsx": {
     "react-hooks/refs": {
       "count": 2

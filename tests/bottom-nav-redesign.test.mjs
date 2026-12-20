@@ -1,7 +1,7 @@
-// Issue #1441: bottom nav redesign (Gemini ruling + Taha mockup
-// 2026-12-20). Five RTL items with a raised orange «إنشاء رحلة» (+)
-// centre replacing the FareShare-logo «القائمة» medallion; القائمة is
-// a plain grid-icon tab that still opens the menu sheet.
+// Issue #1472: bottom nav v3 (Taha 2026-12-20). ONLY three tabs —
+// الرئيسية | رحلاتي | حسابي — with a clear selected indicator.
+// القائمة and إنشاء رحلة left the bar; menu links live in حسابي
+// (push + install moved there per Gemini ruling).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -10,40 +10,37 @@ const bottomNav = readFileSync(
   new URL("../src/components/BottomNav.tsx", import.meta.url),
   "utf8",
 );
+const profile = readFileSync(
+  new URL("../src/app/profile/page.tsx", import.meta.url),
+  "utf8",
+);
 
-test("five-item grid in RTL order with create centre", () => {
-  assert.match(bottomNav, /grid-cols-5/);
-  const grid = bottomNav.indexOf("grid-cols-5");
-  const home = bottomNav.indexOf('label: "الرئيسية"', grid);
-  const mine = bottomNav.indexOf('label: "رحلاتي"', grid);
-  const create = bottomNav.indexOf('aria-label="إنشاء رحلة"');
-  const menu = bottomNav.indexOf('aria-label="افتح القائمة الرئيسية"');
-  const profile = bottomNav.indexOf("renderSideItem(profileItem)");
-  assert.ok(home > -1 && home < mine && mine < create);
-  assert.ok(create < menu && menu < profile);
+test("three-tab grid in RTL order, no menu/create tabs", () => {
+  assert.match(bottomNav, /grid-cols-3/);
+  assert.doesNotMatch(bottomNav, /grid-cols-5/);
+  const home = bottomNav.indexOf('label: "الرئيسية"');
+  const mine = bottomNav.indexOf('label: "رحلاتي"');
+  const account = bottomNav.indexOf('label: "حسابي"');
+  assert.ok(home > -1 && home < mine && mine < account);
+  assert.doesNotMatch(bottomNav, /القائمة/);
+  assert.doesNotMatch(bottomNav, /إنشاء رحلة/);
+  assert.doesNotMatch(bottomNav, /bottom-menu-sheet/);
 });
 
-test("centre is a raised orange plus linking to create flow", () => {
-  assert.match(bottomNav, /-translate-y-3\.5/);
-  assert.match(bottomNav, /rounded-full/);
-  assert.match(bottomNav, /var\(--fs-brand-grad\)/);
-  assert.match(
-    bottomNav,
-    /href=\{isDriver \? "\/commute\/new\?mode=drive" : "\/commute\/new"\}/,
-  );
-});
-
-test("logo medallion tab is gone, menu uses grid icon", () => {
-  assert.doesNotMatch(bottomNav, /MainButton/);
-  assert.match(bottomNav, /LayoutGrid/);
-  assert.match(bottomNav, /setMenuOpen\(true\)/);
-});
-
-test("active tab is filled with pill, labels never wrap", () => {
+test("selected tab has capsule indicator, filled icon, brand colour", () => {
+  assert.match(bottomNav, /layoutId="bottomNavIndicator"/);
+  assert.match(bottomNav, /h-\[3px\] w-6 rounded-full bg-\[var\(--fs-brand\)\]/);
   assert.match(bottomNav, /fill=\{active \? "currentColor" : "none"\}/);
-  assert.match(bottomNav, /layoutId="bottomNavPill"/);
+  assert.match(bottomNav, /aria-current=\{active \? "page" : undefined\}/);
   assert.match(bottomNav, /whitespace-nowrap/);
-  assert.match(bottomNav, /h-6 w-6/);
+});
+
+test("menu links not lost: push + install live in account page", () => {
+  assert.match(profile, /<PushMenuItem \/>/);
+  assert.match(profile, /<InstallMenuItem \/>/);
+  const push = profile.indexOf("<PushMenuItem />");
+  const logout = profile.indexOf("onClick={logout}");
+  assert.ok(push > -1 && push < logout);
 });
 
 test("translucent blur bar with safe-area height", () => {

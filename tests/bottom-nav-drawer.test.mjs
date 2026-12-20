@@ -1,9 +1,7 @@
-// Issue #992: BottomNav drawer must never stay trapped inert on resize.
-// The menu sheet is md:hidden; if it is open when the viewport crosses
-// to >=768px (rotation, foldable, split-screen) or the shell hides
-// (guest/auth/onboarding), menuOpen must flip false so useDialogA11y
-// cleanup removes the inert background and keydown trap. The fix is
-// already on main; this contract locks it against regression.
+// Issue #992 originally locked the menu drawer against inert traps.
+// Issue #1472 removed the drawer entirely (3-tab bar, menu links in
+// حسابي), so the trap class is gone with it; this contract locks the
+// drawer out and keeps the dialog cleanup guarantees.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,38 +15,10 @@ const dialogA11y = readFileSync(
   "utf8",
 );
 
-test("drawer closes when viewport crosses to >=768px", () => {
-  assert.match(bottomNav, /matchMedia\("\(min-width: 768px\)"\)/);
-  assert.match(
-    bottomNav,
-    /if \(media\.matches\) \{\s*setMenuOpen\(false\);/,
-  );
-  assert.match(
-    bottomNav,
-    /if \(event\.matches\) setMenuOpen\(false\);/,
-  );
-  assert.match(
-    bottomNav,
-    /media\.addEventListener\("change", onChange\)/,
-  );
-  assert.match(
-    bottomNav,
-    /media\.removeEventListener\("change", onChange\)/,
-  );
-});
-
-test("drawer closes when the shell hides or route changes", () => {
-  assert.match(
-    bottomNav,
-    /if \(shellHidden && menuOpen\) setMenuOpen\(false\);/,
-  );
-  assert.match(bottomNav, /setMenuOpen\(false\);\s*\}, \[pathname\]\)/);
-});
-
-test("dialog is md:hidden, so a stale open state would trap inert", () => {
-  assert.match(bottomNav, /id="bottom-menu-sheet"/);
-  assert.match(bottomNav, /fixed inset-0 z-\[70\] md:hidden/);
-  assert.match(bottomNav, /useDialogA11y<HTMLDivElement>\(menuOpen/);
+test("no menu drawer in the bottom nav anymore", () => {
+  assert.doesNotMatch(bottomNav, /bottom-menu-sheet/);
+  assert.doesNotMatch(bottomNav, /menuOpen/);
+  assert.doesNotMatch(bottomNav, /useDialogA11y/);
 });
 
 test("dialog cleanup restores inert and removes the keydown trap", () => {

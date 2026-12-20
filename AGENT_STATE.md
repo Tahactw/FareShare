@@ -2712,3 +2712,7 @@ Migration 20261218370000 applied live; PR #1076 merged 0053d9f; deployed 4f7f8db
 ## DONE 2026-12-20 ~21:17 EET — bottom nav redesign #1441 (Remy, Taha «انت قلت هتضبط دول؟»)
 - Fleet claim on #1441 stalled (execution-risk block, relabeled); Remy implemented Gemini ruling + approved mockup: 5 RTL items الرئيسية/رحلاتي/raised orange «إنشاء رحلة» (+)/القائمة grid icon/حسابي; logo medallion tab removed; active orange pill + filled icon; translucent blur bar, safe-area height, reduced-motion respected; centre links create flow (driver mode for verified drivers); menu sheet unchanged.
 - PR #1465 merged 41de7310, deployed 67b4d52e.fareshare-7i8.pages.dev, live fare-share.me/home 200 with grid-cols-5/backdrop-blur chunk verified. Tests 870/870, tsc/lint/build exit 0.
+
+## DONE 2026-12-20 ~21:37 EET — bottom nav v3 three tabs #1472 (Remy)
+- Taha: «حاسس ان القائمة مكانها مش هنا، وبرضو انشاء رحلة ملهوش لازمة خلي بس الثلاثة وخلي عليهم اندكيتور انك مختارهم». Bar = الرئيسية/رحلاتي/حسابي only; selected indicator = brand capsule line above tab + brand colour + filled icon (Gemini Flash Lite ruling). Menu sheet removed; its links already lived in حسابي (driver/admin/safety/terms/privacy/theme), push + install moved into حسابي before logout per Gemini. Create/search stay as home cards.
+- Tests 871/871, tsc/lint/build exit 0.
