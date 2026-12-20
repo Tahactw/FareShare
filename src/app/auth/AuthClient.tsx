@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
-import { getAuth, getDb, isBackendConfigured } from "@/lib/backend";
+import {
+  getAuth,
+  getDb,
+  isBackendConfigured,
+  isUniversityEmail,
+} from "@/lib/backend";
 import { closeDeliveredNotifications } from "@/lib/push";
 import { clearPageCache } from "@/lib/page-cache";
 
@@ -140,7 +145,10 @@ export default function AuthClient({
       return;
     }
     const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail.endsWith("@hu.edu.eg")) {
+    // Exact predicate (#948), not endsWith: "@hu.edu.eg", "a b@hu.edu.eg"
+    // and "a@b@hu.edu.eg" must fail here with the domain message, not at
+    // the server as a misleading credentials/format error.
+    if (!isUniversityEmail(cleanEmail)) {
       setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — استخدم إيميلك الجامعي.");
       return;
     }
@@ -286,7 +294,7 @@ export default function AuthClient({
       setError("اكتب إيميلك الجامعي الأول وبعدين دوس «نسيت كلمة السر؟» تاني.");
       return;
     }
-    if (!cleanEmail.endsWith("@hu.edu.eg")) {
+    if (!isUniversityEmail(cleanEmail)) {
       setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — اكتب إيميلك الجامعي اللي سجلت بيه.");
       return;
     }
