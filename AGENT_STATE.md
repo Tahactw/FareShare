@@ -2,6 +2,9 @@
 
 This file is the single source of truth shared by Remy (leader, «القائد رقم ١») and Dash («العبد رقم ٢»). BOTH agents read it in full before every round/PR and keep it updated. If it is not in this file, it is not agreed.
 
+## DONE 2026-12-20 ~21:10 EET — student group exit + meetup change #1460 (Remy)
+- Taha live: after «اتجمعتوا خلاص» no exit/close and could not create another group; then asked for «غيّر» beside meetup point in «التجمع بدأ». Gemini Flash Lite (screenshot): restore red ghost exit in header; implemented leave-only + admin succession (not close-for-all). Student admin/member «مغادرة الجروب» visible in matching/locked/boarding/in_progress; leave_trip opened for rider_split same states (admin transfers, alone closes, then new group allowed), driver gate unchanged. Admin «غيّر» beside «التجمع عند …» in same states; guard_trip_write meetup pin widened for rider_split, members see update on lobby poll. Terms updated. Migration 20261220160000 applied live 201, function gates verified. PR #1462 merged 2b1d1748 closing #1460 (Dash reviews/merges with Remy noted), deployed 8811daed.fareshare-7i8.pages.dev, fare-share.me / + /home/ 200, live lobby chunk carries مغادرة الجروب/غيّر/اتجمعتوا خلاص. Tests 865/865, tsc/lint/build exit 0.
+
 ## DONE 2026-12-20 ~20:57 EET — lobby header redesign #1451 (Remy)
 - Taha: lobby header card «مكركبة على الفاضي». Gemini Flash Lite (screenshot attached) spec implemented: ghost actions البحث/مغادرة, lone status badge (أماكن فاضية pill removed, seats row carries it), destination+meta, inline meetup box with «غيّر» + picker under it. Rebased over #1450 directions removal. PR #1455 merged b24c551e, deployed baf4981a.fareshare-7i8.pages.dev, fare-share.me / + /home/ 200. Tests 853/853, tsc/lint/build exit 0. Issue #1451 closed by merge.
 
