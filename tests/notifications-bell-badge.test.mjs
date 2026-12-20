@@ -15,9 +15,26 @@ const globals = readFileSync(
   "utf8",
 );
 
-test("failed mark-read resyncs instead of swallowing the error", () => {
+test("failed mark-read rolls back instead of swallowing the error", () => {
   assert.doesNotMatch(bell, /\.then\(\(\) => undefined\)/);
-  assert.match(bell, /\.then\(\(\{ error \}\) => \{/);
+  // Prev state is captured before the optimistic write so a failure
+  // can restore it even when load() cannot resync (no backend, or
+  // the resync itself fails).
+  assert.match(bell, /const prevRows = rowsRef\.current;/);
+  assert.match(bell, /const prevUnread = unread;/);
+  assert.match(bell, /rowsRef\.current = prevRows;/);
+  assert.match(bell, /setRows\(prevRows\);/);
+  assert.match(bell, /setUnread\(prevUnread\);/);
+  // Rollback only when this optimistic state is still current: a
+  // newer load/mark-all landing server truth must not double-count.
+  assert.match(bell, /rowsRef\.current !== nextRows/);
+  assert.match(bell, /epoch !== identityEpochRef\.current/);
+  assert.match(bell, /uid !== userIdRef\.current/);
+  // Error result, rejected update, and missing backend all roll
+  // back and then resync.
+  assert.match(bell, /if \(error\) rollbackAndResync\(\);/);
+  assert.match(bell, /\}, rollbackAndResync\);/);
+  assert.match(bell, /\} else \{[^}]*rollbackAndResync\(\);/s);
   assert.match(bell, /void load\(\);/);
 });
 
