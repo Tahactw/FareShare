@@ -25,7 +25,7 @@ const toneClasses: Record<HistoryTone, string> = {
   success:
     "border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]",
   warning: "border-transparent bg-[var(--fs-orange-soft)] text-[var(--fs-warning)]",
-  danger: "border-transparent bg-[rgba(220,38,38,0.10)] text-[var(--fs-danger)]",
+  danger: "border-transparent bg-[color-mix(in_srgb,var(--fs-danger)_10%,transparent)] text-[var(--fs-danger)]",
   neutral:
     "border-[var(--fs-border)] bg-[var(--fs-bg)] text-[var(--fs-text-muted)]",
 };

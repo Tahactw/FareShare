@@ -8,7 +8,11 @@
 // (0.4 border); all now use the same color-mix form, so no .tsx
 // hardcodes 255,150,5. (--fs-brand and --fs-orange carry identical
 // values in both themes; --fs-brand matches the live sonar.)
-// Remaining raw rgba in .tsx are danger/success hues, out of scope.
+// Issue #1346 then removed the last five raw rgba in .tsx (danger/
+// success shadows, borders and bg in admin/verifications,
+// AdminSafetyReports and DriverSubscriptionHistory) with the same
+// color-mix form over --fs-danger/--fs-success, so the guard below
+// now asserts zero raw rgb()/rgba() in any .tsx.
 // Static source scan only: no DOM, no network.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -60,6 +64,24 @@ test("no .tsx hardcodes the brand rgba, audit usages match census", () => {
     "border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)]": 7, // TripLiveTracking + 6 pre-existing
     "border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)]": 2, // admin/verifications + HomeClient
     "border-[color-mix(in_srgb,var(--fs-brand)_55%,transparent)]": 1, // AdminSafetyReports
+  };
+  for (const [utility, count] of Object.entries(usages)) {
+    assert.equal(all.split(utility).length - 1, count, utility);
+  }
+});
+
+test("no .tsx hardcodes raw rgb()/rgba() (#1346 danger/success)", () => {
+  const sources = tsxFiles("src").map((path) => [path, read(path)]);
+  assert.ok(sources.length > 0, "tsx files found");
+  for (const [path, source] of sources) {
+    assert.deepEqual(source.match(/\brgba?\(/g) ?? [], [], path);
+  }
+  const all = sources.map(([, source]) => source).join("\n");
+  const usages = {
+    "shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--fs-success)_70%,transparent)]": 1,
+    "shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--fs-danger)_70%,transparent)]": 1,
+    "border-[color-mix(in_srgb,var(--fs-danger)_35%,transparent)]": 2,
+    "bg-[color-mix(in_srgb,var(--fs-danger)_10%,transparent)]": 1,
   };
   for (const [utility, count] of Object.entries(usages)) {
     assert.equal(all.split(utility).length - 1, count, utility);

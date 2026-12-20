@@ -635,7 +635,7 @@ export default function AdminSafetyReports() {
       />
 
       {error && (
-        <p role="alert" className="rounded-2xl border border-[rgba(220,38,38,0.35)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]">
+        <p role="alert" className="rounded-2xl border border-[color-mix(in_srgb,var(--fs-danger)_35%,transparent)] bg-[var(--fs-c-danger-bg)] p-4 text-[14px] font-semibold leading-relaxed text-[var(--fs-danger)]">
           {error}
         </p>
       )}
@@ -833,7 +833,7 @@ export default function AdminSafetyReports() {
                         setClosing({ id: row.id, to: "dismissed" });
                         setNote("");
                       }}
-                      className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:opacity-50"
+                      className="tap flex h-[52px] flex-1 items-center justify-center rounded-2xl border border-[color-mix(in_srgb,var(--fs-danger)_35%,transparent)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-bold text-[var(--fs-danger)] transition active:scale-[0.97] disabled:opacity-50"
                     >
                       {isData ? "رفض الطلب" : "رفض البلاغ"}
                     </button>
