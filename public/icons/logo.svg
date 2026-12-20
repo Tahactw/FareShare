@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400" style="background: transparent;" role="img" aria-label="Fare Share Logo">
   <defs>
+    <!-- Stops mirror effective --fs-brand-grad (#FFA31A -> #E87D00) in globals.css (#1324); static asset, keep in sync with MainButton. -->
     <linearGradient id="fsCitrusGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FFB703" />
-      <stop offset="50%" stop-color="#FF8800" />
-      <stop offset="100%" stop-color="#E8451E" />
+      <stop offset="0%" stop-color="#FFA31A" />
+      <stop offset="100%" stop-color="#E87D00" />
     </linearGradient>
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Chewy&amp;display=swap');
