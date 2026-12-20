@@ -62,7 +62,7 @@ export function ConfirmSheet({
             type="button"
             tabIndex={-1}
             aria-label="اقفل"
-            className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+            className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -117,7 +117,7 @@ export function ConfirmSheet({
                 onClick={onConfirm}
                 className={`tap flex min-h-[52px] w-full items-center justify-center rounded-2xl px-4 font-bold transition active:scale-[0.985] ${
                   severity === "destructive"
-                    ? "bg-[var(--fs-danger)] text-white"
+                    ? "bg-[var(--fs-danger)] text-[var(--fs-on-danger)]"
                     : "bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)]"
                 }`}
               >
