@@ -34,16 +34,19 @@ test("TripSafetyActions has zero hardcoded hex/rgba/palette classes", () => {
 });
 
 test("TripSafetyActions danger colours go through --fs-* tokens", () => {
-  assert.equal(count("bg-[var(--fs-danger)]"), 2, "danger fills");
-  assert.equal(count("text-[var(--fs-danger)]"), 5, "danger text");
+  // #1464: the SOS entry is a quiet pill (danger text + 0.35 border
+  // on a calm surface), so the only solid danger fill left is the
+  // confirm button inside the panel it opens.
+  assert.equal(count("bg-[var(--fs-danger)]"), 1, "danger fills");
+  assert.equal(count("text-[var(--fs-danger)]"), 6, "danger text");
   assert.equal(
     count("text-[var(--fs-on-danger)]"),
-    2,
+    1,
     "text on danger fills",
   );
   assert.equal(
     count("border-[var(--fs-danger-border)]"),
-    1,
+    2,
     "0.35 danger border",
   );
   assert.equal(

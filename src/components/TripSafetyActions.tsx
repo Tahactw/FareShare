@@ -4,8 +4,13 @@
 // link, reachable in one tap from the lobby and from the meetup/
 // boarding screen during a live trip.
 //
-// SOS is two taps total (button -> confirm) so a pocket press cannot
-// fire it, but there is no form and no friction in an emergency. It
+// SOS entry is a quiet side pill (issue #1464, Taha 2026-12-20:
+// present and findable when needed, not a scary traffic-light in the
+// middle of the page) — compact, calm surface, subtle danger tint,
+// still labelled «طوارئ SOS» with a 44px tap target. The confirm
+// panel it opens stays prominent. SOS is two taps total (button ->
+// confirm) so a pocket press cannot fire it, but there is no form
+// and no friction in an emergency. It
 // files a critical safety report with trip context + last known
 // location through send_trip_sos and notifies the admins server-side;
 // the copy never claims contact with emergency services — 122 stays
@@ -241,23 +246,12 @@ export default function TripSafetyActions({
   if (!ACTIVE_STATUSES.includes(status)) return null;
 
   return (
-    <section
-      aria-label="أدوات الأمان في الرحلة"
-      className="fs-card rounded-[20px] p-4"
-    >
-      <div className={canShare ? "grid grid-cols-2 gap-3" : "grid grid-cols-1 gap-3"}>
-        <button
-          type="button"
-          aria-expanded={panel === "sos"}
-          onClick={() => {
-            haptic("tap");
-            setPanel(panel === "sos" ? "none" : "sos");
-          }}
-          className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--fs-danger)] px-4 text-[15px] font-extrabold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
-        >
-          <Siren className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
-          طوارئ SOS
-        </button>
+    <section aria-label="أدوات الأمان في الرحلة">
+      {/* Quiet side placement (#1464): share takes the row when it
+          exists; SOS sits at the side as a compact pill either way
+          (justify-end when it is alone on student groups, where it
+          used to be a full-width solid-red banner). */}
+      <div className="flex items-center justify-end gap-3">
         {canShare ? (
         <button
           type="button"
@@ -266,12 +260,25 @@ export default function TripSafetyActions({
             haptic("tap");
             setPanel(panel === "share" ? "none" : "share");
           }}
-          className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-extrabold text-[var(--fs-text)] transition active:scale-[0.98]"
+          className="tap flex min-h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-extrabold text-[var(--fs-text)] transition active:scale-[0.98]"
         >
           <Share2 className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
           شارك رحلتك
         </button>
         ) : null}
+        <button
+          type="button"
+          aria-expanded={panel === "sos"}
+          aria-label="طوارئ SOS"
+          onClick={() => {
+            haptic("tap");
+            setPanel(panel === "sos" ? "none" : "sos");
+          }}
+          className="tap flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--fs-danger-border)] bg-[var(--fs-surface-1)] px-3.5 text-[13px] font-bold text-[var(--fs-danger)] transition active:scale-[0.98]"
+        >
+          <Siren className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+          طوارئ SOS
+        </button>
       </div>
 
       {panel === "sos" && (
