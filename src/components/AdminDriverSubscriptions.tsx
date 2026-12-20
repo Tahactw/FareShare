@@ -155,6 +155,12 @@ export default function AdminDriverSubscriptions() {
   } | null>(null);
   const rejectTokenRef = useRef<symbol | null>(null);
   const loadSeqRef = useRef(0);
+  // loadMore token: cursor pagination had no epoch/seq guard, so a
+  // page resolving after a cross-tab account switch could merge the
+  // previous admin's rows into the new identity's queue wherever
+  // this component is rendered. Invalidation bumps this; only the
+  // current token commits or clears loadingMore.
+  const loadMoreSeqRef = useRef(0);
   // Handler epoch (subscription-card #196 pattern): invalidation clears
   // rows and the admin page unmounts this queue, but an in-flight
   // review/refund/proof-view would still execute its write (or open the
@@ -424,6 +430,9 @@ export default function AdminDriverSubscriptions() {
     rejectTokenRef.current = null;
     setRejectTarget(null);
     setRows([]);
+    setQueueQuery("");
+    loadMoreSeqRef.current += 1;
+    setLoadingMore(false);
     setRefundRefs({});
     setRefundFileNames({});
     refundFilesRef.current.clear();
@@ -592,6 +601,10 @@ export default function AdminDriverSubscriptions() {
   async function loadMore() {
     const db = getDb();
     if (!db || loadingMore || actionLockRef.current !== null) return;
+    const epoch = identityEpochRef.current;
+    const seq = ++loadMoreSeqRef.current;
+    const stale = () =>
+      epoch !== identityEpochRef.current || seq !== loadMoreSeqRef.current;
     setLoadingMore(true);
     try {
       const statuses = ["proof_submitted", "cancel_requested"] as const;
@@ -612,6 +625,7 @@ export default function AdminDriverSubscriptions() {
           return (data ?? []) as DriverSubscription[];
         }),
       );
+      if (stale()) return;
       const fresh = pages.flat();
       const names = new Map<string, string>();
       const uniqueIds = [...new Set(fresh.map((r) => r.user_id))];
@@ -628,6 +642,7 @@ export default function AdminDriverSubscriptions() {
           names.set(profile.user_id, profile.full_name ?? "سائق");
         }
       }
+      if (stale()) return;
       setRows((current) =>
         mergeQueueRows(
           current,
@@ -638,9 +653,9 @@ export default function AdminDriverSubscriptions() {
         ),
       );
     } catch {
-      setError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
+      if (!stale()) setError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
     } finally {
-      setLoadingMore(false);
+      if (seq === loadMoreSeqRef.current) setLoadingMore(false);
     }
   }
 

@@ -224,6 +224,11 @@ export default function AdminVerificationsPage() {
   // for the previous admin must not commit its queue after a cross-tab
   // identity change cleared the page.
   const loadSeqRef = useRef(0);
+  // loadMore token: cursor pagination had no epoch/seq guard, so a
+  // page resolving after a cross-tab account switch merged the
+  // previous admin's rows into the new identity's queue. Invalidation
+  // bumps this; only the current token commits or clears loadingMore.
+  const loadMoreSeqRef = useRef(0);
   // Handler epoch (profile #191 / lobby #206 pattern): invalidation
   // clears the queue, but an in-flight review()/view-document from the
   // previous admin would otherwise keep executing under the new live
@@ -511,6 +516,10 @@ export default function AdminVerificationsPage() {
     setDeniedHref(null);
     setItems([]);
     setPendingCount(null);
+    setOlderThan24h(null);
+    setQueueQuery("");
+    loadMoreSeqRef.current += 1;
+    setLoadingMore(false);
     setAdminId("");
     actionLockRef.current = null;
     setBusyId(null);
@@ -554,6 +563,10 @@ export default function AdminVerificationsPage() {
   async function loadMore() {
     const db = getDb();
     if (!db || preview || loadingMore || actionLockRef.current !== null) return;
+    const epoch = identityEpochRef.current;
+    const seq = ++loadMoreSeqRef.current;
+    const stale = () =>
+      epoch !== identityEpochRef.current || seq !== loadMoreSeqRef.current;
     setLoadingMore(true);
     try {
       const types = [
@@ -581,6 +594,7 @@ export default function AdminVerificationsPage() {
           return (data ?? []) as unknown as QueueItem[];
         }),
       );
+      if (stale()) return;
       const fresh = pages.flat();
       const registrationDriverIds = Array.from(
         new Set(
@@ -612,11 +626,12 @@ export default function AdminVerificationsPage() {
           ? item
           : { ...item, vehicle: vehiclesByDriver.get(item.user_id) ?? null },
       );
+      if (stale()) return;
       setItems((current) => mergeQueueRows(current, withVehicles));
     } catch {
-      setActionError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
+      if (!stale()) setActionError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
     } finally {
-      setLoadingMore(false);
+      if (seq === loadMoreSeqRef.current) setLoadingMore(false);
     }
   }
 

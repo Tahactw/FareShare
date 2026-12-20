@@ -123,6 +123,12 @@ export default function AdminSafetyReports() {
   } | null>(null);
   const [note, setNote] = useState("");
   const loadSeqRef = useRef(0);
+  // loadMore token: cursor pagination had no epoch/seq guard, so a
+  // page resolving after an account switch or a filter-tab switch
+  // (tabs stay enabled during loadMore) merged old rows into the
+  // new view. Invalidation and filter switches bump this; only the
+  // current token commits or clears loadingMore.
+  const loadMoreSeqRef = useRef(0);
   const identityEpochRef = useRef(0);
   const actionLockRef = useRef<symbol | null>(null);
   const acquireAction = () => {
@@ -140,6 +146,9 @@ export default function AdminSafetyReports() {
     loadSeqRef.current += 1;
     actionLockRef.current = null;
     setRows([]);
+    setQueueQuery("");
+    loadMoreSeqRef.current += 1;
+    setLoadingMore(false);
     filterRef.current = "actionable";
     setFilter("actionable");
     setOpenCount(null);
@@ -476,6 +485,12 @@ export default function AdminSafetyReports() {
       filterRef.current === "resolved" || filterRef.current === "dismissed";
     const cursor = rows[rows.length - 1];
     if (!cursor) return;
+    const epoch = identityEpochRef.current;
+    const seq = ++loadMoreSeqRef.current;
+    const forFilter = filterRef.current;
+    const stale = () =>
+      epoch !== identityEpochRef.current || seq !== loadMoreSeqRef.current ||
+      filterRef.current !== forFilter;
     setLoadingMore(true);
     try {
       const { data, error: pageError } = await db
@@ -495,6 +510,7 @@ export default function AdminSafetyReports() {
           "reporterName" | "reportedName" | "reviewerName" | "tripLabel"
         >
       >;
+      if (stale()) return;
       setHasMorePage(reports.length >= 100);
       const names = new Map<string, string>();
       const uniqueIds = [
@@ -538,13 +554,14 @@ export default function AdminSafetyReports() {
         // for cursor pages (full enrichment runs on refresh).
         tripLabel: null,
       }));
+      if (stale()) return;
       setRows((current) =>
         mergeQueueRows(current, enriched, closedView ? "desc" : "asc"),
       );
     } catch {
-      setError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
+      if (!stale()) setError("مقدرناش نحمّل اللي بعده. جرّب تاني.");
     } finally {
-      setLoadingMore(false);
+      if (seq === loadMoreSeqRef.current) setLoadingMore(false);
     }
   }
 
@@ -607,6 +624,8 @@ export default function AdminSafetyReports() {
               if (f.id === filter) return;
               filterRef.current = f.id;
               setFilter(f.id);
+              loadMoreSeqRef.current += 1;
+              setLoadingMore(false);
               setRows([]);
               setError(null);
               setLoading(true);
