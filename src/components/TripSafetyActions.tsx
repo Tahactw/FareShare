@@ -207,7 +207,7 @@ export default function TripSafetyActions({
             haptic("tap");
             setPanel(panel === "sos" ? "none" : "sos");
           }}
-          className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#DC2626] px-4 text-[15px] font-extrabold text-white shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
+          className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[var(--fs-danger)] px-4 text-[15px] font-extrabold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.98]"
         >
           <Siren className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
           طوارئ SOS
@@ -227,7 +227,7 @@ export default function TripSafetyActions({
       </div>
 
       {panel === "sos" && (
-        <div className="mt-4 rounded-2xl border border-[rgba(220,38,38,0.35)] bg-[var(--fs-surface-2)] p-4">
+        <div className="mt-4 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface-2)] p-4">
           {sosState === "sent" ? (
             <>
               <p role="status" className="flex items-start gap-2 text-[14px] font-bold leading-6 text-[var(--fs-text)]">
@@ -238,7 +238,7 @@ export default function TripSafetyActions({
               <div className="mt-3 grid grid-cols-2 gap-3">
                 <a
                   href="tel:122"
-                  className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[rgba(220,38,38,0.45)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-extrabold text-[#DC2626] transition active:scale-[0.98]"
+                  className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--fs-danger)_45%,transparent)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-extrabold text-[var(--fs-danger)] transition active:scale-[0.98]"
                 >
                   <PhoneCall className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
                   النجدة ١٢٢
@@ -263,7 +263,7 @@ export default function TripSafetyActions({
                 نيابة عنك. لو في خطر مباشر، اتصل بالنجدة الأول.
               </p>
               {sosState === "error" && (
-                <p role="alert" className="mt-2 text-[13px] font-bold leading-6 text-[#DC2626]">
+                <p role="alert" className="mt-2 text-[13px] font-bold leading-6 text-[var(--fs-danger)]">
                   {isPreview
                     ? "وضع المعاينة: مفيش بلاغ حقيقي بيتبعت هنا."
                     : "مقدرناش نبعت البلاغ. جرّب تاني، ولو في خطر كلم ١٢٢ فورًا."}
@@ -274,13 +274,13 @@ export default function TripSafetyActions({
                   type="button"
                   disabled={sosState === "sending"}
                   onClick={() => void sendSos()}
-                  className="tap flex min-h-[52px] items-center justify-center rounded-2xl bg-[#DC2626] px-4 text-[15px] font-extrabold text-white transition active:scale-[0.98] disabled:opacity-60"
+                  className="tap flex min-h-[52px] items-center justify-center rounded-2xl bg-[var(--fs-danger)] px-4 text-[15px] font-extrabold text-[var(--fs-on-danger)] transition active:scale-[0.98] disabled:opacity-60"
                 >
                   {sosState === "sending" ? "بنبعت…" : "أيوه، ابعت SOS"}
                 </button>
                 <a
                   href="tel:122"
-                  className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[rgba(220,38,38,0.45)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-extrabold text-[#DC2626] transition active:scale-[0.98]"
+                  className="tap flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--fs-danger)_45%,transparent)] bg-[var(--fs-surface-1)] px-4 text-[15px] font-extrabold text-[var(--fs-danger)] transition active:scale-[0.98]"
                 >
                   <PhoneCall className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
                   النجدة ١٢٢
@@ -332,7 +332,7 @@ export default function TripSafetyActions({
                 <button
                   type="button"
                   onClick={() => void revokeShareLink()}
-                  className="tap flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-extrabold text-[#DC2626] transition active:scale-[0.98]"
+                  className="tap flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-4 text-[14px] font-extrabold text-[var(--fs-danger)] transition active:scale-[0.98]"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
                   إلغاء اللينك
@@ -355,7 +355,7 @@ export default function TripSafetyActions({
                 </p>
               )}
               {shareState === "error" && (
-                <p role="alert" className="mt-2 text-[13px] font-bold leading-6 text-[#DC2626]">
+                <p role="alert" className="mt-2 text-[13px] font-bold leading-6 text-[var(--fs-danger)]">
                   {isPreview
                     ? "وضع المعاينة: مفيش لينك حقيقي بيتنشأ هنا."
                     : "مقدرناش نعمل اللينك. جرّب تاني كمان شوية."}
