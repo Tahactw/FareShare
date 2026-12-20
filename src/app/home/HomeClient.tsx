@@ -1263,10 +1263,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           {activeGroup ? (
             <Link
               href={`/trips/${activeGroup.id}/${
-                activeGroup.status === "boarding" ||
-                activeGroup.status === "in_progress"
+                activeGroup.tripMode === "driver_carpool" &&
+                (activeGroup.status === "boarding" ||
+                  activeGroup.status === "in_progress")
                   ? "meetup"
-                  : activeGroup.status === "completed"
+                  : activeGroup.tripMode === "driver_carpool" &&
+                      activeGroup.status === "completed"
                     ? "summary"
                     : "lobby"
               }`}
@@ -1284,7 +1286,9 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   {activeGroup.status === "locked"
                     ? `رحلتك لـ ${activeGroup.destination} اتأكدت ✓`
                     : activeGroup.status === "boarding"
-                      ? `التجمع بدأ لـ ${activeGroup.destination}`
+                      ? activeGroup.tripMode === "driver_carpool"
+                        ? `التجمع بدأ لـ ${activeGroup.destination}`
+                        : `اتجمعتوا لـ ${activeGroup.destination} ✓`
                       : activeGroup.status === "in_progress"
                         ? activeGroup.isCreator
                           ? `رحلتك لـ ${activeGroup.destination} شغّالة`
@@ -1297,18 +1301,24 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   {activeGroup.status === "locked"
                     ? "دوس افتح اللوبي"
                     : activeGroup.status === "boarding"
-                      ? activeGroup.isCreator
-                        ? "دوس اعرض كود الركوب"
-                        : "دوس أكّد وصولك والكود"
+                      ? activeGroup.tripMode !== "driver_carpool"
+                        ? "دوس افتح اللوبي والشات"
+                        : activeGroup.isCreator
+                          ? "دوس اعرض كود الركوب"
+                          : "دوس أكّد وصولك والكود"
                       : activeGroup.status === "in_progress"
-                        ? activeGroup.isCreator
-                          ? "دوس لمتابعة الركاب"
-                          : "دوس لمتابعة الرحلة"
+                        ? activeGroup.tripMode !== "driver_carpool"
+                          ? "دوس افتح اللوبي والشات"
+                          : activeGroup.isCreator
+                            ? "دوس لمتابعة الركاب"
+                            : "دوس لمتابعة الرحلة"
                         : activeGroup.status === "completed"
                           ? activeGroup.isCreator &&
                             activeGroup.tripMode === "driver_carpool"
                             ? "دوس شوف ملخص المشوار وتقييمات الركاب"
-                            : "دوس احسب نصيبك وقيّم"
+                            : activeGroup.tripMode === "driver_carpool"
+                              ? "دوس احسب نصيبك وقيّم"
+                              : "دوس افتح اللوبي"
                           : activeGroup.seatsAvailable > 0
                             ? activeGroup.seatsAvailable === 1
                               ? "لسه بنتجمّع — فاضل مكان واحد، دوس للشات"

@@ -1742,6 +1742,7 @@ setLeaveError(
     const step = tripLifecycleStep(
       currentStatus,
       Number.isFinite(endMs) && endMs < Date.now(),
+      asText(tripRowNow.trip_mode),
     );
     if (!step) return;
     if (lifecycleArmedFor !== currentStatus) {
@@ -2516,10 +2517,27 @@ setLeaveError(
             check-ins); prominent at boarding/completed, compact while
             in progress. The 2s lobby poll pops it in live when the
             creator advances the status. */}
-        {(status === 'boarding' ||
+        {/* #1452: student groups end at gathering — one calm line,
+            no code/meetup/start steps. */}
+        {asText(tripRow.trip_mode) !== 'driver_carpool' &&
+        (status === 'locked' ||
+          status === 'boarding' ||
+          status === 'in_progress') &&
+        (isPreview || isCreator || ownActiveParticipant !== null) ? (
+          <section
+            aria-label="اتجمعتوا"
+            className="fs-card rounded-[20px] border border-[var(--fs-border-subtle)] p-4 text-center"
+          >
+            <p className="text-[15px] font-bold leading-6">
+              اتجمعتوا خلاص ✓ اطلبوا عربيتكم سوا
+              {meetup?.name ? ` من ${meetup.name}` : ''}، واتفقوا في الشات.
+            </p>
+          </section>
+        ) : null}
+        {asText(tripRow.trip_mode) === 'driver_carpool' &&
+        (status === 'boarding' ||
           status === 'in_progress' ||
-          (status === 'completed' &&
-            asText(tripRow.trip_mode) === 'driver_carpool')) &&
+          status === 'completed') &&
         (isPreview || isCreator || ownActiveParticipant !== null) ? (
           <section
             aria-label={status === 'completed' ? 'حساب المشوار' : 'التجمع والركوب'}
@@ -2573,7 +2591,7 @@ setLeaveError(
           </section>
         ) : null}
 
-        {isCreator && tripLifecycleStep(status, windowEnded) ? (
+        {isCreator && tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode)) ? (
           <div>
             {lifecycleError ? (
               <p
@@ -2592,11 +2610,11 @@ setLeaveError(
               {lifecyclePending
                 ? 'بنحدّث حالة الرحلة…'
                 : lifecycleArmedFor === status
-                  ? tripLifecycleStep(status, windowEnded)?.confirmLabel
-                  : tripLifecycleStep(status, windowEnded)?.label}
+                  ? tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))?.confirmLabel
+                  : tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))?.label}
             </button>
             <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
-              {tripLifecycleStep(status, windowEnded)?.hint}
+              {tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))?.hint}
             </p>
           </div>
         ) : null}
