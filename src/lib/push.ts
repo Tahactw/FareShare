@@ -7,6 +7,7 @@
 // never leaves Edge Function secrets.
 
 import { getDb, getSessionUser } from "@/lib/backend";
+import { clearPageCache } from "@/lib/page-cache";
 
 export const VAPID_PUBLIC_KEY =
   "BNHPbaNDaFTe-ZiKbFMhLYYJrkYhT3IM0YH7a_j7vLbm5cXTJqNmal_ZIawcGY31QjrWOhum7vCk6J9aJwtfPEQ";
@@ -528,7 +529,10 @@ export async function releasePushSubscription(): Promise<boolean> {
   // pushSupported early return (they can exist without it) and
   // before the awaited release below, so the close has the whole
   // release + sign-out to land before profile's hard navigation.
+  // #1430: same for the SW page cache (visited-route history);
+  // it exists whether or not push was ever enabled.
   closeDeliveredNotifications();
+  clearPageCache();
   if (typeof window === "undefined" || !pushSupported()) return true;
   // Invalidate any claim queued before this release, synchronously.
   pushGeneration += 1;

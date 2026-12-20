@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { getAuth, getDb, isBackendConfigured } from "@/lib/backend";
 import { closeDeliveredNotifications } from "@/lib/push";
+import { clearPageCache } from "@/lib/page-cache";
 
 // localStorage can throw synchronously (private mode, quota, storage
 // blocked). Every key written here is a shell-UI hint only — the
@@ -191,7 +192,9 @@ export default function AuthClient({
       // #1394: delivered push notifications carry the previous
       // account's name/destination/trip URL in the tray; close them
       // with the rest of the purge. Fire-and-forget, never blocks.
+      // #1430: same for the SW page cache (visited-route history).
       closeDeliveredNotifications();
+      clearPageCache();
       storeHint("fareshare_user_id", null);
       storeHint("fareshare_campus_id", null);
       storeHint("fareshare_user_email", null);
