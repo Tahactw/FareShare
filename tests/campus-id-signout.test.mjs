@@ -5,9 +5,12 @@
 // the other identity/preview hints yet left campus_id behind, so on a
 // shared device the next signed-in user inherited the previous user's
 // campus hint. Every sign-out path must purge the full identity/preview
-// hint-key set. (fareshare_auth_redirect is a pending-redirect hint
-// consumed by the callback itself, not an identity hint, and is
-// governed separately.)
+// hint-key set. Issue #1320: fareshare_auth_redirect is a
+// pending-redirect hint written before Google OAuth and consumed by
+// the callback, but an abandoned attempt left it behind through
+// profile/onboarding sign-out, so the next account on the device
+// could be redirected to the previous user's destination. It is part
+// of the sign-out purge set too.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,6 +22,7 @@ const HINT_KEYS = [
   "fareshare_user_id",
   "fareshare_campus_id",
   "fareshare_user_email",
+  "fareshare_auth_redirect",
   "fareshare_preview_trip",
   "fareshare_preview_intent",
   "fareshare_preview",

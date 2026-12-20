@@ -298,6 +298,7 @@ export default function OnboardingPage() {
         window.localStorage.removeItem("fareshare_user_id");
         window.localStorage.removeItem("fareshare_campus_id");
         window.localStorage.removeItem("fareshare_user_email");
+        window.localStorage.removeItem("fareshare_auth_redirect");
         window.localStorage.removeItem("fareshare_preview_trip");
         window.localStorage.removeItem("fareshare_preview_intent");
         window.localStorage.removeItem("fareshare_preview");
@@ -808,6 +809,7 @@ export default function OnboardingPage() {
           window.localStorage.removeItem("fareshare_user_id");
           window.localStorage.removeItem("fareshare_campus_id");
           window.localStorage.removeItem("fareshare_user_email");
+          window.localStorage.removeItem("fareshare_auth_redirect");
           window.localStorage.removeItem("fareshare_preview_trip");
           window.localStorage.removeItem("fareshare_preview_intent");
           window.localStorage.removeItem("fareshare_preview");
