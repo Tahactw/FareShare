@@ -1840,7 +1840,7 @@ export default function NewCommutePage() {
                       type="button"
                       aria-pressed={selectedCorridor === corridor.label}
                       onClick={() => chooseCorridor(corridor)}
-                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       <span className="min-w-0 leading-[1.25] line-clamp-2">{corridor.label}</span>
@@ -1930,7 +1930,7 @@ export default function NewCommutePage() {
                         setOfferPrice(String(quick));
                         setPriceError(null);
                       }}
-                      className="fs-choice-chip tap !min-h-[44px] !rounded-full !px-4 tabular-nums aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !min-h-[44px] !rounded-full !px-4 tabular-nums aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       <span style={{ fontFamily: 'system-ui, sans-serif' }}>{numFmt.format(quick)}</span> ج
                     </button>
@@ -2020,7 +2020,7 @@ export default function NewCommutePage() {
                       type="button"
                       aria-pressed={selectedCorridor === corridor.label}
                       onClick={() => chooseCorridor(corridor)}
-                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                      className="fs-choice-chip tap !h-[52px] !justify-start !rounded-2xl !px-3 text-start aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                     >
                       <MapPin className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                       <span className="min-w-0 leading-[1.25] line-clamp-2">{corridor.label}</span>
@@ -2068,7 +2068,7 @@ export default function NewCommutePage() {
                   type="button"
                   aria-pressed={genderPolicy === 'any'}
                   onClick={() => setGenderPolicy('any')}
-                  className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                  className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                 >
                   أي حد
                 </button>
@@ -2077,7 +2077,7 @@ export default function NewCommutePage() {
                     type="button"
                     aria-pressed={genderPolicy === 'female_only'}
                     onClick={() => setGenderPolicy('female_only')}
-                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                   >
                     بنات بس
                   </button>
@@ -2087,7 +2087,7 @@ export default function NewCommutePage() {
                     type="button"
                     aria-pressed={genderPolicy === 'male_only'}
                     onClick={() => setGenderPolicy('male_only')}
-                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[rgba(255,150,5,0.08)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
+                    className="fs-choice-chip tap !min-h-[44px] min-w-0 !rounded-full flex-1 truncate aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)] aria-pressed:!border-[var(--fs-brand)] aria-pressed:!text-[var(--fs-text)]"
                   >
                     ولاد بس
                   </button>

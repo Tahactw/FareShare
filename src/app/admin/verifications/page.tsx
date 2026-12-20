@@ -1136,7 +1136,7 @@ export default function AdminVerificationsPage() {
         </header>
 
         {phase === "ready" && (
-          <div className="rounded-[20px] border border-[rgba(255,150,5,0.45)] bg-[var(--fs-orange-soft)] p-1.5 shadow-[var(--fs-shadow-card)]">
+          <div className="rounded-[20px] border border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)] bg-[var(--fs-orange-soft)] p-1.5 shadow-[var(--fs-shadow-card)]">
             <AdminDriverSubscriptions />
           </div>
         )}
