@@ -1062,6 +1062,7 @@ export default function ProfilePage() {
       window.localStorage.removeItem("fareshare_campus_id");
       window.localStorage.removeItem("fareshare_user_email");
       window.localStorage.removeItem("fareshare_preview_trip");
+      window.localStorage.removeItem("fareshare_preview_intent");
     } catch {
       // Best-effort hint cleanup: blocked storage must not stop the
       // hard navigation below after the session is already terminated.

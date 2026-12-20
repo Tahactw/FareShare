@@ -108,7 +108,11 @@ function readPreviewIntent(intentId: string): IntentRecord {
   const start = new Date(Date.now() + 15 * 60 * 1000);
   const end = new Date(start.getTime() + 30 * 60 * 1000);
 
-  const fallback: IntentRecord = {
+  // Preview identity is pinned here (#1293): nothing writes a stored
+  // preview intent, and a stale fareshare_preview_intent left by a
+  // previous user on a shared device must never override user_id /
+  // campus_id / status. Sign-out paths clear the legacy key.
+  return {
     id: intentId,
     campus_id: 'preview-campus',
     user_id: 'preview-user',
@@ -123,24 +127,6 @@ function readPreviewIntent(intentId: string): IntentRecord {
     gender_policy: 'any',
     max_wait_minutes: 15,
   };
-
-  try {
-    const raw = window.localStorage.getItem('fareshare_preview_intent');
-    if (raw) {
-      const saved = JSON.parse(raw) as Partial<IntentRecord>;
-      return {
-        ...fallback,
-        ...saved,
-        id: intentId,
-        destination_label:
-          saved.destination_label ?? fallback.destination_label,
-      };
-    }
-  } catch {
-    // A damaged preview value should never prevent the screen from rendering.
-  }
-
-  return fallback;
 }
 
 function createPreviewMatches(intent: IntentRecord): MatchRow[] {
