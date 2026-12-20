@@ -170,6 +170,7 @@ function formatDate(value: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: "Africa/Cairo",
   }).format(date);
   // A future submission date is clock/data skew, not a real filing
   // time — flag it instead of presenting it as fact.

@@ -90,20 +90,31 @@ function arNum(n: number): string {
   return n.toLocaleString("ar-EG", { useGrouping: false });
 }
 
+// Notification dates are Cairo campus dates like the rest of the app:
+// pin the zone (and the same-year check) instead of trusting the
+// device timezone, which can shift the shown day/year at boundaries.
+function cairoYear(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    timeZone: "Africa/Cairo",
+  }).format(date);
+}
+
+function cairoDateLabel(date: Date): string {
+  return date.toLocaleDateString("ar-EG", {
+    day: "numeric",
+    month: "long",
+    year: cairoYear(date) === cairoYear(new Date()) ? undefined : "numeric",
+    timeZone: "Africa/Cairo",
+  });
+}
+
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   // A future-dated row (clock skew) is not "now": show its date instead
   // of claiming it just arrived.
   if (diff < -60000) {
-    const future = new Date(iso);
-    return `بتاريخ ${future.toLocaleDateString("ar-EG", {
-      day: "numeric",
-      month: "long",
-      year:
-        future.getFullYear() === new Date().getFullYear()
-          ? undefined
-          : "numeric",
-    })}`;
+    return `بتاريخ ${cairoDateLabel(new Date(iso))}`;
   }
   const min = Math.floor(diff / 60000);
   if (min < 1) return "دلوقتي";
@@ -127,13 +138,7 @@ function relativeTime(iso: string): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return "امبارح";
   if (days < 7) return days === 2 ? "من يومين" : `من ${arNum(days)} أيام`;
-  const date = new Date(iso);
-  return date.toLocaleDateString("ar-EG", {
-    day: "numeric",
-    month: "long",
-    year:
-      date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  });
+  return cairoDateLabel(new Date(iso));
 }
 
 /** Arabic count label for unread notifications (1/2/3-10/11+ forms). */

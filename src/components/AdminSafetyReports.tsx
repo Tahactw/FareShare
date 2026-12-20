@@ -75,9 +75,12 @@ const STATUS_LABELS: Record<ReportStatus, string> = {
   dismissed: "مرفوض",
 };
 
+// Report times are read against Cairo campus operations; pin the zone
+// like the rest of the app instead of trusting the admin device TZ.
 const dateFormatter = new Intl.DateTimeFormat("ar-EG", {
   dateStyle: "medium",
   timeStyle: "short",
+  timeZone: "Africa/Cairo",
 });
 
 // Counts/years in Arabic-Indic numerals, matching the rest of the
