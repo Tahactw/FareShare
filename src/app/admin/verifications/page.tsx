@@ -242,6 +242,14 @@ export default function AdminVerificationsPage() {
   // synchronously, released only by its owner, and dropped on identity
   // invalidation so a stale finally cannot clear the new admin's lock.
   const actionLockRef = useRef<symbol | null>(null);
+  // In-flight document views, keyed epoch:itemId (refund-proof
+  // viewer pattern): the document button is disabled only by review
+  // busyId, which its handler never sets, so a double-tap spawned
+  // twin tabs and minted twin signed URLs for the same student ID /
+  // vehicle document. Keyed per item so another item's document is
+  // never blocked, and a stale identity's finally deletes only its
+  // own key.
+  const viewingDocumentKeysRef = useRef<Set<string>>(new Set());
   // Mirror for the silent-refresh commit guard: load() is a stable
   // callback, so it reads the drawer state through this ref.
   const rejectingIdRef = useRef<string | null>(null);
@@ -1374,15 +1382,19 @@ export default function AdminVerificationsPage() {
                               disabled={busyId !== null}
                               onClick={async () => {
                                 const epoch = identityEpochRef.current;
+                                const viewKey = `${epoch}:${item.id}`;
+                                if (viewingDocumentKeysRef.current.has(viewKey)) return;
+                                viewingDocumentKeysRef.current.add(viewKey);
                                 const stale = () =>
                                   epoch !== identityEpochRef.current;
-                                // Open synchronously: window.open after an
-                                // await is popup-blocked (Safari) silently.
-                                const win = window.open("", "_blank");
-                                // The opened tab shows user-uploaded bytes served without nosniff/CSP;
-                                // it must not be able to tabnab this admin tab via window.opener.
-                                if (win) win.opener = null;
+                                let win: Window | null = null;
                                 try {
+                                  // Open synchronously: window.open after an
+                                  // await is popup-blocked (Safari) silently.
+                                  win = window.open("", "_blank");
+                                  // The opened tab shows user-uploaded bytes served without nosniff/CSP;
+                                  // it must not be able to tabnab this admin tab via window.opener.
+                                  if (win) win.opener = null;
                                   const url = await getVerificationDownloadUrl(
                                     item.s3_object_key as string,
                                   );
@@ -1406,6 +1418,8 @@ export default function AdminVerificationsPage() {
                                     return;
                                   }
                                   setActionError("مش قادرين نجيب المستند دلوقتي، جرّب تاني.");
+                                } finally {
+                                  viewingDocumentKeysRef.current.delete(viewKey);
                                 }
                               }}
                               aria-label="عرض المستند في تاب جديدة"

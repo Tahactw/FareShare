@@ -160,6 +160,12 @@ export default function AdminDriverSubscriptions() {
   // review/refund/proof-view would still execute its write (or open the
   // proof) under the new live session. Capture + stale-guard handlers.
   const identityEpochRef = useRef(0);
+  // In-flight proof views, keyed epoch:row:proofKey (refund-proof
+  // viewer pattern): a double-tap spawned twin tabs and minted twin
+  // signed URLs for the same InstaPay proof. Keyed per entity so a
+  // different row's proof is never blocked by another row's fetch,
+  // and a stale identity's finally only deletes its own key.
+  const viewingProofKeysRef = useRef<Set<string>>(new Set());
   // Confirm/reject/refund are money decisions sharing one busyId and
   // one error slot, but each button disabled only its own
   // row: acting on driver B while A's decision was in flight ran
@@ -169,7 +175,8 @@ export default function AdminDriverSubscriptions() {
   // over the success toast. One synchronous lock for both write
   // handlers (matches/subscription-card pattern); token-checked
   // release so a stale finally never clears a newer action's lock.
-  // viewProof stays unlocked: it is a read-only signed URL.
+  // viewProof stays out of this write lock: it is a read-only signed
+  // URL (its own per-proof twin-tab guard is viewingProofKeysRef).
   const actionLockRef = useRef<symbol | null>(null);
   const acquireAction = () => {
     if (actionLockRef.current !== null) return null;
@@ -434,10 +441,14 @@ export default function AdminDriverSubscriptions() {
     const proofKey = key ?? row.proof_s3_key;
     if (!proofKey) return;
     const epoch = identityEpochRef.current;
+    const viewKey = `${epoch}:${row.id}:${proofKey}`;
+    if (viewingProofKeysRef.current.has(viewKey)) return;
+    viewingProofKeysRef.current.add(viewKey);
     const stale = () => epoch !== identityEpochRef.current;
-    const win = window.open("", "_blank");
-    if (win) win.opener = null;
+    let win: Window | null = null;
     try {
+      win = window.open("", "_blank");
+      if (win) win.opener = null;
       const url = await getVerificationDownloadUrl(proofKey);
       if (stale()) {
         win?.close();
@@ -448,6 +459,8 @@ export default function AdminDriverSubscriptions() {
     } catch {
       if (win) win.close();
       if (!stale()) setError("مقدرناش نفتح صورة التحويل.");
+    } finally {
+      viewingProofKeysRef.current.delete(viewKey);
     }
   }
 
