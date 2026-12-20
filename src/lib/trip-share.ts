@@ -93,19 +93,38 @@ export function tripShareUnavailableReason(
 
 // The destination label is creator-entered text. A student could type
 // a phone number, a maps link or raw coordinates into it, and none of
-// that may ride along in a public invite. Strip URLs, coordinate-like
-// decimals, and any digit run long enough to be a phone number
-// (Latin or Arabic-Indic digits, allowing spaces/dashes between
-// them), while keeping short numbers that belong in an area name
-// («الحي ٧», «بوابة 3»).
+// that may ride along in a public invite. Strip URLs, email/InstaPay
+// handles, coordinate-like decimals (3+ fractional digits is ~111 m
+// precision), and any digit run long enough to be a phone number,
+// while keeping short numbers that belong in an area name
+// («الحي ٧», «بوابة 3»). The digit class spans Latin, Arabic-Indic,
+// Extended Arabic-Indic and fullwidth digits, and the separator class
+// every grouping punctuation a typed phone uses (space/dash/dot/
+// slash/underscore/parens/plus/comma and the Arabic comma and
+// decimal/thousands separators): allowing only spaces/dashes let
+// 0100.123.4567, 0100/123/4567 and +20_100_123_4567 walk straight
+// into the invite. Zero-width/bidi marks are removed first so they
+// cannot split a run invisibly.
+const LABEL_DIGIT = "[0-9٠-٩۰-۹０-９]";
 function sanitizeDestinationLabel(value: string): string {
   const cleaned = value
+    .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, "")
     .replace(/https?:\/\/\S+/gi, " ")
     .replace(/www\.\S+/gi, " ")
-    .replace(/[0-9٠-٩]+\.[0-9٠-٩]{4,}/g, " ")
-    .replace(/[0-9٠-٩](?:[\s-]*[0-9٠-٩]){6,}/g, " ")
+    .replace(/[^\s@]+@[^\s@]+/g, " ")
+    // Digit run before the coordinate rule: 0100.123.4567 must go as
+    // one phone, not as a "coordinate" 0100.123 leaving .4567 behind.
+    .replace(
+      new RegExp(
+        `${LABEL_DIGIT}(?:[\\s\\-._/()+،٫٬:;|\\\\]*${LABEL_DIGIT}){6,}`,
+        "g",
+      ),
+      " ",
+    )
+    .replace(new RegExp(`${LABEL_DIGIT}+[.٫]${LABEL_DIGIT}{3,}`, "g"), " ")
+    .replace(/\(\s*\)/g, " ")
     .replace(/\s+/g, " ")
-    .replace(/^[\s—–\-،,+()]+|[\s—–\-،,+()]+$/g, "")
+    .replace(/^[\s—–\-،,+()/._]+|[\s—–\-،,+()/._]+$/g, "")
     .trim();
   return cleaned.slice(0, 80).trim();
 }

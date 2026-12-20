@@ -163,6 +163,42 @@ test("a phone, link or coordinates typed into the destination label are stripped
   assert.match(named.text, /الحي ٧/);
 });
 
+test("separator-obfuscated phones, 3-decimal coordinates and handles are stripped", () => {
+  // The digit-run rule used to allow only spaces/dashes between
+  // digits, so dot/slash/underscore/parenthesis grouping walked the
+  // whole phone into the public invite; 3-decimal coordinates
+  // (~111 m) and email/InstaPay handles were never stripped at all.
+  const cases = [
+    ["مدينة نصر 0100.123.4567", ["0100", "123", "4567"]],
+    ["مدينة نصر 0100/123/4567", ["0100", "123", "4567"]],
+    ["مدينة نصر +20_100_123_4567", ["100", "123", "4567"]],
+    ["مدينة نصر (0100)1234567", ["0100", "1234567"]],
+    ["مدينة نصر ٠١٠٠.١٢٣.٤٥٦٧", ["٠١٠٠", "١٢٣", "٤٥٦٧"]],
+    ["مدينة نصر ۰۱۰۰۱۲۳۴۵۶۷", ["۰۱۰۰"]],
+    ["مدينة نصر ０１００１２３４５６７", ["０１００"]],
+    ["مدينة نصر 0100\u200b1234567", ["0100", "1234567"]],
+    ["مدينة نصر 30.044, 31.235", ["30.044", "31.235"]],
+    ["مدينة نصر ahmed@instapay", ["ahmed@instapay", "instapay"]],
+    ["مدينة نصر ahmed.m@hu.edu.eg", ["ahmed.m", "hu.edu.eg"]],
+  ];
+  for (const [label, leaks] of cases) {
+    const payload = buildTripSharePayload(input({ destinationLabel: label }));
+    assert.match(payload.text, /مدينة نصر/, label);
+    // The invite URL itself carries the trip id (trip-123); leaks are
+    // checked against the prose before it.
+    const prose = payload.text.slice(0, payload.text.lastIndexOf("\n"));
+    for (const leak of leaks) {
+      assert.ok(!prose.includes(leak), `leaked ${leak}: ${payload.text}`);
+    }
+  }
+  // Short area numbers with punctuation still survive.
+  const named = buildTripSharePayload(
+    input({ destinationLabel: "مدينة نصر — الحي ٧، بوابة 3" }),
+  );
+  assert.match(named.text, /الحي ٧/);
+  assert.match(named.text, /بوابة 3/);
+});
+
 test("gender-restricted trips say so in the invite; open trips do not", () => {
   assert.match(
     buildTripSharePayload(input({ genderPolicy: "female_only" })).text,
