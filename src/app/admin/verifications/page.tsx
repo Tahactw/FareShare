@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin-queue";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
+import { errorCode } from "@/lib/safe-error-log";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
   BadgeCheck,
@@ -470,7 +471,7 @@ export default function AdminVerificationsPage() {
       // Silent failure keeps the current queue + feedback intact; the
       // next poll retries. Never graft a blocking error over it.
       if (stale() || silent) return stale();
-      console.error("Failed to load verification queue:", error);
+      console.error("verification_queue_load_failed", errorCode(error));
       // Failure before admin was proven (session/profile read): fail
       // closed with a silent redirect (#989) — the admin header +
       // retry card below is only for a verified admin whose queue
@@ -956,9 +957,7 @@ export default function AdminVerificationsPage() {
         if (stale()) return;
         if (rejectError) throw rejectError;
         if (!rejectRows || rejectRows.length === 0) {
-          console.warn(
-            `Rejection status flip matched 0 rows for user ${item.user_id}`,
-          );
+          console.warn("rejection_status_flip_no_rows");
         }
       }
 
@@ -977,9 +976,7 @@ export default function AdminVerificationsPage() {
         if (stale()) return;
         if (rejectError) throw rejectError;
         if (!rejectRows || rejectRows.length === 0) {
-          console.warn(
-            `Rejection status flip matched 0 rows for user ${item.user_id}`,
-          );
+          console.warn("rejection_status_flip_no_rows");
         }
       }
 
@@ -1053,7 +1050,7 @@ export default function AdminVerificationsPage() {
       );
     } catch (error) {
       if (stale()) return;
-      console.error("Failed to review verification:", error);
+      console.error("verification_review_failed", errorCode(error));
       setActionError(
         "المراجعة ما اتكملتش. حدّث الصفحة واتأكد من حالة الطلب قبل ما تجرّب تاني.",
       );

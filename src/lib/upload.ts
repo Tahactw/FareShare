@@ -190,7 +190,7 @@ export async function deleteVerificationFile(key: string): Promise<void> {
     const { error } = await supabase.storage.from(BUCKET).remove([key]);
     if (error) console.warn("delete_object_failed", statusOf(error));
   } catch (error) {
-    console.warn("delete_object_failed", error);
+    console.warn("delete_object_failed", statusOf(error));
   }
 }
 
