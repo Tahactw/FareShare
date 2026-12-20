@@ -7,10 +7,12 @@ import { usePolling } from "@/lib/usePolling";
 import { AdminQueueOps } from "@/components/AdminQueueOps";
 import {
   cursorFilter,
+  isUrgentSafetyReport,
   matchesQueueSearch,
   mergeQueueRows,
   refreshQueueRows,
   queueStats,
+  sortSafetyTriageRows,
 } from "@/lib/admin-queue";
 import { ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/Toast";
@@ -199,7 +201,13 @@ export default function AdminSafetyReports() {
     // Actionable views oldest first (triage order); closed views newest
     // first (audit order). The pill count always tracks actionable work,
     // exact past the 100 cap (AdminDriverSubscriptions pattern).
-    const [rowsResult, countResult, olderResult] = await Promise.all([
+    // Urgent stream (SOS / high / critical, actionable only): fetched
+    // alongside the FIFO page so a new SOS from a live trip is never
+    // buried behind 100 older low reports; merged deduped below and
+    // pinned first at display time (sortSafetyTriageRows). Internal
+    // rows stay FIFO, so cursor load-more is unchanged.
+    const [rowsResult, urgentResult, countResult, olderResult] =
+      await Promise.all([
       db
         .from("safety_reports")
         .select(
@@ -209,6 +217,18 @@ export default function AdminSafetyReports() {
         .order("created_at", { ascending: !closedView })
         .order("id", { ascending: !closedView })
         .limit(100),
+      closedView
+        ? Promise.resolve({ data: [], error: null })
+        : db
+            .from("safety_reports")
+            .select(
+              "id, trip_id, reporter_id, reported_user_id, category, severity, description, status, resolution_note, reviewed_by, reviewed_at, created_at",
+            )
+            .in("status", statuses)
+            .or("category.eq.sos,severity.in.(high,critical)")
+            .order("created_at", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(100),
       db
         .from("safety_reports")
         .select("id", { count: "exact", head: true })
@@ -231,9 +251,21 @@ export default function AdminSafetyReports() {
       }
       return true;
     }
-    const reports = (rowsResult.data ?? []) as Array<
-      Omit<ReportRow, "reporterName" | "reportedName" | "reviewerName" | "tripLabel">
+    type RawReport = Omit<
+      ReportRow,
+      "reporterName" | "reportedName" | "reviewerName" | "tripLabel"
     >;
+    const fifoReports = (rowsResult.data ?? []) as RawReport[];
+    // A failed urgent stream must not blank the queue: the FIFO page
+    // still renders (urgent rows already loaded stay via refresh merge).
+    const urgentReports = (
+      urgentResult.error ? [] : (urgentResult.data ?? [])
+    ) as RawReport[];
+    const reports = mergeQueueRows(
+      [],
+      [...fifoReports, ...urgentReports],
+      closedView ? "desc" : "asc",
+    );
     const names = new Map<string, string>();
     const uniqueIds = [
       ...new Set(
@@ -302,7 +334,7 @@ export default function AdminSafetyReports() {
     if (stale() || silentBlocked()) return true;
     setOpenCount(countResult.error ? null : (countResult.count ?? null));
     setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
-    setHasMorePage(reports.length >= 100);
+    setHasMorePage(fifoReports.length >= 100);
     const enriched = reports.map((r) => ({
         ...r,
         reporterName: names.get(r.reporter_id) ?? "طالب",
@@ -317,16 +349,32 @@ export default function AdminSafetyReports() {
     // Silent refresh merges the fresh first page into loaded cursor
     // pages so pagination does not collapse every 30s (#946), and
     // prunes reports triaged elsewhere instead of leaving ghosts.
+    const fifoIds = new Set(fifoReports.map((r) => r.id));
+    const urgentIds = new Set(urgentReports.map((r) => r.id));
     setRows((current) =>
       silent
         ? refreshQueueRows(
             current,
             [
               {
-                fresh: enriched,
+                fresh: enriched.filter((r) => fifoIds.has(r.id)),
                 direction: closedView ? "desc" : "asc",
                 inStream: (r) => statuses.includes(r.status),
               },
+              // Urgent stream prunes only urgent rows and never by the
+              // bounded FIFO comparison (its order key differs); an
+              // exhaustive urgent page still drops resolved ghosts.
+              ...(closedView
+                ? []
+                : [
+                    {
+                      fresh: enriched.filter((r) => urgentIds.has(r.id)),
+                      inStream: (r: ReportRow) =>
+                        statuses.includes(r.status) &&
+                        isUrgentSafetyReport(r),
+                      pruneBounded: false,
+                    },
+                  ]),
             ],
             closedView ? "desc" : "asc",
           )
@@ -492,7 +540,7 @@ export default function AdminSafetyReports() {
     }
   }
 
-  const visibleRows = rows.filter((r) =>
+  const searchedRows = rows.filter((r) =>
     matchesQueueSearch(queueQuery, [
       r.reporterName,
       r.reportedName,
@@ -501,6 +549,12 @@ export default function AdminSafetyReports() {
       r.status,
     ]),
   );
+  // Actionable display: urgent (SOS / high / critical) first, oldest
+  // within each group; closed views keep newest-first audit order.
+  const visibleRows =
+    filter === "resolved" || filter === "dismissed"
+      ? searchedRows
+      : sortSafetyTriageRows(searchedRows);
 
   const closingRow = closing ? rows.find((r) => r.id === closing.id) : null;
   const noteRequired =
@@ -515,8 +569,9 @@ export default function AdminSafetyReports() {
             بلاغات الأمان وطلبات البيانات
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
-            راجع البلاغات وطلبات البيانات حسب حالتها — اللي محتاج إجراء
-            مترتب من الأقدم، والمقفول من الأحدث عشان تراجع قراره.
+            راجع البلاغات وطلبات البيانات حسب حالتها — الحالات الطارئة
+            والمهمة فوق خالص بالترتيب من الأقدم، وباقي البلاغات تحتها من
+            الأقدم، والمقفول من الأحدث عشان تراجع قراره.
           </p>
         </div>
         {!loading && (
