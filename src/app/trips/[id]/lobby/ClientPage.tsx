@@ -2776,6 +2776,7 @@ setLeaveError(
             ))) &&
         !tripExpired ? (
           <TripSafetyActions
+            key={asText(tripRow.id) || routeId}
             tripId={asText(tripRow.id) || routeId}
             status={status}
             isPreview={isPreview}
