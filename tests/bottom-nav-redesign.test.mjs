@@ -10,6 +10,10 @@ const bottomNav = readFileSync(
   new URL("../src/components/BottomNav.tsx", import.meta.url),
   "utf8",
 );
+const headerNav = readFileSync(
+  new URL("../src/components/HeaderNav.tsx", import.meta.url),
+  "utf8",
+);
 const profile = readFileSync(
   new URL("../src/app/profile/page.tsx", import.meta.url),
   "utf8",
@@ -47,4 +51,11 @@ test("translucent blur bar with safe-area height", () => {
   assert.match(bottomNav, /backdrop-blur-xl/);
   assert.match(bottomNav, /env\(safe-area-inset-bottom\)/);
   assert.match(bottomNav, /useReducedMotion/);
+});
+
+test("avatar opens menu sheet, account tab stays (no duplication)", () => {
+  assert.match(headerNav, /افتح القائمة/);
+  assert.match(headerNav, /id="avatar-menu-sheet"/);
+  assert.doesNotMatch(headerNav, /href="\/profile"\s*\n\s*aria-current/);
+  assert.match(bottomNav, /label: "حسابي"/);
 });
