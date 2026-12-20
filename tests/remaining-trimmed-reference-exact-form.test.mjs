@@ -37,7 +37,7 @@ test("trimmed/reference CHECKs pin the writer forms", () => {
 test("writers store exactly those shapes", () => {
   // Admin verification rejection trims before sending.
   const admin = read("src/app/admin/verifications/page.tsx");
-  assert.ok(admin.includes('rejectionReason = (reasonOverride ?? "").trim();'));
+  assert.ok(admin.includes('rejectionReason = stripInvisibleControlsMultiline(reasonOverride ?? "").trim();'));
   // Seed reference rows carry the exact forms.
   assert.ok(bundle.includes("ARRAY['hu.edu.eg']"));
   assert.ok(bundle.includes("'Africa/Cairo'"));

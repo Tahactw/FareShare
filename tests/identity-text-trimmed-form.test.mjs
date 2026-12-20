@@ -70,6 +70,6 @@ test("writers store exactly those shapes", () => {
   assert.ok(onboarding.includes("full_name: cleanName,"));
   // Safety form stores the trimmed description; the SOS
   // template has no leading/trailing space.
-  assert.ok(safetyPage.includes("const cleanDescription = description.trim();"));
+  assert.ok(safetyPage.includes("const cleanDescription = stripInvisibleControlsMultiline(description).trim();"));
   assert.ok(bundle.includes("'SOS من داخل الرحلة (الحالة: '"));
 });

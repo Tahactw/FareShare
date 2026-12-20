@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin-queue";
 import { ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/Toast";
+import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
 
 // Gemini 3.1 Pro (2026-12-17): placement below subscriptions on
 // /admin/verifications, title/copy/labels below are its calls.
@@ -430,7 +431,8 @@ export default function AdminSafetyReports() {
     try {
       const patch: Record<string, unknown> = { status: to };
       if (to === "resolved" || to === "dismissed") {
-        patch.resolution_note = note.trim() || null;
+        patch.resolution_note =
+          stripInvisibleControlsMultiline(note).trim() || null;
       }
       // Status-guarded update: 0 rows = someone else already moved it.
       const { data, error: updateError } = await db
@@ -777,7 +779,11 @@ export default function AdminSafetyReports() {
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        disabled={busyId !== null || (noteRequired && !note.trim())}
+                        disabled={
+                          busyId !== null ||
+                          (noteRequired &&
+                            !stripInvisibleControlsMultiline(note).trim())
+                        }
                         aria-busy={busyId === row.id}
                         aria-label={`${closing.to === "resolved" ? (isData ? "تأكيد تنفيذ طلب بيانات" : "تأكيد حل بلاغ") : isData ? "رفض طلب بيانات" : "رفض بلاغ"} ${row.reporterName}`}
                         onClick={() => void transition(row, closing.to)}

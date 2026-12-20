@@ -14,6 +14,7 @@
 // the full cash fare.
 
 import type { SettlementStatus } from "./settlement-merge";
+import { stripInvisibleControlsMultiline } from "./invisible-controls.ts";
 
 export type DisputableSettlement = {
   payer_id: string;
@@ -96,7 +97,12 @@ export function canWithdrawDispute(
 export const DISPUTE_REASON_MAX = 280;
 
 export function normalizeDisputeReason(reason: string): string | null {
-  const trimmed = reason.trim().slice(0, DISPUTE_REASON_MAX);
+  // Strip bidi/invisible controls (the reason renders to the other
+  // settlement party) and cap by code points so the 280 limit
+  // never splits a surrogate pair.
+  const trimmed = [...stripInvisibleControlsMultiline(reason).trim()]
+    .slice(0, DISPUTE_REASON_MAX)
+    .join("");
   return trimmed === "" ? null : trimmed;
 }
 

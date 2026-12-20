@@ -23,7 +23,7 @@ const insertGuard = read(
 
 test("writers only store trimmed notes after triage", () => {
   assert.ok(insertGuard.includes("NEW.resolution_note := NULL"));
-  assert.ok(admin.includes("patch.resolution_note = note.trim() || null"));
+  assert.ok(admin.includes("stripInvisibleControlsMultiline(note).trim() || null"));
 });
 
 test("resolution-note coherence CHECK pinned in migration and bundle", () => {

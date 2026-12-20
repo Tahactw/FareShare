@@ -11,6 +11,7 @@ import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { FsLegalCrossNav } from "@/components/FsPolishC";
 import { useToast } from "@/components/Toast";
+import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
 
 type ReportCategory =
   | "no_show"
@@ -286,7 +287,10 @@ function SafetyPageInner() {
     setFormError(null);
     setNeedsOnboarding(false);
 
-    const cleanDescription = description.trim();
+    // Strip bidi/invisible controls before the min-length check:
+    // the description renders raw in the admin queue, and an
+    // invisible-only padding must not satisfy the 10-char floor.
+    const cleanDescription = stripInvisibleControlsMultiline(description).trim();
 
     if (cleanDescription.length < 10) {
       setFormError("اكتب تفاصيل أكتر شوية عن اللي حصل، على الأقل ١٠ حروف.");
@@ -356,7 +360,9 @@ function SafetyPageInner() {
       // report must survive so the retry the message asks for is
       // one tap, not a retype.
       if (!stale() && (preview || (db && reporterId)))
-        setDescription((cur) => (cur.trim() === cleanDescription ? "" : cur));
+        setDescription((cur) =>
+          stripInvisibleControlsMultiline(cur).trim() === cleanDescription ? "" : cur,
+        );
     } catch (caughtError) {
       if (stale()) return;
       // The insert throws the raw PostgREST error object (not an Error
