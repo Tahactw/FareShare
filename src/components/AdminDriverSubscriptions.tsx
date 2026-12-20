@@ -775,7 +775,33 @@ export default function AdminDriverSubscriptions() {
             className="sr-only"
             onChange={(event) => {
               const file = event.currentTarget.files?.[0];
+              // Reset unconditionally (every other upload site's
+              // pattern): the File lives in refundFilesRef, and identity
+              // invalidation clears that ref + names without touching
+              // this input — a kept value would make re-picking the
+              // same proof fire no change event, leaving no file
+              // attached with no feedback.
+              event.currentTarget.value = "";
               if (!file) return;
+              // Validate at pick like every other upload site; an
+              // invalid file used to show its name as accepted and
+              // only fail later at mark-refund-sent time.
+              if (
+                file.size === 0 ||
+                file.size > 10 * 1024 * 1024 ||
+                !isAllowedUploadFile(file, DOCUMENT_MIME_TYPES)
+              ) {
+                refundFilesRef.current.delete(row.id);
+                setRefundFileNames((prev) => {
+                  const next = { ...prev };
+                  delete next[row.id];
+                  return next;
+                });
+                setError(
+                  "ملف إثبات التحويل مش صالح. اختار صورة أو PDF لحد ١٠ ميجا.",
+                );
+                return;
+              }
               refundFilesRef.current.set(row.id, file);
               setRefundFileNames((prev) => ({ ...prev, [row.id]: file.name }));
               setError(null);
