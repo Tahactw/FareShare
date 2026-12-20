@@ -1717,21 +1717,21 @@ function classifyMatchesLoadError(args: {
   const offerCarCard = offerVehicle ? (
     <p className="rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 py-3.5 text-[15px] font-bold">
       {selectedOfferVehicle?.make} {selectedOfferVehicle?.model}
-      <span className="mt-0.5 block text-[13px] font-bold text-[#9BAEB3]">
+      <span className="mt-0.5 block text-[13px] font-bold text-[var(--fs-text-muted)]">
         العربية اللي هتنشر بيها • {selectedOfferVehicle?.plate_number} • موثّقة
       </span>
     </p>
   ) : null;
 
   const driverOffer = showDriverOffer ? (
-    <section aria-labelledby="matches-driver-offer-heading" className="rounded-2xl border border-[rgba(255,150,5,0.4)] bg-[rgba(255,150,5,0.12)] p-4 text-start shadow-sm">
+    <section aria-labelledby="matches-driver-offer-heading" className="rounded-2xl border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[color-mix(in_srgb,var(--fs-brand)_12%,transparent)] p-4 text-start shadow-sm">
       <span className="fs-eyebrow">رحلة سائق موثّق</span>
       <h2 id="matches-driver-offer-heading" className="mt-3 text-[22px] font-bold leading-snug">اعرض رحلتك كسائق</h2>
       {/* Intro pitch only in the unlocked form state — in the gated
           state the gate body carries the same value line, so showing
           both would repeat it twice in one card (Gemini spec). */}
       {offerSubActive && offerVehicle && offerStudentStatus === 'verified' && !offerLoading ? (
-        <p className="mt-2 text-sm font-semibold leading-7 text-[#9BAEB3]">
+        <p className="mt-2 text-sm font-semibold leading-7 text-[var(--fs-text-muted)]">
           اعرض الكراسي الفاضية في عربيتك على خطك. سعر الكرسي اللي هتكتبه هو
           اللي كل راكب هيدفعه كاش لما توصّله — وكله ليك، من غير نسبة.
         </p>
@@ -1743,7 +1743,7 @@ function classifyMatchesLoadError(args: {
           aria-live="polite"
           aria-label="بنجهّز عربيتك واشتراكك"
         >
-          <p className="font-bold text-[#9BAEB3]">بنجهّز عربيتك واشتراكك…</p>
+          <p className="font-bold text-[var(--fs-text-muted)]">بنجهّز عربيتك واشتراكك…</p>
           <div className="fs-skeleton h-[68px] w-full" />
           <div className="fs-skeleton h-[52px] w-full" />
         </div>
@@ -1759,7 +1759,7 @@ function classifyMatchesLoadError(args: {
               setOfferError(null);
               setOfferVehicleReload((reload) => reload + 1);
             }}
-            className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+            className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[var(--fs-brand)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]"
           >
             حاول تاني
           </button>
@@ -1788,7 +1788,7 @@ function classifyMatchesLoadError(args: {
           ) : null}
           <Link
             href="/profile"
-            className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+            className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[var(--fs-brand)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]"
           >
             توثيق حساب الطالب
           </Link>
@@ -1829,7 +1829,7 @@ function classifyMatchesLoadError(args: {
           {offerCarStatus !== 'pending' ? (
             <Link
               href="/driver/vehicles"
-              className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#FF9605] px-5 py-2.5 text-sm font-bold text-[#171717]"
+              className="tap mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[var(--fs-brand)] px-5 py-2.5 text-sm font-bold text-[var(--fs-on-brand)]"
             >
               {offerCarStatus === null
                 ? 'سجّل عربيتك'
@@ -1863,7 +1863,7 @@ function classifyMatchesLoadError(args: {
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                   offerGateWaiting
                     ? 'bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
-                    : 'bg-[rgba(255,150,5,0.15)] text-[#FF9605]'
+                    : 'bg-[color-mix(in_srgb,var(--fs-brand)_15%,transparent)] text-[var(--fs-brand-text)]'
                 }`}
               >
                 {offerGateWaiting ? (
@@ -1887,7 +1887,7 @@ function classifyMatchesLoadError(args: {
                           : 'فعّل اشتراكك عشان تعرض رحلتك'}
                 </p>
                 {offerSub?.status === 'rejected' ? (
-                  <p className="mt-1 text-xs font-bold leading-relaxed text-[#F87171]">
+                  <p className="mt-1 text-xs font-bold leading-relaxed text-[var(--fs-danger)]">
                     طلب الاشتراك اللي فات اترفض — تقدر تبعت إثبات دفع جديد.
                   </p>
                 ) : null}
@@ -1909,7 +1909,7 @@ function classifyMatchesLoadError(args: {
               className={
                 offerGateWaiting
                   ? 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--fs-border)] bg-transparent px-4 py-2.5 text-sm font-semibold transition'
-                  : 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF9605] px-4 py-2.5 text-sm font-bold text-[#171717] transition'
+                  : 'tap mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--fs-brand)] px-4 py-2.5 text-sm font-bold text-[var(--fs-on-brand)] transition'
               }
             >
               {offerGateWaiting
@@ -1929,7 +1929,7 @@ function classifyMatchesLoadError(args: {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-bold text-[#9BAEB3]">
+              <span className="mb-1.5 block text-sm font-bold text-[var(--fs-text-muted)]">
                 المقاعد الفاضية
               </span>
               {/* Text + inputMode, not type="number": number inputs sanitize
@@ -1946,7 +1946,7 @@ function classifyMatchesLoadError(args: {
               />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm font-bold text-[#9BAEB3]">
+              <span className="mb-1.5 block text-sm font-bold text-[var(--fs-text-muted)]">
                 سعر المقعد (ج.م)
               </span>
               <input
@@ -1965,9 +1965,9 @@ function classifyMatchesLoadError(args: {
           <div className="fs-fare-preview flex items-center justify-between gap-3" aria-live="polite">
             <span className="text-[13.5px] font-extrabold leading-6">
               لو الكراسي اتملت، هتاخد
-              <span className="block text-[12px] font-bold text-[#9BAEB3]">كاش كله ليك — من غير نسبة</span>
+              <span className="block text-[12px] font-bold text-[var(--fs-text-muted)]">كاش كله ليك — من غير نسبة</span>
             </span>
-            <span className="shrink-0 text-[24px] font-bold leading-none text-[#34D399]">
+            <span className="shrink-0 text-[24px] font-bold leading-none text-[var(--fs-accent-text)]">
               {(() => {
                 // Same acceptance as submit (seats 1..car cap, price
                 // >0 and <=5000): cleared/over-cap seats or an
@@ -1999,7 +1999,7 @@ function classifyMatchesLoadError(args: {
             onClick={() => void startDriverOffer()}
             disabled={anyActionBusy}
             aria-busy={offering || undefined}
-            className="tap w-full rounded-2xl bg-[#FF9605] px-5 py-4 text-[16px] font-bold text-[#171717] shadow-lg shadow-[#FF9605]/25 transition hover:bg-[#F08C00] disabled:opacity-60"
+            className="tap w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-4 text-[16px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
           >
             {offering ? 'بننشر رحلتك على السونار…' : 'انشر الرحلة وادخل اللوبي'}
           </button>
@@ -2056,7 +2056,7 @@ function classifyMatchesLoadError(args: {
         onClick={() =>
           void reserveSeat(switchOffer.match, switchOffer.fromTripId)
         }
-        className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3 text-[15px] font-black text-[#171717] transition active:scale-[0.98] disabled:opacity-60"
+        className="tap flex-1 rounded-2xl bg-[var(--fs-brand)] px-4 py-3 text-[15px] font-black text-[var(--fs-on-brand)] transition active:scale-[0.98] disabled:opacity-60"
       >
         {reservingId === switchOffer.match.trip_id
           ? 'بنبدّل…'
@@ -2094,9 +2094,9 @@ function classifyMatchesLoadError(args: {
                   expired/ended/missing/session states are not live. */}
               <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
                 {!sessionExpired && !requestExpired && !requestEnded && !showNoRequestState ? (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-success)] opacity-70 motion-reduce:animate-none" />
                 ) : null}
-                <span className={`relative inline-flex h-2 w-2 rounded-full ${!sessionExpired && !requestExpired && !requestEnded && !showNoRequestState ? 'bg-[#34D399]' : 'bg-[var(--fs-text-subtle)]'}`} />
+                <span className={`relative inline-flex h-2 w-2 rounded-full ${!sessionExpired && !requestExpired && !requestEnded && !showNoRequestState ? 'bg-[var(--fs-success)]' : 'bg-[var(--fs-text-subtle)]'}`} />
               </span>
               طالع من جامعة هليوبوليس
             </p>
@@ -2163,7 +2163,7 @@ function classifyMatchesLoadError(args: {
 
         {sessionExpired ? (
           <section aria-labelledby="matches-relogin-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[color-mix(in_srgb,var(--fs-brand)_12%,transparent)] text-[var(--fs-brand-text)]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -2173,19 +2173,19 @@ function classifyMatchesLoadError(args: {
             <h2 id="matches-relogin-heading" className="mt-6 text-2xl font-bold">
               سجّل دخول من الأول
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[var(--fs-text-muted)]">
               انتهت جلستك أو الحساب اتغيّر. سجّل دخول من الأول وجرّب تاني.
             </p>
             <Link
               href={`/auth?mode=signin&redirect=${encodeURIComponent(`/matches?intent=${intentId}`)}`}
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[var(--fs-brand)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)]"
             >
               تسجيل الدخول
             </Link>
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[var(--fs-text-muted)] transition hover:text-[var(--fs-text)] focus:outline-none focus:ring-4 focus:ring-[var(--fs-border-strong)]"
               >
                 ارجع للرئيسية
               </Link>
@@ -2193,7 +2193,7 @@ function classifyMatchesLoadError(args: {
           </section>
         ) : showNoRequestState ? (
           <section aria-labelledby="matches-no-active-request-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[color-mix(in_srgb,var(--fs-brand)_12%,transparent)] text-[var(--fs-brand-text)]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -2203,20 +2203,20 @@ function classifyMatchesLoadError(args: {
             <h2 id="matches-no-active-request-heading" className="mt-6 text-2xl font-bold">
               لسه مفيش طلب مشوار شغّال
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[var(--fs-text-muted)]">
               ابدأ طلب جديد وحدّد وجهتك ومعادك، وبعدها هنقدر ندوّر لك على
               أقرب المشاوير على خطك.
             </p>
             <Link
               href="/commute/new"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[var(--fs-brand)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)]"
             >
               ابدأ مشوار جديد
             </Link>
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[var(--fs-text-muted)] transition hover:text-[var(--fs-text)] focus:outline-none focus:ring-4 focus:ring-[var(--fs-border-strong)]"
               >
                 ارجع للرئيسية
               </Link>
@@ -2224,7 +2224,7 @@ function classifyMatchesLoadError(args: {
           </section>
         ) : requestExpired ? (
           <section aria-labelledby="matches-request-expired-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[color-mix(in_srgb,var(--fs-brand)_12%,transparent)] text-[var(--fs-brand-text)]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -2232,20 +2232,20 @@ function classifyMatchesLoadError(args: {
               />
             </div>
             <h2 id="matches-request-expired-heading" className="mt-6 text-2xl font-bold">وقت الطلب خلص</h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[var(--fs-text-muted)]">
               وقت طلب المشوار ده خلص، فمبقاش ينفع تنضم أو تبدأ لوبي أو
               تعرض رحلة كسائق منه. اعمل طلب جديد بمعاد جديد.
             </p>
             <Link
               href="/commute/new"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[var(--fs-brand)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)]"
             >
               ابدأ مشوار جديد
             </Link>
             <div className="mt-5">
               <Link
                 href="/home"
-                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[var(--fs-text-muted)] transition hover:text-[var(--fs-text)] focus:outline-none focus:ring-4 focus:ring-[var(--fs-border-strong)]"
               >
                 ارجع للرئيسية
               </Link>
@@ -2253,7 +2253,7 @@ function classifyMatchesLoadError(args: {
           </section>
         ) : requestEnded ? (
           <section aria-labelledby="matches-request-inactive-heading" className="fs-premium-card px-5 py-12 text-center sm:px-10">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[rgba(255,150,5,0.12)] text-[#FFB03A]">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-[color-mix(in_srgb,var(--fs-brand)_12%,transparent)] text-[var(--fs-brand-text)]">
               <Compass
                 className="h-10 w-10"
                 strokeWidth={1.8}
@@ -2263,20 +2263,20 @@ function classifyMatchesLoadError(args: {
             <h2 id="matches-request-inactive-heading" className="mt-6 text-2xl font-bold">
               طلب المشوار ده مبقاش شغال
             </h2>
-            <p className="mx-auto mt-3 max-w-md leading-7 text-[#9BAEB3]">
+            <p className="mx-auto mt-3 max-w-md leading-7 text-[var(--fs-text-muted)]">
               لو انضميت أو بدأت رحلة هتلاقيها في «رحلاتي»، ولو لأ اعمل
               طلب مشوار جديد.
             </p>
             <Link
               href="/trips/mine"
-              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[rgba(255,150,5,0.25)]"
+              className="mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[var(--fs-brand)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] focus:outline-none focus:ring-4 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)]"
             >
               رحلاتي
             </Link>
             <div className="mt-5">
               <Link
                 href="/commute/new"
-                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[#9BAEB3] transition hover:text-[#F2F6F7] focus:outline-none focus:ring-4 focus:ring-slate-100"
+                className="inline-flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-bold text-[var(--fs-text-muted)] transition hover:text-[var(--fs-text)] focus:outline-none focus:ring-4 focus:ring-[var(--fs-border-strong)]"
               >
                 ابدأ مشوار جديد
               </Link>
@@ -2301,9 +2301,9 @@ function classifyMatchesLoadError(args: {
               aria-label="سونار الرحلات المتاحة"
               className="relative min-h-[450px] flex-1 overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
             >
-              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(340px,94%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.11)]" />
-              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(248px,70%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.16)]" />
-              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(156px,44%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(255,150,5,0.22)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(340px,94%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_11%,transparent)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(248px,70%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_16%,transparent)]" />
+              <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(156px,44%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_22%,transparent)]" />
               <span aria-hidden="true" className="fs-radar-ping" />
               <span aria-hidden="true" className="fs-radar-ping" style={{ animationDelay: '1.65s' }} />
               <span aria-hidden="true" className="fs-radar-sweep" />
@@ -2372,7 +2372,7 @@ function classifyMatchesLoadError(args: {
                         <span className="mt-0.5 block truncate text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
                           {isDriver && match.price_per_seat_egp != null ? (
                             <>
-                              <span className="font-black text-[#FF9605]">
+                              <span className="font-black text-[var(--fs-brand-text)]">
                                 {formatArabicNumber(Number(match.price_per_seat_egp))} ج للكرسي كاش
                               </span>
                               {' • '}
@@ -2414,8 +2414,8 @@ function classifyMatchesLoadError(args: {
             {matches.length === 0 ? (
               <section aria-labelledby="matches-no-match-heading" className="fs-premium-card px-5 py-6 text-center">
                 <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--fs-teal-soft)]">
-                  <span aria-hidden="true" className="absolute h-12 w-12 animate-ping rounded-full border border-[rgba(52,211,153,0.4)] motion-reduce:animate-none" />
-                  <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fs-teal)] text-white shadow-lg">
+                  <span aria-hidden="true" className="absolute h-12 w-12 animate-ping rounded-full border border-[color-mix(in_srgb,var(--fs-teal)_40%,transparent)] motion-reduce:animate-none" />
+                  <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fs-teal)] text-[var(--fs-on-success)] shadow-lg">
                     <Radar className="h-5 w-5" aria-hidden="true" />
                   </span>
                 </div>
@@ -2439,9 +2439,9 @@ function classifyMatchesLoadError(args: {
             <div className="sticky bottom-3 z-30 mt-auto">
             <Link
               href="/commute/new"
-              className="tap flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-elevated)] transition hover:border-[rgba(255,150,5,0.5)] active:scale-[0.985]"
+              className="tap flex h-[54px] w-full items-center gap-3 rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-elevated)] transition hover:border-[color-mix(in_srgb,var(--fs-brand)_50%,transparent)] active:scale-[0.985]"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[rgba(255,150,5,0.15)] text-[var(--fs-brand-text)]" aria-hidden="true">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--fs-brand)_15%,transparent)] text-[var(--fs-brand-text)]" aria-hidden="true">
                 <Plus className="h-5 w-5" strokeWidth={2.4} />
               </span>
               <span className="min-w-0 text-start leading-tight">
@@ -2467,7 +2467,7 @@ function classifyMatchesLoadError(args: {
               onClick={() => void ptr.refresh()}
               disabled={loading || ptr.refreshing}
               aria-busy={loading || ptr.refreshing || undefined}
-              className="tap mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[#FF9605] px-5 text-[15px] font-bold text-[#171717] transition hover:bg-[#E68600] active:scale-[0.99] disabled:opacity-50"
+              className="tap mx-auto mt-7 flex w-full max-w-sm items-center justify-center min-h-[52px] rounded-xl bg-[var(--fs-brand)] px-5 text-[15px] font-bold text-[var(--fs-on-brand)] transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.99] disabled:opacity-50"
             >
               {ptr.refreshing ? 'بنحدّث…' : 'تحديث'}
             </button>
@@ -2486,7 +2486,7 @@ function classifyMatchesLoadError(args: {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.18 }}
-              className="absolute inset-0 h-full w-full cursor-default bg-black/55"
+              className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
             />
             <motion.section
               ref={sheetDialogRef}
@@ -2621,7 +2621,7 @@ function classifyMatchesLoadError(args: {
                                 ? isDriver
                                   ? 'border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]'
                                   : 'border-[var(--fs-teal)] bg-[var(--fs-teal-soft)] text-[var(--fs-accent-text)]'
-                                : 'border-dashed border-[rgba(52,211,153,0.55)] text-[var(--fs-accent-text)]'
+                                : 'border-dashed border-[color-mix(in_srgb,var(--fs-teal)_55%,transparent)] text-[var(--fs-accent-text)]'
                             }`}
                           >
                             {slot < occupied ? (
