@@ -8,6 +8,7 @@ import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import { useUserRole } from '@/lib/useUserRole';
 import { haptic } from '@/lib/haptics';
+import { generateBoardingPin } from '@/lib/boarding-pin';
 import { useToast } from '@/components/Toast';
 import { isIntentExpired } from '@/lib/intent-expiry';
 import { isOffline, offlineActionMessage } from '@/lib/offline';
@@ -1045,7 +1046,7 @@ export default function NewCommutePage() {
 
         const tripLabel = selectedCorridor ?? cleanDestination;
         const hostSeats = Math.min(Math.max(seatsNeeded, 1), 3);
-        const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+        const boardingPin = generateBoardingPin();
 
         if (!db) {
           const previewTripId = `preview-split-${Date.now()}`;
@@ -1265,7 +1266,7 @@ export default function NewCommutePage() {
         1,
         Math.min(offerSeats, driverVehicle?.max_passenger_seats ?? offerSeats),
       );
-      const boardingPin = String(Math.floor(1000 + Math.random() * 9000));
+      const boardingPin = generateBoardingPin();
 
       if (!db) {
         const previewTripId = `preview-offer-${Date.now()}`;
