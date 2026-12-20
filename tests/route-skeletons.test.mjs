@@ -13,7 +13,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 
 const ROUTES = [
   ["src/app/home/loading.tsx", /بنجهّز الصفحة الرئيسية/],
-  ["src/app/matches/loading.tsx", /بنجهّز سونار الرحلات/],
+  ["src/app/matches/loading.tsx", /بنجهّز رادار الرحلات/],
   ["src/app/trips/[id]/lobby/loading.tsx", /بنجهّز لوبي الرحلة/],
   ["src/app/trips/mine/loading.tsx", /بنجهّز رحلاتك/],
   ["src/app/profile/loading.tsx", /بنجهّز حسابك/],

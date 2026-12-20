@@ -9,7 +9,7 @@ export default function MatchesLoading() {
     <div
       role="status"
       aria-live="polite"
-      aria-label="بنجهّز سونار الرحلات…"
+      aria-label="بنجهّز رادار الرحلات…"
       className="flex min-h-full flex-col px-4 pb-24 pt-4 md:pb-10"
     >
       <div aria-hidden="true" className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">

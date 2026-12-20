@@ -109,7 +109,7 @@ function sonarCaption(
   // Bubbles are golden-angle scatter, not a map: position encodes
   // neither distance nor direction (same honesty as matches #608).
   const action =
-    "مكان كل رحلة على السونار مش مقياس لبُعدها أو اتجاهها — دوس على أي واحدة شوف التفاصيل";
+    "مكان كل رحلة على الرادار مش مقياس لبُعدها أو اتجاهها — دوس على أي واحدة شوف التفاصيل";
 
   // Batch cap hit before 20 joinable trips were found: more trips
   // exist past the scanned window, so an exact count would be a lie.
@@ -122,7 +122,7 @@ function sonarCaption(
       : `لقينا ${numberFormatter.format(loadedCount)} رحلة — بنعرض أول ١٠ حسب بداية موعد التحرك. ${action}`;
   }
   if (visibleCount === 1) {
-    return "لقينا رحلة واحدة — مكانها على السونار مش مقياس لبُعدها، دوس عليها شوف التفاصيل";
+    return "لقينا رحلة واحدة — مكانها على الرادار مش مقياس لبُعدها، دوس عليها شوف التفاصيل";
   }
   if (visibleCount === 2) {
     return `لقينا رحلتين — ${action}`;
@@ -244,6 +244,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         // lives at most 24h after completion so cash/rating are not
         // forgotten at drop-off, then رحلاتي owns it.
         if (trip.status !== "completed") return false;
+        // Taha 2026-12-20: student groups settle with Uber themselves —
+        // no finished-trip «احسب نصيبك وقيّم» card. Driver trips keep
+        // their summary/ratings card.
+        if (trip.trip_mode !== "driver_carpool") return true;
         const updated = trip.updated_at
           ? new Date(trip.updated_at).getTime()
           : Number.NaN;
@@ -1416,29 +1420,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           refreshLabel={browse ? "حدّث الرحلات" : "حدّث الصفحة"}
         />
       ) : null}
-      {!browse && (role === "rider" || role === "guest") ? (
-        <Link
-          href="/driver/vehicles"
-          className="tap fs-pop-in fs-card block rounded-[20px] p-3.5"
-        >
-          <span className="flex items-center gap-3">
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11.5px] font-bold leading-4 text-[var(--fs-brand-text)]">للسائقين • ٠٪ عمولة</span>
-              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[var(--fs-text)]">
-                عندك عربية؟ غطّي بنزينك
-              </span>
-              <span className="mt-1 block text-[12.5px] leading-5 text-[var(--fs-text-muted)]">
-                {role === "guest"
-                  ? "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد تسجيل حسابك وتوثيقه كطالب وتوثيق عربيتك."
-                : "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد توثيق عربيتك."}
-              </span>
-            </span>
-            <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[var(--fs-brand)] px-3.5 text-[13px] font-bold text-[var(--fs-on-brand)]">
-              {role === "guest" ? "ابدأ من هنا" : "سجّل كسائق"}
-            </span>
-          </span>
-        </Link>
-      ) : null}
       {!browse && role === "driver_pending" ? (
         <section aria-labelledby="home-driver-pending-heading" className="fs-pop-in rounded-[16px] border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] p-5 text-[var(--fs-warning-text)]">
           <p id="home-driver-pending-heading" className="font-extrabold">طلبك كسائق قيد المراجعة</p>
@@ -1451,11 +1432,11 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       {!browse ? <InstallCard variant="home" /> : null}
       {browse ? (
         <section
-          aria-label="سونار الرحلات المتاحة"
+          aria-label="رادار الرحلات المتاحة"
           className="flex flex-col items-center pt-2"
         >
           {/* Taha (2026-12-10): «زي الابلكيشنز شير ات لما يدور على أجهزة…
-              وتكون فاضية من كل ده وفيها زي سونار والرحلات المتاحة» — the
+              وتكون فاضية من كل ده وفيها زي رادار والرحلات المتاحة» — the
               search page is an empty sonar screen: rings pulse out from
               the logo and available trips pop in around it like
               discovered devices. No search box, no zone pills, no filter
@@ -1561,7 +1542,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <>
                 <p role="alert" className="text-sm font-bold text-[var(--fs-danger)]">{error}</p>
                 <p className="mt-1 text-[13px] font-bold text-[var(--fs-text-muted)]">
-                  السونار هيحاول تاني لوحده كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
+                  الرادار هيحاول تاني لوحده كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك
                 </p>
                 <button
                   type="button"
@@ -1577,7 +1558,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   بندوّر على رحلات متاحة…
                 </p>
                 <p className="mt-1 text-[13px] font-bold text-[var(--fs-text-muted)]">
-                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك، وبيحدّث على طول أول ما ترجع لها
+                  الرادار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة ظاهرة قدامك، وبيحدّث على طول أول ما ترجع لها
                 </p>
               </>
             ) : visibleTrips.length === 0 ? (
@@ -1595,14 +1576,14 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </p>
                 <p className="mx-auto mt-1.5 max-w-[300px] text-[13.5px] font-bold leading-6 text-[var(--fs-text-muted)]">
                   {previewMode
-                    ? "دي نسخة معاينة من غير بيانات حقيقية، فالسونار مش هيعرض رحلات فعلية ولا هتقدر تبدأ جروب منها دلوقتي."
+                    ? "دي نسخة معاينة من غير بيانات حقيقية، فالرادار مش هيعرض رحلات فعلية ولا هتقدر تبدأ جروب منها دلوقتي."
                     : tripsHasMore
-                      ? "فحصنا أول رحلات حسب بداية موعد التحرك ولسه في رحلات بمواعيد أبعد ما اتفحصتش — السونار بيحدّث كل ٢٠ ثانية وممكن تظهرلك رحلة لو اللي قبلها اكتملت أو موعدها عدّى، أو ابدأ إنت رحلة على خطك."
+                      ? "فحصنا أول رحلات حسب بداية موعد التحرك ولسه في رحلات بمواعيد أبعد ما اتفحصتش — الرادار بيحدّث كل ٢٠ ثانية وممكن تظهرلك رحلة لو اللي قبلها اكتملت أو موعدها عدّى، أو ابدأ إنت رحلة على خطك."
                       : profile?.user_id
                         ? role === "driver_verified"
-                          ? "انشر إنت رحلة على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
-                          : "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."
-                        : "سجّل دخول بحساب طالب موثّق عشان تنضم لرحلة أو تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على السونار."}
+                          ? "انشر إنت رحلة على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على الرادار."
+                          : "ابدأ إنت جروب على خطك من فوق، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على الرادار."
+                        : "سجّل دخول بحساب طالب موثّق عشان تنضم لرحلة أو تبدأ جروب على خطك، وزمايلك اللي مروّحين نفس الاتجاه ممكن يلاقوك هنا على الرادار."}
                 </p>
               </>
             ) : (

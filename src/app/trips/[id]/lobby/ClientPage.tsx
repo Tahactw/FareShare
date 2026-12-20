@@ -1815,8 +1815,12 @@ setLeaveError(
         // Gemini nav spec: ending the trip lands the creator on the
         // cash/rating summary, not stranded in a closed lobby.
         if (step.next === 'completed') {
+          // Student groups: no fare calculator/rating — back home.
+          // Driver trips keep the cash/ratings summary.
           router.push(
-            `/trips/${encodeURIComponent(asText(tripRowNow.id) || routeId)}/summary`,
+            asText(tripRowNow.trip_mode) === 'driver_carpool'
+              ? `/trips/${encodeURIComponent(asText(tripRowNow.id) || routeId)}/summary`
+              : '/home',
           );
           return;
         }
@@ -2177,10 +2181,10 @@ setLeaveError(
               <Link
                 href="/home?browse=1"
                 className="tap inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12px] font-bold text-[var(--fs-text)] transition active:scale-[0.98]"
-                aria-label="رجوع للسونار"
+                aria-label="رجوع للرادار"
               >
                 <span aria-hidden="true">→</span>
-                <span>السونار</span>
+                <span>الرادار</span>
               </Link>
               <span className="flex shrink-0 items-center gap-1.5">
               {showLeave ? (
@@ -2264,68 +2268,6 @@ setLeaveError(
             ) : null}
           </div>
 
-          {/* Issue #801: trip progress at a glance. The status pill alone
-              never showed where the trip sits in its journey or what
-              comes next; this stepper mirrors the lifecycle order and
-              announces the current step to screen readers. Hidden for
-              cancelled/expired trips, where progress no longer applies. */}
-          {!tripExpired && status !== 'cancelled' ? (
-            <ol
-              aria-label={`تقدم الرحلة: ${statusLabel}`}
-              className="flex items-start gap-1 px-4 pb-3 pt-1"
-            >
-              {[
-                ['matching', 'التجميع'],
-                ['locked', 'قفل الحجز'],
-                ['boarding', 'التجمع'],
-                ['in_progress', 'جارية'],
-                ['completed', 'خلصت'],
-              ].map(([key, label], index, steps) => {
-                const currentIndex = steps.findIndex(([k]) => k === status);
-                const state =
-                  currentIndex === -1
-                    ? 'upcoming'
-                    : index < currentIndex
-                      ? 'done'
-                      : index === currentIndex
-                        ? 'current'
-                        : 'upcoming';
-                return (
-                  <li
-                    key={key}
-                    aria-current={state === 'current' ? 'step' : undefined}
-                    className="min-w-0 flex-1 text-center"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`block h-1.5 rounded-full ${
-                        state === 'upcoming'
-                          ? 'bg-[var(--fs-border-subtle)]'
-                          : 'bg-[image:var(--fs-brand-grad)]'
-                      }`}
-                    />
-                    <span
-                      className={`mt-1 block truncate text-[11px] leading-4 ${
-                        state === 'current'
-                          ? 'font-bold text-[var(--fs-text)]'
-                          : 'font-semibold text-[var(--fs-text-subtle)]'
-                      }`}
-                    >
-                      {state === 'done' ? '✓ ' : ''}
-                      {label}
-                      <span className="sr-only">
-                        {state === 'done'
-                          ? ' (خلصت)'
-                          : state === 'current'
-                            ? ' (الخطوة الحالية)'
-                            : ' (لسه جاية)'}
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : null}
           {/* Circles = members + seats_available (driver capacity may
               make the group < 4, driver slot may make it 5): one nowrap
               row, each circle sized to the real total — no wrap, no
@@ -2602,7 +2544,8 @@ setLeaveError(
             creator advances the status. */}
         {(status === 'boarding' ||
           status === 'in_progress' ||
-          status === 'completed') &&
+          (status === 'completed' &&
+            asText(tripRow.trip_mode) === 'driver_carpool')) &&
         (isPreview || isCreator || ownActiveParticipant !== null) ? (
           <section
             aria-label={status === 'completed' ? 'حساب المشوار' : 'التجمع والركوب'}
@@ -2780,6 +2723,7 @@ setLeaveError(
             tripId={asText(tripRow.id) || routeId}
             status={status}
             isPreview={isPreview}
+            canShare={asText(tripRow.trip_mode) === 'driver_carpool'}
           />
         ) : null}
 

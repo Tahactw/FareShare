@@ -659,7 +659,7 @@ function MatchesContent() {
   });
 
   // Radar sweep (same 20s cadence as the /home sonar, Taha 2026-12-10):
-  // the empty state promises «السونار شغّال، وممكن حد يظهر على خطك في أي
+  // the empty state promises «الرادار شغّال، وممكن حد يظهر على خطك في أي
   // لحظة» — without this the page never re-checked and the claim was
   // false. Paused while an action is in flight or the tab is hidden.
   // Shared poller (#939): 20s cadence, failure backoff with jitter,
@@ -1977,7 +1977,7 @@ function classifyMatchesLoadError(args: {
             aria-busy={offering || undefined}
             className="tap w-full rounded-2xl bg-[var(--fs-brand)] px-5 py-4 text-[16px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition hover:bg-[var(--fs-brand-hover)] disabled:opacity-60"
           >
-            {offering ? 'بننشر رحلتك على السونار…' : 'انشر الرحلة وادخل اللوبي'}
+            {offering ? 'بننشر رحلتك على الرادار…' : 'انشر الرحلة وادخل اللوبي'}
           </button>
         </div>
       )}
@@ -2084,7 +2084,7 @@ function classifyMatchesLoadError(args: {
               </span>
               طالع من جامعة هليوبوليس
             </p>
-            <h1 className="mt-1 text-[22px] font-bold leading-[1.25]">سونار الرحلات</h1>
+            <h1 className="mt-1 text-[22px] font-bold leading-[1.25]">رادار الرحلات</h1>
             <p className="mt-0.5 text-[13px] text-[var(--fs-text-muted)]">
               {sessionExpired
                 ? 'انتهت جلستك — سجّل دخول من الأول وجرّب تاني'
@@ -2282,7 +2282,7 @@ function classifyMatchesLoadError(args: {
                 direct join. Bubbles come only from find_matching_trips
                 (or the existing preview seed when there is no backend). */}
             <section
-              aria-label="سونار الرحلات المتاحة"
+              aria-label="رادار الرحلات المتاحة"
               className="relative min-h-[450px] flex-1 overflow-hidden rounded-[24px] border border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-card-shadow)]"
             >
               <span aria-hidden="true" className="absolute left-1/2 top-1/2 aspect-square w-[min(340px,94%)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color-mix(in_srgb,var(--fs-brand)_11%,transparent)]" />
@@ -2390,7 +2390,7 @@ function classifyMatchesLoadError(args: {
                     : matches.length === 2
                       ? 'لقينا مشوارين مناسبين لطلبك. '
                       : `لقينا ${formatArabicNumber(matches.length)} مشاوير مناسبة لطلبك. `}
-                مكان كل مشوار على السونار مش مقياس لبُعده — دوس على أي
+                مكان كل مشوار على الرادار مش مقياس لبُعده — دوس على أي
                 واحد شوف التفاصيل.
               </p>
             ) : null}
@@ -2405,7 +2405,7 @@ function classifyMatchesLoadError(args: {
                 </div>
                 <h2 id="matches-no-match-heading" className="mt-4 text-[16px] font-bold">لسه مفيش مشوار مناسب</h2>
                 <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-6 text-[var(--fs-text-muted)]">
-                  السونار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
+                  الرادار بيحدّث نفسه كل ٢٠ ثانية طول ما الصفحة مفتوحة
                   قدامك. المشوار بيظهر هنا لما وجهته أو خط سيره يكون قريب
                   من وجهتك، ونافذة تحركه تتقاطع مع وقت طلبك ولسه ما خلصتش،
                   وفيه مقاعد على قد طلبك، ونوعه واختيار مين يركب مناسبين
