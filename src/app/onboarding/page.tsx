@@ -298,6 +298,7 @@ export default function OnboardingPage() {
         window.localStorage.removeItem("fareshare_user_id");
         window.localStorage.removeItem("fareshare_user_email");
         window.localStorage.removeItem("fareshare_preview_trip");
+        window.localStorage.removeItem("fareshare_preview_intent");
       } catch {
         // Best-effort hint cleanup.
       }
@@ -803,6 +804,7 @@ export default function OnboardingPage() {
         await getAuth()?.signOut();
         try {
           window.localStorage.removeItem("fareshare_preview_trip");
+          window.localStorage.removeItem("fareshare_preview_intent");
         } catch {
           // Best-effort cleanup; the session is already gone.
         }
