@@ -1085,7 +1085,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <div className="fs-icon-tile mx-auto !h-14 !w-14 !rounded-2xl">
             <ShieldCheck className="h-7 w-7" strokeWidth={2} aria-hidden="true" />
           </div>
-          <h1 id="home-guest-heading" className="mt-4 text-[22px] font-bold text-[#F2F6F7]">
+          <h1 id="home-guest-heading" className="mt-4 text-[22px] font-bold text-[var(--fs-text)]">
             {noProfile
               ? "كمّل بياناتك الأول"
               : rejected
@@ -1094,7 +1094,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   ? "حسابك موقوف حاليًا"
                   : "حسابك بانتظار التفعيل"}
           </h1>
-          <p className="mt-3 text-sm leading-7 text-[#9BAEB3]">
+          <p className="mt-3 text-sm leading-7 text-[var(--fs-text-muted)]">
             {noProfile
               ? "لسه ما كمّلتش بياناتك. كمّل التسجيل عشان حسابك يتفعّل، وبعدها هتقدر تدوّر على رحلات وتنضم لمجموعات زمايلك."
               : rejected
@@ -1107,7 +1107,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           </p>
           <Link
             href={noProfile ? "/onboarding" : "/profile"}
-            className="tap mt-5 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[#FF9605] px-5 py-3.5 font-semibold text-[#171717]"
+            className="tap mt-5 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-[var(--fs-brand)] px-5 py-3.5 font-semibold text-[var(--fs-on-brand)]"
           >
             {noProfile
               ? "كمّل التسجيل"
@@ -1147,7 +1147,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 ? "/commute/new?mode=drive"
                 : "/commute/new"
             }
-            className="tap inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#FF9605] px-3.5 py-1.5 text-[13px] font-semibold text-[#171717] shadow-sm transition hover:bg-[#F08C00] active:scale-[0.98]"
+            className="tap inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[var(--fs-brand)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--fs-on-brand)] shadow-sm transition hover:bg-[var(--fs-brand-hover)] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" strokeWidth={2.6} aria-hidden="true" />
             إنشاء رحلة
@@ -1157,8 +1157,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         <section aria-labelledby="home-heading" className="flex flex-col justify-start">
           <p className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#34D399]" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-success)] opacity-70 motion-reduce:animate-none" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--fs-success)]" />
             </span>
             طلبة جامعة هليوبوليس • من الجامعة للبيت
           </p>
@@ -1241,17 +1241,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     ? "summary"
                     : "lobby"
               }`}
-              className="tap fs-pop-in mt-5 flex items-center gap-3 rounded-2xl border border-[rgba(255,150,5,0.45)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
+              className="tap fs-pop-in mt-5 flex items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
             >
               <span className="relative flex h-3.5 w-3.5 shrink-0">
                 {/* A completed trip is not live — no ping on it. */}
                 {activeGroup.status !== "completed" ? (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-70 motion-reduce:animate-none" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-success)] opacity-70 motion-reduce:animate-none" />
                 ) : null}
-                <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[#34D399]" />
+                <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[var(--fs-success)]" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold text-[#F2F6F7]">
+                <span className="block truncate text-[16px] font-semibold text-[var(--fs-text)]">
                   {activeGroup.status === "locked"
                     ? `رحلتك لـ ${activeGroup.destination} اتأكدت ✓`
                     : activeGroup.status === "boarding"
@@ -1264,7 +1264,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           ? `مشوار ${activeGroup.destination} خلص`
                           : `إنت في جروب رايح ${activeGroup.destination}`}
                 </span>
-                <span className="mt-0.5 block text-[13px] leading-5 text-[#9BAEB3]">
+                <span className="mt-0.5 block text-[13px] leading-5 text-[var(--fs-text-muted)]">
                   {activeGroup.status === "locked"
                     ? "دوس افتح اللوبي"
                     : activeGroup.status === "boarding"
@@ -1309,10 +1309,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <RotateCcw className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold text-[#F2F6F7]">
+                <span className="block truncate text-[16px] font-semibold text-[var(--fs-text)]">
                   كرّر مشوارك لـ{repeatTrip.destination}
                 </span>
-                <span className="mt-0.5 block text-[13px] leading-5 text-[#9BAEB3]">
+                <span className="mt-0.5 block text-[13px] leading-5 text-[var(--fs-text-muted)]">
                   {repeatTrip.meetupName
                     ? `من الجامعة • نقطة المقابلة اللي فاتت: ${repeatTrip.meetupName} — دوس وأكّد التفاصيل`
                     : "من الجامعة لنفس منطقتك — دوس وأكّد التفاصيل"}
@@ -1399,16 +1399,16 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">
               <span className="block text-[11.5px] font-bold leading-4 text-[var(--fs-brand-text)]">للسائقين • ٠٪ عمولة</span>
-              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[#F2F6F7]">
+              <span className="mt-1 block text-[15.5px] font-bold leading-snug text-[var(--fs-text)]">
                 عندك عربية؟ غطّي بنزينك
               </span>
-              <span className="mt-1 block text-[12.5px] leading-5 text-[#9BAEB3]">
+              <span className="mt-1 block text-[12.5px] leading-5 text-[var(--fs-text-muted)]">
                 {role === "guest"
                   ? "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد تسجيل حسابك وتوثيقه كطالب وتوثيق عربيتك."
                 : "١٠٠٪ من الأجرة ليك كاش — اشتراك ٢٠٠ جنيه للشهر الميلادي، بعد توثيق عربيتك."}
               </span>
             </span>
-            <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[#FF9605] px-3.5 text-[13px] font-bold text-[#171717]">
+            <span className="inline-flex h-[38px] shrink-0 items-center self-center rounded-[11px] bg-[var(--fs-brand)] px-3.5 text-[13px] font-bold text-[var(--fs-on-brand)]">
               {role === "guest" ? "ابدأ من هنا" : "سجّل كسائق"}
             </span>
           </span>
@@ -1513,7 +1513,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         <span className="mt-0.5 block truncate text-[11px] font-bold leading-3.5 text-[var(--fs-text-muted)] tabular-nums">
                           {isDriverTrip && trip.price_per_seat_egp ? (
                             <>
-                              <span className="font-black text-[#FF9605]">
+                              <span className="font-black text-[var(--fs-brand-text)]">
                                 {moneyFormatter.format(trip.price_per_seat_egp)} ج كاش
                               </span>
                               {" • "}
@@ -1541,7 +1541,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 <button
                   type="button"
                   onClick={() => void ptr.refresh()}
-                  className="tap mt-3 min-h-[44px] rounded-full bg-[#FF9605] px-5 py-2 text-sm font-black text-[#171717]"
+                  className="tap mt-3 min-h-[44px] rounded-full bg-[var(--fs-brand)] px-5 py-2 text-sm font-black text-[var(--fs-on-brand)]"
                 >
                   جرّب تاني
                 </button>
@@ -1595,7 +1595,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <div
             ref={cardDialogRef}
             data-dialog-root
-            className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60"
+            className="fixed inset-0 z-[70] flex items-end justify-center bg-[var(--fs-scrim)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="sonar-card-title"
@@ -1661,7 +1661,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                 </span>
                 {cardTrip.gender_policy === "female_only" ||
                 cardTrip.gender_policy === "male_only" ? (
-                  <span className="rounded-full bg-[rgba(167,139,250,0.18)] px-3 py-1 text-xs font-black text-[#C4B5FD]">
+                  <span className="rounded-full bg-[var(--fs-violet-bg)] px-3 py-1 text-xs font-black text-[var(--fs-violet-text)]">
                     {cardTrip.gender_policy === "female_only" ? "بنات بس" : "ولاد بس"}
                   </span>
                 ) : (
@@ -1712,7 +1712,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     <button
                       type="button"
                       onClick={() => void openTripCard(cardTrip)}
-                      className="tap mt-1 min-h-[44px] rounded-full bg-[#FF9605] px-4 py-2 text-sm font-black text-[#171717]"
+                      className="tap mt-1 min-h-[44px] rounded-full bg-[var(--fs-brand)] px-4 py-2 text-sm font-black text-[var(--fs-on-brand)]"
                     >
                       جرّب تاني
                     </button>
@@ -1737,12 +1737,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           className="flex w-[68px] flex-col items-center text-center"
                         >
                           <div
-                            className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full text-[22px] font-black ring-2 ring-[rgba(255,150,5,0.35)] ${
+                            className={`flex h-16 w-16 items-center justify-center overflow-hidden rounded-full text-[22px] font-black ring-2 ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)] ${
                               [
-                                "bg-[#FF9605] text-[#171717]",
-                                "bg-[#34D399] text-[#0B2E22]",
-                                "bg-[#FFB03A] text-[#171717]",
-                                "bg-[#4C6971] text-[#F2F6F7]",
+                                "bg-[var(--fs-brand)] text-[var(--fs-on-brand)]",
+                                "bg-[var(--fs-success)] text-[var(--fs-on-success)]",
+                                "bg-[var(--fs-avatar-amber)] text-[var(--fs-on-brand)]",
+                                "bg-[var(--fs-avatar-slate)] text-[var(--fs-on-avatar-slate)]",
                               ][memberIndex % 4]
                             }`}
                             aria-hidden="true"
@@ -1769,7 +1769,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                           </p>
                           {seatIndex === 0 &&
                           (member.role === "split_host" || member.role === "driver") ? (
-                            <span className="mt-0.5 rounded-full bg-[rgba(255,150,5,0.16)] px-2 py-px text-[10px] font-black text-[#FFB03A]">
+                            <span className="mt-0.5 rounded-full bg-[var(--fs-orange-soft)] px-2 py-px text-[10px] font-black text-[var(--fs-brand-text)]">
                               {member.role === "driver" ? "السائق" : "المنشئ"}
                             </span>
                           ) : null}
@@ -1824,7 +1824,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   : "التنسيق جوه شات الرحلة بعد ما تنضم — رقم موبايلك مبيظهرش لحد."}
               </p>
               {cardError ? (
-                <p ref={cardErrorRef} role="alert" className="mt-4 rounded-xl bg-[rgba(248,113,113,0.1)] px-3 py-2 text-center text-sm font-semibold text-[#FCA5A5]">
+                <p ref={cardErrorRef} role="alert" className="mt-4 rounded-xl bg-[var(--fs-danger-bg)] px-3 py-2 text-center text-sm font-semibold text-[var(--fs-danger-text)]">
                   {cardError}
                 </p>
               ) : null}
@@ -1834,7 +1834,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     type="button"
                     disabled={cardJoining}
                     onClick={() => void joinFromCard(switchFromTripId)}
-                    className="tap flex-1 rounded-2xl bg-[#FF9605] px-4 py-3 text-[15px] font-black text-[#171717] transition active:scale-[0.98] disabled:opacity-60"
+                    className="tap flex-1 rounded-2xl bg-[var(--fs-brand)] px-4 py-3 text-[15px] font-black text-[var(--fs-on-brand)] transition active:scale-[0.98] disabled:opacity-60"
                   >
                     {cardJoining ? "بنبدّل…" : "بدّل للمشوار ده"}
                   </button>
@@ -1848,13 +1848,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               ) : null}
 
               </div>
-              <div className="shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-6px_16px_-6px_rgba(0,0,0,0.12)]">
+              <div className="shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[var(--fs-shadow-bar)]">
               {profile?.user_id &&
               (cardTrip.creator_id === profile.user_id ||
                 cardMembers?.some((member) => member.user_id === profile.user_id)) ? (
                 <Link
                   href={`/trips/${cardTrip.id}/lobby`}
-                  className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
+                  className="tap flex w-full items-center justify-center rounded-2xl bg-[var(--fs-brand)] px-5 py-4 text-lg font-black text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition-transform hover:bg-[var(--fs-brand-hover)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
                 >
                   إنت في المجموعة — ادخل الشات
                 </Link>
@@ -1878,7 +1878,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     cardJoining || waitlistJoinedTripId === cardTrip.id
                   }
                   aria-busy={cardJoining}
-                  className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
+                  className="tap flex w-full items-center justify-center rounded-2xl bg-[var(--fs-brand)] px-5 py-4 text-lg font-black text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition-transform hover:bg-[var(--fs-brand-hover)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)] disabled:opacity-60"
                 >
                   {cardJoining
                     ? "لحظة…"
@@ -1896,7 +1896,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               ) : (
                 <Link
                   href="/auth?mode=signin&redirect=%2Fhome%3Fbrowse%3D1"
-                  className="tap flex w-full items-center justify-center rounded-2xl bg-[#FF9605] px-5 py-4 text-lg font-black text-[#171717] shadow-lg shadow-[#FF9605]/25 transition-transform hover:bg-[#F08C00] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9605] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
+                  className="tap flex w-full items-center justify-center rounded-2xl bg-[var(--fs-brand)] px-5 py-4 text-lg font-black text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition-transform hover:bg-[var(--fs-brand-hover)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fs-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--fs-surface)]"
                 >
                   سجّل دخول بحساب طالب موثّق وانضم
                 </Link>
