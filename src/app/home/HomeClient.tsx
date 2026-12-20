@@ -15,7 +15,7 @@ import { useUserRole } from "@/lib/useUserRole";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
-import { getAvatarUrl } from "@/lib/upload";
+import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from "@/lib/upload";
 import {
   PullRefreshIndicator,
   RefreshBar,
@@ -487,6 +487,30 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     }
   }, [cardError]);
   const [cardAvatarUrls, setCardAvatarUrls] = useState<Record<string, string>>({});
+  // Card avatar signed URLs expire after 300s (upload.ts): while the
+  // sonar card stays open, re-sign its members' photos on the refresh
+  // cadence. The request-id guard drops results for a card that was
+  // closed/replaced meanwhile; a failed refresh keeps the old URL.
+  const cardTripId = cardTrip?.id ?? null;
+  useEffect(() => {
+    if (!cardTripId || !cardMembers?.some((member) => member.avatar_key)) {
+      return;
+    }
+    const requestId = cardRequestRef.current;
+    const members = cardMembers;
+    const timer = window.setInterval(() => {
+      for (const member of members) {
+        if (!member.avatar_key) continue;
+        void getAvatarUrl(member.avatar_key).then((url) => {
+          if (requestId !== cardRequestRef.current) return;
+          if (url) {
+            setCardAvatarUrls((prev) => ({ ...prev, [member.user_id]: url }));
+          }
+        });
+      }
+    }, AVATAR_URL_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [cardTripId, cardMembers]);
   // Handler epoch (2026-12-15): bumped on identity change so an
   // in-flight joinFromCard from the previous account cannot navigate
   // the new account into the old trip's lobby, graft its error onto
