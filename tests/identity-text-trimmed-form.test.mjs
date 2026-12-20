@@ -47,11 +47,26 @@ test("trimmed-form CHECKs pin vehicle, snapshot, name, description", () => {
 });
 
 test("writers store exactly those shapes", () => {
-  // Vehicle form trims all four identity fields.
-  assert.ok(vehiclePage.includes("make: form.make.trim(),"));
-  assert.ok(vehiclePage.includes("plate_number: form.plateNumber.trim(),"));
-  // Onboarding stores the trimmed name.
-  assert.ok(onboarding.includes("const cleanName = fullName.trim();"));
+  // Vehicle form strips invisible controls + trims all four
+  // identity fields (20261221010000) and stores the cleaned values.
+  assert.ok(
+    vehiclePage.includes(
+      "const cleanMake = stripInvisibleControls(form.make).trim();",
+    ),
+  );
+  assert.ok(
+    vehiclePage.includes(
+      "const cleanPlate = stripInvisibleControls(form.plateNumber).trim();",
+    ),
+  );
+  assert.ok(vehiclePage.includes("make: cleanMake,"));
+  assert.ok(vehiclePage.includes("plate_number: cleanPlate,"));
+  // Onboarding stores the stripped, trimmed name.
+  assert.ok(
+    onboarding.includes(
+      "const cleanName = stripInvisibleControls(fullName).trim();",
+    ),
+  );
   assert.ok(onboarding.includes("full_name: cleanName,"));
   // Safety form stores the trimmed description; the SOS
   // template has no leading/trailing space.

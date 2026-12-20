@@ -37,6 +37,7 @@ import { subscriptionStepGate } from "@/lib/driver-eligibility";
 import { FsGuestGate } from "@/components/FsPolishC";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { normalizeDigits } from "@/lib/normalize-digits";
+import { stripInvisibleControls } from "@/lib/invisible-controls";
 import { errorCode } from "@/lib/safe-error-log";
 import {
   Car,
@@ -799,12 +800,13 @@ export default function DriverVehiclesPage() {
     const seats = Number(form.seats);
     const maximumYear = new Date().getFullYear() + 1;
 
-    if (
-      !form.make.trim() ||
-      !form.model.trim() ||
-      !form.color.trim() ||
-      !form.plateNumber.trim()
-    ) {
+    // Validate the stripped values that will actually be stored: a
+    // field of pure bidi/control marks is not a car identity.
+    const cleanMake = stripInvisibleControls(form.make).trim();
+    const cleanModel = stripInvisibleControls(form.model).trim();
+    const cleanColor = stripInvisibleControls(form.color).trim();
+    const cleanPlate = stripInvisibleControls(form.plateNumber).trim();
+    if (!cleanMake || !cleanModel || !cleanColor || !cleanPlate) {
       setError("كمّل كل بيانات العربية الأول.");
       releaseLock();
       return;
@@ -829,12 +831,16 @@ export default function DriverVehiclesPage() {
     setSavingVehicle(true);
     setError(null);
 
+    // Bidi/control marks in make/model/color/plate visually spoof
+    // the car identity riders and admin read; strip at write (this
+    // payload feeds both insert and update), DB CHECK behind it
+    // (migration 20261221010000).
     const payload = {
-      make: form.make.trim(),
-      model: form.model.trim(),
+      make: cleanMake,
+      model: cleanModel,
       model_year: modelYear,
-      color: form.color.trim(),
-      plate_number: form.plateNumber.trim(),
+      color: cleanColor,
+      plate_number: cleanPlate,
       max_passenger_seats: seats,
       has_ac: form.hasAc,
     };

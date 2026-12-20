@@ -12,6 +12,7 @@ import {
 } from "@/lib/backend";
 import { closeDeliveredNotifications } from "@/lib/push";
 import { clearPageCache } from "@/lib/page-cache";
+import { stripInvisibleControls } from "@/lib/invisible-controls";
 
 // localStorage can throw synchronously (private mode, quota, storage
 // blocked). Every key written here is a shell-UI hint only — the
@@ -139,7 +140,7 @@ export default function AuthClient({
     // Arabic error banner. Sign-in deliberately does not enforce
     // the 8-char rule (older passwords may sit under it) — only
     // that a password was typed at all.
-    const cleanName = name.trim();
+    const cleanName = stripInvisibleControls(name).trim();
     if (mode === "signup" && cleanName.length < 3) {
       setError("اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.");
       return;
