@@ -1821,9 +1821,20 @@ setLeaveError(
         }
         void fetchLobby(false);
       }
-    } catch {
+    } catch (caught) {
       if (!stale()) {
-        setLifecycleError('معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.');
+        // Becoming live while active on another live trip is blocked
+        // server-side (20261220100000); name it instead of the
+        // generic retry text, reusing the creation surfaces' copy.
+        const message =
+          caught instanceof Error
+            ? caught.message
+            : asText((caught as { message?: unknown } | null)?.message);
+        setLifecycleError(
+          /already have an active trip/i.test(message)
+            ? 'عندك رحلة شغالة دلوقتي — اخرج من الجروب الحالي الأول عشان تقدر تشغّل الرحلة دي.'
+            : 'معرفناش نحدّث حالة الرحلة دلوقتي. جرّب تاني.',
+        );
       }
     } finally {
       if (actionLockRef.current === token) actionLockRef.current = null;
