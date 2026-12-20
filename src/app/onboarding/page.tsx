@@ -53,6 +53,7 @@ import {
 } from "@/lib/upload";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
@@ -1263,40 +1264,16 @@ export default function OnboardingPage() {
                   }
                 }
               }
-              // navigator.clipboard is absent in in-app webviews /
-              // non-secure contexts and writeText can reject on
-              // permission — the old bare call threw into a silent
-              // catch and the tap did nothing. Same fallback chain as
-              // the InstaPay copy button; the copied text keeps the
-              // link the share payload would have carried.
+              // Shared copy chain (Clipboard API + legacy fallback
+              // for in-app webviews / non-secure contexts); the
+              // copied text keeps the link the share payload would
+              // have carried.
               const copyText = `${text}\n${url}`;
-              try {
-                if (!navigator.clipboard?.writeText)
-                  throw new Error("no-clipboard");
-                await navigator.clipboard.writeText(copyText);
+              if (await copyTextToClipboard(copyText)) {
                 setPassShared("copied");
                 return;
-              } catch {
-                // fall through to the legacy path
               }
-              try {
-                const area = document.createElement("textarea");
-                area.value = copyText;
-                area.readOnly = true;
-                area.style.position = "fixed";
-                area.style.opacity = "0";
-                document.body.appendChild(area);
-                area.focus({ preventScroll: true });
-                area.select();
-                const ok = document.execCommand("copy");
-                area.remove();
-                if (ok) {
-                  setPassShared("copied");
-                  return;
-                }
-              } catch {
-                // fall through to the honest error below
-              }
+              // fall through to the honest error below
               setPassShareError(true);
             }}
             aria-live="polite"

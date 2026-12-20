@@ -18,6 +18,7 @@ import {
 import { normalizeRefundDestination } from "@/lib/normalize-digits";
 import { refundProofState } from "@/lib/refund-proof";
 import { useToast } from "@/components/Toast";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   DRIVER_SUBSCRIPTION,
   coveringSubscription,
@@ -896,11 +897,10 @@ export default function DriverSubscriptionCard({
     </div>
   ) : null;
 
-  // Copy the InstaPay destination. navigator.clipboard is absent in
-  // in-app webviews / non-secure contexts (the old optional-chain tap
-  // silently did nothing on the only revenue flow) and writeText can
-  // reject on permission — fall back to execCommand, then to selecting
-  // the number with an honest manual-copy label. Never silent.
+  // Copy the InstaPay destination via the shared chain (Clipboard
+  // API + legacy fallback; bare clipboard silently did nothing in
+  // in-app webviews on the only revenue flow), then select the
+  // number with an honest manual-copy label. Never silent.
   const copyDestination = async (button: HTMLButtonElement) => {
     if (!destination) return;
     const show = (state: "copied" | "manual") => {
@@ -908,30 +908,11 @@ export default function DriverSubscriptionCard({
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopyState("idle"), 3000);
     };
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("no-clipboard");
-      await navigator.clipboard.writeText(destination);
+    if (await copyTextToClipboard(destination)) {
       show("copied");
       return;
-    } catch {
-      // fall through to the legacy path
     }
-    try {
-      const area = document.createElement("textarea");
-      area.value = destination;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      const ok = document.execCommand("copy");
-      area.remove();
-      if (ok) {
-        show("copied");
-        return;
-      }
-    } catch {
-      // fall through to manual selection
-    }
+    // fall through to manual selection
     const span = button.closest("[data-copy-box]")?.querySelector("span");
     const selection = window.getSelection();
     if (span && selection) {

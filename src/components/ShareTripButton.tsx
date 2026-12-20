@@ -11,6 +11,7 @@ import {
   type TripShareInput,
   type TripShareOutcome,
 } from "@/lib/trip-share";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 // Invite classmates to a joinable trip (issue #829): native share
 // sheet where available, clipboard fallback with visible
@@ -101,26 +102,12 @@ export default function ShareTripButton({
           typeof navigator !== "undefined" && navigator.canShare
             ? (data) => navigator.canShare(data)
             : undefined,
-        clipboardWrite:
-          typeof navigator !== "undefined" && navigator.clipboard?.writeText
-            ? (text) => navigator.clipboard.writeText(text)
-            : undefined,
-        // Legacy copy for in-app webviews / non-secure contexts
-        // where navigator.clipboard is absent (onboarding and
-        // InstaPay copy use the same chain).
-        legacyCopy: (text) => {
-          const area = document.createElement("textarea");
-          area.value = text;
-          area.readOnly = true;
-          area.style.position = "fixed";
-          area.style.opacity = "0";
-          document.body.appendChild(area);
-          area.focus({ preventScroll: true });
-          area.select();
-          try {
-            return document.execCommand("copy");
-          } finally {
-            area.remove();
+        // Shared chain: Clipboard API + legacy textarea fallback
+        // for in-app webviews / non-secure contexts. Throwing on
+        // false keeps shareTripInvite's honest "failed" outcome.
+        clipboardWrite: async (text) => {
+          if (!(await copyTextToClipboard(text))) {
+            throw new Error("copy-failed");
           }
         },
       });
