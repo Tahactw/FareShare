@@ -1139,6 +1139,7 @@ export default function AdminDriverSubscriptions() {
             )
           }
           rows={3}
+          maxLength={500}
           placeholder="إثبات الدفع مش واضح. ارفع صورة أوضح."
           className="w-full rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 py-3 text-sm leading-6 text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-muted)] focus:ring-2 focus:ring-[var(--fs-brand-text)]"
         />
