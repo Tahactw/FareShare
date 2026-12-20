@@ -16,7 +16,7 @@ import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
 import { generateBoardingPin } from '@/lib/boarding-pin';
 import DriverTrustCard from '@/components/DriverTrustCard';
-import { getAvatarUrl } from '@/lib/upload';
+import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { useToast } from '@/components/Toast';
 import {
   PullRefreshIndicator,
@@ -2006,13 +2006,21 @@ function classifyMatchesLoadError(args: {
   useEffect(() => {
     if (!selectedDriverAvatarKey) return;
     let cancelled = false;
-    void getAvatarUrl(selectedDriverAvatarKey).then((url) => {
-      if (!cancelled && url) {
-        setDriverAvatar({ key: selectedDriverAvatarKey, url });
-      }
-    });
+    // Signed URLs expire after 300s (upload.ts): re-sign on the
+    // refresh cadence while the sheet stays open, keeping the
+    // current URL when a refresh fails (next tick retries).
+    const sign = () => {
+      void getAvatarUrl(selectedDriverAvatarKey).then((url) => {
+        if (!cancelled && url) {
+          setDriverAvatar({ key: selectedDriverAvatarKey, url });
+        }
+      });
+    };
+    sign();
+    const timer = window.setInterval(sign, AVATAR_URL_REFRESH_MS);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
   }, [selectedDriverAvatarKey]);
   const genderBadgeLabel = (match: MatchRow) =>

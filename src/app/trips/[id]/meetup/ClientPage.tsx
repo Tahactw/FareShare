@@ -32,7 +32,7 @@ import { isOffline, offlineActionMessage } from "@/lib/offline";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import TripSafetyActions from "@/components/TripSafetyActions";
 import DriverTrustCard from "@/components/DriverTrustCard";
-import { getAvatarUrl } from "@/lib/upload";
+import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from "@/lib/upload";
 import { usePolling } from "@/lib/usePolling";
 
 type MeetupTrip = {
@@ -267,8 +267,14 @@ export default function MeetupPage() {
   const [driverCard, setDriverCard] = useState<MeetupDriver | null>(null);
   const [driverAvatarUrl, setDriverAvatarUrl] = useState<string | null>(null);
   // Avatar key the current driverAvatarUrl belongs to, so the 10s
-  // silent poll does not blank/refetch the photo every tick.
+  // silent poll does not blank/refetch the photo every tick. The
+  // signed URL expires after 300s (upload.ts), so the poll re-signs
+  // once it is AVATAR_URL_REFRESH_MS old (30s retry floor on failure,
+  // current URL kept) — a long meetup wait used to break the photo
+  // with no recovery until reload (lobby/profile already re-sign).
   const driverAvatarKeyRef = useRef<string | null>(null);
+  const driverAvatarFetchedAtRef = useRef(0);
+  const driverAvatarAttemptAtRef = useRef(0);
   const [actorId, setActorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -576,9 +582,20 @@ export default function MeetupPage() {
         if (!silent || !driverReadFailed) {
           setDriverCard(loadedDriver);
           const avatarKey = loadedDriver?.avatar_key ?? null;
-          if (avatarKey !== driverAvatarKeyRef.current) {
+          const avatarNow = Date.now();
+          const avatarKeyChanged = avatarKey !== driverAvatarKeyRef.current;
+          const avatarStale =
+            avatarKey !== null &&
+            avatarNow - driverAvatarFetchedAtRef.current >=
+              AVATAR_URL_REFRESH_MS &&
+            avatarNow - driverAvatarAttemptAtRef.current >= 30_000;
+          if (avatarKeyChanged || avatarStale) {
             driverAvatarKeyRef.current = avatarKey;
-            setDriverAvatarUrl(null);
+            driverAvatarAttemptAtRef.current = avatarNow;
+            if (avatarKeyChanged) {
+              driverAvatarFetchedAtRef.current = 0;
+              setDriverAvatarUrl(null);
+            }
             if (avatarKey) {
               void getAvatarUrl(avatarKey).then((url) => {
                 if (
@@ -587,6 +604,7 @@ export default function MeetupPage() {
                   epoch === identityEpochRef.current &&
                   driverAvatarKeyRef.current === avatarKey
                 ) {
+                  driverAvatarFetchedAtRef.current = Date.now();
                   setDriverAvatarUrl(url);
                 }
               });
