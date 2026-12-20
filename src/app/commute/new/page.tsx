@@ -141,13 +141,6 @@ type DriverVehicle = {
 const moneyFmt = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 2 });
 const numFmt = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 });
 
-function randomShareToken() {
-  if (typeof globalThis.crypto?.randomUUID === 'function') {
-    return globalThis.crypto.randomUUID();
-  }
-  return `share-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
-
 // Outcome of the live driver_status gate at submit (PR #94 pattern):
 // 'verified' → proceed with the driver insert; 'pending' → driver application
 // still under review; 'blocked' → driver account suspended/rejected;
@@ -1109,8 +1102,8 @@ export default function NewCommutePage() {
             estimated_total_fare_egp: null,
             actual_total_fare_egp: null,
             status: 'matching',
+            // share_token omitted: server-generated (guard_trip_write + column DEFAULT).
             boarding_pin: boardingPin,
-            share_token: randomShareToken(),
           })
           .select('id')
           .single();
@@ -1322,8 +1315,8 @@ export default function NewCommutePage() {
           estimated_total_fare_egp: null,
           actual_total_fare_egp: null,
           status: 'matching',
+          // share_token omitted: server-generated (guard_trip_write + column DEFAULT).
           boarding_pin: boardingPin,
-          share_token: randomShareToken(),
         })
         .select('id')
         .single();
