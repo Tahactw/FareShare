@@ -30,7 +30,7 @@ body{background:#12181A;color:#F2F6F7;font-family:"IBM Plex Sans Arabic",system-
 .fs-ge-body{font-size:14px;font-weight:600;line-height:1.9;color:#9BAEB3;margin:8px 0 0}
 .fs-ge-primary{display:block;width:100%;min-height:56px;margin-top:24px;padding:14px 20px;border:0;border-radius:16px;background:#FF9605;color:#121719;font:inherit;font-size:18px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .fs-ge-secondary{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:12px;padding:12px 20px;border:1px solid #2F3F44;border-radius:16px;background:#1A2326;color:#F2F6F7;font-size:16px;font-weight:600;text-decoration:none;-webkit-tap-highlight-color:transparent}
-.fs-ge-primary:focus-visible,.fs-ge-secondary:focus-visible{outline:3px solid rgba(255,150,5,.75);outline-offset:2px}
+.fs-ge-primary:focus-visible,.fs-ge-secondary:focus-visible{outline:3px solid color-mix(in srgb,#FF9605 75%,transparent);outline-offset:2px}
 html[data-theme="light"] body{background:#F6F4EF;color:#121719}
 html[data-theme="light"] .fs-ge-card{background:#FFFFFF;border-color:#E3DFD7}
 html[data-theme="light"] .fs-ge-brand{color:#B25E00}

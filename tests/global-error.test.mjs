@@ -49,5 +49,10 @@ test("global-error has alert semantics, heading focus, and safe theme read", () 
   assert.match(src, /#12181A/);
   assert.match(src, /#1A2326/);
   assert.match(src, /#FF9605/);
+  // Zero raw rgb()/rgba() in any .tsx (guard in
+  // matches-loading-sonar-tokens.test.mjs); alpha brand goes
+  // through color-mix like the rest of the app.
+  assert.doesNotMatch(src, /\brgba?\(/);
+  assert.match(src, /color-mix\(in srgb,#FF9605 75%,transparent\)/);
   assert.match(src, /border-radius:20px/);
 });
