@@ -20,8 +20,8 @@ test("lifecycle stepper is gone from the lobby", () => {
 
 test("family share is driver-carpool only, SOS stays everywhere", () => {
   assert.ok(actions.includes("canShare: boolean"));
-  assert.ok(actions.includes("{canShare ? ("));
-  assert.ok(actions.includes('canShare && panel === "share"'));
+  assert.ok(actions.includes("{canShare && ("));
+  assert.ok(actions.includes('{panel === "share" && (')); // share panel inside canShare card (#1464)
   assert.ok(actions.includes("طوارئ SOS"));
   assert.ok(lobby.includes("canShare={asText(tripRow.trip_mode) === 'driver_carpool'}"));
   assert.ok(meetup.includes('canShare={trip.trip_mode === "driver_carpool"}'));
