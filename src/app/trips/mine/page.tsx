@@ -197,6 +197,9 @@ export default function MyTripsPage() {
     loadSeqRef.current += 1;
     identityEpochRef.current += 1;
     setTrips([]);
+    // Per-account settled+rated truth: never let the previous
+    // account's done-set suppress this account's settle/rate prompt.
+    setSettledRatedIds(new Set());
     setUserId(null);
     setIsDriver(false);
     setPreview(false);
@@ -359,7 +362,11 @@ export default function MyTripsPage() {
         const completedIds = mergedTrips
           .filter((trip) => trip.status === "completed")
           .map((trip) => trip.id);
-        if (completedIds.length > 0) {
+        if (completedIds.length === 0) {
+          if (!stale() && !silentBlocked()) {
+            setSettledRatedIds(new Set());
+          }
+        } else {
           const [settlementsRes, participantsRes, ratingsRes] = await Promise.all([
             db
               .from("settlements")
