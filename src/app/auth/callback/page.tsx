@@ -168,11 +168,57 @@ export default function AuthCallbackPage() {
       }
 
       if (!(await stillSameUser())) return;
+      // #1366: purge the previous account's keys before writing the
+      // new hint — the same set the sign-out sites clear (minus
+      // fareshare_auth_redirect, which stays consume-after-success
+      // below). Sign-in can follow session expiry or happen while
+      // another account is still signed in on a shared device, and
+      // then the new account would inherit the old campus hint,
+      // preview trip, tracking keys, commute draft and scroll
+      // positions. Unconditional: conditioning on the stored
+      // user_id hint misses cases where that hint was already
+      // removed while the other keys remain. Includes the legacy
+      // fareshare_user_email (#1304, nothing reads it).
+      try {
+        window.localStorage.removeItem("fareshare_user_id");
+        window.localStorage.removeItem("fareshare_campus_id");
+        window.localStorage.removeItem("fareshare_user_email");
+        window.localStorage.removeItem("fareshare_preview_trip");
+        window.localStorage.removeItem("fareshare_preview_intent");
+        window.localStorage.removeItem("fareshare_preview");
+        // #1352: tracking keys embed the tripId in the key name;
+        // sweep both prefixes, collecting before removing so index
+        // iteration does not skip keys.
+        const trackingKeys: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i += 1) {
+          const key = window.localStorage.key(i);
+          if (
+            key?.startsWith("fs-tracking-owner-") ||
+            key?.startsWith("fs-tracking-stop-")
+          ) {
+            trackingKeys.push(key);
+          }
+        }
+        for (const key of trackingKeys) {
+          window.localStorage.removeItem(key);
+        }
+      } catch {
+        // Storage cleanup is best-effort; the session is authoritative.
+      }
+      try {
+        // #1333/#1343: sessionStorage commute draft (home
+        // destination) and scroll positions (trip route keys);
+        // the event also clears SmoothScroll's in-memory map so it
+        // cannot re-persist them after this soft navigation.
+        // Separate try: one storage failing must not skip the other.
+        window.dispatchEvent(new Event("fareshare:purge-scroll-positions"));
+        window.sessionStorage.removeItem("fareshare_commute_draft");
+        window.sessionStorage.removeItem("fs-scroll-positions");
+      } catch {
+        // Best-effort draft cleanup.
+      }
       try {
         window.localStorage.setItem("fareshare_user_id", user.id);
-        // #1304: nothing reads fareshare_user_email — never store
-        // the email at rest; purge any stale value from an older build.
-        window.localStorage.removeItem("fareshare_user_email");
       } catch {
         // Session storage is authoritative; hints are only for shell UI.
       }

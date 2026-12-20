@@ -166,10 +166,55 @@ export default function AuthClient({
           : await auth.signIn.email({ email: cleanEmail, password });
       if (error) throw new Error(error.message ?? "auth failed");
       const userId = (data as { user?: { id?: string } } | null)?.user?.id;
-      if (userId) storeHint("fareshare_user_id", userId);
-      // #1304: nothing reads fareshare_user_email — never store the
-      // email at rest; purge any stale value from an older build.
+      // #1366: purge the previous account's keys before writing the
+      // new hint — the same set the sign-out sites clear. Sign-in
+      // can follow session expiry or happen via /auth while another
+      // account is still signed in on a shared device, and then the
+      // new account would inherit the old campus hint, preview
+      // trip, tracking keys, commute draft and scroll positions.
+      // Unconditional: conditioning on the stored user_id hint
+      // misses cases where that hint was already removed while the
+      // other keys remain. Includes the legacy fareshare_user_email
+      // (#1304, nothing reads it) and any stale saved Google
+      // destination (this path's destination is the redirectTo
+      // prop, never the stored key).
+      storeHint("fareshare_user_id", null);
+      storeHint("fareshare_campus_id", null);
       storeHint("fareshare_user_email", null);
+      storeHint("fareshare_auth_redirect", null);
+      storeHint("fareshare_preview_trip", null);
+      storeHint("fareshare_preview_intent", null);
+      storeHint("fareshare_preview", null);
+      try {
+        // #1352: tracking keys embed the tripId in the key name;
+        // sweep both prefixes, collecting before removing so index
+        // iteration does not skip keys.
+        const trackingKeys: string[] = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i);
+          if (
+            key?.startsWith("fs-tracking-owner-") ||
+            key?.startsWith("fs-tracking-stop-")
+          ) {
+            trackingKeys.push(key);
+          }
+        }
+        for (const key of trackingKeys) storeHint(key, null);
+      } catch {
+        // Hint cleanup is best-effort; sign-in already succeeded.
+      }
+      try {
+        // #1333/#1343: sessionStorage commute draft (home
+        // destination) and scroll positions (trip route keys);
+        // the event also clears SmoothScroll's in-memory map so it
+        // cannot re-persist them after this soft navigation.
+        window.dispatchEvent(new Event("fareshare:purge-scroll-positions"));
+        window.sessionStorage.removeItem("fareshare_commute_draft");
+        window.sessionStorage.removeItem("fs-scroll-positions");
+      } catch {
+        // Best-effort draft cleanup.
+      }
+      if (userId) storeHint("fareshare_user_id", userId);
       // Mirror /auth/callback: a saved redirect must not skip
       // onboarding. Signup with ?redirect=/driver/... landed on
       // driver pages with no profile (dead end), and sign-in by an
