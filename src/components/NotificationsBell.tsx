@@ -556,7 +556,25 @@ export default function NotificationsBell() {
             .from("notifications")
             .update({ is_read: true })
             .eq("id", row.id)
-            .then(() => undefined);
+            .then(({ error }) => {
+              // A failed mark-read must not leave the badge cleared
+              // while the server row is still unread: resync from the
+              // server (same identity only) instead of waiting for
+              // the next poll to silently resurrect the count.
+              if (
+                error &&
+                epoch === identityEpochRef.current &&
+                uid === userIdRef.current
+              )
+                void load();
+            });
+        } else if (
+          epoch === identityEpochRef.current &&
+          uid === userIdRef.current
+        ) {
+          // No backend handle: the optimistic decrement was never
+          // persisted, so resync rather than show a cleared badge.
+          void load();
         }
       }
       setOpen(false);
@@ -611,7 +629,7 @@ export default function NotificationsBell() {
               type="button"
               tabIndex={-1}
               aria-label="اقفل الإشعارات"
-              className="absolute inset-0 h-full w-full cursor-default bg-black/60"
+              className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
