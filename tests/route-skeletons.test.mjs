@@ -1,6 +1,7 @@
-// Regression coverage for route-matched skeletons (#1128, #1254):
-// /home, /matches, the trip lobby, /trips/mine, /profile,
-// /driver/subscription, and /commute/new each ship a loading.tsx
+// Regression coverage for route-matched skeletons (#1128, #1254,
+// #1391): /home, /matches, the trip lobby, /trips/mine, /profile,
+// /driver/subscription, /commute/new, meetup, summary, track, and
+// /driver/vehicles each ship a loading.tsx
 // mirroring the real screen geometry, announced once to screen
 // readers, with the decorative blocks hidden. Source-scan only:
 // no DOM, no network.
@@ -18,6 +19,10 @@ const ROUTES = [
   ["src/app/profile/loading.tsx", /بنجهّز حسابك/],
   ["src/app/driver/subscription/loading.tsx", /بنجهّز اشتراكك/],
   ["src/app/commute/new/loading.tsx", /بنجهّز مشوارك الجديد/],
+  ["src/app/trips/[id]/meetup/loading.tsx", /بنجهّز نقطة التجمع/],
+  ["src/app/trips/[id]/summary/loading.tsx", /بنجهّز ملخص المشوار/],
+  ["src/app/trips/track/loading.tsx", /بنجهّز متابعة الرحلة/],
+  ["src/app/driver/vehicles/loading.tsx", /بنجهّز بيانات عربيتك/],
 ];
 
 for (const [path, label] of ROUTES) {
@@ -96,4 +101,48 @@ test("home Suspense boundary falls back to the route skeleton, not null (#1128)"
   assert.match(src, /import HomeLoading from "\.\/loading"/);
   assert.match(src, /<Suspense fallback=\{<HomeLoading \/>\}>/);
   assert.doesNotMatch(src, /fallback=\{null\}/);
+});
+
+test("meetup skeleton mirrors max-w-2xl hero and step cards (#1391)", () => {
+  const src = read("src/app/trips/[id]/meetup/loading.tsx");
+  assert.match(src, /px-4 py-6 sm:px-6/);
+  assert.match(src, /mx-auto max-w-2xl/);
+  assert.match(src, /rounded-3xl/);
+  assert.match(src, /h-16 w-full !rounded-2xl/);
+});
+
+test("summary skeleton mirrors max-w-4xl cards (#1391)", () => {
+  const src = read("src/app/trips/[id]/summary/loading.tsx");
+  assert.match(src, /max-w-4xl space-y-5 px-4 py-6 sm:py-10/);
+  assert.match(src, /fs-card p-5 sm:p-6/);
+});
+
+test("track skeleton mirrors max-w-[430px] two-card stack (#1391)", () => {
+  const src = read("src/app/trips/track/loading.tsx");
+  assert.match(src, /max-w-\[430px\] space-y-4 px-4 pb-28 pt-6/);
+  assert.match(src, /fs-card rounded-\[20px\] p-5/);
+  assert.match(src, /h-\[52px\]/);
+});
+
+test("vehicles skeleton mirrors header and h-36/h-44/h-28 stack (#1391)", () => {
+  const src = read("src/app/driver/vehicles/loading.tsx");
+  assert.match(src, /max-w-\[430px\] flex-col gap-6 px-4 pb-28 pt-6/);
+  assert.match(src, /h-36 w-full !rounded-\[20px\]/);
+  assert.match(src, /h-44 w-full !rounded-\[20px\]/);
+  assert.match(src, /h-28 w-full !rounded-\[20px\]/);
+});
+
+test("internal first-load states hold the route skeleton shape (#1391)", () => {
+  const meetup = read("src/app/trips/[id]/meetup/ClientPage.tsx");
+  assert.doesNotMatch(meetup, /animate-spin/);
+  assert.match(meetup, /aria-label="بنجهّز نقطة التجمع…"/);
+  const summary = read("src/app/trips/[id]/summary/ClientPage.tsx");
+  assert.match(summary, /aria-label="بنجهّز ملخص المشوار…"/);
+  assert.doesNotMatch(summary, /max-w-3xl space-y-4 py-8/);
+  const track = read("src/app/trips/track/page.tsx");
+  assert.match(track, /aria-label="بنجهّز متابعة الرحلة…"/);
+  assert.doesNotMatch(track, /fs-skeleton h-40/);
+  const vehicles = read("src/app/driver/vehicles/page.tsx");
+  assert.doesNotMatch(vehicles, /fs-skel /);
+  assert.match(vehicles, /fs-skeleton h-36 w-full !rounded-\[20px\]/);
 });

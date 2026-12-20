@@ -146,11 +146,24 @@ export default function SharedTripPage() {
         </header>
 
         {state === "loading" && (
-          <div className="space-y-3" role="status" aria-busy="true" aria-label="بنجهّز الرحلة">
-            <div className="fs-skeleton h-40 w-full rounded-[20px]" />
-            <p className="pt-1 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
-              بنجهّز الرحلة…
-            </p>
+          // Same two-card stack as the route skeleton (#1391) so
+          // route skeleton -> internal loading -> content holds
+          // one shape (the header above is already the real one).
+          <div role="status" aria-live="polite" aria-busy="true" aria-label="بنجهّز متابعة الرحلة…">
+            <div aria-hidden="true" className="space-y-4">
+              <div className="fs-card rounded-[20px] p-5">
+                <div className="fs-skeleton h-7 w-28 !rounded-full" />
+                <div className="fs-skeleton mt-3 h-7 w-3/4" />
+                <div className="fs-skeleton mt-1 h-5 w-2/3" />
+                <div className="fs-skeleton mt-3 h-12 w-full !rounded-2xl" />
+              </div>
+              <div className="fs-card rounded-[20px] p-5">
+                <div className="fs-skeleton h-6 w-36" />
+                <div className="fs-skeleton mt-2 h-5 w-full" />
+                <div className="fs-skeleton mt-1 h-5 w-1/2" />
+                <div className="fs-skeleton mt-3 h-[52px] w-full !rounded-2xl" />
+              </div>
+            </div>
           </div>
         )}
 

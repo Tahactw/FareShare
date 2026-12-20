@@ -1436,15 +1436,38 @@ export default function MeetupPage() {
         </header>
 
         {loading ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="fs-card flex min-h-64 flex-col items-center justify-center gap-4 p-8"
-          >
-            <span aria-hidden="true" className="h-9 w-9 animate-spin motion-reduce:animate-none rounded-full border-4 border-[var(--fs-success-bg)] border-t-[var(--fs-teal)]" />
-            <p className="text-sm font-semibold text-[var(--fs-text-muted)]">
-              بنجهز تفاصيل نقطة المقابلة...
-            </p>
+          // Same card stack as the route skeleton (#1391) so route
+          // skeleton -> internal loading -> content holds one shape.
+          <div role="status" aria-live="polite" aria-label="بنجهّز نقطة التجمع…">
+            <div aria-hidden="true" className="space-y-5">
+              <div className="rounded-3xl bg-[var(--fs-surface)] p-6 shadow-[var(--fs-shadow-elevated)] sm:p-7">
+                <div className="fs-skeleton mb-5 h-12 w-12 !rounded-2xl" />
+                <div className="fs-skeleton h-5 w-40" />
+                <div className="fs-skeleton mt-1 h-8 w-2/3" />
+                <div className="fs-skeleton mt-4 h-5 w-full" />
+                <div className="fs-skeleton mt-1 h-5 w-3/4" />
+                <div className="mt-5 flex flex-wrap gap-2">
+                  <div className="fs-skeleton h-11 w-32 !rounded-xl" />
+                  <div className="fs-skeleton h-11 w-44 !rounded-xl" />
+                </div>
+              </div>
+              <div className="fs-card p-6 sm:p-7">
+                <div className="flex items-center gap-3">
+                  <div className="fs-skeleton h-8 w-8 shrink-0 !rounded-full" />
+                  <div className="fs-skeleton h-6 w-48" />
+                </div>
+                <div className="fs-skeleton mt-4 h-5 w-full" />
+                <div className="fs-skeleton mt-4 h-16 w-full !rounded-2xl" />
+              </div>
+              <div className="rounded-[20px] bg-[var(--fs-surface)] p-6 shadow-sm sm:p-7">
+                <div className="flex items-center gap-3">
+                  <div className="fs-skeleton h-8 w-8 shrink-0 !rounded-full" />
+                  <div className="fs-skeleton h-6 w-40" />
+                  <div className="fs-skeleton ms-auto h-6 w-24 !rounded-full" />
+                </div>
+                <div className="fs-skeleton mt-4 h-16 w-full !rounded-2xl" />
+              </div>
+            </div>
           </div>
         ) : loadError ? (
           <div role="alert" className="fs-card p-6">
