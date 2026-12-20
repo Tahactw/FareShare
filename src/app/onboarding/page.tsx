@@ -46,7 +46,6 @@ import {
   ID_IMAGE_ACCEPT,
   ID_IMAGE_MIME_TYPES,
   isAllowedUploadFile,
-  resolvedUploadMimeType,
   uploadVerificationFile,
   verificationObjectKey,
   type UploadStage,
@@ -963,8 +962,15 @@ export default function OnboardingPage() {
       // Student ID upload right here in onboarding (Taha, 2026-12-10):
       // upload first, then profile + verification submission, so the
       // account lands in the admin review queue immediately.
-      const objectKey = verificationObjectKey(userId, "student_id", idFile);
-      await uploadVerificationFile(idFile, objectKey, { onStage: setUploadStage });
+      // Provisional key: if the browser cannot encode the picked type
+      // (older Safari WebP), the upload lands under a truthful .png key
+      // instead — record/clean up the actual key it returns/reports.
+      let objectKey = verificationObjectKey(userId, "student_id", idFile);
+      const uploaded = await uploadVerificationFile(idFile, objectKey, {
+        onStage: setUploadStage,
+        onActualKey: (key) => { objectKey = key; },
+      });
+      objectKey = uploaded.key;
       setUploadStage(null);
 
       const { error: insertError } = await db.from("user_profiles").insert({
@@ -989,8 +995,8 @@ export default function OnboardingPage() {
           s3_object_key: objectKey,
           extracted_metadata: {
             original_file_name: idFile.name,
-            mime_type: resolvedUploadMimeType(idFile) || "image/jpeg",
-            size_bytes: idFile.size,
+            mime_type: uploaded.mimeType,
+            size_bytes: uploaded.sizeBytes,
           },
           status: "pending",
         });

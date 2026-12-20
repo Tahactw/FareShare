@@ -679,7 +679,10 @@ export default function AdminDriverSubscriptions() {
       const admin = await getSessionUser();
       if (!admin || stale()) return;
       uploadedKey = verificationObjectKey(admin.id, "refund_proof", file);
-      await uploadVerificationFile(file, uploadedKey);
+      const uploaded = await uploadVerificationFile(file, uploadedKey, {
+        onActualKey: (key) => { uploadedKey = key; },
+      });
+      uploadedKey = uploaded.key;
       if (stale()) return;
     }
     const base = db

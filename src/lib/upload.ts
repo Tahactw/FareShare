@@ -1,10 +1,5 @@
 import { getSupabaseClient, isBackendConfigured } from "@/lib/backend";
-import {
-  compressImageFile,
-  isCompressibleImageType,
-  type UploadKind,
-  type UploadStage,
-} from "@/lib/image-compress";
+import type { UploadKind, UploadStage } from "@/lib/image-compress";
 
 export type { UploadKind, UploadStage };
 
@@ -159,28 +154,73 @@ function nullClientStatus(): number {
   return isBackendConfigured() ? 503 : 401;
 }
 
+// What actually landed in storage. The key/mimeType/size can differ
+// from the caller's provisional key and the picked file when the
+// browser could not encode the requested type and the re-encode fell
+// back to PNG (older Safari/WebKit WebP, issue #1403 review): callers
+// must record THIS key (and metadata) in the DB and use it for orphan
+// cleanup, never the provisional one.
+export type UploadedVerificationFile = {
+  key: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
 export async function uploadVerificationFile(
   file: File,
   key: string,
-  options?: { kind?: UploadKind; onStage?: (stage: UploadStage) => void },
-): Promise<void> {
+  options?: {
+    kind?: UploadKind;
+    onStage?: (stage: UploadStage) => void;
+    // Fired with the actual key before the bytes go up, so a caller's
+    // cleanup variable is already truthful if the upload response is
+    // lost after the object landed.
+    onActualKey?: (key: string) => void;
+  },
+): Promise<UploadedVerificationFile> {
   const supabase = getSupabaseClient();
   if (!supabase) throw new Error(`upload_url_failed:${nullClientStatus()}`);
   const mimeType = resolvedUploadMimeType(file) || "image/jpeg";
-  // Compress large photos before they hit campus mobile data (issue #823);
-  // PDF/HEIC and anything compression cannot shrink upload exactly as
-  // before, under the same key and contentType.
+  // Compress photos before they hit campus mobile data (issue #823) and
+  // always re-encode compressible types so EXIF/GPS never uploads
+  // (issue #1403; re-encode failure throws upload_url_failed:422).
+  // PDF/HEIC upload exactly as before, under the same key/contentType.
   let toUpload = file;
-  if (isCompressibleImageType(mimeType)) {
+  let actualMimeType = mimeType;
+  let actualKey = key;
+  if (["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
     options?.onStage?.("compressing");
-    toUpload = await compressImageFile(file, mimeType, options?.kind ?? "document");
+    // Lazy-load the compressor: upload.ts is imported for avatar URLs
+    // by /home, /matches and the lobby, which never upload — a static
+    // import put the whole re-encode path in their initial bundles
+    // and tipped /home over its perf budget (PR #1407 review). The
+    // chunk loads on first actual upload instead.
+    let compress: typeof import("@/lib/image-compress");
+    try {
+      compress = await import("@/lib/image-compress");
+    } catch {
+      throw new Error("upload_url_failed:503");
+    }
+    toUpload = await compress.compressImageFile(
+      file,
+      mimeType,
+      options?.kind ?? "document",
+    );
+    actualMimeType = toUpload.type || mimeType;
+    // Truthful key + contentType for the actual bytes: a PNG fallback
+    // must not land under the provisional .webp key as image/webp.
+    if (actualMimeType !== mimeType) {
+      actualKey = compress.keyWithImageExtension(key, actualMimeType);
+    }
   }
+  options?.onActualKey?.(actualKey);
   options?.onStage?.("uploading");
-  const { error } = await supabase.storage.from(BUCKET).upload(key, toUpload, {
-    contentType: mimeType,
+  const { error } = await supabase.storage.from(BUCKET).upload(actualKey, toUpload, {
+    contentType: actualMimeType,
     upsert: false,
   });
   if (error) throw new Error(`upload_url_failed:${statusOf(error)}`);
+  return { key: actualKey, mimeType: actualMimeType, sizeBytes: toUpload.size };
 }
 
 // Signed URLs live 300s (private documents must not become durable
@@ -224,8 +264,11 @@ export async function uploadAvatar(
 ): Promise<string> {
   const ext = EXTENSION_BY_TYPE[resolvedUploadMimeType(file)] ?? "jpg";
   const key = `avatars/${userId}/avatar-${Date.now()}-${randomObjectSuffix()}.${ext}`;
-  await uploadVerificationFile(file, key, { kind: "avatar", onStage: options?.onStage });
-  return key;
+  const uploaded = await uploadVerificationFile(file, key, {
+    kind: "avatar",
+    onStage: options?.onStage,
+  });
+  return uploaded.key;
 }
 
 export async function getAvatarUrl(key: string): Promise<string | null> {
