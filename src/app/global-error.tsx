@@ -106,6 +106,7 @@ export default function GlobalError({
             </button>
             {/* Plain anchor, not next/link: client navigation depends on
                 the router/layout tree that just crashed. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- root layout crashed; next/link depends on it */}
             <a
               href="/"
               className="fs-ge-secondary"

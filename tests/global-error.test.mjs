@@ -31,6 +31,9 @@ test("global-error copy is honest Egyptian Arabic with reload + home actions", (
   assert.doesNotMatch(src, /فلوسك|رحلتك وفلوسك/);
   assert.match(src, /window\.location\.reload\(\)/);
   assert.match(src, /<a\s+href="\/"[^>]*className="fs-ge-secondary"/s);
+  // Plain anchor is deliberate (next/link depends on the crashed
+  // layout); the lint rule is disabled for that line only.
+  assert.match(src, /eslint-disable-next-line @next\/next\/no-html-link-for-pages/);
   // No framework English, no error internals/digest shown to students.
   assert.doesNotMatch(src, /Something went wrong|error\.message|error\.digest\}/);
 });
