@@ -102,7 +102,7 @@ export default function ConnectionStatusBar() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[4.25rem] z-30 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] z-30 flex justify-center px-4"
     >
       <div
         aria-hidden={!visible}

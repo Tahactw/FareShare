@@ -93,6 +93,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Required for env(safe-area-inset-*) to resolve to real values on
+  // iOS (#1393): without viewport-fit=cover every safe-area clearance
+  // in the app silently computes to 0 on notched iPhones, in both
+  // Safari and the standalone PWA (black-translucent status bar).
+  // Edge surfaces compensate: header pads the top inset, the shell
+  // pads left/right (landscape), bottom surfaces pad the bottom.
+  viewportFit: "cover",
   // First paint follows the OS scheme; the inline theme script and the
   // toggle then pin the meta to the user's chosen theme (dark/light).
   themeColor: [
@@ -138,14 +145,14 @@ export default function RootLayout({
             (the window itself never scrolls in this shell). */}
         <a
           href="#app-scroll"
-          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-[90] focus:rounded-xl focus:bg-[var(--fs-brand)] focus:px-4 focus:py-2.5 focus:font-black focus:text-[var(--fs-on-brand)]"
+          className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-[calc(0.75rem+env(safe-area-inset-top))] focus:z-[90] focus:rounded-xl focus:bg-[var(--fs-brand)] focus:px-4 focus:py-2.5 focus:font-black focus:text-[var(--fs-on-brand)]"
         >
           تخطَّ إلى المحتوى
         </a>
         <GlobalExtras />
         <ConnectionStatusBar />
-        <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] md:max-w-4xl lg:max-w-7xl">
-          <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)]">
+        <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:max-w-4xl lg:max-w-7xl">
+          <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)] pt-[env(safe-area-inset-top)]">
             <div className="flex h-14 items-center justify-between px-4 md:px-6">
               <Link
                 href="/"
