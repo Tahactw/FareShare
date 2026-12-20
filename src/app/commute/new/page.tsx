@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { getDb, getLiveSessionUserId, getSessionUser, isBackendConfigured } from '@/lib/backend';
 import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
@@ -11,6 +11,7 @@ import { haptic } from '@/lib/haptics';
 import { generateBoardingPin } from '@/lib/boarding-pin';
 import { sanitizeDestinationLabel } from '@/lib/trip-share';
 import { useToast } from '@/components/Toast';
+import CommuteNewLoading from './loading';
 import { isIntentExpired } from '@/lib/intent-expiry';
 import { isOffline, offlineActionMessage } from '@/lib/offline';
 import {
@@ -177,7 +178,7 @@ function classifyLiveDriverStatus(
   return 'not-driver';
 }
 
-export default function NewCommutePage() {
+function NewCommutePageInner() {
   const router = useRouter();
   const toast = useToast();
 
@@ -2271,5 +2272,35 @@ export default function NewCommutePage() {
         </form>
       </div>
     </main>
+  );
+}
+
+// Keyed by the URL identity (mode + dest + meetup): same-route client
+// navigation between /commute/new variants reuses the component
+// instance, and the inner page reads those params only on mount —
+// so a verified driver on plain /commute/new tapping the header
+// create link (?mode=drive, visible on this page itself) kept the
+// rider_split form under a drive URL, and back/forward between
+// repeat-prefill variants kept a stale destination/meetup. Explicit
+// navigation to a different variant remounts fresh, exactly like a
+// full load of that URL; interactions on the same URL never touch
+// the params, so in-progress edits are unaffected. Same stale-state
+// class as the trip-pages (#1470), matches (#1476), auth (#1478)
+// and safety remounts.
+function NewCommuteKeyed() {
+  const searchParams = useSearchParams();
+  const modeKey = searchParams.get('mode') === 'drive' ? 'drive' : '';
+  const destKey = searchParams.get('dest') ?? '';
+  const meetupKey = searchParams.get('meetup') ?? '';
+  return (
+    <NewCommutePageInner key={`${modeKey}|${destKey}|${meetupKey}`} />
+  );
+}
+
+export default function NewCommutePage() {
+  return (
+    <Suspense fallback={<CommuteNewLoading />}>
+      <NewCommuteKeyed />
+    </Suspense>
   );
 }
