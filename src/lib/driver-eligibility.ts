@@ -63,10 +63,16 @@ type DbLike = {
           col: string,
           opts: { ascending: boolean },
         ) => {
-          limit: (n: number) => PromiseLike<{
-            data: Record<string, unknown>[] | null;
-            error: unknown;
-          }>;
+          // Second order = the id tiebreak on equal created_at.
+          order: (
+            col: string,
+            opts: { ascending: boolean },
+          ) => {
+            limit: (n: number) => PromiseLike<{
+              data: Record<string, unknown>[] | null;
+              error: unknown;
+            }>;
+          };
         };
       };
     };
@@ -90,6 +96,7 @@ export async function loadDriverEligibility(
       .select("verification_status")
       .eq("driver_id", userId)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(1),
   ]);
   if (profileRes.error || vehicleRes.error) return null;

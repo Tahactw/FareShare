@@ -562,6 +562,7 @@ export default function ProfilePage() {
             .select("*")
             .eq("user_id", liveUserId)
             .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
             .limit(4);
           if (commit() && !subscriptionResponse.error) {
             const subscriptionRows = (subscriptionResponse.data ??
@@ -592,6 +593,7 @@ export default function ProfilePage() {
           .eq("user_id", liveUserId)
           .eq("submission_type", "student_id")
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .limit(1);
 
         if (!commit()) return true;
@@ -626,7 +628,8 @@ export default function ProfilePage() {
           .from("user_blocks")
           .select("blocked_id,created_at")
           .eq("blocker_id", liveUserId)
-          .order("created_at", { ascending: false });
+          .order("created_at", { ascending: false })
+          .order("blocked_id", { ascending: false });
 
         if (!commit()) return true;
 

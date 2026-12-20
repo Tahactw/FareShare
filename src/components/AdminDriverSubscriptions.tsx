@@ -311,6 +311,7 @@ export default function AdminDriverSubscriptions() {
         .not("refund_disputed_at", "is", null)
         .is("refund_received_at", null)
         .order("refund_disputed_at", { ascending: true })
+        .order("id", { ascending: true })
         .limit(100),
     ]);
     if (stale() || silentBlocked()) return true;
