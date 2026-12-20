@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { releasePushSubscription } from "@/lib/push";
+import {
+  closeDeliveredNotifications,
+  releasePushSubscription,
+} from "@/lib/push";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import {
   getDb,
@@ -168,6 +171,12 @@ export default function AuthCallbackPage() {
       }
 
       if (!(await stillSameUser())) return;
+      // #1394: delivered push notifications carry the previous
+      // account's name/destination/trip URL in the tray; close them
+      // with the rest of the purge. Fire-and-forget, never blocks.
+      // (The non-university rejection above reaches the same close
+      // via releasePushSubscription.)
+      closeDeliveredNotifications();
       // #1366: purge the previous account's keys before writing the
       // new hint — the same set the sign-out sites clear (minus
       // fareshare_auth_redirect, which stays consume-after-success

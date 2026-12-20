@@ -474,6 +474,45 @@ async function confirmReleaseWithRetry(endpoint: string): Promise<boolean> {
 }
 
 /**
+ * Best-effort close of already-delivered push notifications (#1394).
+ *
+ * releasePushSubscription stops FUTURE pushes, but notifications the
+ * service worker already showed (public/sw.js showNotification) stay
+ * in the tray / on the lock screen with the previous account's name,
+ * destination and trip URL until tapped — on a shared device the
+ * next person inherits them. Every sign-out purge site reaches this
+ * via releasePushSubscription; the two sign-in completion purges
+ * (#1366) call it directly.
+ *
+ * Fire-and-forget by contract: never blocks or fails sign-out /
+ * sign-in, and never throws. Deliberately NOT gated on
+ * pushSupported(): a delivered notification can outlive the
+ * PushManager/Notification surface that created it, and closing it
+ * only needs the service worker registration. getRegistration (not
+ * register) so a device that never enabled push does not gain a
+ * service worker just to close nothing.
+ */
+export function closeDeliveredNotifications(): void {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+    return;
+  }
+  try {
+    void navigator.serviceWorker
+      .getRegistration("/")
+      .then(async (reg) => {
+        if (!reg) return;
+        const delivered = await reg.getNotifications();
+        for (const notification of delivered) notification.close();
+      })
+      .catch(() => {
+        // Best-effort: a failed close must never fail the purge.
+      });
+  } catch {
+    // Synchronous serviceWorker access failure: same best-effort rule.
+  }
+}
+
+/**
  * Returns true only when this device is confirmed unable to receive the
  * outgoing account's pushes:
  *
@@ -485,6 +524,11 @@ async function confirmReleaseWithRetry(endpoint: string): Promise<boolean> {
  * privacy. Permission is retained, but the user must enable push again.
  */
 export async function releasePushSubscription(): Promise<boolean> {
+  // #1394: start closing delivered notifications first, before the
+  // pushSupported early return (they can exist without it) and
+  // before the awaited release below, so the close has the whole
+  // release + sign-out to land before profile's hard navigation.
+  closeDeliveredNotifications();
   if (typeof window === "undefined" || !pushSupported()) return true;
   // Invalidate any claim queued before this release, synchronously.
   pushGeneration += 1;
