@@ -90,6 +90,12 @@ export default function AuthClient({
       try {
         const { error } = await auth.updatePassword(password);
         if (error) throw new Error(error.message ?? "update failed");
+        // Never carry the just-set password into the sign-in form
+        // below: it would sit prefilled (eye-revealable) on a shared
+        // device after the user thinks they are done.
+        setPassword("");
+        setConfirmPassword("");
+        setShowPassword(false);
         setRecovery(false);
         setNotice("كلمة السر اتغيّرت ✅ إنت مسجّل دخولك دلوقتي، كمّل من الصفحة الرئيسية — وكلمة السر الجديدة هي اللي هتستخدمها في أي دخول بعد كده.");
         setMode("signin");
@@ -103,6 +109,9 @@ export default function AuthClient({
         // the generic message (no "session missing" in them).
         const raw = err instanceof Error ? err.message : "";
         if (/session missing/i.test(raw)) {
+          setPassword("");
+          setConfirmPassword("");
+          setShowPassword(false);
           setRecovery(false);
           setMode("signin");
           setNotice("رابط الاستعادة ده انتهت صلاحيته أو مش شغال. اكتب إيميلك الجامعي ودوس «نسيت كلمة السر؟» عشان يوصلك رابط جديد.");
