@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { getDb } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 type Panel = "none" | "sos" | "share";
 type SosState = "idle" | "sending" | "sent" | "error";
@@ -172,11 +173,11 @@ export default function TripSafetyActions({
       throw new Error("no-share");
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
-      try {
-        await navigator.clipboard.writeText(`${text} ${shareUrl}`);
+      // Shared chain: bare clipboard.writeText silently did nothing
+      // in in-app webviews without the Clipboard API. On total
+      // failure the link stays visible below for manual copy.
+      if (await copyTextToClipboard(`${text} ${shareUrl}`)) {
         setCopied(true);
-      } catch {
-        // The link stays visible below for manual copy.
       }
     }
   }, [shareUrl]);

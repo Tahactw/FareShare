@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, ReceiptText, Share2 } from "lucide-react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useToast } from "@/components/Toast";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   SUBSCRIPTION_HISTORY_COLUMNS,
   historyCoverageLabel,
@@ -221,15 +222,16 @@ export default function DriverSubscriptionHistory({
   }
 
   async function copyReceipt(row: SubscriptionHistoryRow) {
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("no-clipboard");
-      await navigator.clipboard.writeText(receiptText(row));
+    // Shared chain (clipboard API + legacy fallback): clipboard-only
+    // failed outright in in-app webviews, and the old error told the
+    // driver to select receipt text that is not shown anywhere.
+    if (await copyTextToClipboard(receiptText(row))) {
       setCopiedId(row.id);
       if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
       copyTimerRef.current = window.setTimeout(() => setCopiedId(null), 2500);
       toast.success("الإيصال اتنسخ");
-    } catch {
-      toast.error("مقدرناش ننسخ الإيصال — حدّد النص وانسخه يدويًا");
+    } else {
+      toast.error("مقدرناش ننسخ الإيصال — جرّب تاني");
     }
   }
 
