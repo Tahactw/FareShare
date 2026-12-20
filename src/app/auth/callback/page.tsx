@@ -135,12 +135,9 @@ export default function AuthCallbackPage() {
       if (!(await stillSameUser())) return;
       try {
         window.localStorage.setItem("fareshare_user_id", user.id);
-        if (user.email) {
-          window.localStorage.setItem(
-            "fareshare_user_email",
-            user.email.trim().toLowerCase(),
-          );
-        }
+        // #1304: nothing reads fareshare_user_email — never store
+        // the email at rest; purge any stale value from an older build.
+        window.localStorage.removeItem("fareshare_user_email");
       } catch {
         // Session storage is authoritative; hints are only for shell UI.
       }
