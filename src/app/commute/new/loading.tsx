@@ -12,7 +12,7 @@ export default function CommuteNewLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز مشوارك الجديد…"
-      className="min-h-screen bg-[var(--fs-bg)] px-4 pb-28 pt-6"
+      className="min-h-full bg-[var(--fs-bg)] px-4 pb-28 pt-6"
     >
       <div aria-hidden="true" className="mx-auto w-full max-w-[430px]">
         {/* Header: eyebrow, 26px heading, muted sub-lines */}

@@ -1686,7 +1686,7 @@ export default function TripSummaryPage() {
 
   if (loading && !trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
+      <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
         <div className="mx-auto max-w-3xl space-y-4 py-8">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} text-center`}>
@@ -1699,7 +1699,7 @@ export default function TripSummaryPage() {
 
   if (!trip) {
     return (
-      <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
+      <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] p-4 text-[var(--fs-text)]">
         <div className="mx-auto max-w-3xl space-y-4 py-8">
           {isPreview && <PreviewNotice />}
           <div className={`${CARD} space-y-4 text-center`}>
@@ -1718,7 +1718,7 @@ export default function TripSummaryPage() {
   }
 
   return (
-    <main dir="rtl" className="min-h-screen bg-[var(--fs-bg)] text-[var(--fs-text)]">
+    <main dir="rtl" className="min-h-full bg-[var(--fs-bg)] text-[var(--fs-text)]">
       <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:py-10">
         {isPreview && <PreviewNotice />}
 

@@ -2059,7 +2059,7 @@ function classifyMatchesLoadError(args: {
     <main
       dir="rtl"
       lang="ar"
-      className="flex min-h-[100dvh] flex-col px-4 pb-24 pt-4 md:pb-10"
+      className="flex min-h-full flex-col px-4 pb-24 pt-4 md:pb-10"
     >
       <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
         <PullRefreshIndicator

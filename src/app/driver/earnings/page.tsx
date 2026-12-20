@@ -20,7 +20,7 @@ export default function DriverEarningsRedirectPage() {
       dir="rtl"
       lang="ar"
       aria-labelledby="driver-earnings-redirect-status"
-      className="flex min-h-screen items-center justify-center bg-[var(--fs-bg)] text-[var(--fs-text-muted)]"
+      className="flex min-h-full items-center justify-center bg-[var(--fs-bg)] text-[var(--fs-text-muted)]"
     >
       <p id="driver-earnings-redirect-status" role="status">
         بنحوّلك لصفحة الاشتراك…{" "}

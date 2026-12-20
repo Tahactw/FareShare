@@ -26,7 +26,7 @@ test("summary screen has zero hardcoded light palette classes", () => {
 
 test("summary cards and page background use theme tokens", () => {
   assert.match(summary, /const CARD = "fs-card p-5 sm:p-6";/);
-  assert.match(summary, /min-h-screen bg-\[var\(--fs-bg\)\]/);
+  assert.match(summary, /min-h-full bg-\[var\(--fs-bg\)\]/);
   assert.match(summary, /bg-\[var\(--fs-surface-1\)\]/);
   assert.match(summary, /bg-\[var\(--fs-surface-2\)\]/);
   assert.match(summary, /text-\[var\(--fs-text\)\]/);

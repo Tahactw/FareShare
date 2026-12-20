@@ -12,7 +12,7 @@ export default function ProfileLoading() {
       role="status"
       aria-live="polite"
       aria-label="بنجهّز حسابك…"
-      className="min-h-screen bg-[var(--fs-bg)]"
+      className="min-h-full bg-[var(--fs-bg)]"
     >
       <div aria-hidden="true" className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
         {/* 26px heading */}

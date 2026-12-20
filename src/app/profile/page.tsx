@@ -1220,7 +1220,7 @@ function classifyUnblockZeroRows(args: {
       <main
         dir="rtl"
         aria-labelledby="profile-heading"
-        className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
+        className="min-h-full bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
         <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
           <h1 id="profile-heading" className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
@@ -1238,7 +1238,7 @@ function classifyUnblockZeroRows(args: {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
+        className="min-h-full bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
         <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
           {editError ? (
@@ -1280,7 +1280,7 @@ function classifyUnblockZeroRows(args: {
     return (
       <main
         dir="rtl"
-        className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
+        className="min-h-full bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
       >
         <div className="mx-auto max-w-[430px] px-5 pb-28 pt-6">
           <section aria-labelledby="profile-error-heading" className="rounded-[20px] border border-[var(--fs-border-subtle,var(--fs-border))] bg-[var(--fs-surface-1,var(--fs-surface))] p-6 text-center shadow-[var(--fs-shadow-card)]">
@@ -1444,7 +1444,7 @@ function classifyUnblockZeroRows(args: {
     <main
       dir="rtl"
       aria-labelledby="profile-heading"
-      className="min-h-screen bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
+      className="min-h-full bg-[var(--fs-bg)] text-[15px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto max-w-[430px] px-5 pb-32 pt-6">
         <h1 id="profile-heading" className="mb-5 text-[26px] font-bold leading-[1.35]">حسابك</h1>
