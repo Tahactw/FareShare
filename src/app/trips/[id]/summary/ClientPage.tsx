@@ -387,7 +387,18 @@ function PreviewNotice() {
   );
 }
 
+// Keyed by trip id: client-side navigation from trip A's summary
+// to trip B's reuses this component instance, so without the key
+// the rating, dispute reason, payment method and A's settlements
+// would carry into B while the handlers target B. The key forces
+// a full remount per trip (lobby pattern).
 export default function TripSummaryPage() {
+  const params = useParams<{ id: string }>();
+  const tripId = resolveTripId(params.id);
+  return <TripSummaryPageInner key={tripId} />;
+}
+
+function TripSummaryPageInner() {
   const params = useParams<{ id: string }>();
   const tripId = resolveTripId(params.id);
   const db = useMemo(() => getDb(), []);
