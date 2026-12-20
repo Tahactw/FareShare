@@ -21,9 +21,22 @@ function AuthPageInner() {
           : errorCode === "push_release_failed"
             ? "خرجت من حسابك، بس مش قدرنا نتأكد إن إشعارات الجهاز ده اتفصلت. لو لسه بتوصلك إشعارات من الحساب القديم، اقفل إشعارات الموقع من إعدادات المتصفح."
             : null;
+  const initialMode = mode === "signup" ? "signup" : "signin";
   return (
+    // Keyed by the URL-driven identity (mode + error code): same-route
+    // client navigation between /auth variants (landing signup vs
+    // header signin, callback ?error=..., back/forward) reuses the
+    // component instance, and AuthClient seeds mode/error from these
+    // props via useState, so without a remount the form contradicts
+    // the URL — signup form under ?mode=signin, a google_failed error
+    // that never shows, or a stale error that never clears — while
+    // redirectTo (a live prop) silently updates. Redirect-only
+    // changes keep typed input; the internal signin/signup toggle
+    // uses setMode, not the URL, so it is unaffected. Same class as
+    // the trip-pages (#1470) and matches (#1476) keyed remounts.
     <AuthClient
-      initialMode={mode === "signup" ? "signup" : "signin"}
+      key={`${initialMode}|${errorCode ?? ""}`}
+      initialMode={initialMode}
       redirectTo={redirectTo}
       initialError={initialError}
     />
