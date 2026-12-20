@@ -305,6 +305,15 @@ export default function OnboardingPage() {
       } catch {
         // Best-effort hint cleanup.
       }
+      try {
+        // #1333: purge the sessionStorage commute draft (home
+        // destination) so the next account on this tab never sees
+        // it pre-filled. Separate try: one storage failing must
+        // not skip the other.
+        window.sessionStorage.removeItem("fareshare_commute_draft");
+      } catch {
+        // Best-effort draft cleanup.
+      }
       // Re-check after the sign-out awaits: a submit that started while
       // they were in flight must not be redirected past saving/done,
       // and a superseded run must not redirect at all.
@@ -815,6 +824,15 @@ export default function OnboardingPage() {
           window.localStorage.removeItem("fareshare_preview");
         } catch {
           // Best-effort cleanup; the session is already gone.
+        }
+        try {
+          // #1333: purge the sessionStorage commute draft (home
+          // destination) so the next account on this tab never sees
+          // it pre-filled. Separate try: one storage failing must
+          // not skip the other.
+          window.sessionStorage.removeItem("fareshare_commute_draft");
+        } catch {
+          // Best-effort draft cleanup.
         }
         if (!isCurrentIdentity()) return;
         setError("لازم تدخل بإيميل الجامعة \u2066@hu.edu.eg\u2069.");

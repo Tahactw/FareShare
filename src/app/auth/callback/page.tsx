@@ -130,6 +130,15 @@ export default function AuthCallbackPage() {
         } catch {
           // Storage cleanup is best-effort; the session is already gone.
         }
+        try {
+          // #1333: purge the sessionStorage commute draft (home
+          // destination) so the next account on this tab never sees
+          // it pre-filled. Separate try: one storage failing must
+          // not skip the other.
+          window.sessionStorage.removeItem("fareshare_commute_draft");
+        } catch {
+          // Best-effort draft cleanup.
+        }
         router.replace(`/auth?mode=signin&error=university_email${redirectSuffix}`);
         return;
       }
