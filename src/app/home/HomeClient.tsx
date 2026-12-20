@@ -24,6 +24,7 @@ import {
 } from "@/components/PullToRefresh";
 import { tripAdmitsGender } from "@/lib/gender-policy";
 import { haptic } from "@/lib/haptics";
+import { firstNameOf, nameInitial } from "@/lib/display-name";
 import { parseAlreadyActiveTripId } from "@/lib/one-active-trip";
 import { isOffline, offlineActionMessage } from "@/lib/offline";
 import {
@@ -1187,7 +1188,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
             طلبة جامعة هليوبوليس • من الجامعة للبيت
           </p>
           <h1 id="home-heading" className="mt-2 text-[24px] font-bold leading-[1.3] text-[var(--fs-text)]">
-            أهلاً {profile?.full_name ? profile.full_name.split(" ")[0] : "بيك"}، مروّح فين؟
+            أهلاً {firstNameOf(profile?.full_name, "بيك")}، مروّح فين؟
           </h1>
           <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
             {role === "loading"
@@ -1783,13 +1784,13 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              member.full_name?.trim().charAt(0) || "؟"
+                              nameInitial(member.full_name, "؟")
                             )}
                           </div>
                           <p dir="auto" className="mt-1.5 w-full truncate text-xs font-black text-[var(--fs-text)]">
                             {seatIndex > 0
                               ? "معاه حد"
-                              : (member.full_name || "طالب معانا").split(" ")[0]}
+                              : firstNameOf(member.full_name, "طالب معانا")}
                           </p>
                           {seatIndex === 0 &&
                           (member.role === "split_host" || member.role === "driver") ? (

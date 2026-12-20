@@ -12,6 +12,7 @@ import {
   normalizeDriverTrust,
   type DriverTrustInput,
 } from '@/lib/driver-trust';
+import { nameInitial } from '@/lib/display-name';
 
 const numberFormatter = new Intl.NumberFormat('ar-EG');
 const ratingFormatter = new Intl.NumberFormat('ar-EG', {
@@ -65,7 +66,7 @@ export default function DriverTrustCard(props: DriverTrustCardProps) {
               className="h-full w-full object-cover"
             />
           ) : (
-            props.name.trim().charAt(0) || '؟'
+            nameInitial(props.name, '؟')
           )}
         </span>
         <span className="min-w-0 flex-1">

@@ -15,6 +15,7 @@ import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { createPoller } from "@/lib/polling";
 import { normalizeDigits } from "@/lib/normalize-digits";
+import { nameInitial } from "@/lib/display-name";
 import { ThemeSegmentedControl } from "@/components/ThemeToggle";
 import { useToast } from "@/components/Toast";
 import {
@@ -1474,7 +1475,7 @@ function classifyUnblockZeroRows(args: {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={avatarUrl} alt="" decoding="async" className="h-full w-full object-cover" />
                 ) : (
-                  displayName.trim().charAt(0) || "ف"
+                  nameInitial(displayName, "ف")
                 )}
               </span>
               <span

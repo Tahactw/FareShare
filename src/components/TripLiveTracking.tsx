@@ -12,6 +12,7 @@ import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getDb } from '@/lib/backend';
 import { createPoller } from '@/lib/polling';
+import { nameInitial } from '@/lib/display-name';
 import { ChevronDown, MapPin } from 'lucide-react';
 import {
   fetchRoute,
@@ -1425,7 +1426,7 @@ export default function TripLiveTracking({
               aria-hidden="true"
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[image:var(--fs-brand-grad)] text-[13px] font-bold text-[var(--fs-on-brand)]"
             >
-              {creatorName.trim().charAt(0) || 'س'}
+              {nameInitial(creatorName, 'س')}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[14px] font-bold leading-[18px]">

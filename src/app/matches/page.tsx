@@ -14,6 +14,7 @@ import { useAuthIdentityInvalidation } from '@/lib/useAuthIdentityInvalidation';
 import { usePolling } from '@/lib/usePolling';
 import { sonarSeatSlots } from '@/lib/seat-slots';
 import { haptic } from '@/lib/haptics';
+import { nameInitial } from '@/lib/display-name';
 import { generateBoardingPin } from '@/lib/boarding-pin';
 import DriverTrustCard from '@/components/DriverTrustCard';
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
@@ -2618,7 +2619,7 @@ function classifyMatchesLoadError(args: {
                               match.seat_initials?.[slot] ? (
                                 <span className="text-[13px] font-black">{match.seat_initials[slot]}</span>
                               ) : slot === 0 && match.driver_name ? (
-                                <span className="text-[13px] font-black">{match.driver_name.trim().charAt(0)}</span>
+                                <span className="text-[13px] font-black">{nameInitial(match.driver_name, "؟")}</span>
                               ) : (
                                 <User className="h-4 w-4" strokeWidth={2.6} />
                               )
