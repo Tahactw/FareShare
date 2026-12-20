@@ -291,6 +291,7 @@ export default function DriverSubscriptionCard({
         .select("*")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(4);
       if (stale()) return true;
       // Silent (background) refresh: never commit over an in-flight

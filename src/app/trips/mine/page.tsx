@@ -297,6 +297,7 @@ export default function MyTripsPage() {
         // later joins (joining another trip requires leaving/completing
         // it first), so only old past history truncates.
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(200);
 
       if (participationResponse.error) throw participationResponse.error;
@@ -325,6 +326,7 @@ export default function MyTripsPage() {
           // Future departures sort first in desc order, so the cap can
           // only drop the oldest past trips, never an upcoming one.
           .order("departure_window_start", { ascending: false })
+          .order("id", { ascending: false })
           .limit(200);
 
         if (joinedResponse.error) throw joinedResponse.error;
@@ -337,6 +339,7 @@ export default function MyTripsPage() {
         .select(TRIP_PUBLIC_COLUMNS)
         .eq("creator_id", storedUserId)
         .order("departure_window_start", { ascending: false })
+        .order("id", { ascending: false })
         .limit(200);
 
       if (createdResponse.error) throw createdResponse.error;

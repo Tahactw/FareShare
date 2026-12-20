@@ -211,6 +211,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           .eq("creator_id", userId)
           .in("status", activeStatuses)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .limit(5),
         db
           .from("trip_participants")
@@ -223,6 +224,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           // completed participations and miss the active joined trip
           // (the active join is always the most recent one).
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .limit(5),
       ]);
       if (!active()) return null;
@@ -348,6 +350,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         )
         .eq("creator_id", userId)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(10),
       db
         .from("trip_participants")
@@ -357,6 +360,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         .eq("user_id", userId)
         .neq("status", "cancelled")
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(10),
     ]);
     if (!active()) return null;
@@ -424,6 +428,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
       .select("*")
       .eq("user_id", profile.user_id)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(4);
     if (!active()) return null;
     if (error) return false;

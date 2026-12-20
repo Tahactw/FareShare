@@ -292,6 +292,7 @@ export default function NotificationsBell() {
           .select("id,type,title,body,url,is_read,created_at")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
           .limit(50),
         // Exact unread total: counting only the 50 newest loaded rows
         // undercounts the panel/aria label when unread rows sit

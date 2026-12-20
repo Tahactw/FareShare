@@ -574,6 +574,7 @@ export default function DriverVehiclesPage() {
             .select("*")
             .eq("driver_id", liveUserId)
             .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
             .limit(1),
           db
             .from("verification_submissions")
@@ -583,7 +584,8 @@ export default function DriverVehiclesPage() {
               "driver_license",
               "vehicle_registration",
             ])
-            .order("created_at", { ascending: false }),
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false }),
           db
             .from("user_profiles")
             .select("driver_status,student_status")
@@ -594,6 +596,7 @@ export default function DriverVehiclesPage() {
             .select("*")
             .eq("user_id", liveUserId)
             .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
             .limit(4),
         ]);
 

@@ -744,12 +744,14 @@ function MatchesContent() {
             )
             .eq('driver_id', offerIntentUserId)
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .limit(1),
           db
             .from('driver_subscriptions')
             .select('*')
             .eq('user_id', offerIntentUserId)
             .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
             .limit(8),
           db
             .from('user_profiles')
@@ -1098,6 +1100,7 @@ function MatchesContent() {
         .eq('campus_id', intent.campus_id)
         .eq('is_active', true)
         .order('name', { ascending: true })
+        .order('id', { ascending: true })
         .limit(1);
 
       if (stale()) return;
@@ -1478,6 +1481,7 @@ function classifyMatchesLoadError(args: {
         .eq('campus_id', intent.campus_id)
         .eq('is_active', true)
         .order('name', { ascending: true })
+        .order('id', { ascending: true })
         .limit(1);
 
       if (stale()) return;

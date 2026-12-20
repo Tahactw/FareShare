@@ -522,7 +522,8 @@ function TripSummaryPageInner() {
         .from("settlements")
         .select("*")
         .eq("trip_id", tripId)
-        .order("created_at", { ascending: false })) as DbResult<SettlementRow[]>;
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })) as DbResult<SettlementRow[]>;
       const loadedSettlements = requiredData(settlementsResult);
 
       // Names come from get_trip_members (SECURITY DEFINER, lobby pattern):
