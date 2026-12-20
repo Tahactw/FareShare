@@ -296,6 +296,7 @@ export default function OnboardingPage() {
       await getAuth()?.signOut();
       try {
         window.localStorage.removeItem("fareshare_user_id");
+        window.localStorage.removeItem("fareshare_campus_id");
         window.localStorage.removeItem("fareshare_user_email");
         window.localStorage.removeItem("fareshare_preview_trip");
         window.localStorage.removeItem("fareshare_preview_intent");
@@ -804,6 +805,9 @@ export default function OnboardingPage() {
         if (!(await stillSameUser())) return;
         await getAuth()?.signOut();
         try {
+          window.localStorage.removeItem("fareshare_user_id");
+          window.localStorage.removeItem("fareshare_campus_id");
+          window.localStorage.removeItem("fareshare_user_email");
           window.localStorage.removeItem("fareshare_preview_trip");
           window.localStorage.removeItem("fareshare_preview_intent");
           window.localStorage.removeItem("fareshare_preview");
