@@ -297,6 +297,7 @@ export default function OnboardingPage() {
       try {
         window.localStorage.removeItem("fareshare_user_id");
         window.localStorage.removeItem("fareshare_user_email");
+        window.localStorage.removeItem("fareshare_preview_trip");
       } catch {
         // Best-effort hint cleanup.
       }
@@ -800,6 +801,11 @@ export default function OnboardingPage() {
         await releasePushSubscription();
         if (!(await stillSameUser())) return;
         await getAuth()?.signOut();
+        try {
+          window.localStorage.removeItem("fareshare_preview_trip");
+        } catch {
+          // Best-effort cleanup; the session is already gone.
+        }
         if (!isCurrentIdentity()) return;
         setError("لازم تدخل بإيميل الجامعة \u2066@hu.edu.eg\u2069.");
         setSaving(false);
