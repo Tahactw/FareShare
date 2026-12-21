@@ -31,6 +31,7 @@ import { usePolling } from "@/lib/usePolling";
 import { haptic } from "@/lib/haptics";
 import { useToast } from "@/components/Toast";
 import { isOffline, offlineActionMessage } from "@/lib/offline";
+import { capCodePoints } from "@/lib/invisible-controls";
 
 type TripMode = "driver_carpool" | "rider_split";
 type PaymentMethod = "cash" | "instapay" | "mobile_wallet";
@@ -1988,8 +1989,28 @@ function TripSummaryPageInner() {
                       <textarea
                         id="dispute-reason-own-new"
                         value={disputeReason}
-                        maxLength={DISPUTE_REASON_MAX}
-                        onChange={(event) => setDisputeReason(event.target.value)}
+                        onChange={(event) =>
+                          // Cap by code points (DB char_length <=
+                          // 280), not maxLength's UTF-16 units.
+                          // Leave IME composition alone; capped on
+                          // composition end below.
+                          setDisputeReason(
+                            (event.nativeEvent as InputEvent).isComposing
+                              ? event.target.value
+                              : capCodePoints(
+                                  event.target.value,
+                                  DISPUTE_REASON_MAX,
+                                ),
+                          )
+                        }
+                        onCompositionEnd={(event) =>
+                          setDisputeReason(
+                            capCodePoints(
+                              event.currentTarget.value,
+                              DISPUTE_REASON_MAX,
+                            ),
+                          )
+                        }
                         rows={2}
                         className="w-full rounded-xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-sm text-[var(--fs-text)] placeholder:text-[var(--fs-text-muted)]"
                         placeholder="مثال: المبلغ مش مظبوط"
@@ -2213,8 +2234,30 @@ function TripSummaryPageInner() {
                             <textarea
                               id={`dispute-reason-${disputeKey}`}
                               value={disputeReason}
-                              maxLength={DISPUTE_REASON_MAX}
-                              onChange={(event) => setDisputeReason(event.target.value)}
+                              onChange={(event) =>
+                                // Cap by code points (DB
+                                // char_length <= 280), not
+                                // maxLength's UTF-16 units. Leave
+                                // IME composition alone; capped on
+                                // composition end below.
+                                setDisputeReason(
+                                  (event.nativeEvent as InputEvent)
+                                    .isComposing
+                                    ? event.target.value
+                                    : capCodePoints(
+                                        event.target.value,
+                                        DISPUTE_REASON_MAX,
+                                      ),
+                                )
+                              }
+                              onCompositionEnd={(event) =>
+                                setDisputeReason(
+                                  capCodePoints(
+                                    event.currentTarget.value,
+                                    DISPUTE_REASON_MAX,
+                                  ),
+                                )
+                              }
                               rows={2}
                               className="w-full rounded-xl border border-[var(--fs-amber-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-sm text-[var(--fs-text)] placeholder:text-[var(--fs-text-muted)]"
                               placeholder="مثال: دفعت كاش والمبلغ ما اتأكدش"
