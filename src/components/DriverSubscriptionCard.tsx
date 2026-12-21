@@ -1022,6 +1022,26 @@ export default function DriverSubscriptionCard({
         </p>
       );
     }
+    // Known ineligible (car back to pending/rejected after an edit,
+    // student revoked) with a current/future row: the early blocked
+    // return does not fire, but the DB guard refuses the proof after
+    // he transfers — never pitch the transfer (Gemini GO-WITH-CHANGES
+    // 2026-12-21). alreadyPaid moves no new money and stays, with a
+    // warning below that the replace will not register yet.
+    if (
+      mode !== "alreadyPaid" &&
+      eligibility !== null &&
+      !driverPublishable(eligibility)
+    ) {
+      return (
+        <p className="rounded-[20px] bg-[var(--fs-surface-2)] p-4 text-sm font-bold leading-6 text-[var(--fs-text)]">
+          ماتحوّلش أي فلوس دلوقتي — دفع الاشتراك أو تجديده بيفتح بعد
+          توثيق حسابك كطالب وعربيتك، والتحويل قبل كده مش هيتسجّل.
+          كمّل التوثيق الأول وبعدين ارجع هنا، ولو كنت حوّلت قبل كده
+          احتفظ بالإيصال وارفعه بعد التوثيق من غير ما تحوّل تاني.
+        </p>
+      );
+    }
     if (manageOnly && mode !== "alreadyPaid") return null;
     return (
     <>
@@ -1041,6 +1061,9 @@ export default function DriverSubscriptionCard({
             الجديدة هتحل محل القديمة.
             {manageOnly
               ? " مراجعة الإثبات مش هتفك إيقاف أو رفض حسابك لوحدها."
+              : ""}
+            {eligibility !== null && !driverPublishable(eligibility)
+              ? " تنبيه: تبديل صورة الإثبات مش هيتسجّل غير بعد توثيق حسابك كطالب وعربيتك — كمّل التوثيق الأول."
               : ""}
           </p>
         </div>
@@ -1444,7 +1467,7 @@ export default function DriverSubscriptionCard({
             </p>
           </div>
 
-          {renewalDue && !manageOnly ? (
+          {renewalDue && !manageOnly && eligibility !== null && publishable ? (
             <p
               role="status"
               className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-amber-text)]"
@@ -1695,9 +1718,9 @@ export default function DriverSubscriptionCard({
             <>
               {manageOnly ? null : (
                 <p className="px-1 text-sm leading-6 text-[var(--fs-text-muted)]">
-                  الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما
-                  يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي، وبعد ما
-                  الإدارة تأكد الاستلام وتفعّله تقدر تنزّل رحلات.
+                  {eligibility !== null && publishable
+                    ? "الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما يبدأ الشهر الجاي — أو ادفع الشهر الحالي دلوقتي، وبعد ما الإدارة تأكد الاستلام وتفعّله تقدر تنزّل رحلات."
+                    : "الشهر الحالي لسه مش مدفوع، فمش هتقدر تنزّل رحلات لحد ما يبدأ الشهر الجاي."}
                 </p>
               )}
               {paySection("حوّل اشتراك الشهر الحالي", null, "ارفع صورة تحويل إنستاباي")}
@@ -1707,7 +1730,7 @@ export default function DriverSubscriptionCard({
         </>
       ) : (
         <>
-          {expiredSubscription ? (
+          {expiredSubscription && !manageOnly && eligibility !== null && publishable ? (
             <p
               role="status"
               className="rounded-[20px] border border-[var(--fs-amber-border)] bg-[var(--fs-amber-bg)] p-4 text-sm font-bold leading-6 text-[var(--fs-amber-text)]"
