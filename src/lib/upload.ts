@@ -56,7 +56,16 @@ export const ID_IMAGE_MIME_TYPES = [
 ] as const;
 export const ID_IMAGE_ACCEPT =
   "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
-export const AVATAR_ACCEPT = "image/jpeg,image/png,image/webp";
+export const AVATAR_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
+// Extension tokens like DOCUMENT_ACCEPT/ID_IMAGE_ACCEPT: some Android
+// pickers report an empty file.type, and without the tokens a valid
+// JPG/PNG/WebP is not even selectable there.
+export const AVATAR_ACCEPT =
+  "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 
 const MIME_BY_EXTENSION: Record<string, string> = {
   jpg: "image/jpeg",

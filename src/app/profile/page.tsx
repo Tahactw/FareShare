@@ -8,7 +8,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AVATAR_ACCEPT, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey, type UploadStage } from "@/lib/upload";
+import { AVATAR_ACCEPT, AVATAR_MIME_TYPES, AVATAR_URL_REFRESH_MS, deleteAvatarFile, deleteVerificationFile, DOCUMENT_ACCEPT, DOCUMENT_MIME_TYPES, getAvatarUrl, isAllowedUploadFile, uploadAvatar, uploadVerificationFile, verificationObjectKey, type UploadStage } from "@/lib/upload";
 import { getAuth, getDb, getSessionUser, getLiveSessionUserId, isBackendConfigured } from "@/lib/backend";
 import { releasePushSubscription } from "@/lib/push";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
@@ -366,7 +366,10 @@ export default function ProfilePage() {
     // broken in browsers without HEIC support; GIF/SVG/BMP/TIFF are rejected by
     // /api/upload-url's allowlist, which used to surface as a futile "try again".
     // Verification documents keep accepting HEIC/PDF (admin-viewed); only the avatar is restricted.
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    // Shared helper, not a raw file.type check: some Android pickers report
+    // an empty type for a valid JPG/PNG/WebP, which the extension fallback
+    // in resolvedUploadMimeType accepts (empty-type .heic/.gif still reject).
+    if (!isAllowedUploadFile(file, AVATAR_MIME_TYPES)) {
       setAvatarError("اختار صورة JPG أو PNG أو WebP (١٠ ميجا أو أقل).");
       return;
     }
