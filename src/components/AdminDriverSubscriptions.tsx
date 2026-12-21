@@ -712,6 +712,15 @@ export default function AdminDriverSubscriptions() {
     pendingCount !== null && cancellationCount !== null
       ? pendingCount + cancellationCount
       : null;
+  // rows also carries disputed-refund rows (separate stream, not in
+  // totalWaiting): hasMore/stats must count waiting rows only, or
+  // disputed rows inflate the loaded count and hide load-more while
+  // waiting rows are still unloaded. Unfiltered by search: paging
+  // is over the whole queue, not the searched view.
+  const waitingRows = rows.filter(
+    (r) => r.status === "proof_submitted" || r.status === "cancel_requested",
+  );
+  const loadedWaiting = waitingRows.length;
   const disputed = visibleRows.filter(
     (r) => r.status === "cancelled" && r.refund_disputed_at && !r.refund_received_at,
   );
@@ -971,12 +980,12 @@ export default function AdminDriverSubscriptions() {
       </div>
 
       <AdminQueueOps
-        stats={queueStats(rows, totalWaiting)}
+        stats={queueStats(waitingRows, totalWaiting)}
         olderThan24h={olderThan24h}
         query={queueQuery}
         onQueryChange={setQueueQuery}
         searchLabel="ابحث باسم السائق"
-        hasMore={totalWaiting !== null && totalWaiting > rows.length}
+        hasMore={totalWaiting !== null && totalWaiting > loadedWaiting}
         loadingMore={loadingMore}
         onLoadMore={() => void loadMore()}
       />
