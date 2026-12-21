@@ -17,8 +17,9 @@ test("auth form suppresses native browser validation tooltips", () => {
 });
 
 test("empty/short fields get themed Arabic errors instead", () => {
-  // Signup name (was required + minLength=3).
-  assert.match(auth, /mode === "signup" && cleanName\.length < 3/);
+  // Signup name (was required + minLength=3; code points, not
+  // UTF-16 units — see tests/name-min-code-points.test.mjs).
+  assert.match(auth, /mode === "signup" && \[\.\.\.cleanName\]\.length < 3/);
   assert.match(
     auth,
     /اكتب اسمك بالكامل \(٣ حروف على الأقل\) عشان صحاب المشوار يعرفوك\./,

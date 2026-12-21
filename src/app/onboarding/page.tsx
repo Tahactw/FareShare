@@ -685,14 +685,22 @@ export default function OnboardingPage() {
   const lastStep = totalSteps - 1;
 
   function validateStep(index: number): string | null {
-    if (index === 0 && fullName.trim().length < 3) {
+    // Judge the same value submit stores: stripped, then code
+    // points. Unstripped, invisible controls counted toward both
+    // bounds — 199 letters + 2 zero-width spaces blocked as too
+    // long though the stored name is legal, and 2 letters +
+    // invisibles passed this step only for submit to reject.
+    // String.length is UTF-16 units: two emoji passed the
+    // 3-character minimum.
+    const stepName = stripInvisibleControls(fullName).trim();
+    if (index === 0 && [...stepName].length < 3) {
       return "اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.";
     }
-    // Prefill from auth metadata can exceed the input's maxLength
-    // (it never truncates a programmatic value); DB caps full_name
-    // at 200 code points, so name the problem instead of a generic
-    // insert failure. Code points, not UTF-16 units (char_length).
-    if (index === 0 && [...fullName.trim()].length > 200) {
+    // Prefill from auth metadata can exceed the input's cap (it
+    // never truncates a programmatic value); DB caps full_name at
+    // 200 code points, so name the problem instead of a generic
+    // insert failure.
+    if (index === 0 && [...stepName].length > 200) {
       return "الاسم طويل أوي — اكتبه في ٢٠٠ حرف أو أقل.";
     }
     if (index === 1 && !faculty) return "اختار كليتك عشان نكمّل.";
@@ -758,7 +766,7 @@ export default function OnboardingPage() {
 
     const cleanName = stripInvisibleControls(fullName).trim();
 
-    if (cleanName.length < 3) {
+    if ([...cleanName].length < 3) {
       setStep(0);
       setError("اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.");
       return;
