@@ -2301,14 +2301,18 @@ setLeaveError(
           'calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom))',
         marginBottom: '-7rem',
         overflow: 'hidden',
+        overscrollBehavior: 'contain',
       }}
       className="flex flex-col bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
-        {/* Above-chat zone (#1557): header/meetup/seats plus any
-            driver blocks scroll here when tall; the chat below
-            keeps its docked height either way. */}
-        <div className="min-h-0 shrink overflow-y-auto">
+        {/* #1566 (Taha 2026-12-21 «خلي صفحة الرسايل اكبر»):
+            header/meetup/seats are FIXED (shrink-0, never scroll);
+            only the messages scroll. Secondary cards (gateway,
+            lifecycle, tracking…) sit in their own capped,
+            overscroll-contained zone below so a tall driver card
+            can never squeeze the chat or chain-scroll the page. */}
+        <div className="shrink-0">
         {isPreview ? (
           <p
             role="note"
@@ -2328,7 +2332,7 @@ setLeaveError(
           aria-label="معلومات الرحلة"
           className="sticky top-0 z-30 border-b border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]"
         >
-          <div className="flex items-center gap-2 px-3 pb-2 pt-3">
+          <div className="flex items-center gap-2 px-3 pb-1.5 pt-2">
             <Link
               href="/home?browse=1"
               aria-label="رجوع للبحث"
@@ -2469,11 +2473,11 @@ setLeaveError(
               {leaveError}
             </p>
           ) : null}
-          <div className="px-4 pb-3">
+          <div className="px-4 pb-2">
             {/* Meetup point box (Gemini #1451): point + inline «غيّر»
                 for the creator; picker opens right under the box. */}
-            <div className="flex items-center justify-between gap-2 border-t border-[var(--fs-border-subtle)] py-1">
-              <span className="flex min-w-0 items-center gap-1.5 py-2 text-[12.5px] font-semibold text-[var(--fs-text)]">
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--fs-border-subtle)]">
+              <span className="flex min-w-0 items-center gap-1.5 py-1 text-[12.5px] font-semibold text-[var(--fs-text)]">
                 <MapPin className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
                 <span className="truncate">
                   {meetup?.name
@@ -2539,7 +2543,7 @@ setLeaveError(
               make the group < 4, driver slot may make it 5): one nowrap
               row, each circle sized to the real total — no wrap, no
               phantom missing slot. */}
-          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-3">
+          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-2">
             {memberSlots.map((slot, index) => (
               <button
                 key={slot.key}
@@ -2560,7 +2564,7 @@ setLeaveError(
               >
                 <div className="relative shrink-0">
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[14px] font-bold ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-[13px] font-bold ${
                       slot.isHost && !slot.extra
                         ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
                         : avatarColors[index % avatarColors.length]
@@ -2607,7 +2611,7 @@ setLeaveError(
             }).map((_, index) => (
               <div key={`empty-${index}`} className="flex w-11 shrink-0 flex-col items-center gap-1">
                 <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] text-[var(--fs-brand-text)]"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] text-[var(--fs-brand-text)]"
                   aria-hidden="true"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
@@ -2654,7 +2658,7 @@ setLeaveError(
             </div>
           ) : null}
           {driverProfile ? (
-            <div className="px-4 pb-3">
+            <div className="px-4 pb-2">
               <DriverTrustCard
                 name={asText(driverProfile.full_name) || 'سائق FareShare'}
                 faculty={asText(driverProfile.faculty) || null}
@@ -2860,8 +2864,12 @@ setLeaveError(
             </p>
           ) : null}
         </section>
+        </div>
 
-        <div className="space-y-2 px-3 pt-2">
+        <div
+          style={{ maxHeight: '26svh', overscrollBehavior: 'contain' }}
+          className="min-h-0 shrink space-y-2 overflow-y-auto px-3 pt-1"
+        >
         {/* Gemini nav spec: action gateway card — meetup/summary were
             orphaned pages. Hidden while matching/locked (no premature
             check-ins); prominent at boarding/completed, compact while
@@ -3184,7 +3192,6 @@ setLeaveError(
         ) : null}
 
         </div>
-        </div>
 
         {/* Full-height group chat (#1537): messages scroll inside,
             quick replies + composer docked at the bottom. #1557
@@ -3196,14 +3203,15 @@ setLeaveError(
             pulled the composer UP over the messages (bubbles
             hidden behind the quick replies) and left its natural
             space as a void above the bottom nav. Now the
-            above-chat zone scrolls when tall, this section takes
+            header/seats are fixed (#1566) and secondary cards
+            are capped, so this section takes
             exactly the remaining height (220px floor so the chat
             stays usable under tall driver blocks), messages
             scroll inside it, and the composer sits in flow right
             under them — docked above the nav, no overlap, no
             void. */}
-        <section aria-label="شات الجروب" style={{ minHeight: 220 }} className="mt-2 flex min-h-0 flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
-          <div id="lobby-chat-messages" ref={chatScrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
+        <section aria-label="شات الجروب" style={{ minHeight: 220 }} className="flex min-h-0 flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
+          <div id="lobby-chat-messages" ref={chatScrollRef} style={{ overscrollBehavior: 'contain' }} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
@@ -3359,8 +3367,8 @@ setLeaveError(
           )}
 
           {canChat ? (
-            <div className="shrink-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-3 pt-2.5">
-              <div role="group" className="mb-2 flex flex-wrap gap-1.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
+            <div className="shrink-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-2.5 pt-2">
+              <div role="group" style={{ overscrollBehavior: 'contain' }} className="mb-1.5 flex flex-nowrap gap-1.5 overflow-x-auto" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل', 'مستنيكوا'].map(
                   (quickReply) => (
                     <button

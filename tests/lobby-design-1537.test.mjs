@@ -41,7 +41,7 @@ test("meetup + seats strip with invite pill", () => {
 });
 
 test("full-height chat, docked composer, no explainer copy", () => {
-  assert.ok(lobby.includes("mt-2 flex min-h-0 flex-1 flex-col"));
+  assert.ok(lobby.includes("flex min-h-0 flex-1 flex-col border-t")); // #1566: no mt-2 gap
   // #1552: critical lobby dimensions are inline styles (a page
   // left open across a deploy keeps the old CSS chunk, so new
   // arbitrary classes do not exist for that user and the chat
@@ -56,13 +56,17 @@ test("full-height chat, docked composer, no explainer copy", () => {
   // minHeight:320 + sticky bottom-0 pulled the composer up over
   // the messages and left a void under it on his phone.
   assert.ok(lobby.includes("height:\n          'calc(100svh"));
-  assert.ok(lobby.includes('className="min-h-0 shrink overflow-y-auto"'));
+  // #1566 supersedes the #1557 scrolling above-chat zone:
+  // header/meetup/seats fixed, secondary cards capped+contained.
+  assert.ok(lobby.includes('<div className="shrink-0">'));
+  assert.ok(lobby.includes("maxHeight: '26svh'"));
   assert.ok(lobby.includes("style={{ minHeight: 220 }}"));
   assert.ok(!lobby.includes("style={{ minHeight: 320 }}"));
   assert.ok(!lobby.includes("sticky bottom-0"));
-  // Quick replies wrap instead of clipping off-screen.
-  assert.ok(lobby.includes("mb-2 flex flex-wrap gap-1.5"));
-  assert.ok(lobby.includes("overflow-y-auto px-4 py-4"));
+  // #1566: quick replies are ONE row (horizontal scroll), and
+  // the messages scroller is overscroll-contained.
+  assert.ok(lobby.includes("mb-1.5 flex flex-nowrap gap-1.5 overflow-x-auto"));
+  assert.ok(lobby.includes("overflow-y-auto px-4 py-3"));
   assert.ok(lobby.includes("'مستنيكوا'"));
   assert.ok(lobby.includes('placeholder="اكتب رسالة للجروب…"'));
   assert.ok(!lobby.includes("٥٠٠ حرف بالكتير"));
