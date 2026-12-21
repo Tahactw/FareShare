@@ -16,6 +16,7 @@ import {
   type UploadStage,
 } from "@/lib/upload";
 import { normalizeRefundDestination } from "@/lib/normalize-digits";
+import { capCodePoints } from "@/lib/invisible-controls";
 import { refundProofState } from "@/lib/refund-proof";
 import { useToast } from "@/components/Toast";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -1203,16 +1204,27 @@ export default function DriverSubscriptionCard({
               <input
                 type="text"
                 dir="ltr"
-                maxLength={120}
                 value={refundInstapay}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
                 onChange={(event) => {
-                  setRefundInstapay(event.target.value);
+                  // Cap by code points (DB char_length <= 120),
+                  // not maxLength's UTF-16 units. IME composition
+                  // left alone; capped on composition end below.
+                  setRefundInstapay(
+                    (event.nativeEvent as InputEvent).isComposing
+                      ? event.target.value
+                      : capCodePoints(event.target.value, 120),
+                  );
                   setCancelConfirm(null);
                   setError(null);
                 }}
+                onCompositionEnd={(event) =>
+                  setRefundInstapay(
+                    capCodePoints(event.currentTarget.value, 120),
+                  )
+                }
                 placeholder="01xxxxxxxxx"
                 className="h-12 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-left text-sm tabular-nums text-[var(--fs-text)]"
               />
@@ -1631,11 +1643,22 @@ export default function DriverSubscriptionCard({
                   autoCorrect="off"
                   spellCheck={false}
                   onChange={(event) => {
-                    setRefundEditValue(event.target.value);
+                    // Cap by code points (DB char_length <= 120),
+                    // not maxLength's UTF-16 units. IME composition
+                    // left alone; capped on composition end below.
+                    setRefundEditValue(
+                      (event.nativeEvent as InputEvent).isComposing
+                        ? event.target.value
+                        : capCodePoints(event.target.value, 120),
+                    );
                     setRefundEditConfirm(null);
                     setError(null);
                   }}
-                  maxLength={120}
+                  onCompositionEnd={(event) =>
+                    setRefundEditValue(
+                      capCodePoints(event.currentTarget.value, 120),
+                    )
+                  }
                   className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"
                 />
                 <div className="flex gap-2">

@@ -12,7 +12,10 @@ import {
 } from "@/lib/backend";
 import { closeDeliveredNotifications } from "@/lib/push";
 import { clearPageCache } from "@/lib/page-cache";
-import { stripInvisibleControls } from "@/lib/invisible-controls";
+import {
+  capCodePoints,
+  stripInvisibleControls,
+} from "@/lib/invisible-controls";
 
 // localStorage can throw synchronously (private mode, quota, storage
 // blocked). Every key written here is a shell-UI hint only — the
@@ -462,13 +465,24 @@ export default function AuthClient({
               autoComplete="name"
               className={inputCls}
               placeholder="مثال: أحمد محمد علي"
-              // DB caps user_profiles.full_name at 200 chars and this
-              // name prefills onboarding from auth metadata; cap it
-              // here so signup cannot plant a name onboarding rejects.
-              maxLength={200}
+              // DB caps user_profiles.full_name at 200 code points
+              // (char_length) and this name prefills onboarding from
+              // auth metadata; cap by code points here (maxLength
+              // counts UTF-16 units) so signup cannot plant a name
+              // onboarding rejects. IME composition left alone;
+              // capped on composition end below.
               minLength={3}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) =>
+                setName(
+                  (e.nativeEvent as InputEvent).isComposing
+                    ? e.target.value
+                    : capCodePoints(e.target.value, 200),
+                )
+              }
+              onCompositionEnd={(e) =>
+                setName(capCodePoints(e.currentTarget.value, 200))
+              }
               aria-describedby="auth-name-hint"
               required
             />
