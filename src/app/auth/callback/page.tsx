@@ -9,6 +9,7 @@ import {
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { clearPageCache } from "@/lib/page-cache";
 import {
+  getAuth,
   getDb,
   getLiveSessionUserId,
   getSupabaseClient,
@@ -122,7 +123,10 @@ export default function AuthCallbackPage() {
         if (!(await stillSameUser())) return;
         await releasePushSubscription();
         if (!(await stillSameUser())) return;
-        await supabase.auth.signOut();
+        // Through the backend wrapper: a failed global revoke must
+        // still clear this device (local-scope fallback), or the
+        // rejected personal account keeps its session.
+        await getAuth()?.signOut();
         try {
           window.localStorage.removeItem("fareshare_user_id");
           window.localStorage.removeItem("fareshare_campus_id");
