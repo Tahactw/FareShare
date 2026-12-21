@@ -139,8 +139,16 @@ export function HeaderAvatar() {
   const pathname = usePathname();
   const { role, profile, sessionHint } = useUserRole();
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuDialogRef = useDialogA11y<HTMLDivElement>(menuOpen, () =>
-    setMenuOpen(false),
+  const shellHidden =
+    role === "loading" || role === "guest" || (sessionHint && !profile);
+  // Gate the dialog hook on visibility: cross-tab sign-out / account
+  // switch early-returns null below while menuOpen stayed true and
+  // this component never unmounts, so useDialogA11y's cleanup
+  // (restoreInert + keydown-trap removal) never ran — the whole app
+  // stayed inert and the trap orphaned on the detached sheet.
+  const menuDialogRef = useDialogA11y<HTMLDivElement>(
+    menuOpen && !shellHidden,
+    () => setMenuOpen(false),
   );
 
   // Close on navigation (render-phase reset, no effect setState).
@@ -150,8 +158,19 @@ export function HeaderAvatar() {
     setMenuOpen(false);
   }
 
-  if (role === "loading" || role === "guest" || (sessionHint && !profile))
-    return null;
+  // Close on identity change / shell hide (same render-phase
+  // pattern): the previous account's menu must not reopen for the
+  // next account, and menuOpen must not linger true behind the
+  // early return even when the shell hides without an id change.
+  const menuUserId = profile?.user_id ?? null;
+  const [menuIdentity, setMenuIdentity] = useState(menuUserId);
+  if (menuIdentity !== menuUserId) {
+    setMenuIdentity(menuUserId);
+    setMenuOpen(false);
+  }
+  if (shellHidden && menuOpen) setMenuOpen(false);
+
+  if (shellHidden) return null;
   const initial = nameInitial(profile?.full_name, "؟");
   const isDriver = role === "driver_verified";
   const isAdmin = profile?.role_flags?.includes("admin") ?? false;
