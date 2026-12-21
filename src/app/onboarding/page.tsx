@@ -57,7 +57,10 @@ import {
   isShareAbortError,
   isShareInProgressError,
 } from "@/lib/clipboard";
-import { stripInvisibleControls } from "@/lib/invisible-controls";
+import {
+  capCodePoints,
+  stripInvisibleControls,
+} from "@/lib/invisible-controls";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
 // no computers, no "other".
@@ -1483,11 +1486,23 @@ export default function OnboardingPage() {
                     required
                     autoComplete="name"
                     value={fullName}
-                    maxLength={200}
                     onChange={(event) => {
-                      setFullName(event.target.value);
+                      // Cap by code points (DB char_length <= 200),
+                      // not maxLength's UTF-16 units. IME
+                      // composition left alone; capped on
+                      // composition end below.
+                      setFullName(
+                        (event.nativeEvent as InputEvent).isComposing
+                          ? event.target.value
+                          : capCodePoints(event.target.value, 200),
+                      );
                       if (error) setError(null);
                     }}
+                    onCompositionEnd={(event) =>
+                      setFullName(
+                        capCodePoints(event.currentTarget.value, 200),
+                      )
+                    }
                     placeholder="زي: مريم أحمد محمد"
                     className={inputClass}
                   />

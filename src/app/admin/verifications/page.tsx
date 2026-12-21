@@ -19,7 +19,10 @@ import {
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
 import { errorCode } from "@/lib/safe-error-log";
-import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
+import {
+  capCodePoints,
+  stripInvisibleControlsMultiline,
+} from "@/lib/invisible-controls";
 import type { UserProfile, VerificationSubmission } from "@/lib/backend";
 import {
   BadgeCheck,
@@ -1578,10 +1581,22 @@ export default function AdminVerificationsPage() {
                           </div>
                           <input
                             type="text"
-                            maxLength={500}
                             value={rejectReason}
                             onChange={(event) =>
-                              setRejectReason(event.target.value)
+                              // Cap by code points (DB char_length
+                              // <= 500), not maxLength's UTF-16
+                              // units. IME composition left alone;
+                              // capped on composition end below.
+                              setRejectReason(
+                                (event.nativeEvent as InputEvent).isComposing
+                                  ? event.target.value
+                                  : capCodePoints(event.target.value, 500),
+                              )
+                            }
+                            onCompositionEnd={(event) =>
+                              setRejectReason(
+                                capCodePoints(event.currentTarget.value, 500),
+                              )
                             }
                             placeholder={
                               preview

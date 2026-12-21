@@ -37,7 +37,10 @@ import { subscriptionStepGate } from "@/lib/driver-eligibility";
 import { FsGuestGate } from "@/components/FsPolishC";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { normalizeDigits } from "@/lib/normalize-digits";
-import { stripInvisibleControls } from "@/lib/invisible-controls";
+import {
+  capCodePoints,
+  stripInvisibleControls,
+} from "@/lib/invisible-controls";
 import { errorCode } from "@/lib/safe-error-log";
 import {
   Car,
@@ -1490,11 +1493,26 @@ export default function DriverVehiclesPage() {
                         className={inputClassName}
                         disabled={savingVehicle}
                         value={form.make}
-                        maxLength={60}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
-                            make: event.target.value,
+                            // Cap by code points (DB char_length
+                            // <= 60), not maxLength's UTF-16
+                            // units. IME composition left alone;
+                            // capped on composition end below.
+                            make: (event.nativeEvent as InputEvent)
+                              .isComposing
+                              ? event.target.value
+                              : capCodePoints(event.target.value, 60),
+                          }))
+                        }
+                        onCompositionEnd={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            make: capCodePoints(
+                              event.currentTarget.value,
+                              60,
+                            ),
                           }))
                         }
                         placeholder="Hyundai"
@@ -1508,11 +1526,26 @@ export default function DriverVehiclesPage() {
                         className={inputClassName}
                         disabled={savingVehicle}
                         value={form.model}
-                        maxLength={60}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
-                            model: event.target.value,
+                            // Cap by code points (DB char_length
+                            // <= 60), not maxLength's UTF-16
+                            // units. IME composition left alone;
+                            // capped on composition end below.
+                            model: (event.nativeEvent as InputEvent)
+                              .isComposing
+                              ? event.target.value
+                              : capCodePoints(event.target.value, 60),
+                          }))
+                        }
+                        onCompositionEnd={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            model: capCodePoints(
+                              event.currentTarget.value,
+                              60,
+                            ),
                           }))
                         }
                         placeholder="Elantra"
@@ -1548,11 +1581,26 @@ export default function DriverVehiclesPage() {
                         className={inputClassName}
                         disabled={savingVehicle}
                         value={form.color}
-                        maxLength={60}
                         onChange={(event) =>
                           setForm((current) => ({
                             ...current,
-                            color: event.target.value,
+                            // Cap by code points (DB char_length
+                            // <= 60), not maxLength's UTF-16
+                            // units. IME composition left alone;
+                            // capped on composition end below.
+                            color: (event.nativeEvent as InputEvent)
+                              .isComposing
+                              ? event.target.value
+                              : capCodePoints(event.target.value, 60),
+                          }))
+                        }
+                        onCompositionEnd={(event) =>
+                          setForm((current) => ({
+                            ...current,
+                            color: capCodePoints(
+                              event.currentTarget.value,
+                              60,
+                            ),
                           }))
                         }
                         autoComplete="off"
@@ -1567,11 +1615,26 @@ export default function DriverVehiclesPage() {
                       className={inputClassName}
                       disabled={savingVehicle}
                       value={form.plateNumber}
-                      maxLength={30}
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
-                          plateNumber: event.target.value,
+                          // Cap by code points (DB char_length
+                          // <= 30), not maxLength's UTF-16
+                          // units. IME composition left alone;
+                          // capped on composition end below.
+                          plateNumber: (event.nativeEvent as InputEvent)
+                            .isComposing
+                            ? event.target.value
+                            : capCodePoints(event.target.value, 30),
+                        }))
+                      }
+                      onCompositionEnd={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          plateNumber: capCodePoints(
+                            event.currentTarget.value,
+                            30,
+                          ),
                         }))
                       }
                       autoComplete="off"

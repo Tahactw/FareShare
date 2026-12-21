@@ -33,6 +33,7 @@ import { BadgeCheck, Check, Eye, Wallet, X } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { ConfirmSheet } from "@/components/ConfirmSheet";
 import { normalizeRejectionReason } from "@/lib/rejection-reason";
+import { capCodePoints } from "@/lib/invisible-controls";
 
 type SubscriptionRow = DriverSubscription & { driverName: string };
 
@@ -789,11 +790,20 @@ export default function AdminDriverSubscriptions() {
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          maxLength={64}
           placeholder="رقم العملية من إيصال إنستاباي"
           onChange={(event) => {
-            setRefundRefs((prev) => ({ ...prev, [row.id]: event.target.value }));
+            // Cap by code points (DB char_length <= 64), not
+            // maxLength's UTF-16 units. IME composition left
+            // alone; capped on composition end below.
+            const value = (event.nativeEvent as InputEvent).isComposing
+              ? event.target.value
+              : capCodePoints(event.target.value, 64);
+            setRefundRefs((prev) => ({ ...prev, [row.id]: value }));
             setError(null);
+          }}
+          onCompositionEnd={(event) => {
+            const value = capCodePoints(event.currentTarget.value, 64);
+            setRefundRefs((prev) => ({ ...prev, [row.id]: value }));
           }}
           className="h-12 w-full rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-1)] px-3 text-left font-bold tabular-nums"
         />
@@ -1151,11 +1161,31 @@ export default function AdminDriverSubscriptions() {
           value={rejectTarget?.reason ?? ""}
           onChange={(event) =>
             setRejectTarget((prev) =>
-              prev ? { ...prev, reason: event.target.value } : prev,
+              prev
+                ? {
+                    ...prev,
+                    // Cap by code points (DB char_length <= 500),
+                    // not maxLength's UTF-16 units. IME
+                    // composition left alone; capped on
+                    // composition end below.
+                    reason: (event.nativeEvent as InputEvent).isComposing
+                      ? event.target.value
+                      : capCodePoints(event.target.value, 500),
+                  }
+                : prev,
+            )
+          }
+          onCompositionEnd={(event) =>
+            setRejectTarget((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    reason: capCodePoints(event.currentTarget.value, 500),
+                  }
+                : prev,
             )
           }
           rows={3}
-          maxLength={500}
           placeholder="إثبات الدفع مش واضح. ارفع صورة أوضح."
           className="w-full rounded-2xl border border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] px-4 py-3 text-sm leading-6 text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-muted)] focus:ring-2 focus:ring-[var(--fs-brand-text)]"
         />

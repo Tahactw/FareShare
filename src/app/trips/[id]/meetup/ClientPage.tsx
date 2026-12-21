@@ -1746,6 +1746,9 @@ function MeetupPageInner() {
                     onChange={(event) => setPin(normalizePin(event.target.value))}
                     inputMode="numeric"
                     autoComplete="off"
+                    // Deliberate exception to the code-point cap
+                    // pattern: PIN is normalized to ASCII digits,
+                    // so UTF-16 units == code points here.
                     maxLength={4}
                     enterKeyHint="go"
                     dir="ltr"
