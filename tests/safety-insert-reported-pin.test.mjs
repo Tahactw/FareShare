@@ -49,5 +49,6 @@ test("safety client semantics the guard mirrors", () => {
       'severity: category === "data_request" ? "medium" : severity,',
     ),
   );
-  assert.ok(safetyPage.includes("cleanDescription.length < 10"));
+  // Code points, matching the guard's char_length(btrim(...)) < 10.
+  assert.ok(safetyPage.includes("[...cleanDescription].length < 10"));
 });
