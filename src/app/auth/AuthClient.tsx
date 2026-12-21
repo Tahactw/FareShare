@@ -88,7 +88,10 @@ export default function AuthClient({
       // The form is noValidate (no native browser tooltips), so the
       // minLength/required rules the browser used to enforce are
       // checked here and reported in the themed Arabic error banner.
-      if (password.length < 8) {
+      // Code points, not UTF-16 units: four emoji are 8 units but
+      // only 4 characters, so String.length let them pass the
+      // 8-character rule and the server rejected them instead.
+      if ([...password].length < 8) {
         setError("كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.");
         return;
       }
@@ -159,7 +162,8 @@ export default function AuthClient({
       setError("الإيميل لازم ينتهي بـ \u2066@hu.edu.eg\u2069 — استخدم إيميلك الجامعي.");
       return;
     }
-    if (mode === "signup" && password.length < 8) {
+    // Code points, not UTF-16 units (see the recovery check above).
+    if (mode === "signup" && [...password].length < 8) {
       setError("كلمة السر قصيرة أو ضعيفة. اختار كلمة سر أقوى، ٨ حروف على الأقل، وجرّب تاني.");
       return;
     }

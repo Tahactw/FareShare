@@ -24,10 +24,11 @@ test("empty/short fields get themed Arabic errors instead", () => {
     auth,
     /اكتب اسمك بالكامل \(٣ حروف على الأقل\) عشان صحاب المشوار يعرفوك\./,
   );
-  // Signup and recovery password (was required + minLength=8).
-  assert.match(auth, /mode === "signup" && password\.length < 8/);
+  // Signup and recovery password (was required + minLength=8; code
+  // points, not UTF-16 units — see tests/password-min-code-points).
+  assert.match(auth, /mode === "signup" && \[\.\.\.password\]\.length < 8/);
   assert.equal(
-    auth.match(/if \(password\.length < 8\)/g)?.length,
+    auth.match(/if \(\[\.\.\.password\]\.length < 8\)/g)?.length,
     1,
     "recovery checks password length before the mismatch check",
   );

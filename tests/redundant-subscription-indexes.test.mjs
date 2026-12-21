@@ -44,7 +44,7 @@ test("migration keeps the unique proof-key and cursor indexes", () => {
 
 test("client password rule the auth config now mirrors stays 8", () => {
   const auth = read("src/app/auth/AuthClient.tsx");
-  const rules = auth.match(/password\.length < 8/g) ?? [];
+  const rules = auth.match(/\[\.\.\.password\]\.length < 8/g) ?? [];
   assert.ok(rules.length >= 2, "signup + recovery both enforce 8");
   const docs = read("supabase/MIGRATION.md");
   assert.ok(docs.includes("password minimum length **8**"));
