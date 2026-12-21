@@ -716,9 +716,20 @@ function NewCommutePageInner() {
         setDriverVehicle(car);
         // Seed seats from the car on the first load, and on a silent
         // load only when a vehicle newly appears and the driver has not
-        // picked seats himself — never clobber his edit.
+        // picked seats himself — never clobber his edit. But a silent
+        // refresh that finds the car's capacity shrunk (edited in
+        // another tab; a decrease keeps the car verified) must clamp
+        // the stepper down to the live cap: left above it, the form
+        // shows more seats than the car holds, the fare preview
+        // mislabels it an invalid price, and submit used to publish
+        // fewer seats than shown. Clamping only ever lowers, so a
+        // deliberately smaller pick is never raised back up.
         if (car && (!silent || (!hadVehicle && !offerSeatsTouchedRef.current))) {
           setOfferSeats(Math.max(1, car.max_passenger_seats || 1));
+        } else if (car) {
+          setOfferSeats((v) =>
+            Math.max(1, Math.min(v, car.max_passenger_seats || 1)),
+          );
         }
         // Gate truth, not one picked row: cancel-pending, future
         // renewal proof and confirmed future month each render
@@ -1324,10 +1335,21 @@ function NewCommutePageInner() {
         return;
       }
 
-      const seats = Math.max(
-        1,
-        Math.min(offerSeats, driverVehicle?.max_passenger_seats ?? offerSeats),
-      );
+      // Never silently publish fewer seats than the stepper shows
+      // (matches driver-offer errors explicitly): the gate-load clamp
+      // keeps offerSeats within the live cap, so this only fires if
+      // the state is somehow above it — name the range and let the
+      // driver step down himself.
+      if (
+        driverVehicle &&
+        offerSeats > driverVehicle.max_passenger_seats
+      ) {
+        fail(
+          `عدد المقاعد لازم يكون من ١ لـ ${numFmt.format(driverVehicle.max_passenger_seats)}.`,
+        );
+        return;
+      }
+      const seats = offerSeats;
       const boardingPin = generateBoardingPin();
 
       if (!db) {
