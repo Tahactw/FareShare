@@ -565,6 +565,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setDriverSubscriptionCancelRequested(false);
     setDriverEligibility(null);
     setTripsHasMore(false);
+    // The sonar list itself is viewer-filtered (blocked
+    // creators/participants + gender policy), so it is the previous
+    // account's data: left set, its bubbles stayed visible and
+    // tappable under the new identity during the reload — and
+    // indefinitely if that reload failed (the catch only sets the
+    // error banner). Clear it like matches clears setMatches([]);
+    // resetting hasLoadedTripsRef makes the reload show the
+    // searching state instead of a false «no trips» empty sonar.
+    setTrips([]);
+    setError(null);
+    hasLoadedTripsRef.current = false;
     setActiveGroup(null);
     // The repeat card is the previous account's destination: clear it
     // synchronously and drop any in-flight load before reloading.

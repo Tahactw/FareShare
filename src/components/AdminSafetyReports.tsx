@@ -114,6 +114,14 @@ export default function AdminSafetyReports() {
   const [queueQuery, setQueueQuery] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMorePage, setHasMorePage] = useState(false);
+  // Exact total for the CURRENT filter (head count in load): hasMore
+  // and the queue stats derive from it like the sibling admin
+  // queues. hasMorePage alone lied after exhaustion — the 30s
+  // silent refresh re-set it from the full first page, resurrecting
+  // a dead load-more button; stats total was exact only for the
+  // actionable filter. Null (count error / not loaded yet) falls
+  // back to hasMorePage / loaded count.
+  const [filterCount, setFilterCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -168,6 +176,7 @@ export default function AdminSafetyReports() {
     filterRef.current = "actionable";
     setFilter("actionable");
     setOpenCount(null);
+    setFilterCount(null);
     setClosing(null);
     setNote("");
     setBusyId(null);
@@ -232,7 +241,7 @@ export default function AdminSafetyReports() {
     // pinned first at display time (sortSafetyTriageRows). Load-more
     // cursors from the FIFO stream alone (fifoCursorRef), never the
     // merged tail, so urgent rows cannot skip middle reports.
-    const [rowsResult, urgentResult, countResult, olderResult] =
+    const [rowsResult, urgentResult, countResult, olderResult, filterCountResult] =
       await Promise.all([
       db
         .from("safety_reports")
@@ -268,6 +277,13 @@ export default function AdminSafetyReports() {
           "created_at",
           new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
         ),
+      // Exact total for the current filter view: hasMore/stats
+      // derive from it (see filterCount state). A failed count
+      // leaves it null and the page-full fallback applies.
+      db
+        .from("safety_reports")
+        .select("id", { count: "exact", head: true })
+        .in("status", statuses),
     ]);
     if (stale() || silentBlocked()) return true;
     if (rowsResult.error) {
@@ -360,6 +376,9 @@ export default function AdminSafetyReports() {
     if (stale() || silentBlocked()) return true;
     setOpenCount(countResult.error ? null : (countResult.count ?? null));
     setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
+    setFilterCount(
+      filterCountResult.error ? null : (filterCountResult.count ?? null),
+    );
     setHasMorePage(fifoReports.length >= 100);
     // Seed the FIFO cursor from this page's tail. A silent refresh
     // must not regress a cursor loadMore already advanced past the
@@ -664,6 +683,7 @@ export default function AdminSafetyReports() {
               if (f.id === filter) return;
               filterRef.current = f.id;
               setFilter(f.id);
+              setFilterCount(null);
               fifoCursorRef.current = null;
               loadMoreSeqRef.current += 1;
               setLoadingMore(false);
@@ -684,12 +704,14 @@ export default function AdminSafetyReports() {
       </div>
 
       <AdminQueueOps
-        stats={queueStats(rows, filter === "actionable" ? openCount : null)}
+        stats={queueStats(rows, filterCount)}
         olderThan24h={olderThan24h}
         query={queueQuery}
         onQueryChange={setQueueQuery}
         searchLabel="ابحث بالاسم أو نوع البلاغ"
-        hasMore={hasMorePage}
+        hasMore={
+          filterCount !== null ? filterCount > rows.length : hasMorePage
+        }
         loadingMore={loadingMore}
         onLoadMore={() => void loadMore()}
       />
