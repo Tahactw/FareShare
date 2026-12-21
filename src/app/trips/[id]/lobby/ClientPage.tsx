@@ -1131,9 +1131,22 @@ function TripLobbyPageInner() {
     const epoch = identityEpochRef.current;
     const stale = () => epoch !== identityEpochRef.current;
     setWaitlistPending(true);
+    setWaitlistError(null);
     try {
-      await db.rpc('leave_waitlist', { p_trip_id: routeId });
+      // PostgREST failures resolve as { error }, they do not throw:
+      // discarding the result cleared the row on a failed cancel
+      // (offline / expired session) while the server row stayed
+      // waiting/offered and the offered hold never reached the next
+      // waiter. 'not_waiting' data is still a success outcome.
+      const { error } = await db.rpc('leave_waitlist', {
+        p_trip_id: routeId,
+      });
+      if (error) throw error;
       if (!stale()) setWaitlistRow(null);
+    } catch {
+      if (!stale()) {
+        setWaitlistError('معرفناش نلغي الانتظار دلوقتي. جرّب تاني.');
+      }
     } finally {
       if (!stale()) setWaitlistPending(false);
     }
