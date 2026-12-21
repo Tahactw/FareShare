@@ -69,7 +69,10 @@ test("full-height chat, docked composer, no explainer copy", () => {
   assert.ok(lobby.includes("flex flex-nowrap gap-1.5 overflow-x-auto"));
   assert.ok(!lobby.includes("mb-2 flex flex-wrap gap-1.5"));
   assert.ok(lobby.includes("maxHeight: '42%'"));
-  assert.ok(lobby.includes("overscrollBehavior: 'contain'"));
+  // #1570: overscroll is 'none' everywhere in the lobby (contain
+  // still let the shell scroller move the whole page on Taha's
+  // phone); the shell scroller itself is locked while mounted.
+  assert.ok(!lobby.includes("overscrollBehavior: 'contain'"));
   assert.ok(lobby.includes("overscrollBehavior: 'none'"));
   assert.ok(lobby.includes("h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full"));
   assert.ok(lobby.includes("overflow-y-auto px-4 py-3"));

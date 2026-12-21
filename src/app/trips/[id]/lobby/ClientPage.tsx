@@ -362,6 +362,39 @@ function TripLobbyPageInner() {
     () => setMemberSheetId(null),
   );
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  // #1570 (Taha 2026-12-21 «انا عايز التطبيق ثابت الكمبوزر وكل
+  // حاجة المفروض تكون ثابته تكون ثابته»): lock the shell scroller
+  // while the lobby is mounted. The lobby column is exactly the
+  // scrollport height, but on a real phone the shell scroller
+  // (#app-scroll, pb-28) plus browser-chrome/safe-area rounding
+  // still left it a few scrollable pixels, so any drag outside
+  // the messages moved the whole lobby — header, seats and
+  // composer included. Inline styles on the scroller itself are
+  // deploy-proof (a page left open across deploys keeps old CSS).
+  // Only #lobby-chat-messages scrolls; everything else is fixed.
+  // Restored on unmount so other pages keep their scroll.
+  useEffect(() => {
+    const scroller = document.getElementById('app-scroll');
+    if (!scroller) return;
+    const prev = {
+      overflowY: scroller.style.overflowY,
+      overscrollBehavior: scroller.style.overscrollBehavior,
+      scrollTop: scroller.scrollTop,
+      htmlOverscroll: document.documentElement.style.overscrollBehavior,
+      bodyOverscroll: document.body.style.overscrollBehavior,
+    };
+    scroller.scrollTop = 0;
+    scroller.style.overflowY = 'hidden';
+    scroller.style.overscrollBehavior = 'none';
+    document.documentElement.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
+    return () => {
+      scroller.style.overflowY = prev.overflowY;
+      scroller.style.overscrollBehavior = prev.overscrollBehavior;
+      document.documentElement.style.overscrollBehavior = prev.htmlOverscroll;
+      document.body.style.overscrollBehavior = prev.bodyOverscroll;
+    };
+  }, []);
   // Issue #938: optimistic bubbles live apart from server messages
   // until the insert confirms; the client-generated row id is the
   // shared identity, so the 2s poll can never duplicate them.
@@ -2309,7 +2342,7 @@ setLeaveError(
         {/* Above-chat zone (#1557): header/meetup/seats plus any
             driver blocks scroll here when tall; the chat below
             keeps its docked height either way. */}
-        <div className="min-h-0 shrink overflow-y-auto" style={{ overscrollBehavior: 'contain', maxHeight: '42%' }}>
+        <div className="min-h-0 shrink overflow-y-auto" style={{ overscrollBehavior: 'none', maxHeight: '42%' }}>
         {isPreview ? (
           <p
             role="note"
@@ -3204,7 +3237,7 @@ setLeaveError(
             under them — docked above the nav, no overlap, no
             void. */}
         <section aria-label="شات الجروب" style={{ minHeight: 220 }} className="flex min-h-0 flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
-          <div id="lobby-chat-messages" ref={chatScrollRef} style={{ overscrollBehavior: 'contain' }} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3" aria-live="polite">
+          <div id="lobby-chat-messages" ref={chatScrollRef} style={{ overscrollBehavior: 'none', touchAction: 'pan-y' }} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
@@ -3361,7 +3394,7 @@ setLeaveError(
 
           {canChat ? (
             <div className="shrink-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-2 pt-2">
-              <div role="group" style={{ scrollbarWidth: 'none', overscrollBehaviorX: 'contain' }} className="mb-1.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
+              <div role="group" style={{ scrollbarWidth: 'none', overscrollBehavior: 'none', touchAction: 'pan-x' }} className="mb-1.5 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل', 'مستنيكوا'].map(
                   (quickReply) => (
                     <button
