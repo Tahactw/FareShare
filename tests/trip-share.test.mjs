@@ -344,8 +344,11 @@ test("share surfaces are wired: lobby, home sheet and my trips", () => {
   ]) {
     assert.match(source, /ShareTripButton/, `${name} renders the share action`);
   }
-  // The lobby keeps the disabled-with-reason state; cards hide it.
-  assert.match(lobby, /showUnavailable/);
+  // #1552: header share icon removed (it truncated the destination
+  // on Taha's phone); lobby sharing lives in the seats-strip invite
+  // pill + empty-chat CTA.
+  assert.match(lobby, /variant="pill" label="دعوة"/);
+  assert.match(lobby, /label="ابعت لينك الجروب لزمايلك"/);
   // Guest arriving from a shared link gets a sign-in path back to
   // this lobby, not a dead end.
   assert.match(lobby, /auth\?mode=signin&redirect=/);

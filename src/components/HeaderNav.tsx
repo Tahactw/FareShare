@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BadgeCheck,
@@ -220,12 +221,23 @@ export function HeaderAvatar() {
         <Menu className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
       </button>
 
-      <AnimatePresence>
+      {/* Portal to body (#1552, Taha 2026-12-21 «صلح المشكلة دي»):
+          the menu button lives in the header (z-40 stacking
+          context), so the fixed drawer painted UNDER the bottom
+          nav (z-50) — the nav cut the drawer's content and
+          «تسجيل الخروج» sat below it. Same fix as the notifications
+          sheet. zIndex is inline too: a page left open across a
+          deploy keeps the old CSS chunk, where a new arbitrary
+          arbitrary z class does not exist. */}
+      {typeof document !== "undefined"
+        ? createPortal(
+            <AnimatePresence>
         {menuOpen ? (
           <div
             ref={menuDialogRef}
             data-dialog-root
-            className="fixed inset-0 z-[70]"
+            style={{ zIndex: 70 }}
+            className="fixed inset-0"
             id="avatar-menu-sheet"
             role="dialog"
             aria-modal="true"
@@ -413,7 +425,10 @@ export function HeaderAvatar() {
             </motion.aside>
           </div>
         ) : null}
-      </AnimatePresence>
+            </AnimatePresence>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

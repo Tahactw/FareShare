@@ -18,7 +18,6 @@ import { usePolling } from "@/lib/usePolling";
 import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from "@/lib/upload";
 import {
   PullRefreshIndicator,
-  RefreshBar,
   usePullToRefresh,
   type RefreshMode,
 } from "@/components/PullToRefresh";
@@ -1552,15 +1551,6 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       )}
 
-      {!previewMode ? (
-        <RefreshBar
-          lastSuccessAt={ptr.lastSuccessAt}
-          refreshing={ptr.refreshing}
-          onRefresh={() => void ptr.refresh()}
-          disabled={browse && loading}
-          refreshLabel={browse ? "حدّث الرحلات" : "حدّث الصفحة"}
-        />
-      ) : null}
       {!browse && role === "driver_pending" ? (
         <section aria-labelledby="home-driver-pending-heading" className="fs-pop-in rounded-[16px] border border-[var(--fs-warning-border)] bg-[var(--fs-warning-bg)] p-5 text-[var(--fs-warning-text)]">
           <p id="home-driver-pending-heading" className="font-extrabold">طلبك كسائق قيد المراجعة</p>
@@ -1742,7 +1732,8 @@ export default function HomeClient({ browse }: { browse: boolean }) {
           <div
             ref={cardDialogRef}
             data-dialog-root
-            className="fixed inset-0 z-[70] flex items-end justify-center bg-[var(--fs-scrim)]"
+            style={{ zIndex: 70 }}
+            className="fixed inset-0 flex items-end justify-center bg-[var(--fs-scrim)]"
             role="dialog"
             aria-modal="true"
             aria-labelledby="sonar-card-title"

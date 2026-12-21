@@ -57,3 +57,17 @@ test("avatar menu cannot orphan dialog inert/trap on sign-out", () => {
   assert.match(headerNav, /if \(shellHidden && menuOpen\) setMenuOpen\(false\);/);
   assert.doesNotMatch(headerNav, /useDialogA11y<HTMLDivElement>\(menuOpen,/);
 });
+
+test("drawer portals to body above the bottom nav (#1552)", () => {
+  // Taha 2026-12-21: bottom nav rode over the drawer, cutting its
+  // content, with «تسجيل الخروج» below the nav. The menu button
+  // lives in the header (z-40 stacking context), so the fixed
+  // drawer painted under the nav (z-50) regardless of its own
+  // z-index. It must portal to body (like the notifications sheet)
+  // with an inline zIndex (a page left open across a deploy keeps
+  // the old CSS chunk, where a new arbitrary z class is absent).
+  assert.match(headerNav, /createPortal\(/);
+  assert.match(headerNav, /document\.body/);
+  assert.match(headerNav, /style=\{\{ zIndex: 70 \}\}/);
+  assert.doesNotMatch(headerNav, /z-\[70\]/);
+});

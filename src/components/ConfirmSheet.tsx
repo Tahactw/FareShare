@@ -52,7 +52,8 @@ export function ConfirmSheet({
         <div
           ref={dialogRef}
           data-dialog-root
-          className="fixed inset-0 z-[90]"
+          style={{ zIndex: 90 }}
+          className="fixed inset-0"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}

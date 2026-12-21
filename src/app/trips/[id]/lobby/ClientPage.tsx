@@ -8,6 +8,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useDialogA11y } from '@/lib/useDialogA11y';
 import {
   getDb,
   getSessionUser,
@@ -59,6 +62,9 @@ import {
   Plus,
   Send,
   Sparkles,
+  Trash2,
+  UserCheck,
+  UserX,
 } from 'lucide-react';
 import type {
   MeetupPoint,
@@ -345,6 +351,16 @@ function TripLobbyPageInner() {
   // Lobby redesign (#1537): overflow menu (lock booking / leave) and
   // the full-height chat scroller that pins to the newest message.
   const [menuOpen, setMenuOpen] = useState(false);
+  // Member actions sheet (#1552, Taha 2026-12-21 «هلي دول يظهروا لما
+  // واحد يدوس على الصورة او الاسم بشكل حلو»): block/remove live in a
+  // bottom sheet opened from the member's avatar/name in the seats
+  // strip, not as an ugly text row under the seats.
+  const [memberSheetId, setMemberSheetId] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion();
+  const memberSheetRef = useDialogA11y<HTMLDivElement>(
+    memberSheetId !== null,
+    () => setMemberSheetId(null),
+  );
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
   // Issue #938: optimistic bubbles live apart from server messages
   // until the insert confirms; the client-generated row id is the
@@ -2187,6 +2203,12 @@ setLeaveError(
   // (seats_reserved=1, never decremented from seats_available) must not
   // eat one — subtracting member slots undercounted by one.
   const emptySlots = availableSeats;
+  const memberSheetSlot =
+    memberSheetId === null
+      ? null
+      : (memberSlots.find(
+          (slot) => !slot.extra && slot.userId === memberSheetId,
+        ) ?? null);
   // Driver trust card (#952): the creator's profile in a driver trip.
   const driverParticipant =
     asText(tripRow.trip_mode) === 'driver_carpool'
@@ -2256,7 +2278,23 @@ setLeaveError(
     <main
       dir="rtl"
       aria-labelledby="lobby-heading"
-      className="flex min-h-[calc(100svh-3.5rem-4rem-env(safe-area-inset-bottom))] flex-col bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
+      // #1552 (Taha 2026-12-21 «صفحة اللوبي خربانة»): the chat
+      // collapsed mid-screen with a huge void above the bottom nav.
+      // Critical layout dimensions are INLINE styles, not Tailwind
+      // arbitrary classes: a page left open across a deploy keeps
+      // the old CSS chunk while client navigation loads new JS, so
+      // a brand-new arbitrary class simply does not exist for that
+      // user and the layout collapses. Inline min-height = shell
+      // scrollport (100svh - header - bottom nav), and the -7rem
+      // bottom margin cancels app-scroll's pb-28 so no void sits
+      // under the composer; the chat section (flex-1) takes every
+      // remaining pixel. Taller driver content still grows/scrolls.
+      style={{
+        minHeight:
+          'calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom))',
+        marginBottom: '-7rem',
+      }}
+      className="flex flex-col bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
         {isPreview ? (
@@ -2288,7 +2326,7 @@ setLeaveError(
             </Link>
             <div className="min-w-0 flex-1 leading-tight">
               <div className="flex items-center gap-2">
-                <h1 id="lobby-heading" className="truncate text-[18px] font-bold leading-[1.3]">
+                <h1 id="lobby-heading" className="text-[17px] font-bold leading-[1.3]">
                   {destination}
                 </h1>
                 <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--fs-orange-soft)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--fs-brand-text)]">
@@ -2315,9 +2353,11 @@ setLeaveError(
                 )}
               </p>
             </div>
-            {!isPreview ? (
-              <ShareTripButton {...shareInput} variant="icon" showUnavailable />
-            ) : null}
+            {/* No share icon in the header (#1552): the seats-strip
+                «دعوة» pill and the empty-chat CTA already share, and
+                the fourth header button was truncating the
+                destination + departure time on Taha's phone. The
+                approved design header is back + title + SOS + menu. */}
             {showSafety ? (
               <TripSafetyActions
                 key={asText(tripRow.id) || routeId}
@@ -2489,7 +2529,23 @@ setLeaveError(
               phantom missing slot. */}
           <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-3">
             {memberSlots.map((slot, index) => (
-              <div key={slot.key} className="flex w-11 shrink-0 flex-col items-center gap-1">
+              <button
+                key={slot.key}
+                type="button"
+                disabled={
+                  slot.extra ||
+                  slot.userId === '' ||
+                  slot.userId === currentUserId ||
+                  currentUserId === ''
+                }
+                aria-label={
+                  slot.extra || slot.userId === currentUserId
+                    ? undefined
+                    : `خيارات ${slot.name.split(' ')[0]}`
+                }
+                onClick={() => setMemberSheetId(slot.userId)}
+                className="tap flex w-11 shrink-0 flex-col items-center gap-1 transition active:scale-95 disabled:cursor-default disabled:active:scale-100"
+              >
                 <div className="relative shrink-0">
                   <div
                     className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[14px] font-bold ${
@@ -2529,7 +2585,7 @@ setLeaveError(
                       : 'راكب'}
                 </span>
                 </span>
-              </div>
+              </button>
             ))}
             {Array.from({
               length:
@@ -2613,64 +2669,163 @@ setLeaveError(
               />
             </div>
           ) : null}
-          {/* Block toggles stay reachable but tiny, under the bar info. */}
-          {memberSlots.some(
-            (slot) =>
-              !slot.extra &&
-              slot.userId !== '' &&
-              slot.userId !== currentUserId &&
-              currentUserId !== '',
-          ) ? (
-            <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 px-4 pb-3">
-              {memberSlots
-                .filter(
-                  (slot) =>
-                    !slot.extra &&
-                    slot.userId !== '' &&
-                    slot.userId !== currentUserId &&
-                    currentUserId !== '',
-                )
-                .map((slot) => (
-                  <span key={`actions-${slot.key}`} className="inline-flex items-center">
-                  <button
-                    key={`block-${slot.key}`}
-                    type="button"
-                    disabled={blockPendingId === slot.userId}
-                    aria-pressed={blockedIds.has(slot.userId)}
-                    onClick={() => void toggleBlock(slot.userId)}
-                    className="tap inline-flex min-h-[44px] items-center px-2 py-1 text-[12px] font-semibold text-[var(--fs-text-subtle)] underline-offset-2 transition hover:text-[var(--fs-danger)] hover:underline disabled:opacity-50"
-                  >
-                    {blockPendingId === slot.userId
-                      ? 'لحظة…'
-                      : blockedIds.has(slot.userId)
-                        ? `⋮ إلغاء حظر ${slot.name.split(' ')[0]}`
-                        : `⋮ حظر ${slot.name.split(' ')[0]}`}
-                  </button>
-                  {isCreator &&
-                  !isPreview &&
-                  !slot.isHost &&
-                  (status === 'matching' ||
-                    status === 'locked' ||
-                    status === 'boarding') &&
-                  (slot.status === 'confirmed' ||
-                    slot.status === 'arrived_meetup') ? (
-                    <button
-                      type="button"
-                      disabled={removePendingId === slot.userId}
-                      onClick={() => void removeParticipant(slot.userId)}
-                      className="tap inline-flex min-h-[44px] items-center px-2 py-1 text-[12px] font-bold text-[var(--fs-danger)] underline-offset-2 transition hover:underline disabled:opacity-50"
+          {/* Member actions sheet (#1552): Gemini flash-lite spec
+              (Hydrogen daily cap) — bottom sheet, drag handle,
+              56px avatar + name + role badge, outlined block
+              button, filled remove with two-tap confirm, ghost
+              cancel. Portaled to body with inline zIndex so it
+              paints above the bottom nav even on a page left open
+              across a deploy (old CSS chunk). Permissions and
+              handlers are exactly the old text row's. */}
+          {typeof document !== 'undefined'
+            ? createPortal(
+                <AnimatePresence>
+                  {memberSheetSlot ? (
+                    <div
+                      ref={memberSheetRef}
+                      data-dialog-root
+                      style={{ zIndex: 80 }}
+                      className="fixed inset-0"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label={`خيارات ${memberSheetSlot.name.split(' ')[0]}`}
                     >
-                      {removePendingId === slot.userId
-                        ? 'بنشيل…'
-                        : removeArmedId === slot.userId
-                          ? `متأكد؟ شيل ${slot.name.split(' ')[0]}`
-                          : `شيل ${slot.name.split(' ')[0]} من الجروب`}
-                    </button>
+                      <motion.button
+                        type="button"
+                        tabIndex={-1}
+                        aria-label="اقفل"
+                        className="absolute inset-0 h-full w-full cursor-default bg-[var(--fs-scrim)]"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={
+                          reduceMotion ? { duration: 0 } : { duration: 0.18 }
+                        }
+                        onClick={() => setMemberSheetId(null)}
+                      />
+                      <motion.div
+                        initial={{ y: '100%' }}
+                        animate={{ y: 0 }}
+                        exit={{ y: '100%' }}
+                        transition={
+                          reduceMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 360, damping: 34 }
+                        }
+                        className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-[430px] rounded-t-3xl border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[var(--fs-shadow-elevated)]"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className="mx-auto mb-4 h-1 w-9 rounded-full bg-[var(--fs-border-strong)]"
+                        />
+                        <div className="flex items-center gap-3.5">
+                          <div
+                            aria-hidden="true"
+                            className={`flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full text-[20px] font-bold ${
+                              memberSheetSlot.isHost
+                                ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)]'
+                                : 'bg-[var(--fs-surface-2)] text-[var(--fs-text)]'
+                            }`}
+                          >
+                            {avatarUrls[memberSheetSlot.userId] ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={avatarUrls[memberSheetSlot.userId]}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              nameInitial(memberSheetSlot.name, '؟')
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-[18px] font-bold leading-tight">
+                              {memberSheetSlot.name}
+                            </p>
+                            <span className="mt-1 inline-flex items-center rounded-full bg-[var(--fs-orange-soft)] px-2 py-0.5 text-[12px] font-bold text-[var(--fs-brand-text)]">
+                              {memberSheetSlot.isHost
+                                ? asText(tripRow.trip_mode) ===
+                                  'driver_carpool'
+                                  ? 'السائق'
+                                  : 'أدمن'
+                                : memberSheetSlot.status === 'no_show'
+                                  ? 'ما حضرش'
+                                  : 'راكب'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-5 space-y-2.5">
+                          <button
+                            type="button"
+                            disabled={
+                              blockPendingId === memberSheetSlot.userId
+                            }
+                            aria-pressed={blockedIds.has(
+                              memberSheetSlot.userId,
+                            )}
+                            onClick={() =>
+                              void toggleBlock(memberSheetSlot.userId)
+                            }
+                            className="tap flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--fs-danger)_40%,transparent)] px-4 text-[14px] font-bold text-[var(--fs-danger)] transition active:scale-[0.985] disabled:opacity-50"
+                          >
+                            {blockedIds.has(memberSheetSlot.userId) ? (
+                              <UserCheck className="h-5 w-5" aria-hidden="true" />
+                            ) : (
+                              <UserX className="h-5 w-5" aria-hidden="true" />
+                            )}
+                            {blockPendingId === memberSheetSlot.userId
+                              ? 'لحظة…'
+                              : blockedIds.has(memberSheetSlot.userId)
+                                ? `إلغاء حظر ${memberSheetSlot.name.split(' ')[0]}`
+                                : `حظر ${memberSheetSlot.name.split(' ')[0]}`}
+                          </button>
+                          {isCreator &&
+                          !isPreview &&
+                          !memberSheetSlot.isHost &&
+                          (status === 'matching' ||
+                            status === 'locked' ||
+                            status === 'boarding') &&
+                          (memberSheetSlot.status === 'confirmed' ||
+                            memberSheetSlot.status === 'arrived_meetup') ? (
+                            <button
+                              type="button"
+                              disabled={
+                                removePendingId === memberSheetSlot.userId
+                              }
+                              onClick={() =>
+                                void removeParticipant(
+                                  memberSheetSlot.userId,
+                                )
+                              }
+                              className={`tap flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[14px] font-black text-[var(--fs-on-danger)] transition active:scale-[0.985] disabled:opacity-50 ${
+                                removeArmedId === memberSheetSlot.userId
+                                  ? 'bg-[var(--fs-danger)]'
+                                  : 'bg-[color-mix(in_srgb,var(--fs-danger)_82%,black)]'
+                              }`}
+                            >
+                              <Trash2 className="h-5 w-5" aria-hidden="true" />
+                              {removePendingId === memberSheetSlot.userId
+                                ? 'بنشيل…'
+                                : removeArmedId === memberSheetSlot.userId
+                                  ? `متأكد؟ شيل ${memberSheetSlot.name.split(' ')[0]}`
+                                  : `شيل ${memberSheetSlot.name.split(' ')[0]} من الجروب`}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => setMemberSheetId(null)}
+                            className="tap flex min-h-[48px] w-full items-center justify-center rounded-2xl px-4 text-[14px] font-bold text-[var(--fs-text-muted)] transition active:scale-[0.985]"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      </motion.div>
+                    </div>
                   ) : null}
-                  </span>
-                ))}
-            </div>
-          ) : null}
+                </AnimatePresence>,
+                document.body,
+              )
+            : null}
           {blockError && (
             <p role="alert" className="px-4 pb-3 text-center text-[12px] font-semibold text-[var(--fs-danger)]">
               {blockError}
@@ -3020,7 +3175,7 @@ setLeaveError(
 
         {/* Full-height group chat (#1537): messages scroll inside,
             quick replies + composer docked at the bottom. */}
-        <section aria-label="شات الجروب" className="mt-2 flex min-h-[320px] flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
+        <section aria-label="شات الجروب" style={{ minHeight: 320 }} className="mt-2 flex flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
           <div id="lobby-chat-messages" ref={chatScrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
@@ -3178,7 +3333,7 @@ setLeaveError(
 
           {canChat ? (
             <div className="sticky bottom-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-3 pt-2.5">
-              <div role="group" className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
+              <div role="group" className="mb-2 flex flex-wrap gap-1.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل', 'مستنيكوا'].map(
                   (quickReply) => (
                     <button
@@ -3188,7 +3343,7 @@ setLeaveError(
                       onClick={() =>
                         void sendMessage(quickReply, 'quick_status')
                       }
-                      className="tap min-h-[44px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3.5 text-[12px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
+                      className="tap min-h-[44px] shrink-0 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] px-3 text-[11.5px] font-bold text-[var(--fs-text)] shadow-[var(--fs-shadow-card)] transition active:scale-95 disabled:opacity-50"
                     >
                       {quickReply}
                     </button>

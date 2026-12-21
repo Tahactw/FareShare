@@ -10,11 +10,14 @@ const lobby = readFileSync("src/app/trips/[id]/lobby/ClientPage.tsx", "utf8");
 const safety = readFileSync("src/components/TripSafetyActions.tsx", "utf8");
 const share = readFileSync("src/components/ShareTripButton.tsx", "utf8");
 
-test("compact header: back, destination, status, share, shield, menu", () => {
+test("compact header: back, destination, status, shield, menu", () => {
   assert.ok(lobby.includes('aria-label="رجوع للبحث"'));
   assert.ok(lobby.includes('id="lobby-heading"'));
   assert.ok(lobby.includes("{statusLabel}"));
-  assert.ok(lobby.includes('variant="icon"'));
+  // #1552: no share icon in the header — it truncated the
+  // destination/departure on Taha's phone; invite pill + empty-chat
+  // CTA share instead.
+  assert.ok(!lobby.includes('variant="icon"'));
   assert.ok(lobby.includes('trigger="header"'));
   assert.ok(lobby.includes('aria-label="خيارات الجروب"'));
   assert.ok(safety.includes('trigger?: "floating" | "header"'));
@@ -38,7 +41,18 @@ test("meetup + seats strip with invite pill", () => {
 });
 
 test("full-height chat, docked composer, no explainer copy", () => {
-  assert.ok(lobby.includes("flex min-h-[320px] flex-1 flex-col"));
+  assert.ok(lobby.includes("mt-2 flex flex-1 flex-col"));
+  // #1552: critical lobby dimensions are inline styles (a page
+  // left open across a deploy keeps the old CSS chunk, so new
+  // arbitrary classes do not exist for that user and the chat
+  // collapsed). Inline min-height fills the shell scrollport and
+  // -7rem margin cancels app-scroll pb-28: no void, composer
+  // docked above the bottom nav.
+  assert.ok(lobby.includes("calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom))"));
+  assert.ok(lobby.includes("marginBottom: '-7rem'"));
+  assert.ok(lobby.includes("style={{ minHeight: 320 }}"));
+  // Quick replies wrap instead of clipping off-screen.
+  assert.ok(lobby.includes("mb-2 flex flex-wrap gap-1.5"));
   assert.ok(lobby.includes("overflow-y-auto px-4 py-4"));
   assert.ok(lobby.includes("sticky bottom-0"));
   assert.ok(lobby.includes("'مستنيكوا'"));
@@ -55,4 +69,17 @@ test("driver functions stay: tracking, family share card, PIN gateway", () => {
   assert.ok(lobby.includes("renderSos={false}"));
   assert.ok(lobby.includes("canShare={asText(tripRow.trip_mode) === 'driver_carpool'}"));
   assert.ok(lobby.includes("/meetup"));
+});
+
+test("member actions live in a bottom sheet from the seat (#1552)", () => {
+  // Taha 2026-12-21: «هلي دول يظهروا لما واحد يدوس على الصورة او
+  // الاسم بشكل حلو» — block/remove moved from the ugly text row
+  // under the seats into a Gemini-spec bottom sheet opened by
+  // tapping the member's avatar/name. Same handlers/permissions.
+  assert.ok(lobby.includes("setMemberSheetId(slot.userId)"));
+  assert.ok(lobby.includes("memberSheetSlot"));
+  assert.ok(!lobby.includes("⋮ حظر"));
+  assert.ok(lobby.includes("toggleBlock(memberSheetSlot.userId)"));
+  assert.ok(lobby.includes("removeParticipant("));
+  assert.ok(lobby.includes("createPortal("));
 });
