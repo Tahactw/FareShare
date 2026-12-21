@@ -2325,10 +2325,11 @@ setLeaveError(
       // bottom nav), not min-height: with min-height the column
       // grew with the messages, the sticky composer rode up over
       // them, and a void sat under it. The -7rem bottom margin
-      // cancels app-scroll's pb-28. Inside, everything above the
-      // chat scrolls in its own zone and the chat (flex-1) takes
-      // every remaining pixel, so the composer is always docked
-      // right above the bottom nav and never covers a message.
+      // cancels app-scroll's pb-28. Inside (#1570), the header/
+      // meetup/seats zone is fixed, secondary cards are capped,
+      // and the chat (flex-1) takes every remaining pixel, so
+      // the composer is always docked right above the bottom
+      // nav and never covers a message or moves.
       style={{
         height:
           'calc(100svh - 3.5rem - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
@@ -2339,10 +2340,14 @@ setLeaveError(
       className="flex flex-col bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
       <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
-        {/* Above-chat zone (#1557): header/meetup/seats plus any
-            driver blocks scroll here when tall; the chat below
-            keeps its docked height either way. */}
-        <div className="min-h-0 shrink overflow-y-auto" style={{ overscrollBehavior: 'none', maxHeight: '42%' }}>
+        {/* Fixed header zone (#1570): lobby header, meetup and
+            seats NEVER scroll or move — shrink-0 in flow, and
+            touch-action none so a drag starting here cannot
+            scroll anything (taps still work; the meetup picker
+            re-enables pan-y on its own capped list below). The
+            old single above-chat scroller (42% cap) still moved
+            meetup/seats under the sticky bar on driver lobbies. */}
+        <div className="shrink-0" style={{ touchAction: 'none' }}>
         {isPreview ? (
           <p
             role="note"
@@ -2360,7 +2365,7 @@ setLeaveError(
             cards, no explainer copy. */}
         <section
           aria-label="معلومات الرحلة"
-          className="sticky top-0 z-30 border-b border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]"
+          className="relative z-30 border-b border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]"
         >
           <div className="flex items-center gap-2 px-3 py-2">
             <Link
@@ -2535,7 +2540,15 @@ setLeaveError(
               ) : null}
             </div>
             {showMeetupChange && meetupPickerOpen ? (
-              <div className="mt-2 space-y-2">
+              <div
+                className="mt-2 space-y-2"
+                style={{
+                  maxHeight: '40svh',
+                  overflowY: 'auto',
+                  overscrollBehavior: 'none',
+                  touchAction: 'pan-y',
+                }}
+              >
                 {meetupOptions.length === 0 ? (
                   <p className="text-center text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
                     مفيش نقاط تجمع متاحة للجامعة دي دلوقتي.
@@ -2894,7 +2907,24 @@ setLeaveError(
             </p>
           ) : null}
         </section>
+        </div>
 
+        {/* Secondary action cards (gateway/lifecycle/waitlist/
+            tracking/join — #1570): the ONLY other zone, capped
+            and overscroll-contained so a tall driver/tracking
+            card can never squeeze the chat or chain-scroll the
+            page, while its buttons stay reachable. Everything
+            Taha named fixed — app header, lobby header, meetup,
+            seats, quick replies, composer, bottom nav — sits
+            outside this zone and never moves. */}
+        <div
+          className="min-h-0 shrink overflow-y-auto"
+          style={{
+            overscrollBehavior: 'none',
+            maxHeight: '28%',
+            touchAction: 'pan-y',
+          }}
+        >
         <div className="space-y-2 px-3 pt-2">
         {/* Gemini nav spec: action gateway card — meetup/summary were
             orphaned pages. Hidden while matching/locked (no premature
@@ -3230,13 +3260,15 @@ setLeaveError(
             pulled the composer UP over the messages (bubbles
             hidden behind the quick replies) and left its natural
             space as a void above the bottom nav. Now the
-            above-chat zone scrolls when tall, this section takes
-            exactly the remaining height (220px floor so the chat
-            stays usable under tall driver blocks), messages
-            scroll inside it, and the composer sits in flow right
-            under them — docked above the nav, no overlap, no
-            void. */}
-        <section aria-label="شات الجروب" style={{ minHeight: 220 }} className="flex min-h-0 flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
+            header zone is fixed (#1570) and this section takes
+            exactly the remaining height with NO min-height floor
+            (the old 220px floor could push the composer past
+            the bottom of main under tall driver blocks, where
+            overflow hidden clipped it), messages scroll inside
+            it — the one scrolling list — and the composer sits
+            in flow right under them, docked above the nav, no
+            overlap, no void, never moving. */}
+        <section aria-label="شات الجروب" style={{ minHeight: 0 }} className="flex min-h-0 flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
           <div id="lobby-chat-messages" ref={chatScrollRef} style={{ overscrollBehavior: 'none', touchAction: 'pan-y' }} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
@@ -3412,6 +3444,7 @@ setLeaveError(
                 )}
               </div>
               <form
+                style={{ touchAction: 'none' }}
                 className="flex items-center gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();

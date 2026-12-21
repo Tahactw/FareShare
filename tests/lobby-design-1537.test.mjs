@@ -57,18 +57,19 @@ test("full-height chat, docked composer, no explainer copy", () => {
   // the messages and left a void under it on his phone.
   assert.ok(lobby.includes("height:\n          'calc(100svh"));
   assert.ok(lobby.includes('className="min-h-0 shrink overflow-y-auto"'));
-  assert.ok(lobby.includes("style={{ minHeight: 220 }}"));
+  assert.ok(lobby.includes("style={{ minHeight: 0 }}")); // #1570: no floor pushing composer out
   assert.ok(!lobby.includes("style={{ minHeight: 320 }}"));
   assert.ok(!lobby.includes("sticky bottom-0"));
   // #1566 (Taha 2026-12-21 «خلي صفحة الرسايل اكبر» + «شوف ازاي
   // ممكن تنسقهم اكثر», Gemini flash-lite compact spec): quick
   // replies are ONE horizontal-scroll row (two wrapped rows ate
   // ~100px of chat), seats are 32px micro-avatars, the above-chat
-  // zone is capped at 42% and every scroller contains its
-  // overscroll so scrolling messages never moves the layout.
+  // zone was capped at 42% (#1566); #1570 fixed the header zone
+  // outright and capped only the secondary cards at 28%.
   assert.ok(lobby.includes("flex flex-nowrap gap-1.5 overflow-x-auto"));
   assert.ok(!lobby.includes("mb-2 flex flex-wrap gap-1.5"));
-  assert.ok(lobby.includes("maxHeight: '42%'"));
+  assert.ok(lobby.includes("maxHeight: '28%'"));
+  assert.ok(!lobby.includes("maxHeight: '42%'"));
   // #1570: overscroll is 'none' everywhere in the lobby (contain
   // still let the shell scroller move the whole page on Taha's
   // phone); the shell scroller itself is locked while mounted.

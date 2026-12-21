@@ -35,3 +35,16 @@ test("only the messages scroll, with no overscroll chaining", () => {
   );
   assert.doesNotMatch(lobby, /overscrollBehavior: 'contain'/);
 });
+
+test("header/meetup/seats zone is fixed; only secondary cards are capped (#1570 follow-up)", () => {
+  // Remy's shell lock stopped the page moving, but the single
+  // above-chat scroller (42% cap) still moved meetup/seats under
+  // the sticky bar whenever vehicle/trust blocks made it tall.
+  assert.ok(lobby.includes('<div className="shrink-0" style={{ touchAction: \'none\' }}>'));
+  assert.doesNotMatch(lobby, /maxHeight: '42%'/);
+  assert.doesNotMatch(lobby, /className="sticky top-0 z-30/);
+  assert.match(lobby, /maxHeight: '28%'/);
+  // No chat min-height floor that can push the composer out of main.
+  assert.match(lobby, /style=\{\{ minHeight: 0 \}\}/);
+  assert.doesNotMatch(lobby, /style=\{\{ minHeight: 220 \}\}/);
+});
