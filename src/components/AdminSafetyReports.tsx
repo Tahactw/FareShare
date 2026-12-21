@@ -767,7 +767,18 @@ export default function AdminSafetyReports() {
                             : "ملحوظة قفل البلاغ (اختياري، ١٠٠٠ حرف بالكتير)"
                       }
                       value={note}
-                      onChange={(e) => setNote(capCodePoints(e.target.value, 1000))}
+                      onChange={(e) =>
+                        // Cap by code points (1000), leaving IME
+                        // composition alone; composition end caps it.
+                        setNote(
+                          (e.nativeEvent as InputEvent).isComposing
+                            ? e.target.value
+                            : capCodePoints(e.target.value, 1000),
+                        )
+                      }
+                      onCompositionEnd={(e) =>
+                        setNote(capCodePoints(e.currentTarget.value, 1000))
+                      }
                       rows={3}
                       placeholder={
                         isData && closing.to === "resolved"
