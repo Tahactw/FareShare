@@ -151,8 +151,12 @@ export default function RootLayout({
         </a>
         <GlobalExtras />
         <ConnectionStatusBar />
-        <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:max-w-4xl lg:max-w-7xl">
-          <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)] pt-[env(safe-area-inset-top)]">
+        {/* #1576: shell pinned fixed inset-0 (not in document flow) so a
+            touch-scroll starting on the header/bottom bar can never
+            move the page or open a black gap under the bar; only
+            #app-scroll between them scrolls. */}
+        <div className="fixed inset-0 mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:max-w-4xl lg:max-w-7xl">
+          <header className="z-40 shrink-0 touch-none select-none border-b border-[var(--fs-border)] bg-[var(--fs-nav)] pt-[env(safe-area-inset-top)]">
             {/* Taha-approved Gemini home design (#1543): mobile header
                 is menu (right, RTL start) + centred FareShare logo +
                 bell (left); the theme toggle moved into the side
@@ -211,7 +215,7 @@ export default function RootLayout({
             fallback={
               <div
                 aria-hidden="true"
-                className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-border)] bg-[var(--fs-nav)] md:hidden"
+                className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 touch-none select-none border-t border-[var(--fs-border)] bg-[var(--fs-nav)] md:hidden"
               />
             }
           >

@@ -458,6 +458,9 @@ html,
 body {
   height: 100%;
   overflow: hidden;
+  /* #1576: no rubber-band / scroll chaining to the browser from the
+     fixed shell chrome; #app-scroll keeps its own overscroll-contain. */
+  overscroll-behavior: none;
 }
 #app-scroll {
   scrollbar-width: none;
