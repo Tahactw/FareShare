@@ -7,9 +7,12 @@
 //    sheet is rendered inside the header (z-40 stacking context), so
 //    its z-[80] still painted under the bottom nav (z-50), and the
 //    footer was a fixed shrink-0 block outside the scroll area. The
-//    dialog now portals to document.body (true modal above the nav),
-//    the sheet max-height leaves the safe-area, and the footer lives
-//    inside the scroll area. Static source scan only.
+//    dialog now portals to document.body (true modal above the nav)
+//    and the sheet max-height leaves the safe-area. The long
+//    explanatory footer itself was then removed entirely per Taha
+//    2026-12-21 06:29 EET «ايه كل الهري ده؟» (Gemini Flash Lite
+//    ruling: delete it, and the conditional latest-50 line too).
+//    Static source scan only.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -49,21 +52,16 @@ test("sheet portals to body so the bottom nav cannot cover it", () => {
   assert.match(bell, /typeof document !== "undefined"/);
 });
 
-test("sheet height leaves safe-area and footer scrolls with content", () => {
+test("sheet height leaves safe-area and explanatory footer is gone", () => {
   assert.match(
     bell,
     /max-h-\[calc\(80svh-env\(safe-area-inset-bottom\)\)\]/,
   );
   assert.doesNotMatch(bell, /max-h-\[82svh\]/);
-  // Footer paragraph is inside the overflow-y-auto container: it
-  // appears after the scroll container opens and before it closes,
-  // and is no longer a fixed shrink-0 block.
-  const scrollOpen = bell.indexOf("overflow-y-auto overscroll-contain");
-  const footer = bell.indexOf("التنبيهات الفورية اختيارية");
-  assert.ok(scrollOpen !== -1 && footer > scrollOpen);
-  assert.doesNotMatch(
-    bell,
-    /<p className="mt-3 shrink-0 text-center text-\[11px\]/,
-  );
-  assert.match(bell, /pb-\[env\(safe-area-inset-bottom\)\] text-center/);
+  // Taha 2026-12-21 «ايه كل الهري ده؟»: the long explanatory
+  // paragraph and the conditional latest-50 line are removed
+  // entirely (Gemini ruling), not shortened.
+  assert.doesNotMatch(bell, /التنبيهات الفورية اختيارية/);
+  assert.doesNotMatch(bell, /بنعرض أحدث ٥٠ إشعار/);
+  assert.doesNotMatch(bell, /المقروءة بعد ٣٠ يوم/);
 });
