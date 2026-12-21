@@ -339,7 +339,7 @@ export interface AuthClientShape {
     google: () => Promise<{ error: { message?: string } | null; providerEnabled: boolean }>;
   };
   signUp: { email: (args: { email: string; password: string; name: string }) => Promise<{ data: unknown; error: { message?: string } | null }> };
-  signOut: () => Promise<unknown>;
+  signOut: () => Promise<{ error: { message?: string } | null }>;
   getSession: () => Promise<{ data: { session?: { user?: { id?: string } } | null } | null }>;
   requestPasswordReset: (args: { email: string; redirectTo: string }) => Promise<{ error: { message?: string } | null }>;
   updatePassword: (password: string) => Promise<{ error: { message?: string } | null }>;
@@ -413,7 +413,28 @@ export function getAuth(): AuthClientShape | null {
         return { data, error };
       },
     },
-    signOut: () => client.auth.signOut(),
+    signOut: async () => {
+      // Global scope revokes the refresh token everywhere, but the SDK
+      // only removes the local session AFTER that revoke succeeds: a
+      // failed request (offline / 5xx) resolves { error } with the
+      // session still in storage, so every caller that navigated on
+      // resolved-signOut left this device signed in (offline logout on
+      // a shared phone; a rejected personal Google account keeping
+      // its session). Local scope removes the local session BEFORE
+      // its request, so fall back to it on any global error — this
+      // device signs out even when the server cannot be reached, and
+      // the original error still returns for callers that surface it.
+      const { error } = await client.auth.signOut();
+      if (!error) return { error: null };
+      try {
+        await client.auth.signOut({ scope: "local" });
+      } catch {
+        // Local removal runs before the local revoke request; a
+        // throwing SIGNED_OUT subscriber must not resurrect the
+        // session or abort the caller's purge/navigation.
+      }
+      return { error };
+    },
     getSession: async () => {
       const { data } = await client.auth.getSession();
       return { data };
