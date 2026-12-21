@@ -144,7 +144,10 @@ export default function AuthClient({
     // the 8-char rule (older passwords may sit under it) — only
     // that a password was typed at all.
     const cleanName = stripInvisibleControls(name).trim();
-    if (mode === "signup" && cleanName.length < 3) {
+    // Code points, not UTF-16 units: two emoji are 4 units but only
+    // 2 characters, so String.length let a 2-glyph name pass the
+    // 3-character rule (the 200 max already counts code points).
+    if (mode === "signup" && [...cleanName].length < 3) {
       setError("اكتب اسمك بالكامل (٣ حروف على الأقل) عشان صحاب المشوار يعرفوك.");
       return;
     }
