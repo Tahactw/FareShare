@@ -18,45 +18,41 @@ import FaqList from "@/components/FaqList";
 const steps = [
   {
     Icon: UserCheck,
-    title: "سجّل ووثّق حسابك",
-    text: "سجّل بـ\u2066Google\u2069 بإيميل الجامعة وأكّد اسمك وكليتك ونوعك وحسابك هيتفعّل من غير صورة بطاقة. ولو سجلت بالإيميل وكلمة السر، ارفع صورة بطاقة الجامعة وهنراجعها يدويًا عشان الشبكة تفضل طلبة بس.",
+    title: "سجّل بإيميل الجامعة",
+    text: "أو ارفع بطاقة الطالب وهنراجعها يدويًا.",
   },
   {
     Icon: MapPin,
-    title: "دوّر على رحلة أو اعمل جروب",
-    text: "دوّر على رحلة شغالة دلوقتي بالبحث، والانضمام أو إنشاء جروب بعد توثيق حسابك. ونشر رحلات السائق محتاج كمان اعتماد سواق وعربية واشتراك شهر مفعّل.",
+    title: "دوّر في البحث",
+    text: "شوف الرحلات الطالعة دلوقتي وانضم للي على خطك.",
   },
   {
     Icon: MessagesSquare,
-    title: "اتكلموا واتقابلوا",
-    text: "اتكلموا في لوبي الرحلة، اختاروا من نقاط التجمع الثابتة عند الجامعة اللي تناسبكم، واتقابلوا هناك واتحركوا مع بعض.",
+    title: "اتقابلوا واتحركوا",
+    text: "اتفقوا في شات الجروب على نقطة التجمع، والدفع كاش.",
   },
 ] as const;
 
 const faqs = [
   {
     q: "مين يقدر يستخدم فير شير؟",
-    a: "تقدر تتصفح الرحلات من غير حساب، لكن الانضمام أو بدء رحلة لطلبة جامعة هليوبوليس بس وبحساب طالب موثّق. لو سجلت بـ\u2066Google\u2069 بإيميل الجامعة (\u2066@hu.edu.eg\u2069) وأكّدت اسمك وكليتك ونوعك حسابك بيتفعّل من غير صورة بطاقة، ولو سجلت بالإيميل وكلمة السر إثبات الطالب بيتراجع يدويًا قبل ما تقدر تنضم للرحلات.",
+    a: "طلبة جامعة هليوبوليس الموثّقين بس — بإيميل الجامعة (\u2066@hu.edu.eg\u2069) أو بطاقة طالب بتتراجع يدويًا. التصفح من غير حساب متاح.",
   },
   {
     q: "بدفع إزاي؟",
-    a: "في رحلات السائق: كاش مباشرة للسائق لما يوصّلك، والسعر المعروض هو سعر الكرسي اللي بيحدده السائق، وهو كل اللي بتدفعه — ما فيش أي زيادة عليك، والفلوس كلها بتروح للسائق. وفي رحلات تقسيم الطلبة مفيش سعر ثابت من المنصة: نصيب كل واحد بيتفق عليه الجروب مع المنظّم، فاتأكد من نصيبك في الشات قبل ما تتحركوا، وادفعه كاش لمنظّم الجروب عند الوصول.",
+    a: "كاش عند الوصول. في رحلة السائق السعر المعروض هو اللي بتدفعه، وكله بيروح للسائق. وفي جروب الطلبة نصيبك بيتفق عليه الجروب في الشات قبل ما تتحركوا.",
   },
   {
-    q: "أقدر ألغي اشتراك السائق؟",
-    a: "أيوه، بعد التفعيل تقدر تلغي في أي وقت من صفحة الاشتراك. الاشتراك بيغطي الشهر الميلادي الحالي بس (مش ٣٠ يوم من الدفع، فلو دفعت آخر الشهر بيغطي باقيه بنفس الـ٢٠٠)، وبيرجع لك يدويًا (فممكن ياخد وقت) على رقم إنستاباي اللي تكتبه (٢٠٠ × الأيام الباقية شاملة يوم الإلغاء) ÷ عدد أيام الشهر، ولو دافع عن شهر قادم مقدمًا بيرجع بالكامل. من لحظة طلب الإلغاء مش هتقدر تنزّل رحلات سائق جديدة، لكن رحلتك اللي اتنشرت خلاص بتفضل زي ما هي، والاشتراك من جديد بيفتح بعد ما الاسترداد يخلص.",
-  },
-  {
-    q: "إزاي بيتم توثيق الطالب؟",
-    a: "أسهل طريقة: سجّل بـ\u2066Google\u2069 بإيميل الجامعة وأكّد اسمك وكليتك ونوعك وحسابك هيتفعّل من غير صورة بطاقة. ولو سجلت بالإيميل وكلمة السر، هترفع صورة بطاقة الجامعة والإدارة هتراجعها يدويًا. توثيق السائق والعربية بيتراجع يدويًا في الحالتين، ونشر الرحلات محتاج طالب موثّق واعتماد سواق وعربية معتمدة واشتراك مفعّل مع بعض. بعد الموافقة السائق بيحوّل ٢٠٠ جنيه إنستاباي عن الشهر الميلادي الحالي ويرفع صورة الإيصال، وبعد تأكيد الاستلام اشتراكه بيتفعّل ويقدر ينزّل رحلات، والأجرة كلها ليه من غير أي نسبة. مفيش تجديد تلقائي، وتجديد الشهر اللي بعده بيفتح في آخر ١٠ أيام من الشهر.",
+    q: "السائق بيدفع عمولة؟",
+    a: "لأ، ٠٪ عمولة والأجرة كلها ليه كاش. اشتراك ثابت ٢٠٠ ج/شهر ميلادي، من غير تجديد تلقائي، ويقدر يلغي في أي وقت والباقي بيرجع له.",
   },
   {
     q: "بنتقابل فين؟",
-    a: "نقطة التجمع بيختارها منظّم الرحلة من نقاط التجمّع الثابتة عند الجامعة وبتظهر في لوبي الرحلة؛ ولو لسه ما اتحددتش، اتفقوا عليها وعلى التفاصيل الأخيرة في الشات قبل ما تتحركوا.",
+    a: "نقطة التجمع باينة في لوبي الرحلة، واتفقوا على التفاصيل الأخيرة في الشات.",
   },
   {
-    q: "أعمل إيه لو حصلت مشكلة في مشوار؟",
-    a: "لو في خطر دلوقتي كلم النجدة ١٢٢ أو الإسعاف ١٢٣ على طول، ومتستناش فورم. من صفحة الأمان والمساعدة تقدر تبعت بلاغ عن أي مشكلة أو تطلب حذف أو تصدير بياناتك. البلاغ لازم يتبعت وانت مسجل دخول عشان يتربط بحسابك، وتفاصيله من ١٠ لـ٢٠٠٠ حرف، والحد ٥ بلاغات في ٢٤ ساعة لكل حساب. بلاغك بيظهر لإدارة المنصة بس، وكل بلاغ بيتراجع يدويًا ومفيش إجراء تلقائي بمجرد الإرسال ولا صفحة لمتابعة حالته، وطلب حذف أو تصدير البيانات بيتنفذ يدويًا بعد المراجعة فمش بيتنفذ فورًا.",
+    q: "أعمل إيه لو حصلت مشكلة؟",
+    a: "في خطر دلوقتي كلم النجدة ١٢٢ أو الإسعاف ١٢٣. وغير كده ابعت بلاغ من صفحة الأمان والمساعدة وهنراجعه يدويًا.",
   },
 ] as const;
 
@@ -127,11 +123,15 @@ export default function LandingPage() {
         {/* No Heliopolis pill below the header (#1000): the header brand
             is the single identity mark, and student-only eligibility is
             stated in the hero preview, security line, and FAQ below. */}
-        <h1 id="landing-hero-heading" className="mt-1.5 text-right text-[27px] font-bold leading-[1.22] text-[var(--fs-text)]">
-          مروّح من الجامعة؟ طريقك أسهل مع طلبة زيك.
+        <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--fs-orange-soft)] px-3 py-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
+          <MapPin className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+          جامعة هليوبوليس ← البيت
+        </p>
+        <h1 id="landing-hero-heading" className="mt-2.5 text-right text-[28px] font-bold leading-[1.22] text-[var(--fs-text)]">
+          مروّح البيت؟ طريقك أسهل مع زمايلك.
         </h1>
         <p className="mt-2 max-w-[36ch] text-right text-[14px] leading-[1.55] text-[var(--fs-text-muted)]">
-          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار باتفاق الجروب، أو اركب مع سائق طالب موثّق يدويًا بسعر كرسي بيحدده السائق وكاش لما توصل.
+          اتجمّع مع طلبة رايحين نفس منطقتك واقسموا المشوار، أو اركب مع سائق طالب موثّق وكاش لما توصل.
         </p>
         {/* Live trip preview (Gemini strong redesign): one concrete trip,
             no repeated route line or trust badges. */}
@@ -196,12 +196,12 @@ export default function LandingPage() {
 
       <Reveal>
       <section className="mt-5" aria-labelledby="how-it-helps">
-        <p className="fs-section-eyebrow">مشوار واحد، فايدة للطرفين</p>
+        <p className="fs-section-eyebrow">ليه فير شير؟</p>
         <h2 id="how-it-helps" className="fs-a-section-title mt-1.5">
-          فير شير بيوفّر عليك إزاي؟
+          ركوب أسرع، وسواق بيغطي بنزينه
         </h2>
         <p className="fs-subtitle mt-2 !text-sm">
-          سواء معاك عربية أو بتدور على توصيلة مريحة، تقسيم المشوار ممكن يقلّل تكلفته على الكل.
+          طريقتين على خطك من الجامعة للبيت.
         </p>
 
         <div className="fs-stagger mt-4 grid gap-3.5 md:grid-cols-2">
@@ -210,14 +210,13 @@ export default function LandingPage() {
               <span className="fs-icon-tile">
                 <Users className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
               </span>
-              <h3 className="fs-a-card-title">اتجمّع مع طلبة على خطك</h3>
+              <h3 className="fs-a-card-title">اتجمّع مع زمايلك</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              اختار منطقتك، ادخل جروب طلبة رايحين نفس الاتجاه، واتفقوا في
-              الشات على نقطة التجمع والميعاد.
+ادخل جروب طلبة رايحين نفس الاتجاه، واتفقوا في الشات واطلبوا عربيتكم سوا.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <span className="fs-trust-chip">جروبات تجمّع على خطك</span>
+              <span className="fs-trust-chip">خطوة واحدة واتجمعتوا</span>
               <span className="fs-trust-chip">نقاط تجمع عند الجامعة</span>
             </div>
           </article>
@@ -227,15 +226,15 @@ export default function LandingPage() {
               <span className="fs-icon-tile fs-icon-tile-teal">
                 <Car className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
               </span>
-              <h3 className="fs-a-card-title">سوق واكسب</h3>
+              <h3 className="fs-a-card-title">عندك عربية؟ غطّي بنزينك</h3>
             </div>
             <p className="fs-a-body mt-2.5">
-              لو معاك عربية وراجع من الجامعة أصلًا، بعد توثيق حسابك واعتماد عربيتك يدويًا وتأكيد استلام اشتراك الشهر، انشر الكراسي الفاضية والأجرة كلها ليك كاش — من غير أي نسبة للمنصة.
+              انشر الكراسي الفاضية في رحلة رجوعك، والأجرة كلها ليك كاش.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <span className="fs-trust-chip fs-a-chip-teal">اشتراك ٢٠٠ ج/شهر ميلادي • ٠٪ عمولة</span>
+              <span className="fs-trust-chip fs-a-chip-teal">٠٪ عمولة • ١٠٠٪ كاش ليك • اشتراك ٢٠٠ ج/شهر</span>
               <span className="fs-trust-chip">من غير تجديد تلقائي</span>
-              <span className="fs-trust-chip">ساعد في تغطية مصاريف البنزين</span>
+              <span className="fs-trust-chip">سائق موثّق يدويًا</span>
             </div>
           </article>
         </div>
@@ -247,7 +246,7 @@ export default function LandingPage() {
         <p className="fs-section-eyebrow">من التسجيل للمشوار</p>
         <h2 id="how-it-works" className="fs-a-section-title mt-1.5">بيشتغل إزاي؟</h2>
         <p className="fs-subtitle mt-2 !text-sm">
-          ٣ خطوات بسيطة وتكون جاهز لأول مشوار مع صحابك.
+          ٣ خطوات وتبقى جاهز.
         </p>
         <div className="fs-stagger mt-5 grid gap-3.5 md:grid-cols-3">
           {steps.map(({ Icon, title, text }, i) => (
@@ -278,22 +277,20 @@ export default function LandingPage() {
           <ShieldCheck className="h-[18px] w-[18px] text-[var(--fs-accent-text)]" strokeWidth={2} aria-hidden="true" />
           أمانك أولويتنا
         </p>
-        <h2 id="landing-safety-heading" className="fs-a-section-title mt-2">مجتمع صغير وآمن من صحابك</h2>
-        <p className="fs-subtitle mx-auto mt-2 max-w-md !text-sm">
-          التسجيل بـGoogle بإيميل الجامعة مع تأكيد الاسم والكلية والنوع بيتفعّل من غير صورة بطاقة، أو بالإيميل وكلمة السر مع رفع إثبات طالب للمراجعة اليدوية، ونقطة التجمّع لما تتحدد والمقاعد باينة في لوبي الرحلة قبل ما تتفق على أي مشوار، وسعر كرسي السائق معروض من الأول أما نصيب تقسيم الطلبة فبيتفق عليه الجروب في الشات.
-        </p>
+        <h2 id="landing-safety-heading" className="fs-a-section-title mt-2">مجتمع موثّق من زمايلك</h2>
+        <p className="fs-subtitle mx-auto mt-2 max-w-md !text-sm">طلبة موثّقين بس، ورقم موبايلك ومستنداتك مش بيظهروا لحد.</p>
         <div className="mx-auto mt-5 grid max-w-md gap-3 text-start">
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile !h-11 !w-11 !rounded-[14px]">
               <AtSign className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
-            <div><p className="text-[15px] font-semibold text-[var(--fs-text)]">توثيق طالب إجباري</p><p className="mt-0.5 text-[13px] leading-6 text-[var(--fs-text-muted)]">Google بإيميل الجامعة مع تأكيد الاسم والكلية والنوع، أو بطاقة جامعة بتتراجع يدويًا — والانضمام للرحلات مقتصر على طلبة الجامعة الموثّقين (التصفح من غير حساب متاح)</p></div>
+            <div><p className="text-[15px] font-semibold text-[var(--fs-text)]">طالب موثّق</p><p className="mt-0.5 text-[13px] leading-6 text-[var(--fs-text-muted)]">إيميل الجامعة أو بطاقة طالب بتتراجع يدويًا</p></div>
           </div>
           <div className="flex items-center gap-3 rounded-xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3.5 text-start">
             <span className="fs-icon-tile fs-icon-tile-teal !h-11 !w-11 !rounded-[14px]">
               <BadgeCheck className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
             </span>
-            <div><p className="text-[15px] font-semibold text-[var(--fs-text)]">سائقين موثّقين يدويًا</p><p className="mt-0.5 text-[13px] leading-6 text-[var(--fs-text-muted)]">رخصة السائق ورخصة العربية بيتراجعوا من الإدارة قبل أول رحلة</p></div>
+            <div><p className="text-[15px] font-semibold text-[var(--fs-text)]">سائق موثّق يدويًا</p><p className="mt-0.5 text-[13px] leading-6 text-[var(--fs-text-muted)]">رخصته وعربيته بيتراجعوا قبل أول رحلة، وتتبع مباشر في رحلته</p></div>
           </div>
         </div>
       </section>
@@ -304,7 +301,7 @@ export default function LandingPage() {
         <p className="fs-section-eyebrow text-center">قبل ما تبدأ</p>
         <h2 id="faq-title" className="fs-a-section-title mt-1.5 text-center">أسئلة شائعة</h2>
         <p className="fs-subtitle mt-2 text-center !text-sm">
-          إجابات سريعة عن استخدام فير شير في جامعة هليوبوليس، ولو سؤالك مش هنا روح <Link href="/safety" className="font-bold text-[var(--fs-brand-text)] underline">صفحة الأمان والمساعدة</Link>.
+          سؤالك مش هنا؟ روح <Link href="/safety" className="font-bold text-[var(--fs-brand-text)] underline">صفحة الأمان والمساعدة</Link>.
         </p>
         <FaqList faqs={faqs} />
       </section>
