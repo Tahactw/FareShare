@@ -30,7 +30,9 @@ test("migration adds the 300-char user_agent check, NULL allowed", () => {
 });
 
 test("cap matches the client slice", () => {
-  assert.ok(push.includes("navigator.userAgent.slice(0, 300)"));
+  // Code-point cap: char_length counts code points, a UTF-16 slice
+  // could split a surrogate pair at the boundary (22P02 on insert).
+  assert.ok(push.includes("capCodePoints(navigator.userAgent, 300)"));
 });
 
 test("bundle carries the constraint", () => {

@@ -10,6 +10,7 @@ import { useUserRole } from '@/lib/useUserRole';
 import { haptic } from '@/lib/haptics';
 import { generateBoardingPin } from '@/lib/boarding-pin';
 import { sanitizeDestinationLabel } from '@/lib/trip-share';
+import { capCodePoints } from '@/lib/invisible-controls';
 import { useToast } from '@/components/Toast';
 import CommuteNewLoading from './loading';
 import { isIntentExpired } from '@/lib/intent-expiry';
@@ -1895,9 +1896,8 @@ function NewCommutePageInner() {
                     type="text"
                     value={destination}
                     onChange={(event) =>
-                      setDestination(event.target.value.slice(0, CUSTOM_DESTINATION_MAX))
+                      setDestination(capCodePoints(event.target.value, CUSTOM_DESTINATION_MAX))
                     }
-                    maxLength={CUSTOM_DESTINATION_MAX}
                     required
                     aria-label="اكتب اسم المنطقة اللي رايحها"
                     placeholder="اكتب اسم المنطقة… زي شبرا، حلوان، الجيزة"
@@ -2098,9 +2098,8 @@ function NewCommutePageInner() {
                     type="text"
                     value={destination}
                     onChange={(event) =>
-                      setDestination(event.target.value.slice(0, CUSTOM_DESTINATION_MAX))
+                      setDestination(capCodePoints(event.target.value, CUSTOM_DESTINATION_MAX))
                     }
-                    maxLength={CUSTOM_DESTINATION_MAX}
                     required
                     aria-label="اكتب اسم المنطقة اللي رايحها"
                     placeholder="اكتب اسم المنطقة… زي شبرا، حلوان، الجيزة"

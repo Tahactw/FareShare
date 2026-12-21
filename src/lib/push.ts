@@ -8,6 +8,7 @@
 
 import { getDb, getSessionUser } from "@/lib/backend";
 import { clearPageCache } from "@/lib/page-cache";
+import { capCodePoints } from "@/lib/invisible-controls";
 
 export const VAPID_PUBLIC_KEY =
   "BNHPbaNDaFTe-ZiKbFMhLYYJrkYhT3IM0YH7a_j7vLbm5cXTJqNmal_ZIawcGY31QjrWOhum7vCk6J9aJwtfPEQ";
@@ -386,7 +387,7 @@ async function saveSubscription(
       p_endpoint: endpoint,
       p_p256dh: p256dh,
       p_auth: auth,
-      p_user_agent: navigator.userAgent.slice(0, 300),
+      p_user_agent: capCodePoints(navigator.userAgent, 300),
     });
     return !error && data === true;
   });
