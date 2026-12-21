@@ -151,7 +151,7 @@ export default function RootLayout({
         </a>
         <GlobalExtras />
         <ConnectionStatusBar />
-        <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:max-w-4xl lg:max-w-7xl">
+        <div className="mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:max-w-4xl lg:max-w-7xl">
           <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)] pt-[env(safe-area-inset-top)]">
             {/* Taha-approved Gemini home design (#1543): mobile header
                 is menu (right, RTL start) + centred FareShare logo +

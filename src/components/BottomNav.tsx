@@ -38,7 +38,7 @@ export default function BottomNav() {
   // strengthened to 32x4px with a soft brand glow 2026-12-21 after
   // Taha found no indicator on /home — the real cause was active
   // matching vs trailingSlash, see lib/nav-active).
-  // BAR NEVER JUMPS: in normal flow at the bottom of the 100svh shell,
+  // BAR NEVER JUMPS: in normal flow at the bottom of the 100dvh shell,
   // hard-fixed height (4rem + safe area).
   const items = [
     { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
