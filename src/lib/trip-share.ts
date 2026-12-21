@@ -1,4 +1,8 @@
 import { capCodePoints, dropLoneSurrogates } from "./invisible-controls.ts";
+import {
+  isShareAbortError,
+  isShareInProgressError,
+} from "./clipboard.ts";
 
 // Share/invite a trip (issue #829). The payload is built from a closed
 // set of fields — trip id, destination label, departure window — so
@@ -251,11 +255,11 @@ export async function shareTripInvite(
       await env.share(payload);
       return "shared";
     } catch (error) {
-      const name =
-        typeof error === "object" && error !== null
-          ? (error as { name?: unknown }).name
-          : undefined;
-      if (name === "AbortError") return "aborted";
+      // Dismissed sheet, or another sheet already open: silent,
+      // never copy behind it (lib/clipboard).
+      if (isShareAbortError(error) || isShareInProgressError(error)) {
+        return "aborted";
+      }
       // Fall through to copying so the invite still gets out.
     }
   }

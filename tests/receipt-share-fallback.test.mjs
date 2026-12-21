@@ -33,7 +33,10 @@ function shareReceiptBody(src) {
 test("receipt share distinguishes dismissal from real share failures", () => {
   const body = shareReceiptBody(component);
   assert.match(body, /catch \(shareError\) \{/);
-  assert.match(body, /"AbortError"/);
+  // Name-based silent-error helpers (lib/clipboard) own the
+  // AbortError / InvalidStateError distinction since remy-work
+  // 2026-12-21; see tests/share-abort-busy-guard.test.mjs.
+  assert.match(body, /isShareAbortError\(shareError\)/);
   // Non-Abort failures fall through to the copy chain (which toasts
   // success/error honestly) instead of returning silently.
   assert.match(body, /await copyReceipt\(row\);/);
@@ -69,7 +72,7 @@ test("every navigator.share call site handles AbortError distinctly", () => {
     // which owns the AbortError distinction there.
     if (
       /navigator\.share\(/.test(text) &&
-      !text.includes("AbortError") &&
+      !text.includes("isShareAbortError") &&
       !text.includes("shareTripInvite")
     ) {
       offenders.push(file.slice(srcRoot.length));

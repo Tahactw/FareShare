@@ -28,7 +28,11 @@ import {
 } from "lucide-react";
 import { getDb } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import {
+  copyTextToClipboard,
+  isShareAbortError,
+  isShareInProgressError,
+} from "@/lib/clipboard";
 
 type Panel = "none" | "sos" | "share";
 type SosState = "idle" | "sending" | "sent" | "error";
@@ -83,6 +87,12 @@ export default function TripSafetyActions({
   // still in flight for trip A must neither block trip B's actions
   // nor release B's lock when it finally settles.
   const busyRef = useRef<string | null>(null);
+  // Separate re-entry guard for shareOrCopy, trip-keyed like
+  // busyRef but independent of it: an open share sheet must not
+  // block SOS/revoke, and a double-tap must not reject with
+  // InvalidStateError and copy the live-tracking link behind the
+  // still-open sheet.
+  const sharingLinkRef = useRef<string | null>(null);
   // State is scoped to ONE trip: client-side navigation from trip A's
   // lobby/meetup to trip B's reuses this instance (same tree position,
   // trip prop flips without unmount), so A's open panel, SOS-sent
@@ -205,24 +215,37 @@ export default function TripSafetyActions({
 
   const shareOrCopy = useCallback(async () => {
     if (!shareUrl) return;
+    if (sharingLinkRef.current === tripId) return;
+    sharingLinkRef.current = tripId;
     const forTripId = tripId;
     const text = "تابع رحلتي على فير شير لحد ما أوصل بالسلامة:";
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "فير شير", text, url: shareUrl });
-        return;
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: "فير شير", text, url: shareUrl });
+          return;
+        }
+        throw new Error("no-share");
+      } catch (err) {
+        // Dismissed sheet (name-based, lib/clipboard — plain Error
+        // objects from older webviews count too) or a sheet already
+        // open elsewhere: silent. Copying instead would put the
+        // live-tracking link on the clipboard of a user who chose
+        // not to share it.
+        if (isShareAbortError(err) || isShareInProgressError(err)) return;
+        // Shared chain: bare clipboard.writeText silently did nothing
+        // in in-app webviews without the Clipboard API. On total
+        // failure the link stays visible below for manual copy.
+        if (
+          (await copyTextToClipboard(`${text} ${shareUrl}`)) &&
+          tripIdRef.current === forTripId
+        ) {
+          setCopied(true);
+        }
       }
-      throw new Error("no-share");
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-      // Shared chain: bare clipboard.writeText silently did nothing
-      // in in-app webviews without the Clipboard API. On total
-      // failure the link stays visible below for manual copy.
-      if (
-        (await copyTextToClipboard(`${text} ${shareUrl}`)) &&
-        tripIdRef.current === forTripId
-      ) {
-        setCopied(true);
+    } finally {
+      if (sharingLinkRef.current === forTripId) {
+        sharingLinkRef.current = null;
       }
     }
   }, [shareUrl, tripId]);
