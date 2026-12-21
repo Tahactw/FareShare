@@ -38,8 +38,10 @@ export default function BottomNav() {
   // strengthened to 32x4px with a soft brand glow 2026-12-21 after
   // Taha found no indicator on /home — the real cause was active
   // matching vs trailingSlash, see lib/nav-active).
-  // BAR NEVER JUMPS: in normal flow at the bottom of the 100dvh shell,
-  // hard-fixed height (4rem + safe area).
+  // BAR NEVER JUMPS (#1576): last row of the fixed inset-0 shell,
+  // hard-fixed height (4rem + safe area), touch-none so a drag
+  // starting on the bar can never scroll/chain anywhere — taps
+  // still land. Only #app-scroll moves, between header and bar.
   const items = [
     { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
     { href: "/home", label: "الرئيسية", Icon: Home },
@@ -48,7 +50,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[color-mix(in_srgb,var(--fs-nav)_88%,transparent)] backdrop-blur-xl md:hidden"
+      className="z-50 mx-auto h-[calc(4rem+env(safe-area-inset-bottom))] w-full max-w-[430px] shrink-0 touch-none overscroll-none border-t border-[var(--fs-nav-border,var(--fs-border))] bg-[color-mix(in_srgb,var(--fs-nav)_88%,transparent)] backdrop-blur-xl md:hidden"
       aria-label="التنقل الرئيسي السفلي"
     >
       <div className="relative grid h-16 grid-cols-3 px-2">

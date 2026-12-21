@@ -51,9 +51,17 @@ test("global-error stays the one full-viewport surface", () => {
 
 test("shell chain propagates height and keeps BottomNav clearance", () => {
   const layout = readFileSync(join(srcRoot, "app/layout.tsx"), "utf8");
-  assert.match(layout, /flex h-dvh w-full max-w-\[430px\] flex-col overflow-hidden/);
+  assert.match(layout, /fixed inset-0 mx-auto flex h-full w-full max-w-\[430px\] flex-col overflow-hidden overscroll-none/);
   assert.match(layout, /id="app-scroll"/);
-  assert.match(layout, /min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-28/);
+  assert.match(layout, /min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-6/);
+});
+
+test("document cannot scroll: body pinned, nav drag-proof (#1576)", () => {
+  const css = readFileSync(join(srcRoot, "app/globals.css"), "utf8");
+  assert.match(css, /overscroll-behavior: none;/);
+  assert.match(css, /body \{\s+position: fixed;\s+inset: 0;/);
+  const nav = readFileSync(join(srcRoot, "components/BottomNav.tsx"), "utf8");
+  assert.match(nav, /shrink-0 touch-none overscroll-none/);
 });
 
 test("converted roots use min-h-full", () => {

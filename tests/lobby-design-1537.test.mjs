@@ -46,10 +46,10 @@ test("full-height chat, docked composer, no explainer copy", () => {
   // left open across a deploy keeps the old CSS chunk, so new
   // arbitrary classes do not exist for that user and the chat
   // collapsed). Inline min-height fills the shell scrollport and
-  // -7rem margin cancels app-scroll pb-28: no void, composer
+  // -1.5rem margin cancels app-scroll pb-6 (#1576): no void, composer
   // docked above the bottom nav.
   assert.ok(lobby.includes("calc(100dvh - 3.5rem - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))"));
-  assert.ok(lobby.includes("marginBottom: '-7rem'"));
+  assert.ok(lobby.includes("marginBottom: '-1.5rem'"));
   // #1557 (Taha 2026-12-21 «الرسايل بتظهر ورا الكلام ده كله»):
   // main height is EXACTLY the shell scrollport, the above-chat
   // zone scrolls on its own, and the composer is NOT sticky —
