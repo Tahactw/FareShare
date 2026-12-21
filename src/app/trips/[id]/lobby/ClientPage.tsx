@@ -366,7 +366,7 @@ function TripLobbyPageInner() {
   // حاجة المفروض تكون ثابته تكون ثابته»): lock the shell scroller
   // while the lobby is mounted. The lobby column is exactly the
   // scrollport height, but on a real phone the shell scroller
-  // (#app-scroll, pb-28) plus browser-chrome/safe-area rounding
+  // (#app-scroll) plus browser-chrome/safe-area rounding
   // still left it a few scrollable pixels, so any drag outside
   // the messages moved the whole lobby — header, seats and
   // composer included. Inline styles on the scroller itself are
@@ -2324,15 +2324,15 @@ setLeaveError(
       // Height is EXACTLY the shell scrollport (100dvh - header -
       // bottom nav), not min-height: with min-height the column
       // grew with the messages, the sticky composer rode up over
-      // them, and a void sat under it. The -7rem bottom margin
-      // cancels app-scroll's pb-28. Inside, everything above the
+      // them, and a void sat under it. The -1.5rem bottom margin
+      // cancels app-scroll's pb-6 (#1576). Inside, everything above the
       // chat scrolls in its own zone and the chat (flex-1) takes
       // every remaining pixel, so the composer is always docked
       // right above the bottom nav and never covers a message.
       style={{
         height:
           'calc(100dvh - 3.5rem - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
-        marginBottom: '-7rem',
+        marginBottom: '-1.5rem',
         overflow: 'hidden',
         overscrollBehavior: 'none',
       }}
