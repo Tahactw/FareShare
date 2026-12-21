@@ -1,3 +1,5 @@
+import { capCodePoints, dropLoneSurrogates } from "./invisible-controls.ts";
+
 // Share/invite a trip (issue #829). The payload is built from a closed
 // set of fields — trip id, destination label, departure window — so
 // member names, phone numbers, exact coordinates and live-tracking
@@ -141,7 +143,10 @@ export function sanitizeDestinationLabel(
     .replace(/\s+/g, " ")
     .replace(/^[\s—–\-،,+()/._]+|[\s—–\-،,+()/._]+$/g, "")
     .trim();
-  return cleaned.slice(0, maxLength).trim();
+  // Code-point cap (DB char_length unit): a UTF-16 slice could
+  // split an emoji at the boundary and Postgres would reject the
+  // whole insert for the lone surrogate (22P02).
+  return capCodePoints(dropLoneSurrogates(cleaned), maxLength).trim();
 }
 
 function cairoDayKey(date: Date): string {

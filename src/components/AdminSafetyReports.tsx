@@ -16,7 +16,10 @@ import {
 } from "@/lib/admin-queue";
 import { ShieldAlert } from "lucide-react";
 import { useToast } from "@/components/Toast";
-import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
+import {
+  capCodePoints,
+  stripInvisibleControlsMultiline,
+} from "@/lib/invisible-controls";
 
 // Gemini 3.1 Pro (2026-12-17): placement below subscriptions on
 // /admin/verifications, title/copy/labels below are its calls.
@@ -764,8 +767,7 @@ export default function AdminSafetyReports() {
                             : "ملحوظة قفل البلاغ (اختياري، ١٠٠٠ حرف بالكتير)"
                       }
                       value={note}
-                      onChange={(e) => setNote(e.target.value.slice(0, 1000))}
-                      maxLength={1000}
+                      onChange={(e) => setNote(capCodePoints(e.target.value, 1000))}
                       rows={3}
                       placeholder={
                         isData && closing.to === "resolved"
