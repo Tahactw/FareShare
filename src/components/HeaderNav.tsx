@@ -9,6 +9,7 @@ import {
   Compass,
   FileText,
   Lock,
+  Menu,
   Plus,
   Search,
   ShieldAlert,
@@ -18,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useUserRole } from "@/lib/useUserRole";
-import { nameInitial } from "@/lib/display-name";
+import { isNavActive } from "@/lib/nav-active";
 import { InstallMenuItem } from "@/components/InstallApp";
 import { PushMenuItem } from "@/components/PushNotifications";
 import { ThemeMenuItem } from "@/components/ThemeToggle";
@@ -99,15 +100,9 @@ export default function HeaderNav() {
   return (
     <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
       {items.map(({ href, label }) => {
-        // Sub-routes keep their section lit (mirrors BottomNav): exact
-        // match only left /profile/… and /driver/… pages with no current
-        // item. Query hrefs (guest /auth?mode=…) never equal pathname, so
-        // they stay unmarked rather than marking both auth modes current.
-        const hrefPath = href.split("?")[0];
-        const active =
-          !href.includes("?") &&
-          (pathname === hrefPath ||
-            (hrefPath !== "/home" && pathname?.startsWith(`${hrefPath}/`)));
+        // Sub-routes keep their section lit (mirrors BottomNav, shared
+        // isNavActive: trailingSlash-safe, query hrefs stay unmarked).
+        const active = isNavActive(pathname, href);
         return (
           <Link
             key={href + label}
@@ -128,12 +123,16 @@ export default function HeaderNav() {
 }
 
 /**
- * Signed-in avatar chip: 44px initial-letter circle beside the theme
- * toggle. Taha 2026-12-20 (#1472 clarification): «خلي القائمة هنا
- * مثلا او في كل الاحوال فيه زرارين بيودوا للحساب فشيل واحد منهم» —
- * the avatar opens the menu sheet (القائمة moved here from the bottom
- * bar), and حسابي stays as a bottom tab, so the two no longer
- * duplicate each other. Guests/unresolved sessions render nothing.
+ * Signed-in menu button: 44px circle beside the theme toggle.
+ * Taha 2026-12-20 (#1472 clarification): «خلي القائمة هنا مثلا او في
+ * كل الاحوال فيه زرارين بيودوا للحساب فشيل واحد منهم» — this button
+ * opens the menu sheet (القائمة moved here from the bottom bar), and
+ * حسابي stays as a bottom tab, so the two no longer duplicate each
+ * other. Taha 2026-12-21 (#1521): «وفوق بدل الاسم خليها ايكون انها
+ * هتفتح قائمة» — the name-initial letter read as an avatar, not a
+ * menu, so it is now a Lucide Menu icon (20px, stroke 2.25, Gemini
+ * ruling; same circle/ring/aria-label). Guests/unresolved sessions
+ * render nothing.
  */
 export function HeaderAvatar() {
   const pathname = usePathname();
@@ -171,7 +170,6 @@ export function HeaderAvatar() {
   if (shellHidden && menuOpen) setMenuOpen(false);
 
   if (shellHidden) return null;
-  const initial = nameInitial(profile?.full_name, "؟");
   const isDriver = role === "driver_verified";
   const isAdmin = profile?.role_flags?.includes("admin") ?? false;
 
@@ -220,9 +218,9 @@ export function HeaderAvatar() {
             ? `افتح القائمة: ${profile.full_name.trim()}`
             : "افتح القائمة"
         }
-        className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[15px] font-bold text-[var(--fs-text)] ring-2 ring-[var(--fs-accent-text)] transition active:scale-[0.985]"
+        className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-text)] ring-2 ring-[var(--fs-accent-text)] transition active:scale-[0.985]"
       >
-        {initial}
+        <Menu className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
       </button>
 
       <AnimatePresence>
@@ -269,11 +267,7 @@ export function HeaderAvatar() {
               </div>
               <div className="space-y-1">
                 {menuItems.map(({ href, label, Icon }) => {
-                  const hrefPath = href.split("?")[0];
-                  const active =
-                    !href.includes("?") &&
-                    (pathname === hrefPath ||
-                      pathname?.startsWith(`${hrefPath}/`));
+                  const active = isNavActive(pathname, href);
                   return (
                     <Link
                       key={href + label}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { Compass, Home, User } from "lucide-react";
 import { useUserRole } from "@/lib/useUserRole";
+import { isNavActive } from "@/lib/nav-active";
 
 export default function BottomNav() {
   const { role, sessionHint } = useUserRole();
@@ -30,7 +31,10 @@ export default function BottomNav() {
   // in the account page — driver/admin/safety/terms/privacy/theme
   // were already there, push + install moved there per Gemini ruling).
   // Selected tab gets a clear indicator: brand capsule line above the
-  // tab + brand colour + filled icon (Gemini ruling).
+  // tab + brand colour + filled icon (Gemini ruling; capsule
+  // strengthened to 32x4px with a soft brand glow 2026-12-21 after
+  // Taha found no indicator on /home — the real cause was active
+  // matching vs trailingSlash, see lib/nav-active).
   // BAR NEVER JUMPS: in normal flow at the bottom of the 100svh shell,
   // hard-fixed height (4rem + safe area).
   const items = [
@@ -46,9 +50,7 @@ export default function BottomNav() {
     >
       <div className="relative grid h-16 grid-cols-3 px-2">
         {items.map(({ href, label, Icon }) => {
-          const active =
-            pathname === href ||
-            (href !== "/home" && pathname?.startsWith(`${href}/`));
+          const active = isNavActive(pathname, href);
           return (
             <Link
               key={href}
@@ -68,7 +70,7 @@ export default function BottomNav() {
                       ? { duration: 0 }
                       : { type: "spring", stiffness: 420, damping: 34 }
                   }
-                  className="absolute top-0 h-[3px] w-6 rounded-full bg-[var(--fs-brand)]"
+                  className="absolute top-1 h-1 w-8 rounded-full bg-[var(--fs-brand)] shadow-[0_0_8px_color-mix(in_srgb,var(--fs-brand)_45%,transparent)]"
                   aria-hidden="true"
                 />
               ) : null}
