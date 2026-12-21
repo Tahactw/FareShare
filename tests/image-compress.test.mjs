@@ -221,7 +221,7 @@ test("upload routes HEIC/HEIF through the re-encode path", () => {
   assert.match(upload, /"image\/heic", "image\/heif"/);
   // Avatar stays JPEG/PNG/WebP-only; documents/ID keep accepting
   // HEIC/HEIF (now re-encoded) and PDF (documented residual).
-  assert.match(upload, /AVATAR_ACCEPT = "image\/jpeg,image\/png,image\/webp"/);
+  assert.match(upload, /AVATAR_ACCEPT =\s*"image\/jpeg,image\/png,image\/webp,\.jpg,\.jpeg,\.png,\.webp"/);
   assert.match(upload, /DOCUMENT_ACCEPT =\s*"image\/jpeg,image\/png,image\/webp,image\/heic,image\/heif,\.heic,\.heif,application\/pdf,\.pdf"/);
   // Same-class guard: a non-allowlisted type reaching
   // uploadVerificationFile directly fails closed instead of
