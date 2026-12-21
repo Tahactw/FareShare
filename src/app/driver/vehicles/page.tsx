@@ -1030,13 +1030,15 @@ export default function DriverVehiclesPage() {
   ) {
     const input = event.currentTarget;
     const file = input.files?.[0];
+    // Reset unconditionally (every other upload site's pattern): the
+    // captured File stays valid, and a kept value makes re-picking the
+    // same document fire no change event — the !userId early return
+    // below and an identity switch mid-upload (finally's reset is
+    // stale-gated with setUploadingType) both left exactly that dead
+    // button with no feedback.
+    input.value = "";
     if (!file || !userId) return;
-    if (actionLockRef.current) {
-      // Reset so re-picking the same file after the other action finishes
-      // still fires onChange.
-      input.value = "";
-      return;
-    }
+    if (actionLockRef.current) return;
     const token = Symbol();
     actionLockRef.current = token;
     const releaseLock = () => {
@@ -1048,7 +1050,6 @@ export default function DriverVehiclesPage() {
     // Round 13: same 10MB guard as the student-ID upload (was unchecked here).
     if (file.size > 10 * 1024 * 1024) {
       setError("الملف كبير. اختار ملف ١٠ ميجا أو أقل.");
-      input.value = "";
       releaseLock();
       return;
     }
@@ -1056,7 +1057,6 @@ export default function DriverVehiclesPage() {
       setError(
         "نوع الملف ده مش مدعوم. ارفع صورة JPG أو PNG أو WebP أو HEIC، أو ملف PDF.",
       );
-      input.value = "";
       releaseLock();
       return;
     }
@@ -1277,10 +1277,7 @@ export default function DriverVehiclesPage() {
       }
     } finally {
       releaseLock();
-      if (!stale()) {
-        setUploadingType(null);
-        input.value = "";
-      }
+      if (!stale()) setUploadingType(null);
     }
   }
 
