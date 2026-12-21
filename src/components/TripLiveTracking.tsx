@@ -1016,15 +1016,41 @@ export default function TripLiveTracking({
       // ignore; the delete below still wipes the row
     }
     const db = getDb();
-    if (db) {
-      void db
-        .from('trip_live_positions')
-        .delete()
-        .eq('trip_id', tripId)
-        .eq('user_id', currentUserId)
-        .lte('updated_at', new Date().toISOString())
-        .then(() => undefined);
-    }
+    if (!db) return;
+    // Mirror stopSharing's delete reporting: discarding the result
+    // left the exact position member-readable until the 15-minute
+    // stale-hide while the driver believed sharing had stopped, and
+    // this button exists precisely for a frozen/dead owner tab that
+    // will never wipe the row itself. The cutoff + generation are
+    // captured before dispatch so a failure landing after a restart
+    // in this tab writes nothing (a restarted row is stamped after
+    // the cutoff and survives the retry delete).
+    const cutoff = new Date().toISOString();
+    const generation = generationRef.current;
+    const deleteOnce = async () => {
+      try {
+        const { error: deleteError } = await db
+          .from('trip_live_positions')
+          .delete()
+          .eq('trip_id', tripId)
+          .eq('user_id', currentUserId)
+          .lte('updated_at', cutoff);
+        return deleteError;
+      } catch (deleteError) {
+        return deleteError;
+      }
+    };
+    void (async () => {
+      let deleteError = await deleteOnce();
+      if (deleteError) deleteError = await deleteOnce();
+      if (deleteError && generation === generationRef.current) {
+        pendingDeleteCutoffRef.current = cutoff;
+        setDeleteFailed(true);
+        setError(
+          'قفلنا المشاركة من عندك، بس لسه مش متأكدين إن موقعك اتمسح من السيرفر. جرّب تمسحه تاني.',
+        );
+      }
+    })();
   }, [currentUserId, stopKey, tripId]);
 
   const retryDelete = useCallback(async () => {
