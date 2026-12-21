@@ -264,7 +264,14 @@ self.addEventListener("fetch", (event) => {
       // no-cache: the 1-day HTTP freshness on icons otherwise defeats
       // SWR — a changed icon took ~1-2 days to land, not next visit.
       const response = await fetch(request, { cache: "no-cache" });
-      await putAndTrim(MEDIA_CACHE, request, response.clone(), MEDIA_LIMIT);
+      // Only cache successes, like every other branch: a transient
+      // 404/500 during revalidation must not overwrite the good
+      // cached icon/lottie with the error response (SWR would then
+      // serve that error first, including offline). The non-ok
+      // response still returns to the page when nothing is cached.
+      if (response.ok) {
+        await putAndTrim(MEDIA_CACHE, request, response.clone(), MEDIA_LIMIT);
+      }
       return response;
     })();
     event.waitUntil(network.then(() => undefined, () => undefined));
