@@ -11,6 +11,7 @@
 // guests see no bell.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -178,7 +179,13 @@ function inboxResetNeeded(
   );
 }
 
-/** Small push-enable bell pill for the sheet header. */
+/**
+ * Push-enable row for the sheet (Taha 2026-12-21 05:50 EET «ضبط دول»,
+ * Gemini Flash Lite ruling after Hydrogen daily-cap 429): a full-width
+ * row under the sheet header, NOT a pill inside the header row — the
+ * long label overflowed the sheet and was clipped horizontally. The
+ * visible text is short; the full explanation stays as aria-label.
+ */
 function PushTogglePill() {
   const { state, busy, toggle } = usePushState();
   if (state === "loading" || state === "unsupported") return null;
@@ -194,6 +201,17 @@ function PushTogglePill() {
           ? "ثبّت التطبيق الأول"
           : state === "rebind-failed"
             ? "التنبيهات مش مربوطة بالحساب ده — دوس للمحاولة تاني"
+            : "فعّل التنبيهات على الجهاز ده";
+  const visibleLabel = busy
+    ? "بنحدّث التنبيهات…"
+    : on
+      ? "التنبيهات شغالة — دوس للإيقاف"
+      : state === "denied"
+        ? "التنبيهات مقفولة من الإعدادات"
+        : state === "ios-needs-install"
+          ? "ثبّت التطبيق لتفعيل التنبيهات"
+          : state === "rebind-failed"
+            ? "التنبيهات مش مربوطة بالحساب ده — دوس للمحاولة"
             : "فعّل التنبيهات على الجهاز ده";
   const Icon = on ? BellRing : state === "denied" ? BellOff : Bell;
 
@@ -216,14 +234,18 @@ function PushTogglePill() {
           ? "dialog"
           : undefined
       }
-      className={`tap flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-black transition disabled:opacity-60 ${
+      className={`tap mt-3 flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-2xl px-3 py-2 text-center text-[13px] font-black transition disabled:opacity-60 ${
         on
           ? "border border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]"
           : "border border-dashed border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)]"
       }`}
     >
-      <Icon className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
-      {label}
+      <Icon
+        className="h-4 w-4 shrink-0"
+        strokeWidth={2.4}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 break-words">{visibleLabel}</span>
     </button>
   );
 }
@@ -649,7 +671,14 @@ export default function NotificationsBell() {
         ) : null}
       </motion.button>
 
-      <AnimatePresence>
+      {/* Portal to body (Taha 2026-12-21 «ضبط دول»): the bell lives in
+          the header (z-40 stacking context), so the fixed dialog's
+          z-[80] still painted UNDER the bottom nav (z-50) and the nav
+          covered the sheet's last lines. As a body-level modal it now
+          covers the nav like a real bottom-sheet modal (Gemini). */}
+      {typeof document !== "undefined"
+        ? createPortal(
+            <AnimatePresence>
         {open ? (
           <div
             ref={dialogRef}
@@ -679,7 +708,7 @@ export default function NotificationsBell() {
                   ? { duration: 0 }
                   : { type: "spring", stiffness: 360, damping: 34 }
               }
-              className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[82svh] w-full max-w-[430px] flex-col rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-auto md:end-6 md:top-[76px] md:max-h-[70svh] md:rounded-[24px] md:border"
+              className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[calc(80svh-env(safe-area-inset-bottom))] w-full max-w-[430px] flex-col rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 md:inset-x-auto md:bottom-auto md:end-6 md:top-[76px] md:max-h-[70svh] md:rounded-[24px] md:border"
             >
               <div
                 className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-[var(--fs-border)] md:hidden"
@@ -698,7 +727,6 @@ export default function NotificationsBell() {
                   ) : null}
                 </h2>
                 <span className="flex-1" />
-                <PushTogglePill />
                 <button
                   type="button"
                   aria-label="اقفل"
@@ -708,6 +736,8 @@ export default function NotificationsBell() {
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
+
+              <PushTogglePill />
 
               {unread > 0 ? (
                 <button
@@ -875,27 +905,33 @@ export default function NotificationsBell() {
                     })}
                   </ul>
                 )}
-              </div>
 
-              <p className="mt-3 shrink-0 text-center text-[11px] text-[var(--fs-text-muted)]">
-                {rows !== null && rows.length >= 50
-                  ? "بنعرض أحدث ٥٠ إشعار، وممكن يكون في إشعارات أقدم مش ظاهرة هنا. "
-                  : ""}
-                التنبيهات الفورية اختيارية؛ زرار التنبيهات فوق أو من
-                القائمة بيوريك حالتها على الجهاز ده وتقدر تفعّلها أو
-                توقفها من هناك، ولو مش ظاهر ممكن لسه بيتحمّل أو جهازك
-                أو متصفحك مش بيدعمها. ومن غيرها هتلاقي إشعاراتك هنا
-                لما تفتح الموقع. إشعارات الانضمام والمغادرة والاكتمال
-                لنفس الرحلة ممكن تتجمّع في إشعار واحد بيتحدّث، ورسايل
-                نفس الرحلة بتتجمّع في إشعار واحد غير مقروء. الإشعارات
-                القديمة ممكن تتمسح تلقائيًا مع
-                وصول إشعارات جديدة: المقروءة بعد ٣٠ يوم، وكلها بعد ٩٠
-                يوم.
-              </p>
+                {/* Explanatory footer INSIDE the scroll area (Taha
+                    2026-12-21 «ضبط دول», Gemini ruling): as a fixed
+                    shrink-0 block it pushed the sheet under the
+                    bottom nav and its last lines were hidden. */}
+                <p className="mt-3 pb-[env(safe-area-inset-bottom)] text-center text-[11px] leading-5 text-[var(--fs-text-muted)]">
+                  {rows !== null && rows.length >= 50
+                    ? "بنعرض أحدث ٥٠ إشعار، وممكن يكون في إشعارات أقدم مش ظاهرة هنا. "
+                    : ""}
+                  التنبيهات الفورية اختيارية؛ زرار التنبيهات فوق أو من
+                  القائمة بيوريك حالتها على الجهاز ده وتقدر تفعّلها أو
+                  توقفها من هناك، ولو مش ظاهر ممكن لسه بيتحمّل أو جهازك
+                  أو متصفحك مش بيدعمها. ومن غيرها هتلاقي إشعاراتك هنا
+                  لما تفتح الموقع. إشعارات الانضمام والمغادرة والاكتمال
+                  لنفس الرحلة ممكن تتجمّع في إشعار واحد بيتحدّث، ورسايل
+                  نفس الرحلة بتتجمّع في إشعار واحد غير مقروء. الإشعارات
+                  القديمة ممكن تتمسح تلقائيًا مع وصول إشعارات جديدة:
+                  المقروءة بعد ٣٠ يوم، وكلها بعد ٩٠ يوم.
+                </p>
+              </div>
             </motion.div>
           </div>
         ) : null}
-      </AnimatePresence>
+            </AnimatePresence>,
+            document.body,
+          )
+        : null}
     </>
   );
 }
