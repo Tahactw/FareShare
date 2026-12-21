@@ -23,10 +23,13 @@ import { join } from "node:path";
 // remount wrapper on lobby/meetup/summary (cross-trip state leak
 // fix) on top of the quiet floating SOS (#1464); lobby measured
 // 339.4KB gzip with it.
+// Lobby 340 -> 341 (2026-12-21, PR #1538): Taha-approved Gemini
+// lobby redesign (#1537) — compact header/menu, seats strip,
+// full-height chat; lobby measured 340.7KB gzip with it.
 const BUDGETS_KB = {
   "/": 245,
   "/home": 326,
-  "/trips/_/lobby": 340,
+  "/trips/_/lobby": 341,
   "/admin/verifications": 330,
 };
 const DEFAULT_BUDGET_KB = 330;
