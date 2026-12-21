@@ -502,21 +502,30 @@ export default function NotificationsBell() {
       rowsRef.current = nextRows;
       setRows(nextRows);
       setUnread(0);
-      const { error } = await db
+      // .select("id") is the proof: PostgREST returns error=null
+      // when RLS/session-expiry matches 0 rows, so a null error
+      // alone would fake success while every row stayed unread.
+      const { data, error } = await db
         .from("notifications")
         .update({ is_read: true })
         .eq("user_id", uid)
-        .eq("is_read", false);
+        .eq("is_read", false)
+        .select("id");
+      const failed = Boolean(error) || !data || data.length === 0;
       // A cross-tab account switch during the update cleared the inbox;
       // rolling back here would graft the previous account's rows/unread
       // onto the new account's bell.
-      if (error && !stale()) {
+      if (failed && !stale()) {
         rowsRef.current = prevRows;
         setRows(prevRows);
         setUnread(prevUnread);
         // Rollback without a word read as the tap doing nothing.
         setMarkAllFailed(true);
-      } else if (!error && !stale()) {
+        // Zero rows can also mean another tab already read
+        // everything — resync so server truth (and the banner,
+        // hidden once unread is 0) has the last word.
+        void load();
+      } else if (!failed && !stale()) {
         setMarkAllFailed(false);
       }
     } finally {
@@ -583,12 +592,19 @@ export default function NotificationsBell() {
           void load();
         };
         if (db) {
+          // Owner-scoped + .select("id") proof: error=null also
+          // covers the 0-row RLS/session-expiry match. No
+          // is_read=false filter, so already-read-elsewhere still
+          // returns the row — empty data only means blocked.
           void db
             .from("notifications")
             .update({ is_read: true })
             .eq("id", row.id)
-            .then(({ error }) => {
-              if (error) rollbackAndResync();
+            .eq("user_id", uid)
+            .select("id")
+            .then(({ data, error }) => {
+              if (error || !data || data.length === 0)
+                rollbackAndResync();
             }, rollbackAndResync);
         } else {
           // No backend handle (or loadBackend failed): the optimistic

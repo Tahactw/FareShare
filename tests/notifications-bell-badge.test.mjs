@@ -32,7 +32,10 @@ test("failed mark-read rolls back instead of swallowing the error", () => {
   assert.match(bell, /uid !== userIdRef\.current/);
   // Error result, rejected update, and missing backend all roll
   // back and then resync.
-  assert.match(bell, /if \(error\) rollbackAndResync\(\);/);
+  assert.match(
+    bell,
+    /if \(error \|\| !data \|\| data\.length === 0\)\s*rollbackAndResync\(\);/,
+  );
   assert.match(bell, /\}, rollbackAndResync\);/);
   assert.match(bell, /\} else \{[^}]*rollbackAndResync\(\);/s);
   assert.match(bell, /void load\(\);/);
