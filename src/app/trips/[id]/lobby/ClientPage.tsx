@@ -29,7 +29,10 @@ import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
 import { formatVehicleHeader, type VehicleHeader } from '@/lib/vehicle-header';
 import { haptic } from '@/lib/haptics';
 import { nameInitial } from '@/lib/display-name';
-import { stripInvisibleControls } from '@/lib/invisible-controls';
+import {
+  capCodePoints,
+  stripInvisibleControls,
+} from '@/lib/invisible-controls';
 import {
   confirmMessage,
   markOptimistic,
@@ -3201,8 +3204,18 @@ setLeaveError(
               >
                 <input
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  maxLength={500}
+                  onChange={(event) =>
+                    // Cap by code points (DB char_length(body) <= 500),
+                    // not maxLength's UTF-16 units, which truncated
+                    // emoji-heavy messages at half the allowed length.
+                    // Leave IME composition alone; the composition-end
+                    // change caps it.
+                    setDraft(
+                      (event.nativeEvent as InputEvent).isComposing
+                        ? event.target.value
+                        : capCodePoints(event.target.value, 500),
+                    )
+                  }
                   enterKeyHint="send"
                   placeholder="اكتب رسالة للجروب…"
                   aria-label="رسالتك للجروب"
