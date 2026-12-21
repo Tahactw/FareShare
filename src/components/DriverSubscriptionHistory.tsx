@@ -136,6 +136,7 @@ export default function DriverSubscriptionHistory({
   const loadMoreSeqRef = useRef(0);
   const loadingMoreRef = useRef(false);
   const copyTimerRef = useRef<number | null>(null);
+  const sharingReceiptRef = useRef(false);
 
   const loadFirst = useCallback(
     (silent = false) => {
@@ -268,18 +269,36 @@ export default function DriverSubscriptionHistory({
   }
 
   async function shareReceipt(row: SubscriptionHistoryRow) {
-    const text = receiptText(row);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "إيصال اشتراك فير شير", text });
-        return;
-      } catch {
-        // Share sheet dismissed/failed: fall back to copy below only
-        // when sharing is unavailable, not on user cancel.
-        return;
+    // Busy guard (ShareTripButton pattern): a double-tap while the
+    // sheet is open rejects the second share with InvalidStateError,
+    // and the copy fallback below must not fire behind the open sheet.
+    if (sharingReceiptRef.current) return;
+    sharingReceiptRef.current = true;
+    try {
+      const text = receiptText(row);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "إيصال اشتراك فير شير", text });
+          return;
+        } catch (shareError) {
+          // Dismissing the share sheet (AbortError) is the user's
+          // choice: stay silent, never copy instead. Any other share
+          // failure (NotAllowedError, InvalidStateError, …) falls
+          // through to copying so the receipt still gets out — the
+          // onboarding / family-link / trip-invite share pattern.
+          // Name-based check (lib/trip-share): older webviews throw
+          // plain Error objects, not DOMException.
+          const name =
+            typeof shareError === "object" && shareError !== null
+              ? (shareError as { name?: unknown }).name
+              : undefined;
+          if (name === "AbortError") return;
+        }
       }
+      await copyReceipt(row);
+    } finally {
+      sharingReceiptRef.current = false;
     }
-    await copyReceipt(row);
   }
 
   const hasMore = total !== null && rows.length < total;
