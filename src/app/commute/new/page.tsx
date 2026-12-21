@@ -1225,13 +1225,16 @@ function NewCommutePageInner() {
         try {
           const { data, error } = await db
             .from('user_profiles')
-            .select('driver_status')
+            .select('student_status,driver_status')
             .eq('user_id', activeUserId)
             .maybeSingle();
           if (!error) {
-            liveDriverStatus =
-              (data as { driver_status?: string | null } | null)
-                ?.driver_status ?? null;
+            const row = data as {
+              student_status?: string | null;
+              driver_status?: string | null;
+            } | null;
+            liveDriverStatus = row?.driver_status ?? null;
+            liveStudentStatus = row?.student_status ?? null;
           }
         } catch {
           // Live read failed — fall back to the mount-time role below.
@@ -1239,6 +1242,28 @@ function NewCommutePageInner() {
       }
 
       if (stale()) return;
+      // Student status first (matches driver-offer gate order): the
+      // trips insert policy also requires a verified student, so a
+      // driver whose student status flipped while the form sat open
+      // (ID re-upload, suspension) would otherwise hit an RLS refusal
+      // the catch misreports as an active-trip conflict. Messages
+      // mirror the rider branch above; a null status (no profile row)
+      // falls through to the no-profile driver gate below.
+      const effectiveStudentStatus =
+        liveStudentStatus !== undefined
+          ? liveStudentStatus
+          : (profile?.student_status ?? null);
+      if (effectiveStudentStatus === 'suspended') {
+        fail('حسابك موقوف حاليًا، فمش هتقدر تنشئ مشاوير دلوقتي.');
+        return;
+      }
+      if (
+        effectiveStudentStatus !== null &&
+        effectiveStudentStatus !== 'verified'
+      ) {
+        fail('لازم توثيق الطالب يخلص الأول عشان تقدر تنشئ رحلة — كمّل التوثيق من ملفك الشخصي.');
+        return;
+      }
       const driverGate = classifyLiveDriverStatus(liveDriverStatus);
       if (driverGate === 'pending') {
         fail(
@@ -2268,7 +2293,13 @@ function NewCommutePageInner() {
                 ? 'بننشر رحلتك في البحث…'
                 : 'ثواني ونفتح الجروب…'
               : role === 'driver_verified' && mode === 'driver_carpool'
-                ? !previewMode && !driverGateLoading && !driverVehicle
+                ? !previewMode &&
+                    profile &&
+                    profile.student_status !== 'verified'
+                  ? profile.student_status === 'suspended'
+                    ? 'حسابك موقوف — مش هتقدر تنشئ رحلة دلوقتي'
+                    : 'توثيق الطالب لازم يخلص الأول عشان تنشئ رحلة'
+                  : !previewMode && !driverGateLoading && !driverVehicle
                   ? 'سجّل عربيتك الأول عشان تنشر'
                   : !previewMode &&
                       !driverGateLoading &&
