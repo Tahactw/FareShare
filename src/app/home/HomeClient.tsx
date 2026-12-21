@@ -550,6 +550,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setDriverSubscriptionDays(null);
     setDriverSubscriptionPendingProof(false);
     setDriverSubscriptionCancelRequested(false);
+    setDriverEligibility(null);
     setTripsHasMore(false);
     setActiveGroup(null);
     // The repeat card is the previous account's destination: clear it
@@ -563,6 +564,12 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardMeetup(null);
     setCardJoining(false);
     setCardError(null);
+    // The switch offer and waitlist-joined stamp are per-account: left
+    // set, the next card the new account opens renders the previous
+    // account's switch buttons/lobby link and a disabled «إنت في
+    // قائمة الانتظار» button for an account that never joined.
+    setSwitchFromTripId(null);
+    setWaitlistJoinedTripId(null);
     setCardAvatarUrls({});
     ptrRef.current?.resetFreshness();
     void ptrRef.current?.refreshInitial();
@@ -578,6 +585,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     setCardMembersError(false);
     setCardMeetup(null);
     setCardError(null);
+    // A switch offer belongs to the card whose join produced it; on a
+    // different card its buttons would render without the cardError
+    // explanation that was just cleared. A fresh join re-derives it.
+    setSwitchFromTripId(null);
     const db = getDb();
     if (!db) {
       // No client = members unknown, not an empty group: surface the
@@ -630,18 +641,26 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     if (!cardTrip || cardJoining) return;
     const db = getDb();
     if (!db) return;
+    // Same identity-epoch guard as joinFromCard: a result landing
+    // after a cross-tab account switch must not stamp the joined
+    // state, switch offer or error under the new identity.
+    const epoch = identityEpochRef.current;
+    const trip = cardTrip;
+    const stale = () => epoch !== identityEpochRef.current;
     setCardJoining(true);
     setCardError(null);
     try {
       const { error } = await db.rpc("join_waitlist", {
-        p_trip_id: cardTrip.id,
+        p_trip_id: trip.id,
         p_seats: 1,
         p_intent_id: null,
       });
+      if (stale()) return;
       if (error) throw error;
-      setWaitlistJoinedTripId(cardTrip.id);
+      setWaitlistJoinedTripId(trip.id);
       haptic("join");
     } catch (e) {
+      if (stale()) return;
       const message =
         e instanceof Error
           ? e.message
@@ -660,7 +679,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               : "معرفناش نضيفك لقائمة الانتظار دلوقتي. جرّب تاني.",
       );
     } finally {
-      setCardJoining(false);
+      if (!stale()) setCardJoining(false);
     }
   }
 
