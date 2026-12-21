@@ -399,7 +399,7 @@ export default function DriverSubscriptionHistory({
                     {row.reviewed_at ? (
                       <div className="flex flex-wrap gap-x-1.5">
                         <dt className="font-semibold">
-                          {row.status === "rejected" ? "المراجعة:" : "تأكيد الدفع:"}
+                          {confirmed ? "تأكيد الدفع:" : "المراجعة:"}
                         </dt>
                         <dd>{historyDate(row.reviewed_at)}</dd>
                       </div>
