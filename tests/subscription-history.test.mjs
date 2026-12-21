@@ -59,6 +59,27 @@ test("only admin-confirmed cycles get a receipt", () => {
   assert.equal(historyIsConfirmed(row({ status: "proof_submitted", reviewed_at: null })), false);
   assert.equal(historyIsConfirmed(row({ status: "rejected" })), false);
   assert.equal(historyIsConfirmed(row({ status: "active", reviewed_at: null })), false);
+  // Never-confirmed renewal proof closed by the cancel cascade, then
+  // refund-closed by admin: reviewed_at is the refund-closure stamp,
+  // starts/expires stay null — no receipt claiming payment confirmed.
+  assert.equal(
+    historyIsConfirmed(
+      row({ status: "cancelled", starts_at: null, expires_at: null, refund_amount_egp: 0 }),
+    ),
+    false,
+  );
+  assert.equal(
+    historyIsConfirmed(row({ status: "cancel_requested", starts_at: null, expires_at: null })),
+    false,
+  );
+  // A genuinely confirmed cycle later cancelled keeps its receipt.
+  assert.equal(historyIsConfirmed(row({ status: "cancelled", refund_amount_egp: 96.67 })), true);
+  // Summary reviewed_at label follows the same proof, not just status.
+  const component = readFileSync(
+    new URL("../src/components/DriverSubscriptionHistory.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(component, /\{confirmed \? "تأكيد الدفع:" : "المراجعة:"\}/);
 });
 
 test("receipt text carries recorded amount/month/no-commission, no secrets", () => {

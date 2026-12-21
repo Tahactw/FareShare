@@ -127,10 +127,19 @@ export function historyStatus(
   }
 }
 
-/** A cycle the admin actually confirmed — only these get a receipt. */
+/**
+ * A cycle the admin actually confirmed — only these get a receipt.
+ * reviewed_at alone is not proof: refund closure also stamps it, so
+ * a never-confirmed renewal proof closed by the cancel cascade and
+ * then refund-closed would read as payment-confirmed. Activation is
+ * the only writer that sets starts_at/expires_at (together), so a
+ * confirmed cycle always carries its paid period.
+ */
 export function historyIsConfirmed(row: SubscriptionHistoryRow): boolean {
   return (
     row.reviewed_at !== null &&
+    row.starts_at !== null &&
+    row.expires_at !== null &&
     (row.status === "active" ||
       row.status === "expired" ||
       row.status === "cancel_requested" ||
