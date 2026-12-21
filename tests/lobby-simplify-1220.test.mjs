@@ -52,10 +52,13 @@ test("finished student-group card + calculator/rating flow removed", () => {
   assert.ok(meetup.includes('trip.trip_mode === "driver_carpool"'));
 });
 
-test("driver promo card removed from home, registration stays in profile", () => {
+test("driver strip back on home per approved design #1543", () => {
+  // Removed 2026-12-20 («شيلها من القائمة الرئيسية»), then Taha
+  // approved the Gemini home design 2026-12-21 with the strip back
+  // at the bottom — newest approved design wins.
   const home = readFileSync("src/app/home/HomeClient.tsx", "utf8");
   const profile = readFileSync("src/app/profile/page.tsx", "utf8");
-  assert.ok(!home.includes("عندك عربية؟ غطّي بنزينك"));
+  assert.ok(home.includes("عندك عربية؟ غطّي بنزينك"));
   assert.ok(profile.includes("/driver/vehicles"));
 });
 

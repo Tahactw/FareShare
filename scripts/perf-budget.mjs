@@ -26,10 +26,13 @@ import { join } from "node:path";
 // Lobby 340 -> 341 (2026-12-21, PR #1538): Taha-approved Gemini
 // lobby redesign (#1537) — compact header/menu, seats strip,
 // full-height chat; lobby measured 340.7KB gzip with it.
+// Home 326 -> 327 + Lobby 341 -> 342 (2026-12-21, #1543):
+// Taha-approved Gemini home + side drawer; drawer rides the
+// global shell, home measured 326.9KB / lobby 341.1KB gzip.
 const BUDGETS_KB = {
   "/": 245,
-  "/home": 326,
-  "/trips/_/lobby": 341,
+  "/home": 327,
+  "/trips/_/lobby": 342,
   "/admin/verifications": 330,
 };
 const DEFAULT_BUDGET_KB = 330;

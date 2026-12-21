@@ -153,10 +153,18 @@ export default function RootLayout({
         <ConnectionStatusBar />
         <div className="mx-auto flex h-svh w-full max-w-[430px] flex-col overflow-hidden bg-[var(--fs-bg)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:max-w-4xl lg:max-w-7xl">
           <header className="z-40 shrink-0 border-b border-[var(--fs-border)] bg-[var(--fs-nav)] pt-[env(safe-area-inset-top)]">
+            {/* Taha-approved Gemini home design (#1543): mobile header
+                is menu (right, RTL start) + centred FareShare logo +
+                bell (left); the theme toggle moved into the side
+                drawer («الوضع النهاري») so the bar stays crisp.
+                Desktop keeps logo start + nav + theme/bell/menu end. */}
             <div className="flex h-14 items-center justify-between px-4 md:px-6">
+              <div className="order-1 flex w-11 shrink-0 items-center md:order-4 md:w-auto">
+                <HeaderAvatar />
+              </div>
               <Link
                 href="/"
-                className="tap inline-flex items-center gap-2 rounded-xl px-1"
+                className="tap order-2 inline-flex items-center gap-2 rounded-xl px-1 md:order-1"
                 aria-label="فير شير - الصفحة الأولى"
               >
                 <BrandMark className="h-7 w-7 shrink-0" />
@@ -164,18 +172,14 @@ export default function RootLayout({
                   Fare<span className="text-[var(--fs-brand-text)]">Share</span>
                 </span>
               </Link>
-              <HeaderNav />
-              <div className="flex items-center gap-2">
-                {/* Round 11 (Gemini): no جامعة هليوبوليس capsule in the
-                    header — landing/auth/home already carry the
-                    university badge/context line, so the capsule was a
-                    duplicate crowding every screen. BrandMark +
-                    FareShare above is the unified header identity on
-                    all pages; Taha's logo stays in the BottomNav
-                    medallion pending his decision. */}
-                <ThemeToggleButton />
+              <div className="order-3 hidden md:block">
+                <HeaderNav />
+              </div>
+              <div className="order-4 flex w-11 shrink-0 items-center justify-end gap-2 md:order-3 md:w-auto">
+                <span className="hidden md:inline-flex">
+                  <ThemeToggleButton />
+                </span>
                 <NotificationsBell />
-                <HeaderAvatar />
               </div>
             </div>
           </header>
