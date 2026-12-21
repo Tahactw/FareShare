@@ -133,6 +133,17 @@ export default function AdminSafetyReports() {
   // new view. Invalidation and filter switches bump this; only the
   // current token commits or clears loadingMore.
   const loadMoreSeqRef = useRef(0);
+  // FIFO-stream cursor for loadMore: rows merge the FIFO page with
+  // the urgent stream, so the merged tail can be a recent SOS far
+  // past the FIFO page — cursoring from it skipped every middle
+  // report between the FIFO tail and that SOS. Track the FIFO
+  // stream's own tail, tagged with its filter (closed views page
+  // desc, actionable asc); cleared on invalidation/filter switch.
+  const fifoCursorRef = useRef<{
+    filter: ReportFilter;
+    created_at: string;
+    id: string;
+  } | null>(null);
   const identityEpochRef = useRef(0);
   const actionLockRef = useRef<symbol | null>(null);
   const acquireAction = () => {
@@ -152,6 +163,7 @@ export default function AdminSafetyReports() {
     setRows([]);
     setQueueQuery("");
     loadMoreSeqRef.current += 1;
+    fifoCursorRef.current = null;
     setLoadingMore(false);
     filterRef.current = "actionable";
     setFilter("actionable");
@@ -217,8 +229,9 @@ export default function AdminSafetyReports() {
     // Urgent stream (SOS / high / critical, actionable only): fetched
     // alongside the FIFO page so a new SOS from a live trip is never
     // buried behind 100 older low reports; merged deduped below and
-    // pinned first at display time (sortSafetyTriageRows). Internal
-    // rows stay FIFO, so cursor load-more is unchanged.
+    // pinned first at display time (sortSafetyTriageRows). Load-more
+    // cursors from the FIFO stream alone (fifoCursorRef), never the
+    // merged tail, so urgent rows cannot skip middle reports.
     const [rowsResult, urgentResult, countResult, olderResult] =
       await Promise.all([
       db
@@ -348,6 +361,20 @@ export default function AdminSafetyReports() {
     setOpenCount(countResult.error ? null : (countResult.count ?? null));
     setOlderThan24h(olderResult.error ? null : (olderResult.count ?? null));
     setHasMorePage(fifoReports.length >= 100);
+    // Seed the FIFO cursor from this page's tail. A silent refresh
+    // must not regress a cursor loadMore already advanced past the
+    // first page, so it only seeds when none exists for this filter
+    // (e.g. the queue grew past 100 since the first load).
+    if (
+      !silent ||
+      fifoCursorRef.current === null ||
+      fifoCursorRef.current.filter !== activeFilter
+    ) {
+      const tail = fifoReports[fifoReports.length - 1];
+      fifoCursorRef.current = tail
+        ? { filter: activeFilter, created_at: tail.created_at, id: tail.id }
+        : null;
+    }
     const enriched = reports.map((r) => ({
         ...r,
         reporterName: names.get(r.reporter_id) ?? "طالب",
@@ -488,8 +515,8 @@ export default function AdminSafetyReports() {
       FILTERS[0].statuses;
     const closedView =
       filterRef.current === "resolved" || filterRef.current === "dismissed";
-    const cursor = rows[rows.length - 1];
-    if (!cursor) return;
+    const cursor = fifoCursorRef.current;
+    if (!cursor || cursor.filter !== filterRef.current) return;
     const epoch = identityEpochRef.current;
     const seq = ++loadMoreSeqRef.current;
     const forFilter = filterRef.current;
@@ -517,6 +544,14 @@ export default function AdminSafetyReports() {
       >;
       if (stale()) return;
       setHasMorePage(reports.length >= 100);
+      const tail = reports[reports.length - 1];
+      if (tail) {
+        fifoCursorRef.current = {
+          filter: forFilter,
+          created_at: tail.created_at,
+          id: tail.id,
+        };
+      }
       const names = new Map<string, string>();
       const uniqueIds = [
         ...new Set(
@@ -629,6 +664,7 @@ export default function AdminSafetyReports() {
               if (f.id === filter) return;
               filterRef.current = f.id;
               setFilter(f.id);
+              fifoCursorRef.current = null;
               loadMoreSeqRef.current += 1;
               setLoadingMore(false);
               setRows([]);
