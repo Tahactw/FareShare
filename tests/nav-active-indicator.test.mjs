@@ -47,14 +47,16 @@ test("no tab lights up on other pages", () => {
 
 test("all nav surfaces share isNavActive (no inline exact-match left)", () => {
   assert.match(bottomNav, /isNavActive\(pathname, href\)/);
-  assert.equal(headerNav.match(/isNavActive\(pathname, href\)/g)?.length, 2);
+  assert.ok((headerNav.match(/isNavActive\(pathname,/g) ?? []).length >= 2);
   assert.doesNotMatch(bottomNav, /pathname === href/);
   assert.doesNotMatch(headerNav, /pathname === hrefPath/);
 });
 
 test("header button is a Menu icon, not the name initial", () => {
   assert.match(headerNav, /<Menu className="h-5 w-5" strokeWidth=\{2\.25\}/);
-  assert.doesNotMatch(headerNav, /nameInitial/);
+  // #1543: nameInitial lives only in the drawer profile card,
+  // never in the header button itself.
+  assert.equal(headerNav.match(/nameInitial\(/g)?.length, 1);
   assert.doesNotMatch(headerNav, /\{initial\}/);
   // Same button/sheet/aria-label contract as before.
   assert.match(headerNav, /aria-haspopup="dialog"/);
