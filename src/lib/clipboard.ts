@@ -7,6 +7,29 @@
 // textarea + execCommand, false on total failure — never throws, so
 // callers keep their own honest error/manual step.
 
+// Share-sheet rejections that must stay SILENT at every share
+// surface, never fall through to the copy chain: AbortError (the
+// user dismissed the sheet — copying instead would put text they
+// chose not to share, e.g. the family live-tracking link, on their
+// clipboard) and InvalidStateError (a share sheet is already open,
+// possibly from another component — copying behind it paints a
+// «copied» state under a sheet the user is still interacting with).
+// Name-based, not an instanceof check: older webviews reject
+// with plain Error objects carrying the same name.
+function shareErrorName(error: unknown): unknown {
+  return typeof error === "object" && error !== null
+    ? (error as { name?: unknown }).name
+    : undefined;
+}
+
+export function isShareAbortError(error: unknown): boolean {
+  return shareErrorName(error) === "AbortError";
+}
+
+export function isShareInProgressError(error: unknown): boolean {
+  return shareErrorName(error) === "InvalidStateError";
+}
+
 type ClipboardEnv = {
   navigator?: { clipboard?: { writeText?: (text: string) => Promise<void> } };
   document?: Document;

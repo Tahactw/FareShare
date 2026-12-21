@@ -4,7 +4,11 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Copy, ReceiptText, Share2 } from "lucide-react";
 import { getDb, isBackendConfigured } from "@/lib/backend";
 import { useToast } from "@/components/Toast";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import {
+  copyTextToClipboard,
+  isShareAbortError,
+  isShareInProgressError,
+} from "@/lib/clipboard";
 import { cursorFilter } from "@/lib/admin-queue";
 import {
   SUBSCRIPTION_HISTORY_COLUMNS,
@@ -283,16 +287,19 @@ export default function DriverSubscriptionHistory({
         } catch (shareError) {
           // Dismissing the share sheet (AbortError) is the user's
           // choice: stay silent, never copy instead. Any other share
-          // failure (NotAllowedError, InvalidStateError, …) falls
-          // through to copying so the receipt still gets out — the
+          // failure (NotAllowedError, …) falls through to copying so
+          // the receipt still gets out — the
           // onboarding / family-link / trip-invite share pattern.
-          // Name-based check (lib/trip-share): older webviews throw
-          // plain Error objects, not DOMException.
-          const name =
-            typeof shareError === "object" && shareError !== null
-              ? (shareError as { name?: unknown }).name
-              : undefined;
-          if (name === "AbortError") return;
+          // Name-based check (lib/clipboard): older webviews throw
+          // plain Error objects, not DOMException. A sheet already
+          // open elsewhere (InvalidStateError) is silent too —
+          // never copy behind it.
+          if (
+            isShareAbortError(shareError) ||
+            isShareInProgressError(shareError)
+          ) {
+            return;
+          }
         }
       }
       await copyReceipt(row);

@@ -52,7 +52,11 @@ import {
 } from "@/lib/upload";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { usePolling } from "@/lib/usePolling";
-import { copyTextToClipboard } from "@/lib/clipboard";
+import {
+  copyTextToClipboard,
+  isShareAbortError,
+  isShareInProgressError,
+} from "@/lib/clipboard";
 import { stripInvisibleControls } from "@/lib/invisible-controls";
 
 // Taha (2026-12-10): HU faculties are exactly these five — no dentistry,
@@ -171,6 +175,10 @@ export default function OnboardingPage() {
     "idle",
   );
   const [passShareError, setPassShareError] = useState(false);
+  // Re-entry guard (receipt-share pattern): a double-tap while the
+  // sheet is open rejects the second share with InvalidStateError,
+  // and the copy fallback must not fire behind the open sheet.
+  const passShareBusyRef = useRef(false);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const firstStepRenderRef = useRef(true);
   const authRunRef = useRef(0);
@@ -1251,37 +1259,46 @@ export default function OnboardingPage() {
           <button
             type="button"
             onClick={async () => {
-              const text = `أنا ${firstName} من كلية ${facultyLabel}، جهزت تصريح مشواري على FareShare. مين راجع من الجامعة النهاردة؟`;
-              const url = "https://fare-share.me";
-              setPassShareError(false);
-              if (navigator.share) {
-                try {
-                  await navigator.share({ title: "FareShare", text, url });
-                  setPassShared("shared");
-                  return;
-                } catch (shareError) {
-                  // Dismissing the share sheet is not a failure; stay
-                  // silent. Any other share failure falls through to
-                  // copying so the invite still gets out.
-                  if (
-                    shareError instanceof DOMException &&
-                    shareError.name === "AbortError"
-                  ) {
+              if (passShareBusyRef.current) return;
+              passShareBusyRef.current = true;
+              try {
+                const text = `أنا ${firstName} من كلية ${facultyLabel}، جهزت تصريح مشواري على FareShare. مين راجع من الجامعة النهاردة؟`;
+                const url = "https://fare-share.me";
+                setPassShareError(false);
+                if (navigator.share) {
+                  try {
+                    await navigator.share({ title: "FareShare", text, url });
+                    setPassShared("shared");
                     return;
+                  } catch (shareError) {
+                    // Dismissing the share sheet is not a failure;
+                    // stay silent (name-based check, lib/clipboard —
+                    // plain Error objects from older webviews count
+                    // too). A sheet already open elsewhere is silent
+                    // too. Any other share failure falls through to
+                    // copying so the invite still gets out.
+                    if (
+                      isShareAbortError(shareError) ||
+                      isShareInProgressError(shareError)
+                    ) {
+                      return;
+                    }
                   }
                 }
+                // Shared copy chain (Clipboard API + legacy fallback
+                // for in-app webviews / non-secure contexts); the
+                // copied text keeps the link the share payload would
+                // have carried.
+                const copyText = `${text}\n${url}`;
+                if (await copyTextToClipboard(copyText)) {
+                  setPassShared("copied");
+                  return;
+                }
+                // fall through to the honest error below
+                setPassShareError(true);
+              } finally {
+                passShareBusyRef.current = false;
               }
-              // Shared copy chain (Clipboard API + legacy fallback
-              // for in-app webviews / non-secure contexts); the
-              // copied text keeps the link the share payload would
-              // have carried.
-              const copyText = `${text}\n${url}`;
-              if (await copyTextToClipboard(copyText)) {
-                setPassShared("copied");
-                return;
-              }
-              // fall through to the honest error below
-              setPassShareError(true);
             }}
             aria-live="polite"
             className="tap mx-auto mt-3 flex min-h-[44px] items-center justify-center gap-2 px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-brand-text)]"
