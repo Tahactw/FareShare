@@ -786,6 +786,17 @@ function MatchesContent() {
           setOfferSeats(
             String(Math.max(1, Math.min(3, car.max_passenger_seats))),
           );
+        } else if (car) {
+          // Capacity shrank in another tab while the gate was blocking
+          // (decrease keeps verified): same clamp-down as commute/new,
+          // so the offer never sits above the car's seats trapping the
+          // driver in a range error. Empty/invalid typing is untouched.
+          setOfferSeats((v) => {
+            const parsed = Number(normalizeDigits(v));
+            return Number.isInteger(parsed) && parsed > car.max_passenger_seats
+              ? String(Math.max(1, car.max_passenger_seats))
+              : v;
+          });
         }
         // Gate truth, not one picked row: cancel-pending, future
         // renewal proof and confirmed future month each render
