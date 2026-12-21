@@ -49,8 +49,9 @@ test("lobby + legal/safety colours go through --fs-* tokens", () => {
     "focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)]",
     "border-[var(--fs-danger-border)]",
     "bg-[var(--fs-danger-bg)]",
-    "bg-[var(--fs-success)]",
-    "text-[var(--fs-on-success)]",
+    // #1537 lobby redesign: own-message bubble is brand orange.
+    "bg-[var(--fs-brand)]",
+    "text-[var(--fs-on-brand)]",
   ]) {
     assert.ok(sources.lobby.includes(cls), `lobby ${cls}`);
   }

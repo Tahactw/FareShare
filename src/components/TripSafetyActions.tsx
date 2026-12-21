@@ -22,6 +22,7 @@ import {
   PhoneCall,
   RefreshCw,
   Share2,
+  Shield,
   ShieldCheck,
   Siren,
   Trash2,
@@ -68,6 +69,9 @@ export default function TripSafetyActions({
   status,
   isPreview,
   canShare,
+  trigger = "floating",
+  renderSos = true,
+  renderShareCard = true,
 }: {
   tripId: string;
   status: string;
@@ -76,6 +80,14 @@ export default function TripSafetyActions({
   // ride-split groups are just students gathering — no tracking/share
   // clutter; SOS stays on every trip).
   canShare: boolean;
+  // Lobby redesign (#1537, Taha-approved Gemini design): the lobby
+  // header carries a shield trigger instead of the floating circle;
+  // the meetup page keeps the quiet floating button (#1464). The
+  // lobby renders two instances (header shield + driver share card
+  // below) so each half can be placed independently.
+  trigger?: "floating" | "header";
+  renderSos?: boolean;
+  renderShareCard?: boolean;
 }) {
   const [panel, setPanel] = useState<Panel>("none");
   const [sosState, setSosState] = useState<SosState>("idle");
@@ -263,28 +275,46 @@ export default function TripSafetyActions({
 
   if (!ACTIVE_STATUSES.includes(status)) return null;
 
-  // SOS is a quiet floating button (Taha 2026-12-20, Gemini spec
-  // #1464): present and findable in an emergency, but tucked at the
-  // side above the bottom nav instead of a full-width red bar in the
-  // middle of the page. Confirmation panel unchanged.
+  // SOS trigger: quiet floating circle on the meetup page (Taha
+  // 2026-12-20, Gemini spec #1464); shield in the lobby header per
+  // the Taha-approved lobby redesign (#1537). Confirmation panel
+  // unchanged either way — two taps total, 122 one tap away.
   return (
     <>
-      <button
-        type="button"
-        aria-label="طوارئ SOS"
-        aria-expanded={panel === "sos"}
-        onClick={() => {
-          haptic("tap");
-          setPanel(panel === "sos" ? "none" : "sos");
-        }}
-        className="tap fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,calc(50%-215px+1rem))] z-40 flex h-12 w-12 flex-col items-center justify-center gap-0 rounded-full border border-[color-mix(in_srgb,var(--fs-danger)_40%,transparent)] bg-[var(--fs-surface)] text-[var(--fs-danger)] shadow-[var(--fs-shadow-elevated)] transition active:scale-[0.96] md:bottom-6"
-      >
-        <Siren className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-        <span className="text-[8px] font-extrabold leading-none">SOS</span>
-      </button>
+      {renderSos && (
+        <button
+          type="button"
+          aria-label="طوارئ SOS"
+          aria-expanded={panel === "sos"}
+          onClick={() => {
+            haptic("tap");
+            setPanel(panel === "sos" ? "none" : "sos");
+          }}
+          className={
+            trigger === "header"
+              ? "tap flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-danger)] transition active:scale-[0.97]"
+              : "tap fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] left-[max(1rem,calc(50%-215px+1rem))] z-40 flex h-12 w-12 flex-col items-center justify-center gap-0 rounded-full border border-[color-mix(in_srgb,var(--fs-danger)_40%,transparent)] bg-[var(--fs-surface)] text-[var(--fs-danger)] shadow-[var(--fs-shadow-elevated)] transition active:scale-[0.96] md:bottom-6"
+          }
+        >
+          {trigger === "header" ? (
+            <Shield className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden="true" />
+          ) : (
+            <>
+              <Siren className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
+              <span className="text-[8px] font-extrabold leading-none">SOS</span>
+            </>
+          )}
+        </button>
+      )}
 
-      {panel === "sos" && (
-        <div className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom)+4.25rem)] z-40 mx-auto max-w-[398px] rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-elevated)] md:bottom-20">
+      {renderSos && panel === "sos" && (
+        <div
+          className={`fixed inset-x-4 z-40 mx-auto max-w-[398px] rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-elevated)] ${
+            trigger === "header"
+              ? "top-[calc(3.5rem+env(safe-area-inset-top)+4.25rem)]"
+              : "bottom-[calc(4rem+env(safe-area-inset-bottom)+4.25rem)] md:bottom-20"
+          }`}
+        >
           {sosState === "sent" ? (
             <>
               <p role="status" className="flex items-start gap-2 text-[14px] font-bold leading-6 text-[var(--fs-text)]">
@@ -348,7 +378,7 @@ export default function TripSafetyActions({
         </div>
       )}
 
-      {canShare && (
+      {renderShareCard && canShare && (
         <section
           aria-label="مشاركة الرحلة"
           className="fs-card rounded-[20px] p-4"

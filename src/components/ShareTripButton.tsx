@@ -28,16 +28,28 @@ import { copyTextToClipboard } from "@/lib/clipboard";
 type ShareTripButtonProps = TripShareInput & {
   showUnavailable?: boolean;
   className?: string;
+  // Lobby redesign (#1537, Taha-approved Gemini design): compact
+  // invite pill in the seats strip, icon-only share in the header,
+  // and the orange empty-chat CTA — same share logic everywhere.
+  variant?: "full" | "pill" | "icon" | "cta";
+  label?: string;
 };
 
-const buttonClassName =
-  "tap flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.985] disabled:opacity-60";
+const variantClassNames = {
+  full: "tap flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[15px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.985] disabled:opacity-60",
+  pill: "tap inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-3 text-[12.5px] font-bold text-[var(--fs-brand-text)] transition active:scale-[0.97] disabled:opacity-60",
+  icon: "tap flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)] transition active:scale-[0.97] disabled:opacity-60",
+  cta: "tap inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[image:var(--fs-brand-grad)] px-4 text-[13.5px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-[0.97] disabled:opacity-60",
+} as const;
 
 export default function ShareTripButton({
   showUnavailable = false,
   className,
+  variant = "full",
+  label,
   ...input
 }: ShareTripButtonProps) {
+  const buttonClassName = variantClassNames[variant];
   // Outcome is keyed by trip id: a different trip in the same slot
   // (home sheet re-opened on another bubble) must not inherit the
   // previous trip's «اتنسخ» / failure state.
@@ -69,11 +81,19 @@ export default function ShareTripButton({
           className={buttonClassName}
         >
           <Share2 className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
-          ادعي زمايلك للرحلة
+          {variant === "icon" ? (
+            <span className="sr-only">{label ?? "ادعي زمايلك للرحلة"}</span>
+          ) : (
+            (label ?? "ادعي زمايلك للرحلة")
+          )}
         </button>
         <p
           id={`share-unavailable-${input.tripId}`}
-          className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]"
+          className={
+            variant === "full"
+              ? "mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]"
+              : "sr-only"
+          }
         >
           {reason}
         </p>
@@ -135,13 +155,23 @@ export default function ShareTripButton({
         ) : (
           <Share2 className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
         )}
-        {busy
-          ? "لحظة…"
-          : outcome === "copied"
-            ? "اتنسخ لينك الدعوة — ابعته لزمايلك"
-            : outcome === "shared"
-              ? "تمت المشاركة — ادعي زمايلك تاني"
-              : "ادعي زمايلك للرحلة"}
+        {variant === "icon" ? (
+          <span className="sr-only">
+            {busy
+              ? "لحظة…"
+              : outcome === "copied"
+                ? "اتنسخ لينك الدعوة"
+                : (label ?? "ادعي زمايلك للرحلة")}
+          </span>
+        ) : busy ? (
+          "لحظة…"
+        ) : outcome === "copied" ? (
+          variant === "pill" ? "اتنسخ ✓" : "اتنسخ لينك الدعوة — ابعته لزمايلك"
+        ) : outcome === "shared" ? (
+          variant === "pill" ? "تمت ✓" : "تمت المشاركة — ادعي زمايلك تاني"
+        ) : (
+          (label ?? "ادعي زمايلك للرحلة")
+        )}
       </button>
       {outcome === "stale" ? (
         <p
