@@ -1,5 +1,7 @@
-// Issue #1472: bottom nav v3 (Taha 2026-12-20). ONLY three tabs —
-// الرئيسية | رحلاتي | حسابي — with a clear selected indicator.
+// Issue #1472: bottom nav v3 (Taha 2026-12-20). ONLY three tabs
+// with a clear selected indicator. #1530 (Taha 2026-12-21 «خلي
+// الرئيسية في النص», Gemini flash-lite): right to left
+// رحلاتي | الرئيسية | حسابي.
 // القائمة and إنشاء رحلة left the bar; menu links live in حسابي
 // (push + install moved there per Gemini ruling).
 import test from "node:test";
@@ -25,7 +27,7 @@ test("three-tab grid in RTL order, no menu/create tabs", () => {
   const home = bottomNav.indexOf('label: "الرئيسية"');
   const mine = bottomNav.indexOf('label: "رحلاتي"');
   const account = bottomNav.indexOf('label: "حسابي"');
-  assert.ok(home > -1 && home < mine && mine < account);
+  assert.ok(mine > -1 && mine < home && home < account);
   assert.doesNotMatch(bottomNav, /القائمة/);
   assert.doesNotMatch(bottomNav, /إنشاء رحلة/);
   assert.doesNotMatch(bottomNav, /bottom-menu-sheet/);
