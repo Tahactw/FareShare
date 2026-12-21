@@ -906,24 +906,6 @@ export default function NotificationsBell() {
                   </ul>
                 )}
 
-                {/* Explanatory footer INSIDE the scroll area (Taha
-                    2026-12-21 «ضبط دول», Gemini ruling): as a fixed
-                    shrink-0 block it pushed the sheet under the
-                    bottom nav and its last lines were hidden. */}
-                <p className="mt-3 pb-[env(safe-area-inset-bottom)] text-center text-[11px] leading-5 text-[var(--fs-text-muted)]">
-                  {rows !== null && rows.length >= 50
-                    ? "بنعرض أحدث ٥٠ إشعار، وممكن يكون في إشعارات أقدم مش ظاهرة هنا. "
-                    : ""}
-                  التنبيهات الفورية اختيارية؛ زرار التنبيهات فوق أو من
-                  القائمة بيوريك حالتها على الجهاز ده وتقدر تفعّلها أو
-                  توقفها من هناك، ولو مش ظاهر ممكن لسه بيتحمّل أو جهازك
-                  أو متصفحك مش بيدعمها. ومن غيرها هتلاقي إشعاراتك هنا
-                  لما تفتح الموقع. إشعارات الانضمام والمغادرة والاكتمال
-                  لنفس الرحلة ممكن تتجمّع في إشعار واحد بيتحدّث، ورسايل
-                  نفس الرحلة بتتجمّع في إشعار واحد غير مقروء. الإشعارات
-                  القديمة ممكن تتمسح تلقائيًا مع وصول إشعارات جديدة:
-                  المقروءة بعد ٣٠ يوم، وكلها بعد ٩٠ يوم.
-                </p>
               </div>
             </motion.div>
           </div>

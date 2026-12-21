@@ -45,7 +45,18 @@ import TripLiveTracking from '@/components/TripLiveTracking';
 import ShareTripButton from '@/components/ShareTripButton';
 import DriverTrustCard from '@/components/DriverTrustCard';
 import TripSafetyActions from '@/components/TripSafetyActions';
-import { BadgeCheck, Car, Plus } from 'lucide-react';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Car,
+  Lock,
+  LogOut,
+  MapPin,
+  MoreVertical,
+  Plus,
+  Send,
+  Sparkles,
+} from 'lucide-react';
 import type {
   MeetupPoint,
   Trip,
@@ -328,6 +339,10 @@ function TripLobbyPageInner() {
   );
 
   const [draft, setDraft] = useState('');
+  // Lobby redesign (#1537): overflow menu (lock booking / leave) and
+  // the full-height chat scroller that pins to the newest message.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   // Issue #938: optimistic bubbles live apart from server messages
   // until the insert confirms; the client-generated row id is the
   // shared identity, so the 2s poll can never duplicate them.
@@ -521,7 +536,6 @@ function TripLobbyPageInner() {
   const mountedRef = useRef(true);
   // Tracks whether a trip ever loaded successfully; fetchLobby's catch cannot read trip state without a stale closure.
   const tripLoadedRef = useRef(false);
-  const [showAllMessages, setShowAllMessages] = useState(false);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -1910,11 +1924,14 @@ setLeaveError(
     const senderId = asText(row.sender_id);
     return messageType === 'system' || !blockedIds.has(senderId);
   });
-  // Gemini strong round 6: no inner scroll container (it clipped the
-  // first message mid-text); show the last two, expand on demand.
-  const displayedMessages = showAllMessages
-    ? visibleMessages
-    : visibleMessages.slice(-2);
+  // Lobby redesign (#1537): the chat is the page — full-height inner
+  // scroller showing every visible message, pinned to the newest.
+  const displayedMessages = visibleMessages;
+  const visibleMessageCount = visibleMessages.length;
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [visibleMessageCount]);
 
   if (!trip) {
     return (
@@ -2207,107 +2224,205 @@ setLeaveError(
   const avatarColors = [
     'border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] text-[var(--fs-success-text)]',
   ];
+  // Lobby redesign (#1537): one lifecycle step object drives the
+  // menu's «اقفل الحجز» item and the compact CTA for later steps;
+  // the safety gate is shared by the header shield and the driver
+  // family-share card below.
+  const lifecycleStep = isCreator
+    ? tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))
+    : null;
+  const showSafety =
+    (isPreview ||
+      isCreator ||
+      (ownParticipant !== null &&
+        ['confirmed', 'arrived_meetup', 'boarded'].includes(
+          asText(asRecord(ownParticipant).status),
+        ))) &&
+    !tripExpired;
+  const shareInput = {
+    tripId: asText(tripRow.id) || routeId,
+    destinationLabel: asText(tripRow.destination_label),
+    departureWindowStart: asText(tripRow.departure_window_start),
+    departureWindowEnd: asText(tripRow.departure_window_end),
+    status,
+    seatsAvailable: availableSeats,
+    genderPolicy: asText(tripRow.gender_policy),
+  };
 
   return (
     <main
       dir="rtl"
       aria-labelledby="lobby-heading"
-      className={`bg-[var(--fs-bg)] px-4 pt-1.5 text-[14px] leading-relaxed text-[var(--fs-text)] ${
-        'pb-28'
-      }`}
+      className="flex min-h-[calc(100svh-3.5rem-4rem-env(safe-area-inset-bottom))] flex-col bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto w-full max-w-[560px] space-y-2">
+      <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
         {isPreview ? (
           <p
             role="note"
-            className="rounded-[20px] border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] px-4 py-3 text-center text-[13px] font-bold leading-6 text-[var(--fs-brand-text)]"
+            className="mx-3 mt-2 rounded-2xl border border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)] bg-[var(--fs-orange-soft)] px-4 py-2.5 text-center text-[13px] font-bold leading-6 text-[var(--fs-brand-text)]"
           >
             وضع المعاينة: دي بيانات تجريبية، والرسايل والتغييرات هنا مش
             هتتبعت ولا هتتحفظ.
           </p>
         ) : null}
-        {/* Group header (Taha, 2026-12-10: «ضبطها بطريقة منظمة وذكية»):
-            one clean card — title row, member slots with names, actions. */}
+        {/* Lobby redesign (#1537, Taha-approved Gemini design): a
+            pinned compact top bar — back, destination + status,
+            share, SOS shield, overflow menu (lock booking / leave,
+            separated so leave is never a mis-tap) — then the
+            meetup/seats strip, then the full-height chat. No stacked
+            cards, no explainer copy. */}
         <section
           aria-label="معلومات الرحلة"
-          className="fs-card overflow-hidden rounded-[20px]"
+          className="sticky top-0 z-30 border-b border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]"
         >
-          {/* Two-row header (Gemini strong round 5): row 1 = sonar link +
-              places pill; row 2 = full-width destination + trip/meetup
-              line, each on ONE line (the old 3-column row squeezed the
-              title into ~150px and wrapped it over 5 lines). */}
-          <div className="px-4 pb-3 pt-3">
-            {/* Gemini redesign #1451 (Taha: «مكركبة على الفاضي»): ghost
-                actions on the right, status badge alone on the left —
-                no pill pile-up; seats row below carries availability. */}
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="flex shrink-0 items-center gap-1">
-                <Link
-                  href="/home?browse=1"
-                  className="tap inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-[12px] font-bold text-[var(--fs-text-muted)] transition hover:bg-[var(--fs-surface-2)] active:scale-[0.98]"
-                  aria-label="رجوع للبحث"
-                >
-                  <span aria-hidden="true">→</span>
-                  <span>البحث</span>
-                </Link>
-                {showLeave ? (
+          <div className="flex items-center gap-2 px-3 pb-2 pt-3">
+            <Link
+              href="/home?browse=1"
+              aria-label="رجوع للبحث"
+              className="tap flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-text)] transition active:scale-[0.97]"
+            >
+              <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+            </Link>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="flex items-center gap-2">
+                <h1 id="lobby-heading" className="truncate text-[18px] font-bold leading-[1.3]">
+                  {destination}
+                </h1>
+                <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--fs-orange-soft)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--fs-brand-text)]">
+                  {statusLabel}
+                  {status !== 'cancelled' &&
+                  status !== 'completed' &&
+                  !tripExpired &&
+                  emptySlots === 0
+                    ? ' • اكتمل'
+                    : ''}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                {asText(tripRow.trip_mode) === 'driver_carpool'
+                  ? 'رحلة سائق'
+                  : 'جروب طلبة'}
+                {departureTimeLabel ? (
+                  <>
+                    {' • التحرك '}
+                    <time dateTime={new Date(departureStartMs).toISOString()}>{departureTimeLabel}</time>
+                  </>
+                ) : (
+                  ''
+                )}
+              </p>
+            </div>
+            {!isPreview ? (
+              <ShareTripButton {...shareInput} variant="icon" showUnavailable />
+            ) : null}
+            {showSafety ? (
+              <TripSafetyActions
+                key={asText(tripRow.id) || routeId}
+                tripId={asText(tripRow.id) || routeId}
+                status={status}
+                isPreview={isPreview}
+                canShare={asText(tripRow.trip_mode) === 'driver_carpool'}
+                trigger="header"
+                renderShareCard={false}
+              />
+            ) : null}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                aria-label="خيارات الجروب"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((value) => !value)}
+                className="tap flex h-10 w-10 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-text-muted)] transition active:scale-[0.97]"
+              >
+                <MoreVertical className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+              {menuOpen ? (
+                <>
                   <button
                     type="button"
-                    disabled={leavePending}
-                    onClick={onLeaveTap}
-                    className={`tap inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[12px] font-bold text-[var(--fs-danger)] transition hover:bg-[var(--fs-danger-bg)] active:scale-[0.98] disabled:opacity-60 ${
-                      leaveArmed ? 'bg-[var(--fs-danger-bg)]' : ''
-                    }`}
-                  >
-                    {leavePending
-                      ? 'بنخرجك…'
-                      : leaveArmed
-                        ? isCreator &&
-                          asText(tripRow.trip_mode) === 'driver_carpool'
-                          ? 'متأكد؟ الرحلة هتتلغي كلها'
-                          : isCreator && activeParticipants.length <= 1
-                            ? 'متأكد؟ الجروب هيتلغي'
-                            : isCreator
-                              ? 'متأكد؟ الأدمن هيتنقل لغيرك'
-                              : 'متأكد؟ مكانك هيفضى'
-                        : 'مغادرة الجروب'}
-                  </button>
-                ) : null}
-              </span>
-              <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--fs-orange-soft)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--fs-brand-text)]">
-                {statusLabel}
-                {status !== 'cancelled' &&
-                status !== 'completed' &&
-                !tripExpired &&
-                emptySlots === 0
-                  ? ' • اكتمل'
-                  : ''}
-              </span>
-            </div>
-            <h1 id="lobby-heading" className="truncate text-[19px] font-bold leading-[1.3]">
-              {destination}
-            </h1>
-            <p className="mt-0.5 truncate text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
-              {asText(tripRow.trip_mode) === 'driver_carpool'
-                ? 'رحلة سائق'
-                : 'جروب طلبة'}
-              {departureTimeLabel ? (
-                <>
-                  {' • التحرك '}
-                  <time dateTime={new Date(departureStartMs).toISOString()}>{departureTimeLabel}</time>
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    onClick={() => setMenuOpen(false)}
+                    className="fixed inset-0 z-30 cursor-default"
+                  />
+                  <div className="absolute left-0 top-12 z-40 w-56 space-y-1 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-1.5 shadow-[var(--fs-shadow-elevated)]">
+                    {lifecycleStep && status === 'matching' ? (
+                      <button
+                        type="button"
+                        disabled={lifecyclePending}
+                        onClick={() => void advanceTripLifecycle()}
+                        className="tap flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-right text-[13.5px] font-semibold text-[var(--fs-text)] transition hover:bg-[var(--fs-surface-2)] active:scale-[0.98] disabled:opacity-60"
+                      >
+                        <Lock className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
+                        <span>
+                          {lifecyclePending
+                            ? 'بنحدّث حالة الرحلة…'
+                            : lifecycleArmedFor === status
+                              ? lifecycleStep.confirmLabel
+                              : lifecycleStep.label}
+                        </span>
+                      </button>
+                    ) : null}
+                    {showLeave ? (
+                      <>
+                        {lifecycleStep && status === 'matching' ? (
+                          <div className="my-1 border-t border-[var(--fs-border-subtle)]" />
+                        ) : null}
+                        <button
+                          type="button"
+                          disabled={leavePending}
+                          onClick={onLeaveTap}
+                          className={`tap flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 text-right text-[13.5px] font-bold text-[var(--fs-danger)] transition hover:bg-[var(--fs-danger-bg)] active:scale-[0.98] disabled:opacity-60 ${
+                            leaveArmed ? 'bg-[var(--fs-danger-bg)]' : ''
+                          }`}
+                        >
+                          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>
+                            {leavePending
+                              ? 'بنخرجك…'
+                              : leaveArmed
+                                ? isCreator &&
+                                  asText(tripRow.trip_mode) === 'driver_carpool'
+                                  ? 'متأكد؟ الرحلة هتتلغي كلها'
+                                  : isCreator && activeParticipants.length <= 1
+                                    ? 'متأكد؟ الجروب هيتلغي'
+                                    : isCreator
+                                      ? 'متأكد؟ الأدمن هيتنقل لغيرك'
+                                      : 'متأكد؟ مكانك هيفضى'
+                                : 'مغادرة الجروب'}
+                          </span>
+                        </button>
+                      </>
+                    ) : null}
+                    {!showLeave && !(lifecycleStep && status === 'matching') ? (
+                      <p className="px-3 py-2 text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
+                        مفيش خيارات متاحة دلوقتي.
+                      </p>
+                    ) : null}
+                  </div>
                 </>
-              ) : (
-                ''
-              )}
+              ) : null}
+            </div>
+          </div>
+          {lifecycleError && status === 'matching' ? (
+            <p role="alert" className="px-4 pb-2 text-center text-[12.5px] font-semibold text-[var(--fs-danger)]">
+              {lifecycleError}
             </p>
+          ) : null}
+          {leaveError ? (
+            <p role="alert" className="px-4 pb-2 text-center text-[12.5px] font-semibold text-[var(--fs-danger)]">
+              {leaveError}
+            </p>
+          ) : null}
+          <div className="px-4 pb-3">
             {/* Meetup point box (Gemini #1451): point + inline «غيّر»
                 for the creator; picker opens right under the box. */}
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[var(--fs-surface-2)] px-3 py-1">
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--fs-border-subtle)] py-1">
               <span className="flex min-w-0 items-center gap-1.5 py-2 text-[12.5px] font-semibold text-[var(--fs-text)]">
-                <span aria-hidden="true">📍</span>
+                <MapPin className="h-4 w-4 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
                 <span className="truncate">
                   {meetup?.name
-                    ? `التجمع عند ${arabicDigits(meetup.name)}`
+                    ? `التجمع: ${arabicDigits(meetup.name)}`
                     : asText(tripRow.meetup_point_id)
                       ? 'نقطة التجمع مش ظاهرة دلوقتي'
                       : status === 'cancelled' || status === 'completed' || tripExpired
@@ -2331,7 +2446,7 @@ setLeaveError(
               ) : null}
             </div>
             {showMeetupChange && meetupPickerOpen ? (
-              <div className="mx-auto mt-2 max-w-[320px] space-y-2">
+              <div className="mt-2 space-y-2">
                 {meetupOptions.length === 0 ? (
                   <p className="text-center text-[13px] font-semibold leading-6 text-[var(--fs-text-muted)]">
                     مفيش نقاط تجمع متاحة للجامعة دي دلوقتي.
@@ -2369,12 +2484,12 @@ setLeaveError(
               make the group < 4, driver slot may make it 5): one nowrap
               row, each circle sized to the real total — no wrap, no
               phantom missing slot. */}
-          <div className="flex flex-nowrap items-center gap-2 border-t border-[var(--fs-border-subtle)] px-3.5 py-1.5">
+          <div className="flex flex-nowrap items-start gap-2 border-t border-[var(--fs-border-subtle)] px-4 py-3">
             {memberSlots.map((slot, index) => (
-              <div key={slot.key} className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
+              <div key={slot.key} className="flex w-11 shrink-0 flex-col items-center gap-1">
                 <div className="relative shrink-0">
                   <div
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-[14px] font-bold ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-[14px] font-bold ${
                       slot.isHost && !slot.extra
                         ? 'bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] ring-2 ring-[color-mix(in_srgb,var(--fs-brand)_35%,transparent)] ring-offset-2 ring-offset-[var(--fs-surface-1)]'
                         : avatarColors[index % avatarColors.length]
@@ -2391,12 +2506,12 @@ setLeaveError(
                     )}
                   </div>
                 </div>
-                <span className="min-w-0">
-                <span className="block truncate text-[12px] font-semibold leading-4 text-[var(--fs-text)]">
+                <span className="w-full min-w-0 text-center">
+                <span className="block truncate text-[11px] font-semibold leading-4 text-[var(--fs-text)]">
                   {slot.extra ? 'معاه حد' : slot.name.split(' ')[0]}
                 </span>
                 <span
-                  className={`block truncate text-[11px] font-semibold leading-4 ${
+                  className={`block truncate text-[10.5px] font-semibold leading-4 ${
                     slot.isHost && !slot.extra
                       ? 'text-[var(--fs-brand-text)]'
                       : 'text-[var(--fs-text-subtle)]'
@@ -2419,23 +2534,31 @@ setLeaveError(
                   ? 0
                   : emptySlots,
             }).map((_, index) => (
-              <div key={`empty-${index}`} className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
+              <div key={`empty-${index}`} className="flex w-11 shrink-0 flex-col items-center gap-1">
                 <div
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] bg-[var(--fs-surface-2)] text-[var(--fs-text-subtle)]"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--fs-border-strong)] text-[var(--fs-brand-text)]"
                   aria-hidden="true"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="text-[12px] font-semibold text-[var(--fs-text-subtle)]">
+                <span className="text-[11px] font-semibold text-[var(--fs-text-subtle)]">
                   {status === 'matching' && !windowEnded ? 'متاح' : 'مش متاح'}
                 </span>
               </div>
             ))}
+            <span className="flex-1" />
+            {!isPreview && emptySlots > 0 && status === 'matching' && !windowEnded ? (
+              <ShareTripButton {...shareInput} variant="pill" label="دعوة" />
+            ) : (
+              <span className="shrink-0 pt-2 text-[11.5px] font-bold tabular-nums text-[var(--fs-success-text)]">
+                {memberSlots.length} جاهزين
+              </span>
+            )}
           </div>
           {vehicleHeader ? (
             <div
               aria-label="بيانات عربية السائق"
-              className="mx-3.5 mb-2 flex items-center justify-between gap-3 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3.5 py-2.5"
+              className="mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] px-3.5 py-2.5"
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Car className="h-5 w-5 shrink-0 text-[var(--fs-brand-text)]" aria-hidden="true" />
@@ -2460,7 +2583,7 @@ setLeaveError(
             </div>
           ) : null}
           {driverProfile ? (
-            <div className="px-3.5 pb-3">
+            <div className="px-4 pb-3">
               <DriverTrustCard
                 name={asText(driverProfile.full_name) || 'سائق FareShare'}
                 faculty={asText(driverProfile.faculty) || null}
@@ -2543,9 +2666,6 @@ setLeaveError(
                   ) : null}
                   </span>
                 ))}
-              <p className="w-full text-center text-[11px] font-medium text-[var(--fs-text-subtle)]">
-                الحظر بيخفي رسايل الشخص العادية عنك (إعلانات النظام بتفضل ظاهرة) ومش بيمنعه يبعت للجروب، وكمان مش هينفع أي حد فيكم ينضم لمجموعة التاني فيها بعد كده.
-              </p>
             </div>
           ) : null}
           {blockError && (
@@ -2571,24 +2691,7 @@ setLeaveError(
           ) : null}
         </section>
 
-        {/* Invite classmates (#829): share sheet / copy-link while the
-            trip is joinable, disabled with the honest reason after.
-            Payload is destination + window + canonical link only —
-            no member names, phones, coordinates or tracking. Hidden
-            in preview, where the trip id is a fixture. */}
-        {!isPreview ? (
-          <ShareTripButton
-            tripId={asText(tripRow.id) || routeId}
-            destinationLabel={asText(tripRow.destination_label)}
-            departureWindowStart={asText(tripRow.departure_window_start)}
-            departureWindowEnd={asText(tripRow.departure_window_end)}
-            status={status}
-            seatsAvailable={availableSeats}
-            genderPolicy={asText(tripRow.gender_policy)}
-            showUnavailable
-          />
-        ) : null}
-
+        <div className="space-y-2 px-3 pt-2">
         {/* Gemini nav spec: action gateway card — meetup/summary were
             orphaned pages. Hidden while matching/locked (no premature
             check-ins); prominent at boarding/completed, compact while
@@ -2668,7 +2771,7 @@ setLeaveError(
           </section>
         ) : null}
 
-        {isCreator && tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode)) ? (
+        {lifecycleStep && status !== 'matching' ? (
           <div>
             {lifecycleError ? (
               <p
@@ -2687,11 +2790,11 @@ setLeaveError(
               {lifecyclePending
                 ? 'بنحدّث حالة الرحلة…'
                 : lifecycleArmedFor === status
-                  ? tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))?.confirmLabel
-                  : tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))?.label}
+                  ? lifecycleStep.confirmLabel
+                  : lifecycleStep.label}
             </button>
             <p className="mt-1.5 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
-              {tripLifecycleStep(status, windowEnded, asText(tripRow.trip_mode))?.hint}
+              {lifecycleStep.hint}
             </p>
           </div>
         ) : null}
@@ -2776,23 +2879,17 @@ setLeaveError(
           />
         ) : null}
 
-        {/* In-trip safety (#951): SOS + temporary share link for trip
-            members on a live trip (creator or confirmed/arrived/
-            boarded participant, mirroring the server membership gate
-            in send_trip_sos / create_trip_share_link). */}
-        {(isPreview ||
-          isCreator ||
-          (ownParticipant !== null &&
-            ['confirmed', 'arrived_meetup', 'boarded'].includes(
-              asText(asRecord(ownParticipant).status),
-            ))) &&
-        !tripExpired ? (
+        {/* Driver family-share card (#951): SOS itself lives in the
+            header shield (#1537); this instance renders only the
+            temporary share-link card, driver trips only. */}
+        {showSafety && asText(tripRow.trip_mode) === 'driver_carpool' ? (
           <TripSafetyActions
             key={asText(tripRow.id) || routeId}
             tripId={asText(tripRow.id) || routeId}
             status={status}
             isPreview={isPreview}
             canShare={asText(tripRow.trip_mode) === 'driver_carpool'}
+            renderSos={false}
           />
         ) : null}
 
@@ -2916,35 +3013,29 @@ setLeaveError(
           </div>
         ) : null}
 
-        {/* Chat card (Gemini strong round 4): its own card, fully in
-            flow — the old fixed composer floated over the tracking map
-            and covered the «بيتابع العربية» button + quick replies.
-            Messages, quick replies, input and leave all live here. */}
-        <section aria-label="شات الجروب" className="fs-card rounded-[20px] p-2.5">
-          <div className="mb-1 flex items-center justify-between gap-3">
-            <h2 className="text-[15px] font-bold">شات الجروب</h2>
-            {visibleMessages.length > 2 ? (
-              <button
-                type="button"
-                onClick={() => setShowAllMessages((value) => !value)}
-                aria-expanded={showAllMessages}
-                aria-controls="lobby-chat-messages"
-                className="tap shrink-0 rounded-full px-2 py-1 text-[12px] font-bold text-[var(--fs-brand-text)] transition active:scale-95"
-              >
-                {showAllMessages
-                  ? 'عرض آخر رسالتين'
-                  : messages.length >= 200
-                    ? 'عرض أحدث الرسايل الظاهرة ليك'
-                    : 'عرض كل الرسايل الظاهرة ليك'}
-              </button>
-            ) : null}
-          </div>
-          <div id="lobby-chat-messages" className="space-y-1.5 px-0.5" aria-live="polite">
+        </div>
+
+        {/* Full-height group chat (#1537): messages scroll inside,
+            quick replies + composer docked at the bottom. */}
+        <section aria-label="شات الجروب" className="mt-2 flex min-h-[320px] flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
+          <div id="lobby-chat-messages" ref={chatScrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
             {visibleMessages.length === 0 ? (
-              <div className="px-6 py-10 text-center">
-                <p className="text-[14px] font-semibold text-[var(--fs-text-muted)]">
-                  {canChat ? 'مفيش رسايل ظاهرة ليك لسه — ابعت سلام 👋' : 'مفيش رسايل ظاهرة ليك لسه.'}
+              <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
+                  <Sparkles className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-[15px] font-bold">الجروب جاهز ليكم</p>
+                <p className="mt-1 max-w-[300px] text-[13px] leading-relaxed text-[var(--fs-text-muted)]">
+                  أول ما زمايلك ينضموا هتتفقوا هنا على التحرك ونقطة النزول في {destination}.
                 </p>
+                {!isPreview && emptySlots > 0 && status === 'matching' && !windowEnded ? (
+                  <ShareTripButton
+                    {...shareInput}
+                    variant="cta"
+                    label="ابعت لينك الجروب لزمايلك"
+                    className="mt-4"
+                  />
+                ) : null}
               </div>
             ) : (
               displayedMessages.map((message, index) => {
@@ -3008,7 +3099,7 @@ setLeaveError(
                           optimisticStatus === 'pending' ? 'opacity-70' : ''
                         } ${
                           isMine
-                            ? 'rounded-te-sm bg-[var(--fs-success)] text-[var(--fs-on-success)]'
+                            ? 'rounded-te-sm bg-[var(--fs-brand)] font-medium text-[var(--fs-on-brand)]'
                             : isQuickStatus
                               ? 'rounded-ts-sm border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] font-semibold text-[var(--fs-success-text)]'
                               : 'rounded-ts-sm border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-1)] text-[var(--fs-text)]'
@@ -3061,7 +3152,7 @@ setLeaveError(
               reserve_trip_seat rejects locked/boarding trips and full trips
               server-side — inviting a join there is a dead end. */}
           {!canChat && !loading && (
-            <p className="mt-4 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
+            <p className="px-4 pb-3 text-center text-[12px] font-semibold text-[var(--fs-text-muted)]">
               {!chatTripOpen
                 ? chatClosedLabel
                 : currentUserId === ''
@@ -3077,15 +3168,15 @@ setLeaveError(
           )}
 
           {chatError && (
-            <p role="alert" className="mt-2 rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
+            <p role="alert" className="mx-3 mb-2 rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface-1)] px-3 py-2 text-center text-[12px] font-semibold leading-5 text-[var(--fs-danger)] shadow-[var(--fs-shadow-card)]">
               {chatError}
             </p>
           )}
 
           {canChat ? (
-            <div className="mt-1.5">
-              <div role="group" className="mb-1.5 flex flex-nowrap gap-2 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
-                {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل'].map(
+            <div className="sticky bottom-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-3 pt-2.5">
+              <div role="group" className="mb-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
+                {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل', 'مستنيكوا'].map(
                   (quickReply) => (
                     <button
                       key={quickReply}
@@ -3101,11 +3192,8 @@ setLeaveError(
                   ),
                 )}
               </div>
-              <p className="mb-1.5 text-center text-[11px] font-medium text-[var(--fs-text-muted)]">
-                الردود السريعة رسايل للجروب بس — مش بتسجّل وصولك ولا بتبعت إشعار.
-              </p>
               <form
-                className="flex items-center gap-2 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-1"
+                className="flex items-center gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void sendMessage(draft, 'text');
@@ -3116,16 +3204,17 @@ setLeaveError(
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={500}
                   enterKeyHint="send"
-                  placeholder="اكتب رسالة للجروب (٥٠٠ حرف بالكتير)…"
+                  placeholder="اكتب رسالة للجروب…"
                   aria-label="رسالتك للجروب"
-                  className="h-11 min-w-0 flex-1 rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)] disabled:opacity-60"
+                  className="h-11 min-w-0 flex-1 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] px-4 text-[14px] text-[var(--fs-text)] outline-none placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-brand)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--fs-brand)_25%,transparent)] disabled:opacity-60"
                 />
                 <button
                   type="submit"
                   disabled={draft.trim() === ''}
-                  className="tap h-11 shrink-0 rounded-xl bg-[image:var(--fs-brand-grad)] px-5 text-[14px] font-bold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
+                  aria-label="إرسال"
+                  className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[image:var(--fs-brand-grad)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-btn)] transition active:scale-95 disabled:opacity-50"
                 >
-                  ابعت
+                  <Send className="h-[18px] w-[18px] -scale-x-100" aria-hidden="true" />
                 </button>
               </form>
             </div>

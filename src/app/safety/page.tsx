@@ -11,7 +11,10 @@ import { getDb, getSessionUser, isBackendConfigured } from "@/lib/backend";
 import { useAuthIdentityInvalidation } from "@/lib/useAuthIdentityInvalidation";
 import { FsLegalCrossNav } from "@/components/FsPolishC";
 import { useToast } from "@/components/Toast";
-import { stripInvisibleControlsMultiline } from "@/lib/invisible-controls";
+import {
+  capCodePoints,
+  stripInvisibleControlsMultiline,
+} from "@/lib/invisible-controls";
 
 type ReportCategory =
   | "no_show"
@@ -292,7 +295,11 @@ function SafetyPageInner() {
     // invisible-only padding must not satisfy the 10-char floor.
     const cleanDescription = stripInvisibleControlsMultiline(description).trim();
 
-    if (cleanDescription.length < 10) {
+    // Count code points, not UTF-16 units: the DB guard rejects
+    // char_length(btrim(description)) < 10, so 5 emoji (10 UTF-16
+    // units, 5 code points) used to pass here and fail there with
+    // a misleading generic message on every retry.
+    if ([...cleanDescription].length < 10) {
       setFormError("اكتب تفاصيل أكتر شوية عن اللي حصل، على الأقل ١٠ حروف.");
       return;
     }
@@ -642,9 +649,17 @@ function SafetyPageInner() {
                 aria-describedby="report-description-count"
                 value={description}
                 disabled={!preview && reporterId === null}
-                onChange={(event) => setDescription(event.target.value)}
+                onChange={(event) =>
+                  // Cap by code points (DB char_length <= 2000), not
+                  // maxLength's UTF-16 units. Leave IME composition
+                  // alone; the composition-end change caps it.
+                  setDescription(
+                    (event.nativeEvent as InputEvent).isComposing
+                      ? event.target.value
+                      : capCodePoints(event.target.value, 2000),
+                  )
+                }
                 rows={6}
-                maxLength={2000}
                 placeholder={
                   category === "data_request"
                     ? "مثال: عايز أحذف حسابي وكل بياناتي، أو عايز نسخة من بياناتي..."
@@ -653,7 +668,7 @@ function SafetyPageInner() {
                 className="min-h-[160px] w-full resize-y rounded-xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-2)] p-3.5 text-[14px] leading-relaxed text-[var(--fs-text)] outline-none transition placeholder:text-[var(--fs-text-subtle)] focus:border-[var(--fs-border-focus)] disabled:opacity-60"
               />
               <p id="report-description-count" className="mt-1.5 text-left text-[12px] tabular-nums text-[var(--fs-text-muted)]" dir="ltr">
-                {description.length}/2000
+                {[...description].length}/2000
               </p>
             </div>
           </div>
