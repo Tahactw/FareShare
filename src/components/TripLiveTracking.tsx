@@ -10,7 +10,7 @@
 
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getDb } from '@/lib/backend';
+import { getDb, getLiveSessionUserId } from '@/lib/backend';
 import { createPoller } from '@/lib/polling';
 import { nameInitial } from '@/lib/display-name';
 import { ChevronDown, MapPin } from 'lucide-react';
@@ -834,6 +834,63 @@ export default function TripLiveTracking({
     [currentUserId, tripId],
   );
 
+  // Proven position-row delete for the three reporting stop paths.
+  // A bare delete resolves error=null on 0 matched rows — both when
+  // the row is already gone and when the RLS delete policy
+  // (user_id = current_auth_user_id()) fails on an expired/switched
+  // session, leaving the exact position member-readable until the
+  // 15-minute stale-hide while the UI claims sharing stopped.
+  // .select('trip_id') is the proof: >=1 returned row means deleted.
+  // 0 rows is split by an oracle re-read (the sharing creator always
+  // SELECT-sees their own row — no freshness/status condition on that
+  // branch) plus a live-session check, mirroring the profile unblock
+  // oracle: oracle empty + session still the driver = genuinely
+  // already gone; oracle row present, oracle error, or a dead/
+  // switched session = deletion unproven (truthy return). The cutoff
+  // filters both queries so a restarted session's newer row is never
+  // deleted or mistaken for the old one. Returns null only on proof.
+  const deletePositionRowProven = useCallback(
+    async (cutoff: string): Promise<unknown> => {
+      const db = getDb();
+      if (!db) return new Error('position delete unavailable');
+      try {
+        let query = db
+          .from('trip_live_positions')
+          .delete()
+          .eq('trip_id', tripId)
+          .lte('updated_at', cutoff);
+        if (currentUserId) query = query.eq('user_id', currentUserId);
+        const { data: deleted, error: deleteError } =
+          await query.select('trip_id');
+        if (deleteError) return deleteError;
+        if (deleted && deleted.length > 0) return null;
+        let oracleQuery = db
+          .from('trip_live_positions')
+          .select('trip_id')
+          .eq('trip_id', tripId)
+          .lte('updated_at', cutoff);
+        if (currentUserId)
+          oracleQuery = oracleQuery.eq('user_id', currentUserId);
+        const { data: oracleRows, error: oracleError } =
+          await oracleQuery.limit(1);
+        if (oracleError) return oracleError;
+        if (oracleRows && oracleRows.length > 0)
+          return new Error('position row still present after delete');
+        // Oracle round-trip proved the network works, so the live
+        // session read is meaningful here (never a bare session check
+        // in a catch): only a still-live driver session may read an
+        // empty oracle as already-gone.
+        const liveSessionUserId = await getLiveSessionUserId();
+        return liveSessionUserId === currentUserId
+          ? null
+          : new Error('position delete unproven: session changed');
+      } catch (deleteError) {
+        return deleteError;
+      }
+    },
+    [currentUserId, tripId],
+  );
+
   const stopSharing = useCallback(
     async (deleteRow: boolean) => {
       const generation = ++generationRef.current;
@@ -888,24 +945,15 @@ export default function TripLiveTracking({
         // restart; clock behind can leave the row until the
         // 15-minute SELECT stale-hide).
         const cutoff = new Date().toISOString();
-        const db = getDb();
-        if (db) {
-          const deleteOnce = async () => {
-            let query = db
-              .from('trip_live_positions')
-              .delete()
-              .eq('trip_id', tripId)
-              .lte('updated_at', cutoff);
-            if (currentUserId) query = query.eq('user_id', currentUserId);
-            const { error: deleteError } = await query;
-            return deleteError;
-          };
+        if (getDb()) {
           // Explicit stop is the one delete path that can report
           // failure: ignoring it left the exact position readable
           // by members until the 15-minute stale-hide while the
           // driver believed «موقعك بيتمسح» (Gemini 2026-12-17).
-          let deleteError = await deleteOnce();
-          if (deleteError) deleteError = await deleteOnce();
+          // Proven delete: a 0-row RLS-blocked delete is failure too.
+          let deleteError = await deletePositionRowProven(cutoff);
+          if (deleteError)
+            deleteError = await deletePositionRowProven(cutoff);
           if (deleteError && generation === generationRef.current) {
             pendingDeleteCutoffRef.current = cutoff;
             setDeleteFailed(true);
@@ -917,7 +965,7 @@ export default function TripLiveTracking({
         if (generation === generationRef.current) applyRow(null);
       }
     },
-    [applyRow, currentUserId, isPreview, releaseOwnership, tripId],
+    [applyRow, deletePositionRowProven, isPreview, releaseOwnership],
   );
 
   // Leaving the lobby ends sharing (the watch dies with the
@@ -1027,22 +1075,10 @@ export default function TripLiveTracking({
     // the cutoff and survives the retry delete).
     const cutoff = new Date().toISOString();
     const generation = generationRef.current;
-    const deleteOnce = async () => {
-      try {
-        const { error: deleteError } = await db
-          .from('trip_live_positions')
-          .delete()
-          .eq('trip_id', tripId)
-          .eq('user_id', currentUserId)
-          .lte('updated_at', cutoff);
-        return deleteError;
-      } catch (deleteError) {
-        return deleteError;
-      }
-    };
     void (async () => {
-      let deleteError = await deleteOnce();
-      if (deleteError) deleteError = await deleteOnce();
+      // Proven delete: a 0-row RLS-blocked delete is failure too.
+      let deleteError = await deletePositionRowProven(cutoff);
+      if (deleteError) deleteError = await deletePositionRowProven(cutoff);
       if (deleteError && generation === generationRef.current) {
         pendingDeleteCutoffRef.current = cutoff;
         setDeleteFailed(true);
@@ -1051,22 +1087,18 @@ export default function TripLiveTracking({
         );
       }
     })();
-  }, [currentUserId, stopKey, tripId]);
+  }, [deletePositionRowProven, stopKey]);
 
   const retryDelete = useCallback(async () => {
     const cutoff = pendingDeleteCutoffRef.current;
     if (!cutoff || retryingDelete) return;
-    const db = getDb();
-    if (!db) return;
+    if (!getDb()) return;
     setRetryingDelete(true);
     try {
-      let query = db
-        .from('trip_live_positions')
-        .delete()
-        .eq('trip_id', tripId)
-        .lte('updated_at', cutoff);
-      if (currentUserId) query = query.eq('user_id', currentUserId);
-      const { error: deleteError } = await query;
+      // Proven delete: only clear the failure state when deletion
+      // (or genuine already-gone) is actually proven — a 0-row
+      // RLS-blocked retry must keep the retry UI armed.
+      const deleteError = await deletePositionRowProven(cutoff);
       if (!deleteError) {
         pendingDeleteCutoffRef.current = null;
         setDeleteFailed(false);
@@ -1075,7 +1107,7 @@ export default function TripLiveTracking({
     } finally {
       setRetryingDelete(false);
     }
-  }, [currentUserId, retryingDelete, tripId]);
+  }, [deletePositionRowProven, retryingDelete]);
 
   const startSharing = useCallback(async () => {
     if (isPreview) {

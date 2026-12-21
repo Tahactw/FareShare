@@ -41,10 +41,13 @@ test("other-tab stop checks the position-delete error instead of discarding it",
     /\.then\(\(\) => undefined\)/,
     "delete result must not be discarded",
   );
-  assert.match(body, /const \{ error: deleteError \} = await/);
+  // Since the 0-row proof fix the delete runs through the shared
+  // deletePositionRowProven helper, which returns the failure (error
+  // or unproven 0-row) instead of a bare PostgREST result.
+  assert.match(body, /let deleteError = await deletePositionRowProven\(cutoff\);/);
   assert.match(
     body,
-    /if \(deleteError\) deleteError = await deleteOnce\(\);/,
+    /if \(deleteError\) deleteError = await deletePositionRowProven\(cutoff\);/,
     "retries once like stopSharing",
   );
 });
