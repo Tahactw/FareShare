@@ -41,7 +41,7 @@ test("meetup + seats strip with invite pill", () => {
 });
 
 test("full-height chat, docked composer, no explainer copy", () => {
-  assert.ok(lobby.includes("mt-2 flex flex-1 flex-col"));
+  assert.ok(lobby.includes("mt-2 flex min-h-0 flex-1 flex-col"));
   // #1552: critical lobby dimensions are inline styles (a page
   // left open across a deploy keeps the old CSS chunk, so new
   // arbitrary classes do not exist for that user and the chat
@@ -50,11 +50,19 @@ test("full-height chat, docked composer, no explainer copy", () => {
   // docked above the bottom nav.
   assert.ok(lobby.includes("calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom))"));
   assert.ok(lobby.includes("marginBottom: '-7rem'"));
-  assert.ok(lobby.includes("style={{ minHeight: 320 }}"));
+  // #1557 (Taha 2026-12-21 «الرسايل بتظهر ورا الكلام ده كله»):
+  // main height is EXACTLY the shell scrollport, the above-chat
+  // zone scrolls on its own, and the composer is NOT sticky —
+  // minHeight:320 + sticky bottom-0 pulled the composer up over
+  // the messages and left a void under it on his phone.
+  assert.ok(lobby.includes("height:\n          'calc(100svh"));
+  assert.ok(lobby.includes('className="min-h-0 shrink overflow-y-auto"'));
+  assert.ok(lobby.includes("style={{ minHeight: 220 }}"));
+  assert.ok(!lobby.includes("style={{ minHeight: 320 }}"));
+  assert.ok(!lobby.includes("sticky bottom-0"));
   // Quick replies wrap instead of clipping off-screen.
   assert.ok(lobby.includes("mb-2 flex flex-wrap gap-1.5"));
   assert.ok(lobby.includes("overflow-y-auto px-4 py-4"));
-  assert.ok(lobby.includes("sticky bottom-0"));
   assert.ok(lobby.includes("'مستنيكوا'"));
   assert.ok(lobby.includes('placeholder="اكتب رسالة للجروب…"'));
   assert.ok(!lobby.includes("٥٠٠ حرف بالكتير"));

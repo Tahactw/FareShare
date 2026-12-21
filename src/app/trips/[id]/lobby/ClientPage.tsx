@@ -1627,9 +1627,13 @@ function classifySendMessageWriteConflict(args: {
         };
     // Keep the reader pinned to the latest message only when they
     // were already near the bottom; never yank the page otherwise.
-    const nearBottom =
-      window.innerHeight + window.scrollY >=
-      document.documentElement.scrollHeight - 240;
+    // The shell scrolls inside #app-scroll (window never scrolls),
+    // and the messages area is its own scroller (#1557).
+    const appScroll = document.getElementById('app-scroll');
+    const nearBottom = appScroll
+      ? appScroll.scrollTop + appScroll.clientHeight >=
+        appScroll.scrollHeight - 240
+      : true;
     setOptimisticMessages((current) =>
       retryEntry
         ? markOptimistic(current, entry.id, 'pending', null)
@@ -1638,8 +1642,10 @@ function classifySendMessageWriteConflict(args: {
     if (messageType === 'text' && !retryEntry) setDraft('');
     if (nearBottom) {
       requestAnimationFrame(() => {
-        window.scrollTo({
-          top: document.documentElement.scrollHeight,
+        const chatEl = chatScrollRef.current;
+        if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+        appScroll?.scrollTo({
+          top: appScroll.scrollHeight,
           behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
             .matches
             ? 'auto'
@@ -2278,25 +2284,31 @@ setLeaveError(
     <main
       dir="rtl"
       aria-labelledby="lobby-heading"
-      // #1552 (Taha 2026-12-21 «صفحة اللوبي خربانة»): the chat
-      // collapsed mid-screen with a huge void above the bottom nav.
-      // Critical layout dimensions are INLINE styles, not Tailwind
-      // arbitrary classes: a page left open across a deploy keeps
-      // the old CSS chunk while client navigation loads new JS, so
-      // a brand-new arbitrary class simply does not exist for that
-      // user and the layout collapses. Inline min-height = shell
-      // scrollport (100svh - header - bottom nav), and the -7rem
-      // bottom margin cancels app-scroll's pb-28 so no void sits
-      // under the composer; the chat section (flex-1) takes every
-      // remaining pixel. Taller driver content still grows/scrolls.
+      // #1552/#1557 (Taha 2026-12-21 «صفحة اللوبي خربانة» /
+      // «الرسايل بتظهر ورا الكلام ده كله»): critical dimensions
+      // are INLINE styles (a page left open across a deploy keeps
+      // the old CSS chunk while client navigation loads new JS).
+      // Height is EXACTLY the shell scrollport (100svh - header -
+      // bottom nav), not min-height: with min-height the column
+      // grew with the messages, the sticky composer rode up over
+      // them, and a void sat under it. The -7rem bottom margin
+      // cancels app-scroll's pb-28. Inside, everything above the
+      // chat scrolls in its own zone and the chat (flex-1) takes
+      // every remaining pixel, so the composer is always docked
+      // right above the bottom nav and never covers a message.
       style={{
-        minHeight:
+        height:
           'calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom))',
         marginBottom: '-7rem',
+        overflow: 'hidden',
       }}
       className="flex flex-col bg-[var(--fs-bg)] text-[14px] leading-relaxed text-[var(--fs-text)]"
     >
-      <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col">
+        {/* Above-chat zone (#1557): header/meetup/seats plus any
+            driver blocks scroll here when tall; the chat below
+            keeps its docked height either way. */}
+        <div className="min-h-0 shrink overflow-y-auto">
         {isPreview ? (
           <p
             role="note"
@@ -3172,10 +3184,25 @@ setLeaveError(
         ) : null}
 
         </div>
+        </div>
 
         {/* Full-height group chat (#1537): messages scroll inside,
-            quick replies + composer docked at the bottom. */}
-        <section aria-label="شات الجروب" style={{ minHeight: 320 }} className="mt-2 flex flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
+            quick replies + composer docked at the bottom. #1557
+            (Taha 2026-12-21 «الرسايل بتظهر ورا الكلام ده كله»):
+            the composer is NOT sticky and the section is pure
+            flex-1 inside the exact-height main. The old
+            minHeight:320 + a sticky composer made the
+            column taller than Taha's phone viewport, so sticky
+            pulled the composer UP over the messages (bubbles
+            hidden behind the quick replies) and left its natural
+            space as a void above the bottom nav. Now the
+            above-chat zone scrolls when tall, this section takes
+            exactly the remaining height (220px floor so the chat
+            stays usable under tall driver blocks), messages
+            scroll inside it, and the composer sits in flow right
+            under them — docked above the nav, no overlap, no
+            void. */}
+        <section aria-label="شات الجروب" style={{ minHeight: 220 }} className="mt-2 flex min-h-0 flex-1 flex-col border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)]">
           <div id="lobby-chat-messages" ref={chatScrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
             {visibleMessages.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
@@ -3332,7 +3359,7 @@ setLeaveError(
           )}
 
           {canChat ? (
-            <div className="sticky bottom-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-3 pt-2.5">
+            <div className="shrink-0 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 pb-3 pt-2.5">
               <div role="group" className="mb-2 flex flex-wrap gap-1.5" aria-label="ردود سريعة — بتتبعت على طول لما تدوس عليها">
                 {['أنا عند نقطة التجمع', 'في الطريق', '٥ دقايق وأوصل', 'مستنيكوا'].map(
                   (quickReply) => (

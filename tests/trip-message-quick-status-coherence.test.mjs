@@ -17,6 +17,9 @@ const read = (rel) => readFileSync(path.join(root, rel), "utf8");
 const migration = read(
   "migrations/20261219400000_trip_message_quick_status_coherence.sql",
 );
+const mistannikowa = read(
+  "migrations/20261221040000_quick_status_mistannikowa.sql",
+);
 const bundle = read("supabase/01_schema_bundle.sql");
 const lobby = read("src/app/trips/[id]/lobby/ClientPage.tsx");
 
@@ -32,6 +35,22 @@ test("quick_status body is pinned to the three client strings", () => {
   );
   assert.ok(migration.includes("message_type <> 'quick_status'"));
   assert.ok(bundle.includes("chk_trip_messages_quick_status_body"));
+});
+
+test("fourth quick reply مستنيكوا is whitelisted (#1557)", () => {
+  // #1538 added 'مستنيكوا' to the client but the CHECK still
+  // pinned the old three, so sending it always failed.
+  assert.ok(lobby.includes("'مستنيكوا'"));
+  assert.ok(mistannikowa.includes("'مستنيكوا'"));
+  assert.ok(
+    mistannikowa.includes(
+      "ADD CONSTRAINT chk_trip_messages_quick_status_body",
+    ),
+  );
+  for (const body of ["أنا عند نقطة التجمع", "في الطريق", "٥ دقايق وأوصل"]) {
+    assert.ok(mistannikowa.includes(`'${body}'`), `keeps ${body}`);
+  }
+  assert.ok(bundle.includes("'مستنيكوا'"));
 });
 
 test("legacy canned wording is backfilled before the CHECK", () => {
