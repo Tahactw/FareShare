@@ -10,10 +10,26 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
+// Dismissal is session-scoped (see header): persisted so a full reload
+// in the same session (manual refresh, chunk-error auto-reload) does
+// not nag again after «بعدين». No PII — a bare flag, gone with the tab.
+const DISMISSED_KEY = "fs-pwa-update-dismissed";
+
 export default function PwaUpdateNotice() {
   const pathname = usePathname();
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
-  const [dismissed, setDismissed] = useState(false);
+  // Read at first render (this component is ssr:false): a dismissal
+  // from earlier in the session applies before any worker detection,
+  // and the render guard combines waiting + dismissed so a worker
+  // found later cannot override it. Blocked storage falls back to
+  // in-memory state only.
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(DISMISSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const reloadingRef = useRef(false);
 
   useEffect(() => {
@@ -108,7 +124,14 @@ export default function PwaUpdateNotice() {
       </button>
       <button
         type="button"
-        onClick={() => setDismissed(true)}
+        onClick={() => {
+          setDismissed(true);
+          try {
+            window.sessionStorage.setItem(DISMISSED_KEY, "1");
+          } catch {
+            // Best-effort; dismissal still holds until reload.
+          }
+        }}
         aria-label="إخفاء إشعار التحديث"
         className="tap flex min-h-[44px] shrink-0 items-center justify-center rounded-2xl border border-[var(--fs-border-subtle)] px-3 text-[14px] font-bold text-[var(--fs-text-muted)] transition active:scale-[0.97]"
       >
