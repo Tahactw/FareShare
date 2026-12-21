@@ -131,8 +131,12 @@ export default function HeaderNav() {
  * other. Taha 2026-12-21 (#1521): «وفوق بدل الاسم خليها ايكون انها
  * هتفتح قائمة» — the name-initial letter read as an avatar, not a
  * menu, so it is now a Lucide Menu icon (20px, stroke 2.25, Gemini
- * ruling; same circle/ring/aria-label). Guests/unresolved sessions
- * render nothing.
+ * ruling; same circle/aria-label). Taha 2026-12-21 (#1530): «شيل
+ * الاخضر الي حوالين الايكون» — the permanent green accent ring is
+ * gone; the button now matches the bell/theme circles (quiet
+ * fs-border + surface, Gemini flash-lite ruling), and keyboard
+ * focus keeps the global orange :focus-visible outline.
+ * Guests/unresolved sessions render nothing.
  */
 export function HeaderAvatar() {
   const pathname = usePathname();
@@ -218,7 +222,7 @@ export function HeaderAvatar() {
             ? `افتح القائمة: ${profile.full_name.trim()}`
             : "افتح القائمة"
         }
-        className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-2)] text-[var(--fs-text)] ring-2 ring-[var(--fs-accent-text)] transition active:scale-[0.985]"
+        className="tap flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] text-[var(--fs-text)] transition hover:border-[var(--fs-brand)] active:scale-[0.985]"
       >
         <Menu className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
       </button>

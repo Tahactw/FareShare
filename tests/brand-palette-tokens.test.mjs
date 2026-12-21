@@ -45,9 +45,16 @@ test("brand palette colours go through --fs-* tokens", () => {
     sources.faqList.includes("text-[var(--fs-brand-text)]"),
     "faqList brand text",
   );
+  // #1530 (Taha «شيل الاخضر الي حوالين الايكون»): the menu button's
+  // permanent green accent ring is gone; it uses the quiet border
+  // token like the bell/theme circles.
   assert.ok(
-    sources.headerNav.includes("ring-[var(--fs-accent-text)]"),
-    "headerNav accent ring",
+    sources.headerNav.includes("border-[var(--fs-border)]"),
+    "headerNav quiet border token",
+  );
+  assert.ok(
+    !sources.headerNav.includes("ring-[var(--fs-accent-text)]"),
+    "headerNav no green accent ring",
   );
   assert.ok(
     sources.pullToRefresh.includes("text-[var(--fs-brand-text)]"),

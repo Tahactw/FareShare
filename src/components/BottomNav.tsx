@@ -25,8 +25,11 @@ export default function BottomNav() {
     return null;
   }
 
-  // Bottom nav v3 (Taha 2026-12-20, issue #1472): ONLY three tabs —
-  // الرئيسية | رحلاتي | حسابي. Menu and create left the bar
+  // Bottom nav v3 (Taha 2026-12-20, issue #1472): ONLY three tabs.
+  // Taha 2026-12-21 (#1530): «خلي الرئيسية في النص» — order right to
+  // left رحلاتي | الرئيسية | حسابي (Gemini flash-lite ruling; home
+  // stays identical to the other tabs, indicator only). Menu and
+  // create left the bar
   // (create/search already live as big cards on home; menu links live
   // in the account page — driver/admin/safety/terms/privacy/theme
   // were already there, push + install moved there per Gemini ruling).
@@ -38,8 +41,8 @@ export default function BottomNav() {
   // BAR NEVER JUMPS: in normal flow at the bottom of the 100svh shell,
   // hard-fixed height (4rem + safe area).
   const items = [
-    { href: "/home", label: "الرئيسية", Icon: Home },
     { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
+    { href: "/home", label: "الرئيسية", Icon: Home },
     { href: "/profile", label: "حسابي", Icon: User },
   ];
 
