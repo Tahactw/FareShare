@@ -139,6 +139,26 @@ export default function AdminDriverSubscriptions() {
     Record<string, string>
   >({});
   const refundFilesRef = useRef<Map<string, File>>(new Map());
+  // Destination pin per row, captured when the admin starts a refund
+  // close-out (types the reference / picks the proof file): the
+  // InstaPay send already happened out-of-band to the number then on
+  // the card, and the driver may still correct that number while
+  // cancel_requested. Silent refresh must not swap the destination
+  // under the started close-out, and mark-sent pins it in the update
+  // (review()'s proof-key pin pattern) so a correction landing in
+  // the send window 0-rows for a recheck instead of recording the
+  // new number as the one paid.
+  const refundDestinationPinsRef = useRef<Map<string, string | null>>(
+    new Map(),
+  );
+  const pinRefundDestination = (row: SubscriptionRow) => {
+    if (!refundDestinationPinsRef.current.has(row.id)) {
+      refundDestinationPinsRef.current.set(
+        row.id,
+        row.refund_instapay ?? null,
+      );
+    }
+  };
   const [error, setError] = useState<string | null>(null);
   // A failed queue load is not an empty queue: without this the
   // empty-state below claimed «مفيش إثباتات دفع مستنية» next to the
@@ -365,8 +385,8 @@ export default function AdminDriverSubscriptions() {
     // pages so pagination does not collapse every 30s (#946), and
     // prunes rows resolved elsewhere: a ghost cancellation card
     // still instructs an out-of-band InstaPay refund send.
-    setRows((current) =>
-      silent
+    setRows((current) => {
+      const merged = silent
         ? refreshQueueRows(current, [
             {
               fresh: ((proofResult.data ?? []) as DriverSubscription[]).map(
@@ -392,8 +412,27 @@ export default function AdminDriverSubscriptions() {
               pruneBounded: false,
             },
           ])
-        : withNames,
-    );
+        : withNames;
+      // A started refund close-out keeps the destination it pinned:
+      // fresh rows carry any driver correction, but the money was
+      // sent to the pinned number, so the card (and the mark-sent
+      // pin) must keep showing that one until the decision resolves.
+      if (refundDestinationPinsRef.current.size === 0) return merged;
+      // Pins for rows that left the queue (resolved/pruned) are dead:
+      // drop them so a later row can never inherit a stale freeze.
+      const mergedIds = new Set(merged.map((r) => r.id));
+      for (const id of refundDestinationPinsRef.current.keys()) {
+        if (!mergedIds.has(id)) refundDestinationPinsRef.current.delete(id);
+      }
+      return merged.map((r) =>
+        refundDestinationPinsRef.current.has(r.id)
+          ? {
+              ...r,
+              refund_instapay: refundDestinationPinsRef.current.get(r.id) ?? null,
+            }
+          : r,
+      );
+    });
     setLoadFailed(false);
     setLoading(false);
     return true;
@@ -438,6 +477,7 @@ export default function AdminDriverSubscriptions() {
     setRefundRefs({});
     setRefundFileNames({});
     refundFilesRef.current.clear();
+    refundDestinationPinsRef.current.clear();
     setActiveCount(0);
     setPendingCount(null);
     setCancellationCount(null);
@@ -723,12 +763,23 @@ export default function AdminDriverSubscriptions() {
         refund_proof_s3_key: uploadedKey,
       })
       .eq("id", row.id);
+    // Destination-identity guard (review()'s proof pin, refund side):
+    // the driver can correct refund_instapay while cancel_requested,
+    // including after the admin sent the money out-of-band to the
+    // number this card showed. Pin that exact destination so a
+    // correction in the send window makes the update 0-row and the
+    // state-changed branch below demands a recheck, instead of
+    // closing the row recording the new number as paid. Null stays
+    // closable only while still null (.is; .eq never matches NULL).
+    const pinnedBase = row.refund_instapay
+      ? base.eq("refund_instapay", row.refund_instapay)
+      : base.is("refund_instapay", null);
     const { data, error: updateError } = await (resend
-      ? base
+      ? pinnedBase
           .eq("status", "cancelled")
           .not("refund_disputed_at", "is", null)
           .is("refund_received_at", null)
-      : base.eq("status", "cancel_requested")
+      : pinnedBase.eq("status", "cancel_requested")
     ).select("id, status, refund_reference, refund_proof_s3_key, refund_send_count");
     if (stale()) return;
     setBusyId(null);
@@ -751,10 +802,12 @@ export default function AdminDriverSubscriptions() {
       setError(
         "طلب الإلغاء ده حالته اتغيّرت من ساعة ما فتحت الصفحة — ممكن يكون اتقفل قبل كده. حدّث القائمة، وما تبعتش الفلوس تاني قبل ما تراجع الحالة الحالية.",
       );
+      refundDestinationPinsRef.current.delete(row.id);
       setRows((prev) => prev.filter((r) => r.id !== row.id));
       await load();
       return;
     }
+    refundDestinationPinsRef.current.delete(row.id);
     refundFilesRef.current.delete(row.id);
     toast.success(
       resend
@@ -798,6 +851,11 @@ export default function AdminDriverSubscriptions() {
             const value = (event.nativeEvent as InputEvent).isComposing
               ? event.target.value
               : capCodePoints(event.target.value, 64);
+            if (value.trim()) {
+              pinRefundDestination(row);
+            } else if (!refundFilesRef.current.has(row.id)) {
+              refundDestinationPinsRef.current.delete(row.id);
+            }
             setRefundRefs((prev) => ({ ...prev, [row.id]: value }));
             setError(null);
           }}
@@ -844,6 +902,7 @@ export default function AdminDriverSubscriptions() {
                 );
                 return;
               }
+              pinRefundDestination(row);
               refundFilesRef.current.set(row.id, file);
               setRefundFileNames((prev) => ({ ...prev, [row.id]: file.name }));
               setError(null);
