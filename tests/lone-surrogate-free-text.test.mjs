@@ -61,7 +61,7 @@ test("destination label cap is code points and lone-surrogate free", () => {
 
 test("remaining slice sites cap by code points without maxLength", () => {
   const commute = read("src/app/commute/new/page.tsx");
-  assert.match(commute, /capCodePoints\(event\.target\.value, CUSTOM_DESTINATION_MAX\)/);
+  assert.match(commute, /capCodePoints\(\s*event\.target\.value,\s*CUSTOM_DESTINATION_MAX,?\s*\)/);
   assert.doesNotMatch(commute, /maxLength=\{CUSTOM_DESTINATION_MAX\}/);
   const safety = read("src/components/AdminSafetyReports.tsx");
   assert.match(safety, /capCodePoints\(e\.target\.value, 1000\)/);

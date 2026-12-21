@@ -1896,7 +1896,24 @@ function NewCommutePageInner() {
                     type="text"
                     value={destination}
                     onChange={(event) =>
-                      setDestination(capCodePoints(event.target.value, CUSTOM_DESTINATION_MAX))
+                      // Cap by code points (50), leaving IME
+                      // composition alone; composition end caps it.
+                      setDestination(
+                        (event.nativeEvent as InputEvent).isComposing
+                          ? event.target.value
+                          : capCodePoints(
+                              event.target.value,
+                              CUSTOM_DESTINATION_MAX,
+                            ),
+                      )
+                    }
+                    onCompositionEnd={(event) =>
+                      setDestination(
+                        capCodePoints(
+                          event.currentTarget.value,
+                          CUSTOM_DESTINATION_MAX,
+                        ),
+                      )
                     }
                     required
                     aria-label="اكتب اسم المنطقة اللي رايحها"
@@ -2098,7 +2115,24 @@ function NewCommutePageInner() {
                     type="text"
                     value={destination}
                     onChange={(event) =>
-                      setDestination(capCodePoints(event.target.value, CUSTOM_DESTINATION_MAX))
+                      // Cap by code points (50), leaving IME
+                      // composition alone; composition end caps it.
+                      setDestination(
+                        (event.nativeEvent as InputEvent).isComposing
+                          ? event.target.value
+                          : capCodePoints(
+                              event.target.value,
+                              CUSTOM_DESTINATION_MAX,
+                            ),
+                      )
+                    }
+                    onCompositionEnd={(event) =>
+                      setDestination(
+                        capCodePoints(
+                          event.currentTarget.value,
+                          CUSTOM_DESTINATION_MAX,
+                        ),
+                      )
                     }
                     required
                     aria-label="اكتب اسم المنطقة اللي رايحها"
