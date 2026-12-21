@@ -29,7 +29,10 @@ import { offerSecondsLeft, waitlistStateLabel } from '@/lib/waitlist';
 import { formatVehicleHeader, type VehicleHeader } from '@/lib/vehicle-header';
 import { haptic } from '@/lib/haptics';
 import { nameInitial } from '@/lib/display-name';
-import { stripInvisibleControls } from '@/lib/invisible-controls';
+import {
+  capCodePoints,
+  stripInvisibleControls,
+} from '@/lib/invisible-controls';
 import {
   confirmMessage,
   markOptimistic,
@@ -1559,7 +1562,13 @@ function classifySendMessageWriteConflict(args: {
     // Bidi/control marks in a chat body visually reorder what other
     // members read (price/meetup spoofing); strip at write, DB
     // CHECK behind it (migration 20261221010000).
-    const cleanBody = stripInvisibleControls(body).trim();
+    // Cap by code points too (DB char_length(body) <= 500): the
+    // input caps onChange, this is the send-side defense for any
+    // path that bypasses it (IME composition submit, retry).
+    const cleanBody = capCodePoints(
+      stripInvisibleControls(body).trim(),
+      500,
+    );
     if (!cleanBody || !trip) return;
     if (retryEntry && retryEntry.status === 'pending') return;
     // Same-tick double-tap on retry: the render closure still shows
@@ -3201,8 +3210,21 @@ setLeaveError(
               >
                 <input
                   value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  maxLength={500}
+                  onChange={(event) =>
+                    // Cap by code points (DB char_length(body) <=
+                    // 500), not maxLength's UTF-16 units: 300 emoji
+                    // are legal in the DB but maxLength cut them at
+                    // 250. Leave IME composition alone; capped on
+                    // composition end below.
+                    setDraft(
+                      (event.nativeEvent as InputEvent).isComposing
+                        ? event.target.value
+                        : capCodePoints(event.target.value, 500),
+                    )
+                  }
+                  onCompositionEnd={(event) =>
+                    setDraft(capCodePoints(event.currentTarget.value, 500))
+                  }
                   enterKeyHint="send"
                   placeholder="اكتب رسالة للجروب…"
                   aria-label="رسالتك للجروب"

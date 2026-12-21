@@ -33,7 +33,7 @@ test("keeps ZWNJ, ZWJ and ordinary Arabic/emoji text", () => {
 test("every write site strips before storing", () => {
   assert.match(
     read("src/app/trips/[id]/lobby/ClientPage.tsx"),
-    /const cleanBody = stripInvisibleControls\(body\)\.trim\(\);/,
+    /const cleanBody = capCodePoints\(\s*stripInvisibleControls\(body\)\.trim\(\),\s*500,\s*\);/,
   );
   assert.match(
     read("src/app/onboarding/page.tsx"),
