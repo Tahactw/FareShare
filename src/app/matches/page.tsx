@@ -21,7 +21,6 @@ import { AVATAR_URL_REFRESH_MS, getAvatarUrl } from '@/lib/upload';
 import { useToast } from '@/components/Toast';
 import {
   PullRefreshIndicator,
-  RefreshBar,
   usePullToRefresh,
 } from '@/components/PullToRefresh';
 import { isOffline, offlineActionMessage } from '@/lib/offline';
@@ -2112,17 +2111,6 @@ function classifyMatchesLoadError(args: {
             ) : null}
           </div>
         </div>
-        {!showNoRequestState && !requestEnded && !requestExpired && !previewMode && (
-          <div className="mb-4">
-            <RefreshBar
-              lastSuccessAt={ptr.lastSuccessAt}
-              refreshing={ptr.refreshing}
-              onRefresh={() => void ptr.refresh()}
-              disabled={loading}
-              refreshLabel="حدّث النتائج"
-            />
-          </div>
-        )}
 
         {verificationBlock && !showNoRequestState && (
           <div

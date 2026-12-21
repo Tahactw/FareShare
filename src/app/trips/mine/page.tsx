@@ -11,7 +11,6 @@ import { usePolling } from "@/lib/usePolling";
 import EmptyState from "@/components/EmptyState";
 import {
   PullRefreshIndicator,
-  RefreshBar,
   usePullToRefresh,
 } from "@/components/PullToRefresh";
 import ShareTripButton from "@/components/ShareTripButton";
@@ -584,16 +583,6 @@ export default function MyTripsPage() {
             <p className="mt-1 text-[12px] font-bold text-[var(--fs-brand-text)]">
               دي رحلات تجريبية للمعاينة، مش رحلات حقيقية على حسابك.
             </p>
-          ) : null}
-          {!loading && !needsAuth && !loadError && !preview ? (
-            <div className="mt-3">
-              <RefreshBar
-                lastSuccessAt={ptr.lastSuccessAt}
-                refreshing={ptr.refreshing}
-                onRefresh={() => void ptr.refresh()}
-                refreshLabel="حدّث رحلاتك"
-              />
-            </div>
           ) : null}
         </header>
 

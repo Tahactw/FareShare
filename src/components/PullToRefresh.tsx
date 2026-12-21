@@ -1,6 +1,8 @@
 "use client";
 
-// Pull-to-refresh + freshness for the ride lists (issue #814).
+// Pull-to-refresh for the ride lists (issue #814). The freshness
+// RefreshBar row was removed 2026-12-21 (#1552, Taha «دي شيلها
+// ملهاش لازمة» — pull-to-refresh itself stays).
 //
 // One coordinator per list owns every fetch of that list — the initial
 // load, the silent timer, the pull gesture, and the refresh button —
@@ -16,7 +18,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   createRefreshGate,
-  freshnessLabel,
   pullArmed,
   pullDistance,
   PULL_THRESHOLD_PX,
@@ -333,55 +334,6 @@ export function PullRefreshIndicator({
               : "اسحب لتحت للتحديث"}
         </p>
       )}
-    </div>
-  );
-}
-
-/**
- * Compact freshness label + manual refresh button (the non-touch /
- * keyboard fallback for the pull gesture).
- */
-export function RefreshBar({
-  lastSuccessAt,
-  refreshing,
-  onRefresh,
-  disabled = false,
-  refreshLabel = "حدّث القائمة",
-}: {
-  lastSuccessAt: number | null;
-  refreshing: boolean;
-  onRefresh: () => void;
-  disabled?: boolean;
-  refreshLabel?: string;
-}) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (lastSuccessAt === null) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [lastSuccessAt]);
-
-  const label = freshnessLabel(lastSuccessAt, now);
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-[12.5px] font-bold text-[var(--fs-text-muted)] tabular-nums">
-        {label ?? "لسه ما اتحدّثتش"}
-      </p>
-      <button
-        type="button"
-        onClick={onRefresh}
-        disabled={disabled || refreshing}
-        aria-busy={refreshing || undefined}
-        aria-label={refreshing ? "بنحدّث…" : refreshLabel}
-        className="tap inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[var(--fs-border)] bg-[var(--fs-surface)] px-3.5 text-[13px] font-bold text-[var(--fs-text)] transition active:scale-[0.98] disabled:opacity-50"
-      >
-        <RefreshCw
-          className={`h-4 w-4 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`}
-          strokeWidth={2.4}
-          aria-hidden="true"
-        />
-        حدّث
-      </button>
     </div>
   );
 }

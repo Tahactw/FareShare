@@ -29,10 +29,13 @@ import { join } from "node:path";
 // Home 326 -> 327 + Lobby 341 -> 342 (2026-12-21, #1543):
 // Taha-approved Gemini home + side drawer; drawer rides the
 // global shell, home measured 326.9KB / lobby 341.1KB gzip.
+// Lobby 342 -> 343 (2026-12-21, #1552): Taha-requested member
+// actions bottom sheet (block/remove from the seat avatar);
+// lobby measured 342.0KB gzip with it.
 const BUDGETS_KB = {
   "/": 245,
   "/home": 327,
-  "/trips/_/lobby": 342,
+  "/trips/_/lobby": 343,
   "/admin/verifications": 330,
 };
 const DEFAULT_BUDGET_KB = 330;

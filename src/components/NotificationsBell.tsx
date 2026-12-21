@@ -684,7 +684,8 @@ export default function NotificationsBell() {
             ref={dialogRef}
             id="notifications-dialog"
             data-dialog-root
-            className="fixed inset-0 z-[80]"
+            style={{ zIndex: 80 }}
+            className="fixed inset-0"
             role="dialog"
             aria-modal="true"
             aria-labelledby="notifications-heading"

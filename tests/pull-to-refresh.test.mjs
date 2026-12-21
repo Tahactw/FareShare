@@ -83,7 +83,9 @@ test("all three ride lists wire the shared pull-to-refresh", () => {
     const source = read(rel);
     assert.match(source, /usePullToRefresh/, `${rel} uses the coordinator`);
     assert.match(source, /PullRefreshIndicator/, `${rel} shows the indicator`);
-    assert.match(source, /RefreshBar/, `${rel} shows freshness + button`);
+    // #1552: Taha removed the freshness RefreshBar row («ملهاش
+    // لازمة»); pull-to-refresh + indicator stay.
+    assert.doesNotMatch(source, /RefreshBar/, `${rel} has no RefreshBar row`);
     assert.match(
       source,
       /refreshSilently/,
