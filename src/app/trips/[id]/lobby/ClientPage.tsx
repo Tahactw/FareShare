@@ -1018,6 +1018,19 @@ function TripLobbyPageInner() {
     setDraft('');
     setChatError(null);
     setJoinError(null);
+    // The switch offer is per-account (home #1503 sibling): the switch
+    // buttons render whenever canJoin, independent of joinError, so
+    // left set the new account gets «بدّل للمشوار ده» / «ارجع لمشواري
+    // الحالي» pointing at the previous account's active trip.
+    setSwitchFromTripId(null);
+    // Creator remove trio, same epoch boundary: removeParticipant's
+    // finally is epoch-guarded, so a switch mid-RPC left
+    // removePendingId stuck for a returning creator, and a persisted
+    // removeArmedId let the first tap after an identity round-trip
+    // execute the removal without the arming tap.
+    setRemoveArmedId(null);
+    setRemovePendingId(null);
+    setRemoveError(null);
     // Waitlist state is per-account too: without this the previous
     // account's waiting/offered panel (countdown + accept/cancel)
     // renders for the new account until the 3s poll overwrites it.

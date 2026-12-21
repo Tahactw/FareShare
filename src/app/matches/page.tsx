@@ -635,6 +635,11 @@ function MatchesContent() {
     setRequestExpired(false);
     setSessionExpired(false);
     setReservingId(null);
+    // The switch offer is per-account (home #1503 sibling):
+    // switchButtons render inside any later error banner, so left set
+    // the new account's unrelated error resurrects the previous
+    // account's switch buttons + lobby link.
+    setSwitchOffer(null);
     setSelectedTripId(null);
     setStartingLobby(false);
     actionLockRef.current = null;
