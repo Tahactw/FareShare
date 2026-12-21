@@ -2321,7 +2321,7 @@ setLeaveError(
       // «الرسايل بتظهر ورا الكلام ده كله»): critical dimensions
       // are INLINE styles (a page left open across a deploy keeps
       // the old CSS chunk while client navigation loads new JS).
-      // Height is EXACTLY the shell scrollport (100svh - header -
+      // Height is EXACTLY the shell scrollport (100dvh - header -
       // bottom nav), not min-height: with min-height the column
       // grew with the messages, the sticky composer rode up over
       // them, and a void sat under it. The -7rem bottom margin
@@ -2331,7 +2331,7 @@ setLeaveError(
       // right above the bottom nav and never covers a message.
       style={{
         height:
-          'calc(100svh - 3.5rem - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
+          'calc(100dvh - 3.5rem - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))',
         marginBottom: '-7rem',
         overflow: 'hidden',
         overscrollBehavior: 'none',

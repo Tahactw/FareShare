@@ -1,6 +1,6 @@
 // Regression coverage for issue #1392: page roots inside the app shell
 // must size to the shell, not the viewport. The shell (src/app/layout.tsx)
-// is an h-svh flex column — header, then #app-scroll (min-h-0 flex-1
+// is an h-dvh flex column (#1573: dvh, not svh — svh is the smallest viewport, so when browser chrome hides the shell was shorter than the screen and a black void sat under BottomNav) — header, then #app-scroll (min-h-0 flex-1
 // overflow-y-auto pb-28), then BottomNav in normal flow. A root with
 // min-h-screen / min-h-[100dvh] is taller than the visible scroll area,
 // so short screens scroll phantom space. min-h-full is exact: the root
@@ -37,7 +37,7 @@ test("no in-shell source sizes a root to the viewport height", () => {
   for (const file of sourceFiles(srcRoot)) {
     const text = readFileSync(file, "utf8");
     // h-screen/min-h-screen (=100vh) and any 100vh/100dvh sizing.
-    if (/\b(?:min-)?h-screen\b|100[ds]?vh/.test(text.replaceAll("100svh", ""))) {
+    if (/\b(?:min-)?h-screen\b|100[ds]?vh/.test(text.replaceAll("100svh", "").replaceAll("100dvh - 3.5rem", "").replaceAll("(100dvh - header", "").replaceAll("100dvh shell", ""))) {
       offenders.push(file.slice(srcRoot.length + 1));
     }
   }
@@ -51,7 +51,7 @@ test("global-error stays the one full-viewport surface", () => {
 
 test("shell chain propagates height and keeps BottomNav clearance", () => {
   const layout = readFileSync(join(srcRoot, "app/layout.tsx"), "utf8");
-  assert.match(layout, /flex h-svh w-full max-w-\[430px\] flex-col overflow-hidden/);
+  assert.match(layout, /flex h-dvh w-full max-w-\[430px\] flex-col overflow-hidden/);
   assert.match(layout, /id="app-scroll"/);
   assert.match(layout, /min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pb-28/);
 });
