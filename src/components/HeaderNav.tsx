@@ -5,21 +5,23 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  BadgeCheck,
   Car,
-  Compass,
+  ChevronLeft,
+  CreditCard,
   FileText,
   Lock,
+  LogOut,
   Menu,
-  Plus,
-  Search,
-  ShieldAlert,
+  Shield,
   ShieldCheck,
-  User,
-  Wallet,
   X,
 } from "lucide-react";
 import { useUserRole } from "@/lib/useUserRole";
 import { isNavActive } from "@/lib/nav-active";
+import { nameInitial } from "@/lib/display-name";
+import { signOutThisDevice } from "@/lib/sign-out";
+import BrandMark from "@/components/BrandMark";
 import { InstallMenuItem } from "@/components/InstallApp";
 import { PushMenuItem } from "@/components/PushNotifications";
 import { ThemeMenuItem } from "@/components/ThemeToggle";
@@ -142,6 +144,7 @@ export function HeaderAvatar() {
   const pathname = usePathname();
   const { role, profile, sessionHint } = useUserRole();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const shellHidden =
     role === "loading" || role === "guest" || (sessionHint && !profile);
   // Gate the dialog hook on visibility: cross-tab sign-out / account
@@ -177,37 +180,27 @@ export function HeaderAvatar() {
   const isDriver = role === "driver_verified";
   const isAdmin = profile?.role_flags?.includes("admin") ?? false;
 
-  const menuItems = [
-    { href: "/profile", label: "حسابي", Icon: User },
-    { href: "/home?browse=1", label: "دوّر على رحلة", Icon: Search },
-    {
-      href: isDriver ? "/commute/new?mode=drive" : "/commute/new",
-      label: "إنشاء رحلة",
-      Icon: Plus,
-    },
-    { href: "/trips/mine", label: "رحلاتي", Icon: Compass },
-    ...(isDriver
-      ? [
-          { href: "/driver/subscription", label: "الاشتراك", Icon: Wallet },
-          { href: "/driver/vehicles", label: "عربيتي", Icon: Car },
-        ]
-      : []),
-    ...(role === "driver_pending"
-      ? [{ href: "/driver/vehicles", label: "عربيتي", Icon: Car }]
-      : []),
-    ...(isAdmin
-      ? [
-          {
-            href: "/admin/verifications",
-            label: "مراجعة التوثيقات",
-            Icon: ShieldCheck,
-          },
-        ]
-      : []),
-    { href: "/safety", label: "الأمان والمساعدة", Icon: ShieldAlert },
-    { href: "/terms", label: "شروط الاستخدام", Icon: FileText },
-    { href: "/privacy", label: "سياسة الخصوصية", Icon: Lock },
-  ];
+  // Taha-approved Gemini drawer (#1543): profile card, driver
+  // section, safety/legal, theme, sign-out. Search/create/trips
+  // left the drawer (home cards + bottom tabs own them); push and
+  // install stay reachable here and in حسابي; admins keep the
+  // verifications link (only in-app route on mobile).
+  const studentVerified = profile?.student_status === "verified";
+  const female = profile?.gender === "female";
+  const profileLine = studentVerified
+    ? `${female ? "طالبة موثّقة" : "طالب موثّق"} • جامعة هليوبوليس`
+    : profile?.student_status === "pending_review"
+      ? "حسابك قيد المراجعة • جامعة هليوبوليس"
+      : "جامعة هليوبوليس";
+  const driverLabel =
+    role === "driver_verified" || role === "driver_pending"
+      ? "عربيتي"
+      : "سجّل عربيتك";
+
+  const rowClass =
+    "tap flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-start transition hover:bg-[var(--fs-surface-alt)]";
+  const rowLabel =
+    "flex items-center gap-3 text-[14px] font-bold text-[var(--fs-text)]";
 
   return (
     <>
@@ -248,54 +241,176 @@ export function HeaderAvatar() {
               exit={{ opacity: 0 }}
               onClick={() => setMenuOpen(false)}
             />
-            <motion.div
-              initial={{ y: 72, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 72, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 34 }}
-              className="absolute inset-x-0 bottom-0 mx-auto max-h-[85dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[28px] border-t border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-[var(--fs-shadow-elevated)]"
+            <motion.aside
+              initial={{ x: "100%", opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: "100%", opacity: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              className="absolute inset-y-0 start-0 flex h-full w-[84%] max-w-[320px] flex-col border-e border-[var(--fs-border)] bg-[var(--fs-surface)] shadow-[var(--fs-shadow-elevated)]"
             >
-              <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-11 rounded-full bg-[var(--fs-border)]" />
-              <div className="mb-2 flex items-center justify-between">
-                <h2 id="avatar-menu-heading" className="text-base font-black text-[var(--fs-text)]">
-                  القائمة الرئيسية
-                </h2>
-                <button
-                  type="button"
+              <div className="flex-1 space-y-5 overflow-y-auto p-4 pt-[max(1rem,env(safe-area-inset-top))]">
+                <div className="flex items-center justify-between">
+                  <h2 id="avatar-menu-heading" className="sr-only">
+                    القائمة الرئيسية
+                  </h2>
+                  <span className="inline-flex items-center gap-2" aria-hidden="true">
+                    <BrandMark className="h-7 w-7 shrink-0" />
+                    <span dir="ltr" className="text-[16px] font-black tracking-tight text-[var(--fs-text)]">
+                      Fare<span className="text-[var(--fs-brand-text)]">Share</span>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMenuOpen(false)}
+                    aria-label="اقفل القائمة"
+                    className="tap flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <Link
+                  href="/profile"
                   onClick={() => setMenuOpen(false)}
-                  aria-label="اقفل القائمة"
-                  className="tap flex h-11 w-11 items-center justify-center rounded-full bg-[var(--fs-surface-alt)] text-[var(--fs-text)]"
+                  aria-current={isNavActive(pathname, "/profile") ? "page" : undefined}
+                  className="tap flex w-full items-center justify-between gap-2.5 rounded-2xl border border-[var(--fs-border)] bg-[var(--fs-surface-alt)] p-3 text-start"
                 >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-              <div className="space-y-1">
-                {menuItems.map(({ href, label, Icon }) => {
-                  const active = isNavActive(pathname, href);
-                  return (
-                    <Link
-                      key={href + label}
-                      href={href}
-                      onClick={() => setMenuOpen(false)}
-                      aria-current={active ? "page" : undefined}
-                      className={`tap flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-[var(--fs-surface-alt)] ${
-                        active ? "bg-[var(--fs-surface-alt)]" : ""
-                      }`}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[16px] font-black text-[var(--fs-on-brand)]"
                     >
-                      <span className="fs-icon-tile !h-10 !w-10">
-                        <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+                      {nameInitial(profile?.full_name, "ط")}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1">
+                        <span className="truncate text-[15px] font-black text-[var(--fs-text)]">
+                          {profile?.full_name?.trim() || "حسابي"}
+                        </span>
+                        {studentVerified ? (
+                          <BadgeCheck
+                            className="h-4 w-4 shrink-0 text-[var(--fs-success-text)]"
+                            aria-label="حساب موثّق"
+                          />
+                        ) : null}
                       </span>
-                      <span className="text-[15px] font-bold text-[var(--fs-text)]">
-                        {label}
+                      <span className="block truncate text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                        {profileLine}
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--fs-text-subtle)]" aria-hidden="true" />
+                </Link>
+
+                <div className="space-y-1">
+                  <p className="px-2 text-[11px] font-black text-[var(--fs-text-subtle)]">
+                    السائق
+                  </p>
+                  <Link
+                    href="/driver/vehicles"
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isNavActive(pathname, "/driver/vehicles") ? "page" : undefined}
+                    className={rowClass}
+                  >
+                    <span className={rowLabel}>
+                      <Car className="h-[18px] w-[18px] text-[var(--fs-brand-text)]" aria-hidden="true" />
+                      {driverLabel}
+                    </span>
+                    <span className="rounded-full bg-[var(--fs-orange-soft)] px-2 py-0.5 text-[10px] font-black text-[var(--fs-brand-text)]">
+                      ٠٪ عمولة
+                    </span>
+                  </Link>
+                  <Link
+                    href="/driver/subscription"
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isNavActive(pathname, "/driver/subscription") ? "page" : undefined}
+                    className={rowClass}
+                  >
+                    <span className={rowLabel}>
+                      <CreditCard className="h-[18px] w-[18px] text-[var(--fs-text-muted)]" aria-hidden="true" />
+                      اشتراك السائق
+                    </span>
+                    <span className="text-[12px] font-black text-[var(--fs-text-muted)]">
+                      ٢٠٠ ج/شهر
+                    </span>
+                  </Link>
+                </div>
+
+                <div className="space-y-1 border-t border-[var(--fs-border)] pt-3">
+                  <p className="px-2 text-[11px] font-black text-[var(--fs-text-subtle)]">
+                    المساعدة والأمان
+                  </p>
+                  <Link
+                    href="/safety"
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isNavActive(pathname, "/safety") ? "page" : undefined}
+                    className={`${rowClass} bg-[var(--fs-danger-alert-bg-strong)]`}
+                  >
+                    <span className="flex items-center gap-3 text-[14px] font-black text-[var(--fs-danger)]">
+                      <Shield className="h-[18px] w-[18px]" aria-hidden="true" />
+                      الأمان والطوارئ
+                    </span>
+                    <span className="text-[11px] font-black text-[var(--fs-danger)]">
+                      ١٢٢ / ١٢٣
+                    </span>
+                  </Link>
+                  {isAdmin ? (
+                    <Link
+                      href="/admin/verifications"
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={isNavActive(pathname, "/admin/verifications") ? "page" : undefined}
+                      className={rowClass}
+                    >
+                      <span className={rowLabel}>
+                        <ShieldCheck className="h-[18px] w-[18px] text-[var(--fs-text-muted)]" aria-hidden="true" />
+                        مراجعة التوثيقات
                       </span>
                     </Link>
-                  );
-                })}
-                <ThemeMenuItem />
-                <PushMenuItem />
-                <InstallMenuItem onNavigate={() => setMenuOpen(false)} />
+                  ) : null}
+                  <Link
+                    href="/privacy"
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isNavActive(pathname, "/privacy") ? "page" : undefined}
+                    className={rowClass}
+                  >
+                    <span className="flex items-center gap-3 text-[14px] font-semibold text-[var(--fs-text-muted)]">
+                      <Lock className="h-[17px] w-[17px]" aria-hidden="true" />
+                      سياسة الخصوصية
+                    </span>
+                  </Link>
+                  <Link
+                    href="/terms"
+                    onClick={() => setMenuOpen(false)}
+                    aria-current={isNavActive(pathname, "/terms") ? "page" : undefined}
+                    className={rowClass}
+                  >
+                    <span className="flex items-center gap-3 text-[14px] font-semibold text-[var(--fs-text-muted)]">
+                      <FileText className="h-[17px] w-[17px]" aria-hidden="true" />
+                      شروط الاستخدام
+                    </span>
+                  </Link>
+                  <PushMenuItem />
+                  <InstallMenuItem onNavigate={() => setMenuOpen(false)} />
+                </div>
               </div>
-            </motion.div>
+
+              <div className="space-y-2 border-t border-[var(--fs-border)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <ThemeMenuItem />
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  onClick={() => {
+                    if (loggingOut) return;
+                    setLoggingOut(true);
+                    void signOutThisDevice();
+                  }}
+                  className="tap flex min-h-[48px] w-full items-center gap-2.5 rounded-xl px-3.5 py-2 text-[14px] font-black text-[var(--fs-danger)] transition hover:bg-[var(--fs-danger-alert-bg-strong)] disabled:opacity-60"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  {loggingOut ? "بنخرجك…" : "تسجيل الخروج"}
+                </button>
+              </div>
+            </motion.aside>
           </div>
         ) : null}
       </AnimatePresence>

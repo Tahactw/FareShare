@@ -62,7 +62,7 @@ test("no .tsx hardcodes the brand rgba, audit usages match census", () => {
   const usages = {
     "aria-pressed:!bg-[color-mix(in_srgb,var(--fs-brand)_8%,transparent)]": 8, // +2 أخرى chips 2026-12-20,
     "border-[color-mix(in_srgb,var(--fs-brand)_40%,transparent)]": 6, // TripLiveTracking + 5 pre-existing (lobby status pill border removed in #1451 redesign)
-    "border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)]": 2, // admin/verifications + HomeClient
+    "border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)]": 1, // admin/verifications (HomeClient active card -> success border #1543)
     "border-[color-mix(in_srgb,var(--fs-brand)_55%,transparent)]": 1, // AdminSafetyReports
   };
   for (const [utility, count] of Object.entries(usages)) {

@@ -30,7 +30,7 @@ const TOKENS = {
 // Expected utility usages after tokenizing (former hardcoded counts).
 const USAGES = {
   "bg-[var(--fs-danger-alert-bg)]": 18, // 17x 0.10 + 1x 0.1 (trips/mine chip)
-  "bg-[var(--fs-danger-alert-bg-strong)]": 4, // profile 0.12
+  "bg-[var(--fs-danger-alert-bg-strong)]": 6, // profile 0.12 + drawer safety/logout #1543
   "bg-[var(--fs-danger-alert-bg-faint)]": 7, // TripLiveTracking 0.08
   "border-[var(--fs-danger-alert-border)]": 16, // 0.35
   "border-[var(--fs-danger-alert-border-strong)]": 4, // TripLiveTracking 0.4

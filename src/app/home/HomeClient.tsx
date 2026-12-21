@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, Plus, RotateCcw, Search, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Car, ChevronLeft, MapPin, MessageCircle, Plus, RotateCcw, Search, ShieldCheck, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -73,6 +73,17 @@ function formatDeparture(value: string): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Africa/Cairo",
+  }).format(date);
+}
+
+function formatDepartureTime(value: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("ar-EG", {
     hour: "numeric",
     minute: "2-digit",
     timeZone: "Africa/Cairo",
@@ -158,6 +169,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
     status: string;
     isCreator: boolean;
     tripMode: string;
+    departureStart: string | null;
   } | null>(null);
   const activeGroupSeqRef = useRef(0);
   // Repeat-last-trip shortcut (#816): the student's own last finished
@@ -206,7 +218,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         db
           .from("trips")
           .select(
-            "id,creator_id,trip_mode,destination_label,seats_available,total_seats,status,departure_window_end,updated_at",
+            "id,creator_id,trip_mode,destination_label,seats_available,total_seats,status,departure_window_start,departure_window_end,updated_at",
           )
           .eq("creator_id", userId)
           .in("status", activeStatuses)
@@ -216,7 +228,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         db
           .from("trip_participants")
           .select(
-            "trip_id,trips(id,creator_id,trip_mode,destination_label,seats_available,total_seats,status,departure_window_end,created_at,updated_at)",
+            "trip_id,trips(id,creator_id,trip_mode,destination_label,seats_available,total_seats,status,departure_window_start,departure_window_end,created_at,updated_at)",
           )
           .eq("user_id", userId)
           .neq("status", "cancelled")
@@ -236,6 +248,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         creator_id?: string | null;
         trip_mode?: string | null;
         status?: string | null;
+        departure_window_start?: string | null;
         departure_window_end?: string | null;
         created_at?: string | null;
         updated_at?: string | null;
@@ -317,6 +330,7 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               status: found.status ?? "matching",
               isCreator: found.creator_id === userId,
               tripMode: found.trip_mode ?? "rider_split",
+              departureStart: found.departure_window_start ?? null,
             }
           : null,
       );
@@ -1208,22 +1222,27 @@ export default function HomeClient({ browse }: { browse: boolean }) {
         </section>
       ) : (
         <section aria-labelledby="home-heading" className="flex flex-col justify-start">
-          <p className="flex items-center gap-2 text-[12.5px] font-bold text-[var(--fs-success-text)]">
+          {/* Taha-approved Gemini home design (#1543): campus route
+              pill + gender-aware greeting. */}
+          <p className="inline-flex items-center gap-2 self-start rounded-full border border-[var(--fs-success-border)] bg-[var(--fs-success-bg)] px-2.5 py-1 text-[11.5px] font-black text-[var(--fs-success-text)]">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-success)] opacity-70 motion-reduce:animate-none" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--fs-success)]" />
             </span>
-            طلبة جامعة هليوبوليس • من الجامعة للبيت
+            جامعة هليوبوليس ← البيت
           </p>
-          <h1 id="home-heading" className="mt-2 text-[24px] font-bold leading-[1.3] text-[var(--fs-text)]">
-            أهلاً {firstNameOf(profile?.full_name, "بيك")}، مروّح فين؟
+          <h1 id="home-heading" className="mt-2.5 text-[26px] font-black leading-[1.25] text-[var(--fs-text)]">
+            أهلاً {firstNameOf(profile?.full_name, "بيك")}،{" "}
+            {profile?.gender === "female" ? "مروّحة" : "مروّح"} فين؟
           </h1>
-          <p className="mt-1.5 text-[14px] leading-[1.6] text-[var(--fs-text-muted)]">
+          <p className="mt-1.5 text-[13.5px] leading-[1.6] text-[var(--fs-text-muted)]">
             {role === "loading"
               ? "بنجهّز صفحتك وبنتأكد من حالة حسابك…"
               : role === "guest"
                 ? "شوف الرحلات الطالعة من الجامعة، وسجّل دخول بحساب طالب موثّق عشان تنضم أو تبدأ رحلة."
-                : "شوف الرحلات المتاحة للانضمام من الجامعة، أو ابدأ رحلة وخلي زمايلك ينضموا ليك."}
+                : profile?.gender === "female"
+                  ? "شوفي اللي طالع منطقتك دلوقتي أو افتحي جروب جديد مع زمايلك."
+                  : "شوف اللي طالع منطقتك دلوقتي أو افتح جروب جديد مع زمايلك."}
           </p>
           {role === "driver_verified" && driverSubscriptionActive !== null ? (
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] font-bold">
@@ -1296,17 +1315,17 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                     ? "summary"
                     : "lobby"
               }`}
-              className="tap fs-pop-in mt-5 flex items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--fs-brand)_45%,transparent)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-card)]"
+              className="tap fs-pop-in mt-4 flex items-center gap-3 rounded-[22px] border border-[var(--fs-success-border)] bg-[var(--fs-surface)] p-3.5 shadow-[var(--fs-shadow-card)]"
             >
-              <span className="relative flex h-3.5 w-3.5 shrink-0">
-                {/* A completed trip is not live — no ping on it. */}
-                {activeGroup.status !== "completed" ? (
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-success)] opacity-70 motion-reduce:animate-none" />
-                ) : null}
-                <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-[var(--fs-success)]" />
-              </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold text-[var(--fs-text)]">
+                <span className="flex items-center gap-2 text-[15px] font-black text-[var(--fs-text)]">
+                  <span className="relative flex h-2 w-2 shrink-0">
+                    {activeGroup.status !== "completed" ? (
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-success)] opacity-70 motion-reduce:animate-none" />
+                    ) : null}
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--fs-success)]" />
+                  </span>
+                  <span className="truncate">
                   {activeGroup.status === "locked"
                     ? `رحلتك لـ ${activeGroup.destination} اتأكدت ✓`
                     : activeGroup.status === "boarding"
@@ -1320,6 +1339,43 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                         : activeGroup.status === "completed"
                           ? `مشوار ${activeGroup.destination} خلص`
                           : `إنت في جروب رايح ${activeGroup.destination}`}
+                  </span>
+                  {formatDepartureTime(activeGroup.departureStart) ? (
+                    <span className="shrink-0 rounded-md bg-[var(--fs-surface-alt)] px-1.5 py-0.5 text-[10.5px] font-black text-[var(--fs-text-muted)]">
+                      {formatDepartureTime(activeGroup.departureStart)}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mt-1 flex items-center gap-2">
+                  <span
+                    className="flex items-center gap-1"
+                    aria-label={`${numberFormatter.format(Math.max(0, activeGroup.totalSeats - activeGroup.seatsAvailable))} من ${numberFormatter.format(activeGroup.totalSeats)} مقاعد`}
+                  >
+                    {Array.from({ length: activeGroup.totalSeats }, (_, i) =>
+                      i < activeGroup.totalSeats - activeGroup.seatsAvailable ? (
+                        <span
+                          key={i}
+                          aria-hidden="true"
+                          className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--fs-brand)] text-[10px] font-black text-[var(--fs-on-brand)]"
+                        >
+                          {i === 0 ? nameInitial(profile?.full_name, "ط") : ""}
+                        </span>
+                      ) : (
+                        <span
+                          key={i}
+                          aria-hidden="true"
+                          className="flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-[var(--fs-border)] text-[9px] text-[var(--fs-text-subtle)]"
+                        >
+                          +
+                        </span>
+                      ),
+                    )}
+                  </span>
+                  <span className="text-[12px] font-bold text-[var(--fs-text-muted)]">
+                    {activeGroup.seatsAvailable > 0
+                      ? `فاضل ${numberFormatter.format(activeGroup.seatsAvailable)} ${activeGroup.seatsAvailable === 1 ? "مكان" : activeGroup.seatsAvailable === 2 ? "مكانين" : "أماكن"}`
+                      : "المقاعد اكتملت"}
+                  </span>
                 </span>
                 <span className="mt-0.5 block text-[13px] leading-5 text-[var(--fs-text-muted)]">
                   {activeGroup.status === "locked"
@@ -1352,7 +1408,10 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                             : "المقاعد اكتملت ولسه التأكيد — دوس للشات"}
                 </span>
               </span>
-              <span className="shrink-0 text-2xl" aria-hidden="true">💬</span>
+              <span className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[14px] bg-[var(--fs-success-bg)] px-3.5 text-[12.5px] font-black text-[var(--fs-success-text)]">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                الشات
+              </span>
             </Link>
           ) : null}
           {/* Repeat-last-trip (#816): one tap into a prefilled, editable
@@ -1384,22 +1443,38 @@ export default function HomeClient({ browse }: { browse: boolean }) {
               <ArrowLeft className="h-5 w-5 shrink-0 text-[var(--fs-text-muted)]" strokeWidth={2.2} aria-hidden="true" />
             </Link>
           ) : null}
-          {/* Two-tile hero (#991, Uber/Lyft reference): large Find Ride
-              tile beside a narrower Create tile instead of stacked
-              full-width cards, so the driver teaser and PWA card fit
-              above the bottom nav without dead space at 390x844. In
-              RTL the first (larger) tile sits at the inline start. */}
-          <div className="fs-stagger mt-4 grid grid-cols-[1.3fr_1fr] items-stretch gap-3">
-            <Link href="/home?browse=1" className="tap fs-a-action-primary min-w-0 !flex-col !items-start !justify-start !gap-2.5 !p-3.5">
-              <span className="fs-a-action-icon">
-                <Search className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
+          {/* Taha-approved Gemini home design (#1543): stacked
+              actions — big orange find-ride card, create row, then
+              the driver strip (back on home per the approved
+              design, reversing its 2026-12-20 removal; shown to
+              riders who can still register a car). */}
+          <div className="fs-stagger mt-4 space-y-3">
+            <Link
+              href="/home?browse=1"
+              className="tap group relative block w-full overflow-hidden rounded-[26px] bg-[image:var(--fs-brand-grad)] p-5 text-start text-[var(--fs-on-brand)] shadow-[var(--fs-brand-shadow)]"
+            >
+              <span className="flex items-center justify-between">
+                <span className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[color-mix(in_srgb,var(--fs-on-brand)_12%,transparent)]">
+                  <Search className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--fs-on-brand)_12%,transparent)] px-3 py-1 text-[11.5px] font-black">
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                  رحلات طالعة دلوقتي
+                </span>
               </span>
-              <span className="min-w-0">
-                <span className="fs-a-action-title block">دوّر على رحلة</span>
-                <span className="fs-a-action-sub">
-                  {profile?.user_id
-                    ? "رحلات مناسبة ليك طالعة من الجامعة"
-                    : "رحلات طالعة من الجامعة — الانضمام بعد تسجيل الدخول"}
+              <span className="mt-5 flex items-end justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block text-[22px] font-black leading-tight">
+                    دوّر على رحلة
+                  </span>
+                  <span className="mt-1 block text-[12.5px] font-bold leading-snug opacity-80">
+                    {profile?.user_id
+                      ? "شوف زمايلك والسواقين الموثّقين اللي مروّحين على خطك"
+                      : "رحلات طالعة من الجامعة — الانضمام بعد تسجيل الدخول"}
+                  </span>
+                </span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[15px] bg-[var(--fs-text)] text-[var(--fs-brand)] transition-transform group-hover:-translate-x-1">
+                  <ChevronLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
                 </span>
               </span>
             </Link>
@@ -1409,38 +1484,70 @@ export default function HomeClient({ browse }: { browse: boolean }) {
                   ? "/commute/new?mode=drive"
                   : "/commute/new"
               }
-              className="tap fs-a-action-secondary min-w-0 !flex-col !items-start !justify-start !gap-2.5 !p-3.5"
+              className="tap group flex w-full items-center justify-between gap-3 rounded-[22px] border border-[var(--fs-border)] bg-[var(--fs-surface)] p-4 text-start shadow-[var(--fs-shadow-card)]"
             >
-              <span className="fs-icon-tile">
-                {role === "driver_verified" ? (
-                  <Car className="h-[22px] w-[22px]" strokeWidth={2} aria-hidden="true" />
-                ) : (
-                  <Plus className="h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden="true" />
-                )}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[15px] font-bold leading-snug">
-                  {role === "driver_verified" ? "انشر رحلة بعربيتك" : "إنشاء رحلة"}
+              <span className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border border-[var(--fs-brand)] bg-[var(--fs-orange-soft)] text-[var(--fs-brand-text)]">
+                  {role === "driver_verified" ? (
+                    <Car className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                  )}
                 </span>
-                <span className="fs-action-sub !text-[12.5px] !leading-[1.5]">
-                  {role === "driver_verified"
-                    ? driverSubscriptionPendingProof
-                      ? "إثبات دفعك قيد المراجعة — النشر بيفتح بعد تفعيل الاشتراك"
-                      : driverSubscriptionCancelRequested
-                        ? "طلب إلغاء اشتراكك قيد المراجعة — راجع حالة الاشتراك قبل النشر"
-                        : !driverPublishable(driverEligibility)
-                          ? "كمّل توثيق حسابك وعربيتك الأول عشان تنشر رحلاتك"
-                          : driverSubscriptionActive === false
-                            ? "فعّل اشتراكك الأول عشان تنشر رحلاتك"
-                            : "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
-                    : role === "guest"
-                      ? "سجّل دخول بحساب طالب موثّق الأول عشان تبدأ جروب"
-                      : role === "loading"
-                        ? "بنجهّز حسابك…"
-                        : "ابدأ جروب وزمايلك هينضموا ليك"}
+                <span className="min-w-0">
+                  <span className="block text-[16.5px] font-black leading-snug text-[var(--fs-text)]">
+                    {role === "driver_verified" ? "انشر رحلة بعربيتك" : "إنشاء رحلة"}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[12.5px] font-semibold text-[var(--fs-text-muted)]">
+                    {role === "driver_verified"
+                      ? driverSubscriptionPendingProof
+                        ? "إثبات دفعك قيد المراجعة — النشر بيفتح بعد تفعيل الاشتراك"
+                        : driverSubscriptionCancelRequested
+                          ? "طلب إلغاء اشتراكك قيد المراجعة — راجع حالة الاشتراك قبل النشر"
+                          : !driverPublishable(driverEligibility)
+                            ? "كمّل توثيق حسابك وعربيتك الأول عشان تنشر رحلاتك"
+                            : driverSubscriptionActive === false
+                              ? "فعّل اشتراكك الأول عشان تنشر رحلاتك"
+                              : "الأجرة كلها ليك ١٠٠٪ كاش — من غير نسبة"
+                      : role === "guest"
+                        ? "سجّل دخول بحساب طالب موثّق الأول عشان تبدأ جروب"
+                        : role === "loading"
+                          ? "بنجهّز حسابك…"
+                          : "افتح جروب ٤ أماكن على خطك وزمايلك ينضموا ليك"}
+                  </span>
                 </span>
               </span>
+              <ChevronLeft
+                className="h-5 w-5 shrink-0 text-[var(--fs-text-subtle)] transition-transform group-hover:-translate-x-1"
+                aria-hidden="true"
+              />
             </Link>
+            {role === "rider" ? (
+              <Link
+                href="/driver/vehicles"
+                className="tap flex w-full items-center justify-between gap-3 rounded-[20px] border border-[var(--fs-border)] bg-[var(--fs-surface)] px-4 py-3.5 text-start shadow-[var(--fs-shadow-card)]"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-[var(--fs-surface-alt)] text-[var(--fs-brand-text)]">
+                    <Car className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5">
+                      <span className="truncate text-[13.5px] font-black text-[var(--fs-text)]">
+                        عندك عربية؟ غطّي بنزينك
+                      </span>
+                      <span className="shrink-0 rounded-full bg-[var(--fs-orange-soft)] px-2 py-0.5 text-[10px] font-black text-[var(--fs-brand-text)]">
+                        ٠٪ عمولة
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[12px] font-semibold text-[var(--fs-text-muted)]">
+                      ١٠٠٪ من الأجرة كاش ليك • اشتراك ٢٠٠ ج/شهر
+                    </span>
+                  </span>
+                </span>
+                <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--fs-text-subtle)]" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
         </section>
       )}
