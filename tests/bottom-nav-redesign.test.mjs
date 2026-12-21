@@ -33,7 +33,7 @@ test("three-tab grid in RTL order, no menu/create tabs", () => {
 
 test("selected tab has capsule indicator, filled icon, brand colour", () => {
   assert.match(bottomNav, /layoutId="bottomNavIndicator"/);
-  assert.match(bottomNav, /h-\[3px\] w-6 rounded-full bg-\[var\(--fs-brand\)\]/);
+  assert.match(bottomNav, /h-1 w-8 rounded-full bg-\[var\(--fs-brand\)\]/);
   assert.match(bottomNav, /fill=\{active \? "currentColor" : "none"\}/);
   assert.match(bottomNav, /aria-current=\{active \? "page" : undefined\}/);
   assert.match(bottomNav, /whitespace-nowrap/);
