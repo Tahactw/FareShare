@@ -41,14 +41,14 @@ test("meetup + seats strip with invite pill", () => {
 });
 
 test("full-height chat, docked composer, no explainer copy", () => {
-  assert.ok(lobby.includes("mt-2 flex min-h-0 flex-1 flex-col"));
+  assert.ok(lobby.includes("flex min-h-0 flex-1 flex-col border-t"));
   // #1552: critical lobby dimensions are inline styles (a page
   // left open across a deploy keeps the old CSS chunk, so new
   // arbitrary classes do not exist for that user and the chat
   // collapsed). Inline min-height fills the shell scrollport and
   // -7rem margin cancels app-scroll pb-28: no void, composer
   // docked above the bottom nav.
-  assert.ok(lobby.includes("calc(100svh - 3.5rem - 4rem - env(safe-area-inset-bottom))"));
+  assert.ok(lobby.includes("calc(100svh - 3.5rem - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))"));
   assert.ok(lobby.includes("marginBottom: '-7rem'"));
   // #1557 (Taha 2026-12-21 «الرسايل بتظهر ورا الكلام ده كله»):
   // main height is EXACTLY the shell scrollport, the above-chat
@@ -60,9 +60,19 @@ test("full-height chat, docked composer, no explainer copy", () => {
   assert.ok(lobby.includes("style={{ minHeight: 220 }}"));
   assert.ok(!lobby.includes("style={{ minHeight: 320 }}"));
   assert.ok(!lobby.includes("sticky bottom-0"));
-  // Quick replies wrap instead of clipping off-screen.
-  assert.ok(lobby.includes("mb-2 flex flex-wrap gap-1.5"));
-  assert.ok(lobby.includes("overflow-y-auto px-4 py-4"));
+  // #1566 (Taha 2026-12-21 «خلي صفحة الرسايل اكبر» + «شوف ازاي
+  // ممكن تنسقهم اكثر», Gemini flash-lite compact spec): quick
+  // replies are ONE horizontal-scroll row (two wrapped rows ate
+  // ~100px of chat), seats are 32px micro-avatars, the above-chat
+  // zone is capped at 42% and every scroller contains its
+  // overscroll so scrolling messages never moves the layout.
+  assert.ok(lobby.includes("flex flex-nowrap gap-1.5 overflow-x-auto"));
+  assert.ok(!lobby.includes("mb-2 flex flex-wrap gap-1.5"));
+  assert.ok(lobby.includes("maxHeight: '42%'"));
+  assert.ok(lobby.includes("overscrollBehavior: 'contain'"));
+  assert.ok(lobby.includes("overscrollBehavior: 'none'"));
+  assert.ok(lobby.includes("h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full"));
+  assert.ok(lobby.includes("overflow-y-auto px-4 py-3"));
   assert.ok(lobby.includes("'مستنيكوا'"));
   assert.ok(lobby.includes('placeholder="اكتب رسالة للجروب…"'));
   assert.ok(!lobby.includes("٥٠٠ حرف بالكتير"));
